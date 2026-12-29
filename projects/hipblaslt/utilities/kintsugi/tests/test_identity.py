@@ -614,10 +614,12 @@ def _scattered(root, job):
         "hosts": [{"token": "host-1", "cpus": 64}],
         "tasks": [{"task": 0, "attempts": [{"host": "host-1", "outcome": "accepted"}]}],
     }
-    for name in {*freeze.UNFROZEN, "shards"}:
+    # What the freeze of a job with a ``shards`` section leaves out, where the freeze says so.
+    ignored = getattr(freeze, "unfrozen", lambda sharded: freeze.UNFROZEN)(True)
+    for name in {*ignored, "shards"}:
         (root / name / "work").mkdir(parents=True)
         (root / name / "report.json").write_text('{"host": "host-1"}\n')
-        if name in freeze.UNFROZEN:  # what the freeze leaves out may hold copies of a library
+        if name in ignored:  # what the freeze leaves out may hold copies of a library
             shutil.copy(_logic(root), root / name / "work")
             shutil.copy(root / FIRST, root / name / "work")
     job["library_free"]["session"] = _session(root, 4242, "an-earlier-job")
@@ -722,11 +724,12 @@ def test_a_server_session_is_compared_from_where_its_job_stands(built, tmp_path)
         # The count of denied roots is masked only where the session lists the roots.
         assert found["provenance"]["server"]["deny_roots"] == identity.RUN
 
-    # A root deeper in the work directory is no neighbour: it is compared, as the path it is.
-    cache = str(tmp_path / "third" / "cache" / "old")
-    three = _edited(reference, tmp_path / "third" / "job", served(parent, [], [cache]))
+    # A root deeper in the work directory is no neighbour, and a denied directory around the
+    # job decides what is denied: both are compared, as the paths they are.
+    cache, around = str(tmp_path / "third" / "cache" / "old"), str(tmp_path)
+    three = _edited(reference, tmp_path / "third" / "job", served(parent, [], [cache, around]))
     roots = identity.view(three)[JOB]["library_free"]["session"]["deny_roots"]
-    assert roots == sorted([SHIPPED, cache])
+    assert roots == sorted([SHIPPED, cache, around])
     result = identity.compare(one, three)
     assert result["identical"] is False
     paths = {item["path"].split("[")[0] for item in result["differences"]}
@@ -753,20 +756,23 @@ def test_text_is_normalized_only_where_it_names_the_job_a_staging_directory_or_a
 
         def edit(root, job):
             notes = [
-                f"wrote {root}/b/x.yaml, not {root}-2/x.yaml nor /mnt{root}/x.yaml nor {root}.old",
-                f"nor {root}+data/x.yaml; in {root}/b/.staging-k3_9zq0a; helper 2 (pid 4321)",
+                f"{root}/b/x.yaml",
+                f"{root},score",
+                f"wrote {root}/b/.staging-k3_9zq0a/x.yaml with helper 2 (pid 4321)",
             ]
             error = (
                 f"HelperError: helper 2 (pid 4321) failed: {root}/b/.staging-k3_9zq0a/x.yaml "
-                "is not /elsewhere/b/.staging-k3_9zq0a/x.yaml nor .staging-longer_name/x.yaml"
+                f"is not /elsewhere/b/.staging-k3_9zq0a/x.yaml nor .staging-longer_name/x.yaml, "
+                f"not {root}-2/x.yaml nor /mnt{root}/x.yaml nor {root}.old nor {root}+data/x.yaml"
             )
             output = ["Total  4 solutions", "Keep   3 solutions", "Reject 1 solutions", ""]
             bars = ["  0%|          | 0/1 [00:00<?, ?it/s]"]
             bars += ["100%|##########| 1/1 [00:01<00:00,  3.11it/s]"] * redraws
             check = {"status": "rejected", "keep": 3, "reject": 1, "tail": [*output, *bars][-6:]}
+            log = [f"   12.5s b NT: wrote {root}/b/x.yaml"]
             _rewrite(
                 root / SECOND,
-                lambda record: record.update(notes=notes, error=error, build_check=check),
+                lambda record: record.update(notes=notes, error=error, build_check=check, log=log),
             )
             job["effective_request"] = {"description": asked}
 
@@ -775,24 +781,33 @@ def test_text_is_normalized_only_where_it_names_the_job_a_staging_directory_or_a
     one = _edited(built(1), tmp_path / "one", noted(1))
     other = _edited(built(1), tmp_path / "elsewhere" / "deeper", noted(2))
     seen = identity.view(one)[SECOND]
-    # Any text: the job's own path, as whole path components. Nothing else.
+    # Any text: one that is a path of the job. A path that only starts like the job's, and a
+    # sentence that holds one, stay as they are.
     assert seen["notes"] == [
-        f"wrote <job>/b/x.yaml, not {one}-2/x.yaml nor /mnt{one}/x.yaml nor {one}.old",
-        f"nor {one}+data/x.yaml; in <job>/b/.staging-k3_9zq0a; helper 2 (pid 4321)",
+        "<job>/b/x.yaml",
+        f"{one},score",
+        f"wrote {one}/b/.staging-k3_9zq0a/x.yaml with helper 2 (pid 4321)",
     ]
     assert identity.view(one)[JOB]["effective_request"] == {"description": asked}
-    # An error: also the random name of a staging directory in the job, and a helper's identity.
+    # An error and a log line: the job's path wherever it stands between path boundaries; an
+    # error also loses the random name of a staging directory of the job and a helper's identity.
     assert seen["error"] == (
         "HelperError: a helper failed: <job>/b/.staging-*/x.yaml "
-        "is not /elsewhere/b/.staging-k3_9zq0a/x.yaml nor .staging-longer_name/x.yaml"
+        "is not /elsewhere/b/.staging-k3_9zq0a/x.yaml nor .staging-longer_name/x.yaml, "
+        f"not {one}-2/x.yaml nor /mnt{one}/x.yaml nor {one}.old nor {one}+data/x.yaml"
     )
+    assert seen["log"] == ["b NT: wrote <job>/b/x.yaml"]
     # A slower check redraws its progress bar once more and pushes a line of the check's own
     # output out of the six that are kept: the last three of those are in both.
     tails = [json.loads((job / SECOND).read_text())["build_check"]["tail"] for job in (one, other)]
     assert tails[0][0] == "Total  4 solutions" != tails[1][0] and tails[0][-1] == tails[1][-1]
     assert seen["build_check"]["tail"] == ["Keep   3 solutions", "Reject 1 solutions", ""]
     result = identity.compare(one, other)  # the paths that are not the job's still differ
-    assert _places(result) == [(SECOND, "b NT", "notes[0]"), (SECOND, "b NT", "notes[1]")]
+    assert _places(result) == [
+        (SECOND, "b NT", "error"),
+        (SECOND, "b NT", "notes[1]"),
+        (SECOND, "b NT", "notes[2]"),
+    ]
 
     def fallback(root, job):  # TensileLite's own progress line, with the time it took
         tail = ["Keep   4 solutions", "Reject 0 solutions", "", "[#####     ]  50%"]
@@ -821,7 +836,8 @@ def test_two_long_values_never_read_the_same(built, tmp_path):
     other = _edited(built(1), tmp_path / "other", noted("b"))
     (item,) = identity.compare(one, other)["differences"]
     assert (item["file"], item["path"]) == (SECOND, "notes")
-    assert item["a"] != item["b"] and len(item["a"]) < 250 and "401 characters" in item["a"]
+    assert item["a"] != item["b"] and len(item["a"]) < 250
+    assert item["a"].startswith('"xxx') and "403 characters of JSON" in item["a"]
 
     def zero(sign):
         def edit(root, job):
@@ -964,6 +980,20 @@ def test_a_job_whose_audits_or_records_do_not_account_for_it_is_refused(built, t
     with pytest.raises(ValueError, match="does not hold the verdict the freeze sealed"):
         identity.view(changed)
 
+    def another_detail(root, job):  # the job's own summary of its rows' errors
+        job["detail"] = job["detail"].replace("refused", "accepted", 1)
+
+    changed = _edited(built(1), tmp_path / "detail", another_detail)
+    with pytest.raises(ValueError, match="its detail is not the errors of its rows"):
+        identity.view(changed)
+
+    def unpublished(root, job):  # a failed library that claims a validated file
+        _rewrite(root / FAILED, lambda record: record.update(validation={"sha256": "0" * 64}))
+
+    changed = _edited(built(1), tmp_path / "unpublished", unpublished)
+    with pytest.raises(ValueError, match=f"{FAILED}: it names a logic file that the job does not"):
+        identity.view(changed)
+
 
 def test_a_freeze_that_verifies_but_does_not_account_for_its_libraries_is_refused(built, tmp_path):
     job = built(1)
@@ -1019,8 +1049,12 @@ def test_a_freeze_that_verifies_but_does_not_account_for_its_libraries_is_refuse
     def no_hash(root, document):
         _rewrite(root / JOB, lambda record: record["coverage"]["variants"].pop("rows_sha256"))
 
+    def empty_hash(root, document):
+        no_forms(root, document)
+        _rewrite(root / JOB, lambda record: record["coverage"]["variants"].update(rows_sha256=""))
+
     with_forms = _edited(job, tmp_path / "forms", _with_mx_and_forms)
-    for forge in (no_forms, no_hash):
+    for forge in (no_forms, no_hash, empty_hash):
         forged = _forged(with_forms, tmp_path / forge.__name__, forge)
         with pytest.raises(ValueError, match="is not the form rows the gate recorded"):
             identity.view(forged)
@@ -1064,6 +1098,11 @@ def test_a_logic_file_that_does_not_hold_each_uid_once_and_plainly_is_refused(bu
         "twice": lambda text: text.replace(first, "- SolutionUID: 0uK99\n  SolutionUID: 0uK1\n"),
         "merge": lambda text: text.replace(first, "- <<: {SolutionUID: 0uK1}\n"),
         "padded": lambda text: text.replace(first, "- SolutionUID: '0uK1'  # the first\n"),
+        "row alias": lambda text: text.replace(
+            "Solutions:\n", "Row: &row {SolutionUID: 0uK1}\nSolutions:\n"
+        ).replace(first + text.split(first)[1].split("- SolutionUID")[0], "- *row\n"),
+        "list alias": lambda text: text.replace("Solutions:\n", "Kept: &list\n")
+        + "Solutions: *list\n",
     }
     for name, change in cases.items():
         changed = _edited(built(1), tmp_path / name, laid_out(change))
@@ -1105,7 +1144,9 @@ def _everything(root, job):
     failed = "HelperError: helper 1 (pid 99) died while computing"
     for row in (job["libraries"][-1], job["mx_libraries"][0]):
         row["error"] = failed
-    job["detail"] = f"{harness.REFUSE_ALL} TT: {failed}"
+    rows = [*job["libraries"], *job["mx_libraries"]]
+    errors = [f"{row['mx'] or row['type'] + ' ' + row['layout']}: {row['error']}" for row in rows]
+    job["detail"] = "; ".join(error for error, row in zip(errors, rows) if row["error"])[:2000]
     job["always_on"]["unmet"] = [{"type": harness.REFUSE_ALL, "layout": "TT", "failed": failed}]
 
     def check(record):
@@ -1141,7 +1182,12 @@ def _explaining(kind, path):
 
 def _texts(root):
     """What each rule for any text does, written here a second time."""
-    return {identity.ROOTED: lambda text: text.replace(root, identity.HERE)}
+
+    def rooted(text):
+        inside = text == root or text.startswith(root + "/")
+        return identity.HERE + text[len(root) :] if inside else text
+
+    return {identity.ROOTED: rooted}
 
 
 def _changes(raw, seen, kind, root, path=()):

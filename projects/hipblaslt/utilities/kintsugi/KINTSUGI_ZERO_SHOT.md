@@ -1226,11 +1226,14 @@ Only what the table `identity.RUN_DEPENDENT` lists, each entry with its reason, 
 - the helper rows of a library's audit, the time prefix of log lines, and the progress lines among the
   last lines of the build check's output (the last three lines of the check's own output stay);
 - the hosts of a multi-host build;
-- the job directory's own path in any text, between path boundaries; in an error, also the random name of
-  the directory a library was checked in and the index and process id of a helper;
+- a text that is the job directory's path or a path inside it, by path ancestry; in errors and log lines
+  also the job's path wherever it stands between path boundaries, and in errors the random name of the
+  directory a library was checked in and the index and process id of a helper;
+- the job's own summary of its rows' errors (it must be the rows' errors, which are compared);
 - in the session's guard: the entries that stood beside the job, or in a work directory around it that
   the session allows (the guard denies each of them, so an explicitly denied one among them is not told
-  apart), and the path of such a directory, which is written from the job.
+  apart), and the path of an allowed directory around the job, which is written from the job. A denied
+  directory around the job stays the path it is.
 
 Derivation and scorer-call counters, stage names, provenance, search settings, the thread policy and the
 certificate stay. The contents of `audit/`, the guard rules of the workers among them, follow the process
