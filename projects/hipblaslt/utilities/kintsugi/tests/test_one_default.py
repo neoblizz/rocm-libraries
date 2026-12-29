@@ -6,6 +6,7 @@ value in code, the client's default request is read from the client, and the gui
 the document."""
 
 import argparse
+import csv
 import json
 import re
 from pathlib import Path
@@ -16,6 +17,7 @@ from kintsugi.advisor import gpu
 from kintsugi.advisor.zeroshot import conditions, methodology
 from kintsugi.cli import arguments as parsed
 
+from .test_bench_runner import bench, calls, one, plan, replace  # noqa: F401 - two fixtures
 from .test_cache_export import measured
 from .test_conditions import REAL_TEXT, _patched
 
@@ -257,6 +259,39 @@ def test_a_regenerated_graph_keeps_the_workspace_a_report_was_measured_with():
     assert "--workspace" not in graph.build_graph(report)["command_template"]["measure"]
     record["commands"] = {}
     assert "--workspace" not in graph.build_graph(report)["command_template"]["measure"]
+
+
+def test_the_earlier_budget_is_a_request_away(bench, plan):  # noqa: F811 - the fixtures
+    """At the one default an incumbent may need at most 134217728 bytes. ``--workspace`` gives
+    the earlier budget back, to every launch and to that check."""
+    path = bench / "probe.csv"
+    with path.open(newline="") as stream:
+        rows = list(csv.reader(stream))
+
+    def needing(size):
+        rows[-1][rows[1].index("required_workspace")] = str(size)
+        with path.open("w", newline="") as stream:
+            csv.writer(stream).writerows(rows)
+
+    shipped = SHIPPED["workspace"]["workspace_bytes"]
+    needing(shipped)
+    assert one(bench, plan)["decision"] == "win"
+    needing(shipped + 1)
+    refused = one(bench, plan)
+    assert refused["decision"] == "error"
+    assert "insufficient workspace for incumbent" in refused["detail"]
+    # the same incumbent under the earlier budget, which every launch then states
+    for stage in ("probe", "baseline", "edited"):
+        replace(bench, stage, "problem", workspace=268435456)
+    (bench / "calls").unlink()
+    record = one(bench, plan, "--workspace", "268435456")
+    assert record["decision"] == "win", record["detail"]
+    launches = calls(bench)
+    assert [call["stage"] for call in launches] == ["probe"] + ["baseline", "edited"] * 2
+    assert all(_value(call["argv"], "--workspace") == "268435456" for call in launches)
+    # and those captures are not the request a default launch makes
+    mismatch = one(bench, plan)
+    assert mismatch["decision"] == "error" and "probe problem mismatch" in mismatch["detail"]
 
 
 # --- the client's default request is read from the client ------------------------------------
