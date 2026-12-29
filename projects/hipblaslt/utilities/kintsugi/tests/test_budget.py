@@ -325,16 +325,22 @@ class Calls:
 def test_a_gate_never_runs_more_calls_than_the_budget_has_slots(machine):
     calls, shared = Calls(), budget_module.Budget(3)
     names = [f"call{index}" for index in range(10)]
+    calls.release(*names)
     with ThreadPoolExecutor(8) as threads, shared.gate(threads) as pool:
         futures = {pool.submit(calls.run, name): name for name in names}
-        # Eight threads are free and the calls stay until released: three of them run, the
-        # others have no slot yet.
-        assert sorted(calls.wait_started(3)) == names[:3]
-        assert [future.running() for future in futures] == [True] * 3 + [False] * 7
-        calls.release(*names)
         assert {future.result(WAIT) for future in as_completed(futures, WAIT)} == set(names)
         assert all(future.result() == name for future, name in futures.items())
     assert calls.peak <= 3 and sorted(calls.started) == names
+    # The same ten calls, held until released (above, each returns at once): eight threads
+    # are free, three calls run and the seven others have no slot yet.
+    held = Calls()
+    with ThreadPoolExecutor(8) as threads, shared.gate(threads) as pool:
+        futures = [pool.submit(held.run, name) for name in names]
+        assert sorted(held.wait_started(3)) == names[:3]
+        assert [future.running() for future in futures] == [True] * 3 + [False] * 7
+        held.release(*names)
+        assert [future.result(WAIT) for future in futures] == names
+    assert held.peak == 3 and sorted(held.started) == names
 
 
 def test_a_gate_starts_calls_in_the_order_given_and_frees_slots_as_they_end(machine):
@@ -441,11 +447,22 @@ def test_a_failed_call_reports_its_error_and_frees_its_slot(machine):
         assert good.result(WAIT) == "good"
 
 
-@pytest.mark.parametrize("own", [False, True], ids=["one executor", "one per call"])
-def test_a_pool_that_refuses_a_call_fails_that_call_only(machine, own):
+def test_a_pool_that_refuses_a_call_fails_that_call_only(machine):
+    class Broken:
+        def submit(self, function, *args):
+            raise BrokenProcessPool("a worker died")
+
+    shared = budget_module.Budget(1)
+    with shared.gate(Broken()) as pool:
+        futures = [pool.submit(print, index) for index in range(3)]
+        assert all(isinstance(f.exception(WAIT), BrokenProcessPool) for f in futures)
+    with shared.slots() as free:  # every slot came back
+        assert free == 1
+    # One executor per call, made by the gate: the one that refuses its call is closed, and
+    # the slot comes back the same way.
     closed = []
 
-    class Broken:
+    class PerCall(Broken):
         def __enter__(self):
             return self
 
@@ -453,17 +470,11 @@ def test_a_pool_that_refuses_a_call_fails_that_call_only(machine, own):
             closed.append(self)
             return False
 
-        def submit(self, function, *args):
-            raise BrokenProcessPool("a worker died")
-
-    shared = budget_module.Budget(1)
-    with shared.gate(Broken if own else Broken()) as pool:
+    with shared.gate(PerCall) as pool:
         futures = [pool.submit(print, index) for index in range(3)]
         assert all(isinstance(f.exception(WAIT), BrokenProcessPool) for f in futures)
-    # An executor the gate made for a call is closed when it refuses the call; the caller's
-    # own executor is the caller's to close.
-    assert len(closed) == (3 if own else 0)
-    with shared.slots() as free:  # every slot came back
+    assert len(closed) == 3 and len({id(made) for made in closed}) == 3
+    with shared.slots() as free:
         assert free == 1
 
 

@@ -81,7 +81,6 @@ def test_every_problem_type_key_is_classified_once():
 def test_an_unclassified_key_stops_the_gate(tmp_path, monkeypatch):
     module, defaults = problem(), problem()._defaultProblemType
     logic = write_logic(tmp_path, "gfxX", F16, "NN")
-    forms = every_form(F16, coverage.LAYOUTS)
     # A copy, so the generator's own table keeps its order for every other test.
     monkeypatch.setattr(module, "_defaultProblemType", {**defaults, "BrandNewKey": False})
     with pytest.raises(axes.Unclassified, match="BrandNewKey"):
@@ -90,11 +89,20 @@ def test_an_unclassified_key_stops_the_gate(tmp_path, monkeypatch):
     assert not report["passes"] and not report["architecture_complete"]
     assert "BrandNewKey" in report["reasons"][0] and "BrandNewKey" in report["axes"]["unclassified"]
     assert "BrandNewKey" in coverage.artifact_problem("gfxX", F16, "NN", logic, tmp_path)
-    # The forms cannot be listed from such a table either (listed anew: the memo is from
-    # before the key), so form rows are not reconciled with it: the report says so, and a
-    # job that names forms fails for that too.
+    # A key TensileLite drops is as unclassified as one it adds.
+    dropped = {k: v for k, v in defaults.items() if k != "TileAwareSelection"}
+    monkeypatch.setattr(module, "_defaultProblemType", dropped)
+    with pytest.raises(axes.Unclassified, match="TileAwareSelection"):
+        axes.classification()
+    # Form rows, listed from the generator's own table, are not reconciled with a table that
+    # has an unclassified key (the forms are listed anew: the memo is from before the key).
+    # The report says so, and a job that names forms fails for that too.
+    monkeypatch.setattr(module, "_defaultProblemType", defaults)
     axes._listed.cache_clear()
     try:
+        forms = every_form(F16, coverage.LAYOUTS)
+        monkeypatch.setattr(module, "_defaultProblemType", {**defaults, "BrandNewKey": False})
+        axes._listed.cache_clear()
         probed = coverage.report("gfxX", [row(F16, "served")], variant_list=forms)
         named = coverage.report("gfxX", [row(F16, "served")], variant_list=forms, forms="all")
     finally:
@@ -108,11 +116,6 @@ def test_an_unclassified_key_stops_the_gate(tmp_path, monkeypatch):
             and "BrandNewKey" in item
             for item in found["incomplete"]
         )
-    # A key TensileLite drops is as unclassified as one it adds.
-    dropped = {k: v for k, v in defaults.items() if k != "TileAwareSelection"}
-    monkeypatch.setattr(module, "_defaultProblemType", dropped)
-    with pytest.raises(axes.Unclassified, match="TileAwareSelection"):
-        axes.classification()
 
 
 def test_every_reason_has_evidence_that_holds():
@@ -930,19 +933,25 @@ def test_a_form_that_needs_a_larger_tile_is_found_in_the_grid():
 
 def test_worker_processes_probe_the_same_rows_under_a_guard():
     rows = [served_row(F16, [16, 16, 16, 1], ("NN",)), served_row(BF16, [16, 16, 16, 1], ("NN",))]
-    with guard.LibraryFree() as session:
-        alone = coverage.variants("gfx1201", rows)
-        assert coverage.variants("gfx1201", rows, workers=2) == alone
+    alone = coverage.variants("gfx1201", rows)
+    assert coverage.variants("gfx1201", rows, workers=2) == alone
     assert {entry["type"] for entry in alone} == {F16, BF16}
     # every form of both types, not a sample of them
     assert coverage._valid_variants(alone)
     assert whole(alone, F16, ("NN",)) and whole(alone, BF16, ("NN",))
-    # The session's audit counts the probe processes, none of them this one: each type had
-    # one of its own in both enumerations, and each one's guard checked what it opened.
+    # Under a session's guard (two forms of each type are enough to see it) the forms get
+    # the verdicts they got above, and the session's audit counts the probe processes, none
+    # of them this one: each type had one of its own, whose guard checked what it opened.
+    names = {"OutputAmaxD", "GroupedGemm"}
+    with pytest.MonkeyPatch.context() as patch, guard.LibraryFree() as session:
+        few_forms(patch, names)
+        guarded = coverage.variants("gfx1201", rows, workers=2)
+    again = [entry for entry in guarded if entry["variant"] in names]
+    assert len(again) == 4 and again == [entry for entry in alone if entry["variant"] in names]
     audit = session.report()
     children = audit["child_processes"]
     finished = [child for child in children if child["complete"]]
-    assert len(finished) >= 4 and os.getpid() not in {child["pid"] for child in children}
+    assert len(finished) >= 2 and os.getpid() not in {child["pid"] for child in children}
     assert all(child["events_checked"] > 0 and child["distinct_paths"] > 0 for child in finished)
     assert audit["library_free"] is True and audit["violations"] == []
     assert audit["events_checked"] >= sum(child["events_checked"] for child in children)

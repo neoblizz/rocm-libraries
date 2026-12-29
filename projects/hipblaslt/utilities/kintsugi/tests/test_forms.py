@@ -237,6 +237,21 @@ def test_selected_forms_without_evidence_fail_the_gate(tmp_path, monkeypatch):
         )
 
     assert gate(rows)["passes"]
+    # No rows at all is not "nothing to build": every expected form lacks its verdict.
+    empty = gate([])
+    assert not empty["passes"] and not empty["architecture_complete"]
+    assert empty["forms"]["required"] == 0 and empty["forms"]["missing"] == 2 * len(rows)
+    assert "selected expected forms without a probe verdict" in empty["reasons"][-1]
+    # A verdict without a reason, and an unresolved one.
+    silent = [dict(entry, reasons=dict(entry["reasons"])) for entry in rows]
+    next(e for e in silent if e["variant"] == "GroupedGemm")["reasons"]["NN"] = ""
+    assert "1 selected form verdicts without a reason" in gate(silent)["reasons"][0]
+    assert gate(silent, ["amax"])["passes"]  # not this job's form
+    unknown = [dict(entry, layouts=dict(entry["layouts"])) for entry in rows]
+    next(e for e in unknown if e["variant"] == "GroupedGemm")["layouts"]["NN"] = "unresolved"
+    unresolved = gate(unknown)
+    assert unresolved["passes"] and unresolved["forms"]["unresolved"] == 1
+    assert not unresolved["architecture_complete"]
     # Without the rows nothing says which forms the scope's names are: the job does not pass.
     unprobed = gate(None)
     assert unprobed["reasons"] == ["the job's scope names forms, and the forms were not probed"]
@@ -254,21 +269,6 @@ def test_selected_forms_without_evidence_fail_the_gate(tmp_path, monkeypatch):
         "unresolved": 0,
     }
     assert probe["counts"]["required_forms"] == 1 and "covered_forms" not in probe["counts"]
-    # No rows at all is not "nothing to build": every expected form lacks its verdict.
-    empty = gate([])
-    assert not empty["passes"] and not empty["architecture_complete"]
-    assert empty["forms"]["required"] == 0 and empty["forms"]["missing"] == 2 * len(rows)
-    assert "selected expected forms without a probe verdict" in empty["reasons"][-1]
-    # A verdict without a reason, and an unresolved one.
-    silent = [dict(entry, reasons=dict(entry["reasons"])) for entry in rows]
-    next(e for e in silent if e["variant"] == "GroupedGemm")["reasons"]["NN"] = ""
-    assert "1 selected form verdicts without a reason" in gate(silent)["reasons"][0]
-    assert gate(silent, ["amax"])["passes"]  # not this job's form
-    unknown = [dict(entry, layouts=dict(entry["layouts"])) for entry in rows]
-    next(e for e in unknown if e["variant"] == "GroupedGemm")["layouts"]["NN"] = "unresolved"
-    unresolved = gate(unknown)
-    assert unresolved["passes"] and unresolved["forms"]["unresolved"] == 1
-    assert not unresolved["architecture_complete"]
 
 
 def test_the_libraries_that_serve_forms_are_timed_like_the_base_ones(tmp_path, monkeypatch):
@@ -341,16 +341,17 @@ def test_a_selection_builds_its_forms_only_and_refuses_unknown_names(tmp_path, m
         with pytest.raises(ValueError):
             build(tmp_path, "bad", variants=bad)
     assert not (tmp_path / "bad").exists()  # refused before anything is written
-    with pytest.raises(SystemExit) as usage:
-        driver.main(["--arch", ARCH, "--out", str(tmp_path / "cli"), "--variant", "warp"])
-    assert usage.value.code == 2 and not (tmp_path / "cli").exists()
-    assert "error: 'warp' is neither a form class (" in capsys.readouterr().err
     assert coverage.form_selection(["UseScaleCD+UseScaleAB=Scalar", "amax"]) == {
         "all": False,
         "classes": ["amax"],
         "forms": ["UseScaleAB=Scalar+UseScaleCD"],
     }
     assert coverage.form_selection(None) is None and coverage.form_selection([]) is None
+    # The command line refuses the same unknown name as a usage error, before the job directory.
+    with pytest.raises(SystemExit) as usage:
+        driver.main(["--arch", ARCH, "--out", str(tmp_path / "cli"), "--variant", "warp"])
+    assert usage.value.code == 2 and not (tmp_path / "cli").exists()
+    assert "error: 'warp' is neither a form class (" in capsys.readouterr().err
 
 
 def test_without_variants_a_job_is_unchanged_and_says_what_it_left(tmp_path, monkeypatch):
