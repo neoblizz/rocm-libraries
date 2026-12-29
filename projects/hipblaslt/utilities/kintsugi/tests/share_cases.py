@@ -30,7 +30,8 @@ from . import parallel_harness as harness
 
 # JSON: {"notes": directory, "labels": [label], "hold": [library], "release": file,
 # "refuse": file, "pause": [directory, release], "watch": [directory],
-# "forms": {"names": [form], "epilogue": bool}, "fingerprint": {part: value}}
+# "forms": {"names": [form], "epilogue": bool}, "fingerprint": {part: value},
+# "leftover": [library]}
 STEER = "SHARE_CASES"
 MODULE = "kintsugi.tests.share_cases"
 ARCH = harness.ARCH
@@ -103,7 +104,8 @@ def worker(arch, label, layout, out_dir, deny, options):
     """``harness.worker`` in a library process, steered by the ``STEER`` of its command: a
     note per start (``starts``); a library of ``hold`` waits, before it synthesizes, until
     the test releases it (the file ``release``, or that name with ``-label-layout``) or
-    its command is gone (``held``, ``unheld``)."""
+    its command is gone (``held``, ``unheld``); a library of ``leftover`` leaves, beside
+    its files, a logic file its record does not report."""
     steer, name = steering(), f"{label} {layout}"
     mine = {"library": name, "pid": os.getpid(), "group": os.getpgid(0), "session": os.getsid(0)}
     mark = f"{label}-{layout}.{os.getpid()}.{os.urandom(3).hex()}"  # of this call alone
@@ -121,7 +123,13 @@ def worker(arch, label, layout, out_dir, deny, options):
                 break
             time.sleep(0.02)
         _note(steer, f"unheld-{mark}", dict(mine, why=why))
+    root = Path(options.get("stage") or out_dir)  # where this library's files go
     record = harness.worker(arch, label, layout, out_dir, deny, options)
+    if name in steer.get("leftover", ()):
+        # A logic file no record reports, as a library leaves that failed after it wrote one.
+        left = root / driver.slug(label) / f"{arch}_left_{layout}.yaml"
+        left.parent.mkdir(parents=True, exist_ok=True)
+        left.write_text("left: by a library that failed\n")
     _note(steer, f"ended-{mark}", mine)
     return record
 
