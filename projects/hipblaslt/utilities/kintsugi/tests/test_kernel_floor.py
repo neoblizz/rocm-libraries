@@ -8,7 +8,6 @@ import json
 import random
 from types import SimpleNamespace
 
-import numpy as np
 import pytest
 from kintsugi.advisor import models
 from kintsugi.advisor.zeroshot import coverage, floor, mx, oracle, shapes, synth
@@ -119,8 +118,10 @@ def test_a_floor_raises_the_least_size_and_names_the_rule():
     assert shapes.outside_reason(dict(size, n=0), domain) == f"n outside [2, {high}]"
     assert shapes.outside_reason(dict(size, n=-3), domain) == f"n outside [2, {high}]"
     assert shapes.outside_reason(dict(size, n=2.0), domain) == f"n outside [2, {high}]"
-    # Past the box a joint limit names the reason if one fails, else the box does.
-    assert "budget" in shapes.outside_reason({"m": 1, "n": high + 1, "k": 1, "batch": 1}, domain)
+    # Above its ceiling a size has the box's reason, as without the floor.
+    above = {"m": 1, "n": high + 1, "k": 1, "batch": 1}
+    assert shapes.outside_reason(above, plain) == f"n outside [1, {high}]"
+    assert shapes.outside_reason(above, domain) == f"n outside [2, {high}]"
     limit = domain["box"]["k"][1]
     assert limit == shapes.INDEX_MAX
     assert shapes.outside_reason({"m": 1, "n": 2, "k": limit + 1, "batch": 1}, domain) == (
@@ -154,22 +155,28 @@ def test_sizes_beyond_the_offsets_of_the_floor_have_no_kernel():
     assert flat[shapes.FLOOR]["kernels"][0]["BufferLoad"] is False
     reasons = [shapes.outside_reason(dict(zip(shapes.AXES, size)), flat) for size in cases]
     assert reasons == [None, None, "no kernel: BufferStoreOffsetLimitCheck"]
-    # The box is the projection of what is left: with N at its least value of 2, M ends at
-    # the store offset of D (M * 2 * 4 bytes), and one more is the generator's refusal.
-    assert plain["box"]["m"][1] > domain["box"]["m"][1] == (0xFFFFF000 - 1) // 8
-    past = {"m": domain["box"]["m"][1] + 1, "n": 2, "k": 1, "batch": 1}
+    # The ceilings of the box are those of the domain without the floor. With N at its
+    # least value of 2, M ends inside the box, at the store offset of D (M * 2 * 4 bytes),
+    # and one more is the generator's refusal.
+    assert shapes.unfloored(domain) == plain
+    last = (0xFFFFF000 - 1) // 8
+    assert last < domain["box"]["m"][1] == plain["box"]["m"][1]
+    past = {"m": last + 1, "n": 2, "k": 1, "batch": 1}
+    assert shapes.outside_reason(dict(past, m=last), domain) is None
     assert shapes.outside_reason(past, plain) is None
     assert shapes.outside_reason(past, domain) == "no kernel: BufferStoreOffsetLimitCheck"
     # The domain is of packed sizes: a field of a request in the dict changes no answer.
     inside = {"m": 64, "n": 32, "k": 64, "batch": 1}
     assert shapes.outside_reason(dict(inside, lda=1 << 26, stratum="x"), domain) is None
     assert shapes.no_kernel_reason(dict(inside, lda=1 << 26), domain[shapes.FLOOR]) is None
+    # Beside the least sizes each axis ends at or below its ceiling, where a joint limit or
+    # the floor says.
+    corner = {a: domain["box"][a][0] for a in shapes.AXES}
     for axis in shapes.AXES:
-        low, high = domain["box"][axis]
-        corner = {a: domain["box"][a][0] for a in shapes.AXES}
-        assert shapes.outside_reason(dict(corner, **{axis: high}), domain) is None
-        if high < shapes.INDEX_MAX and axis != "batch":
-            assert shapes.outside_reason(dict(corner, **{axis: high + 1}), domain)
+        last = shapes._upper(domain, corner, axis, domain["box"][axis][1])
+        assert shapes.outside_reason(dict(corner, **{axis: last}), domain) is None
+        if last < shapes.INDEX_MAX and axis != "batch":
+            assert shapes.outside_reason(dict(corner, **{axis: last + 1}), domain)
 
 
 def test_a_size_is_outside_only_when_every_floor_kernel_refuses_it():
@@ -199,11 +206,16 @@ def test_a_size_is_outside_only_when_every_floor_kernel_refuses_it():
     assert [least[name] for name in floor.EXTENT] == [128, 16, 16]
     pointwise = _floor({"MacroTile0": 16, "MacroTile1": 16}, problem_type=TN, types=types)
     assert shapes.no_kernel_reason(both, pointwise) is None
-    # The box is the union of what the families take: the longer K of the two.
-    assert domain["box"]["k"][1] == max(
-        _domain(_floor(alone, problem_type=TN, types=types), types=types)["box"]["k"][1]
+    # The box is that of the domain without the floor. Along K, beside M of 10, the two
+    # families together reach as far as the longer of them.
+    assert domain["box"] == plain["box"]
+    start = dict(both, m=10, k=1)
+    reach = lambda found: shapes._upper(found, start, "k", found["box"]["k"][1])  # noqa: E731
+    each = [
+        reach(_domain(_floor(alone, problem_type=TN, types=types), types=types))
         for alone in (tall, wide)
-    )
+    ]
+    assert reach(domain) == max(each) > min(each)
     sample = shapes.sobol(256, 5, domain) + shapes.boundary_strata(5, 8, domain)
     assert all(shapes.no_kernel_reason(s, found) is None for s in sample)
     # The list states that one condition: each floor kernel may fail another check.
@@ -321,27 +333,27 @@ def test_draws_and_local_neighbours_stay_above_the_least_size():
 
 def test_the_prime_stratum_draws_above_a_raised_least_size():
     """A read of 32 elements of B leaves N of 32 or more: the primes of that side are drawn
-    from there on, not thrown away one by one."""
+    from there up to where N ends beside the least primes of the other sides, whatever the
+    common ceiling of the stratum."""
     found = _floor({B: 32})
-    domain = _domain(found, budget=20480)  # the primes of the stratum end at 61
+    domain = _domain(found, budget=20480)  # the common ceiling of the stratum is 61
     assert domain["box"]["n"][0] == 32
     excluded = {}
     sample = shapes.boundary_strata(3, 32, domain, excluded=excluded)
     primes = [s for s in sample if s["stratum"] == "prime"]
     assert len(primes) > 16 and "prime" not in excluded
     assert all(shapes._is_prime(s[axis]) for s in primes for axis in "mnk")
-    assert {s["n"] for s in primes} <= {37, 41, 43, 47, 53, 59, 61}
+    assert min(s["n"] for s in primes) >= 37 and max(s["n"] for s in primes) > 61
+    assert max(max(s["m"], s["k"]) for s in primes) <= 61
     assert min(s["m"] for s in primes) < 32 > min(s["k"] for s in primes)
-    # Where the budget holds no such prime the stratum is named as before, with the reason.
+    # A common ceiling below the least N keeps the stratum: (2, 37, 2, 1) needs 337 bytes
+    # of the 4,096.
     excluded = {}
     tiny = shapes.boundary_strata(3, 32, _domain(found, budget=4096), excluded=excluded)
-    assert not [s for s in tiny if s["stratum"] == "prime"]
-    assert excluded["prime"] == "no prime in [32, 27]"
-    # Without a raised bound the draws are the same numbers as ever.
-    rng, again = np.random.default_rng(5), np.random.default_rng(5)
-    assert [shapes._prime(97, rng) for _ in range(20)] == [
-        shapes._prime(97, again, 2) for _ in range(20)
-    ]
+    primes = [s for s in tiny if s["stratum"] == "prime"]
+    assert primes and "prime" not in excluded
+    assert all(shapes._is_prime(s[axis]) for s in primes for axis in "mnk")
+    assert all(s["n"] >= 37 and max(s["m"], s["k"]) <= 27 for s in primes)
 
 
 def test_a_floor_that_leaves_no_size_is_an_error():
