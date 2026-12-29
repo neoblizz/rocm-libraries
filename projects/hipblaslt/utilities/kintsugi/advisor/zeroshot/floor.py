@@ -372,11 +372,22 @@ def _buffer(probe, references, name, oracle):
     return False, entry
 
 
-def buffers(search, references, oracle):
-    """``{name: derives off}`` of ``BufferLoad`` and ``BufferStore`` for the problem type of
-    ``oracle``, on ``references`` (legal genomes of the search)."""
-    probe = _Probe(search)
-    return {name: _buffer(probe, references, name, oracle)[0] for name in BUFFERS}
+def published(search, floor, oracle):
+    """The buffers of ``floor`` asked again, of the problem type a library was published
+    with (``oracle``), on the floor's reference kernels: the type asked (``asked_of``), each
+    buffer's evidence in that type's own words, the sizes left out reworded with them
+    (``no_kernel``), and ``differs``: the buffers TensileLite answers otherwise than the
+    floor holds."""
+    probe, held = _Probe(search), least(floor)
+    out, evidence = {"asked_of": oracle.problem_name}, dict(floor["evidence"])
+    differs = []
+    for name in BUFFERS:
+        off, evidence[name] = _buffer(probe, evidence["references"], name, oracle)
+        out[name] = evidence[name]
+        if off == held[name]:
+            differs.append(name)
+    out.update(no_kernel=no_kernel({**floor, "evidence": evidence}), differs=differs)
+    return out
 
 
 def _minimal(kernels):

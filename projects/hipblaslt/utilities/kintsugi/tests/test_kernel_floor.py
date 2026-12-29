@@ -811,8 +811,9 @@ def test_a_buffer_the_generator_derives_off_bounds_nothing():
         request.get("BufferLoad") is False or request.get("BufferStore") is False
         for request in published.asked
     )
-    again = floor.buffers(_search(Generator(loads=None, stores=None)), [PROBE], published)
-    assert again == {"BufferLoad": False, "BufferStore": False}
+    again = floor.published(_search(Generator(loads=None, stores=None)), found, published)
+    assert again["asked_of"] == "Cijk_fake_Bias" and again["differs"] == []
+    assert again["no_kernel"] == found["no_kernel"]
 
 
 @needs_generator
@@ -1009,7 +1010,7 @@ def test_the_seed_family_reads_the_probe_the_domain_rests_on():
     assert [least[name] for name in floor.EXTENT] == [128, 16, 16] and least[B] == 2
     search._floor = None  # no legal reference kernel: nothing is known to derive
     assert not search.derives_without("BufferLoad") and search.floor_least() is None
-    assert search.floor_breaches() == [] and search.floor_drift(SimpleNamespace()) is None
+    assert search.floor_breaches() == [] and search.floor_published(SimpleNamespace()) is None
 
 
 @needs_generator
@@ -1024,16 +1025,31 @@ def test_a_published_type_that_answers_otherwise_fails_the_certificate():
     search.params = lambda genomes, instruction: [dict(genome) for genome in genomes]
     same = Generator()
     same.problem_name = "Cijk_fake_Bias"
-    assert search.floor_drift(same) is None and not same.asked
-    # Another type that answers as the floor does is no drift; one that derives flat loads is.
-    assert search.floor_drift(Generator()) is None
-    drift = search.floor_drift(Generator(loads=None))
-    assert "asked of Cijk_fake_Bias" in drift and "BufferLoad" in drift
-    assert "BufferStore" not in drift.split("otherwise for")[1]
-    search.kernels = [SimpleNamespace(state=dict(KERNEL, DepthU=64))]
-    assert search.floor_breaches() == [
-        "a derived kernel has DepthU 64 with macro tile 16 x 32: no floor kernel asserts as little"
-    ]
+    assert search.floor_published(same) is None and not same.asked
+    # Another type that answers as the floor does is no drift. Its own words are recorded:
+    # the floor's are those of the type it asked.
+    prefetch = "BufferLoad=0 does not support PrefetchGlobalRead>=2"
+    answered = search.floor_published(Generator(loads=prefetch))
+    assert answered["asked_of"] == "Cijk_fake" and answered["differs"] == []
+    assert "drift" not in answered and answered["BufferLoad"]["refused"] == {prefetch: 3}
+    assert answered["BufferStore"]["kept_on"] == 3
+    assert answered["no_kernel"][-1]["why"] == f"{prefetch}; {floor.KEPT_ON}"
+    assert answered["no_kernel"][:-1] == found["no_kernel"][:-1]
+    assert found["no_kernel"][-1]["why"] == f"{NO_FLAT_LOADS}; {NO_FLAT_STORES}"
+    # A type that derives flat loads is a drift: the load offsets left out are not its own.
+    moved = search.floor_published(Generator(loads=None))
+    assert moved["differs"] == ["BufferLoad"]
+    assert "asked of Cijk_fake_Bias" in moved["drift"] and "BufferLoad" in moved["drift"]
+    assert "BufferStore" not in moved["drift"].split("otherwise for")[1]
+    # A breach is one of a kernel the search derived or of one written in its place.
+    below = SimpleNamespace(state=dict(KERNEL, DepthU=64))
+    breach = (
+        "a derived kernel has DepthU 64 with macro tile 16 x 32: no floor kernel asserts as "
+        "little"
+    )
+    assert search.floor_breaches() == [] and search.floor_breaches([below]) == [breach]
+    search.kernels = [below]
+    assert search.floor_breaches() == [breach]
 
 
 def test_a_challenge_needs_the_same_floor_in_the_certificate_and_the_sizes(tmp_path, monkeypatch):

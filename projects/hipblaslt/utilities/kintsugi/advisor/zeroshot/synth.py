@@ -634,7 +634,7 @@ class Synthesis:
         """The oracle of the problem type the library is to be published with: the search's
         own, or its type with the post-selection patterns shipped logic carries
         (``always_on.plan``). Which of them TensileLite takes is known only once the kernels
-        are chosen: ``floor_drift`` checks the type that was published."""
+        are chosen: ``floor_published`` asks the type that was published."""
         if not self.post_selection:
             return self.oracle
         key = always_on_module.type_key(self.oracle.problem.state)
@@ -680,33 +680,37 @@ class Synthesis:
         floor = self.kernel_floor()
         return None if floor is None else floor_module.least(floor)
 
-    def floor_drift(self, oracle):
-        """Why the floor does not hold for the problem type a library was published with
-        (``oracle``), or None. The buffers were asked of the type planned before the search;
-        a pattern TensileLite refused afterwards leaves another type, which is asked again."""
+    def floor_published(self, oracle):
+        """TensileLite's answers of the buffers for the problem type a library was published
+        with (``oracle``), where that is not the type the floor asked (``floor.published``),
+        with ``drift``: why the floor does not hold for it, if an answer differs. None for
+        the type the floor asked, and without a floor. The buffers were asked of the type
+        planned before the search; a pattern TensileLite refused afterwards leaves another
+        type, which answers in words of its own."""
         floor = self._floor or None
         if floor is None:
             return None
         asked = floor["evidence"]["BufferLoad"]["asked_of"]
         if oracle.problem_name == asked:
             return None
-        found = floor_module.buffers(self, floor["evidence"]["references"], oracle)
-        required = floor_module.least(floor)
-        moved = [name for name, off in found.items() if off == required[name]]
-        if not moved:
-            return None
-        return (
-            f"the size domain's floor was asked of {asked}; the library is published as "
-            f"{oracle.problem_name}, where TensileLite answers otherwise for "
-            f"{' and '.join(moved)}: the sizes left out are not those of the published type"
-        )
+        found = floor_module.published(self, floor, oracle)
+        if found["differs"]:
+            found["drift"] = (
+                f"the size domain's floor was asked of {asked}; the library is published as "
+                f"{oracle.problem_name}, where TensileLite answers otherwise for "
+                f"{' and '.join(found['differs'])}: the sizes left out are not those of the "
+                "published type"
+            )
+        return found
 
-    def floor_breaches(self):
-        """What the kernels of this search assert below its floor (``floor.breaches``)."""
+    def floor_breaches(self, written=()):
+        """What the kernels of this search assert below its floor (``floor.breaches``), and
+        the certificates ``written`` in their place: an attachment derives them again."""
         floor = self._floor or None
         if floor is None:
             return []
-        return floor_module.breaches(floor, [certificate.state for certificate in self.kernels])
+        states = [certificate.state for certificate in (*self.kernels, *written)]
+        return floor_module.breaches(floor, states)
 
     def make_sizes(self):
         self.excluded_strata = {}
@@ -1992,9 +1996,11 @@ def _synthesize(
             record["epilogue"] = bool(attached["attached"])
     if settings.in_process:
         record["always_on"]["pins_verified"] = len(rows)
-    # The floor holds for the type the library is written with, and no kernel undercut it.
-    breaches = synth.floor_breaches()
-    floor_reasons = [synth.floor_drift(oracle or synth.oracle), *breaches]
+    # The floor holds for the type the library is written with, and no kernel undercut it:
+    # none the search derived, none the attachment derived again.
+    published = synth.floor_published(oracle or synth.oracle)
+    breaches = synth.floor_breaches(certificates or ())
+    floor_reasons = [(published or {}).get("drift"), *breaches]
     floor_reasons = [f"size domain: {why}" for why in floor_reasons if why]
     # write and load with TensileLite's own library creation path
     written = certificates or selected
@@ -2083,6 +2089,8 @@ def _synthesize(
         "reasons": reasons,
         # kernels this search derived that assert less than every floor kernel of the domain
         "floor_breaches": breaches,
+        # the published type's own answers of the buffers, where the floor asked another
+        "floor_published": published,
         "stop": final.get("stop"),
         "regret_of": "the kernel the runtime dispatches (runtime-parity Origami order)",
         "heldout_worst_best_member": (final.get("heldout_regret_best_member") or {}).get("worst"),
