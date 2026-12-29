@@ -61,6 +61,14 @@ JOB_SCHEMAS = (
 LAYOUTS = ("NN", "NT", "TN", "TT")
 CONJUGATE_LAYOUTS = ("NC", "CN", "TC", "CT", "CC")  # C: transposed and conjugated
 FAILING = ("gap", "inconclusive", "error")
+# How a printed line says each problem-type status; reports and records keep the values.
+STATUS_WORDS = {
+    "served": "supported",
+    "gap": "not buildable",
+    "inconclusive": "undetermined",
+    "excluded": "not supported",
+    "error": "check error",
+}
 # What hipBLASLt's API can request, from rocblaslt/src/include/tensile_type_map.hpp (checked
 # against that file by the tests; the library-free server may not read it).
 API_UNREACHABLE_STORAGE = {
@@ -2031,25 +2039,93 @@ def report(
     return result
 
 
+def some(number, noun, plural=None):
+    """``1 library``, ``2 libraries``: a count with its noun in the number that fits."""
+    return f"{number} {noun if number == 1 else plural or noun + 's'}"
+
+
+def headline(arch, result):
+    """The first line the command prints of a report: what was checked; the data types of the
+    architecture by status; for the scope, the libraries it requires with how many are built
+    and missing, and the same for the variants it names, counted per transpose; whether the
+    check passed. Every count of the report is in the line: one without words here is
+    printed by its name, and one the report lacks is left out."""
+    counts = dict(result["counts"])
+    if result["kind"] == "probe":
+        what = "support check (no job)"
+    else:
+        what = f"problem-type coverage check of the job ({result['scope']})"
+
+    def worded(words):
+        return ", ".join(
+            f"{counts.pop(name)} {word}" for name, word in words.items() if name in counts
+        )
+
+    statuses = worded(STATUS_WORDS)
+    parts = []
+    if "required_libraries" in counts:
+        required = counts.pop("required_libraries")
+        text = f"{some(required, 'library', 'libraries')} required in scope"
+        built = worded({"covered": "built", "uncovered": "missing"})
+        # A library that only serves a variant of the scope is counted as built too.
+        note = " (with the libraries of variants)" if "required_forms" in counts else ""
+        parts.append(text + (f", {built}{note}" if built else ""))
+    if "required_forms" in counts:
+        required = counts.pop("required_forms")
+        text = f"{some(required, 'variant and transpose pair')} required in scope"
+        covered = worded({"covered_forms": "covered", "uncovered_forms": "missing"})
+        parts.append(text + (f", {covered}" if covered else ""))
+    parts += [f"{name} {count}" for name, count in counts.items()]
+    return (
+        f"{arch} {what}: {some(result['candidates'], 'data type')} of the architecture"
+        + (f" ({statuses})" if statuses else "")
+        + "".join(f"; {part}" for part in parts)
+        + f": {'PASS' if result['passes'] else 'FAIL'}"
+    )
+
+
+# The label a reason or an incomplete item of a report starts with, as a printed line says it.
+LABEL_WORDS = {
+    **{status: STATUS_WORDS[status] for status in FAILING},
+    "uncovered": "no built library",
+    "uncovered form": "no built library for the variant",
+    "requested but not served": "requested but not supported",
+    "forms not probed": "variants not checked",
+}
+
+
+def said(text):
+    """A reason or an incomplete item of a report as a line says it: its leading label in the
+    printed word. The report keeps its own text."""
+    label, colon, rest = text.partition(": ")
+    return f"{LABEL_WORDS[label]}: {rest}" if colon and label in LABEL_WORDS else text
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="python -m kintsugi.advisor.zeroshot.coverage",
-        description="Enumerate an architecture's GEMM problem types and gate a zero-shot job's "
-        "coverage. Exit 0 when complete, 1 when a type is uncovered, a gap, inconclusive or an "
-        "error, 2 when the enumeration cannot run or the job is malformed.",
+        description="List an architecture's GEMM problem types with what TensileLite supports "
+        "(the support check), and with a job, check that the job built a library for each one "
+        "in its scope (the problem-type coverage check). Exit 0 when the check passes, 1 when "
+        "it fails (the lines after the first say why), 2 when the support check cannot run or "
+        "the job is malformed.",
     )
     parser.add_argument("--arch", required=True)
-    parser.add_argument("--job", help="zero-shot-job.json or build-result.json of a job to gate")
+    parser.add_argument("--job", help="zero-shot-job.json or build-result.json of a job to check")
     parser.add_argument("--output", help="write the report as JSON here")
     parser.add_argument(
-        "--variants", action="store_true", help="probe the forms of every served type (slow)"
+        "--variants",
+        action="store_true",
+        help="also check the problem-type variants of every supported data type (slow)",
+    )
+    parser.add_argument("--workers", type=int, default=1, help="processes of the support check")
+    parser.add_argument(
+        "-v", "--verbose", action="store_true", help="print the status of every problem type"
     )
     parser.add_argument(
-        "--workers", type=int, default=1, help="processes probing the types and the forms"
-    )
-    parser.add_argument("-v", "--verbose", action="store_true", help="print every verdict")
-    parser.add_argument(
-        "--coverage-cache", metavar="DIR", help=f"cache the probed matrix here (env {CACHE_ENV})"
+        "--coverage-cache",
+        metavar="DIR",
+        help=f"keep the support check's results here (env {CACHE_ENV})",
     )
     args = parser.parse_args(argv)
     if args.coverage_cache:
@@ -2088,28 +2164,23 @@ def main(argv=None):
     if args.output:
         with open(args.output, "w") as handle:
             handle.write(text + "\n")
-    counts = result["counts"]
-    kind = "probe (no job gated)" if result["kind"] == "probe" else f"gate ({result['scope']})"
-    print(
-        f"{args.arch} {kind}: {result['candidates']} candidates, "
-        + ", ".join(f"{k} {v}" for k, v in counts.items())
-        + f": {'PASS' if result['passes'] else 'FAIL'}"
-    )
+    print(headline(args.arch, result))
     if "mx" in result:
-        print("  MX: " + ", ".join(f"{k} {v}" for k, v in result["mx"]["counts"].items()))
+        print("  " + mx_module().summary(result["mx"]))
     for note in result["notes"]:
         print(f"  note: {note}")
     if args.verbose:
         for row in matrix(args.arch):
             for layout, v in row["layouts"].items():
-                print(f"  {v['status']:12} {row['type']} {layout}: {v.get('reason', '')}"[:300])
+                word = STATUS_WORDS.get(v["status"], v["status"])
+                print(f"  {word:14} {row['type']} {layout}: {v.get('reason', '')}"[:300])
         for v in (result.get("variants") or {}).get("rows", []):
             for layout, (status, reason) in variant_pairs(v).items():
-                print(f"  form {status:11} {v['type']}+{v['variant']} {layout}: {reason}"[:300])
+                print(f"  variant {status:11} {v['type']}+{v['variant']} {layout}: {reason}"[:300])
     for item in result["incomplete"]:
-        print(f"  architecture incomplete: {item}")
+        print(f"  architecture incomplete: {said(item)}")
     for reason in result["reasons"]:
-        print(f"  {reason}")
+        print(f"  {said(reason)}")
     return 0 if result["passes"] else 1
 
 
