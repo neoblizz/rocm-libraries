@@ -280,9 +280,10 @@ hand.
   guard with the session's rules; what its guard checked is counted in the session's audit
   (`child_processes`), and a refused read or a dead process fails the enumeration. Rows are placed by
   table and layout position, so the matrix, the variants and their cache records are the same for any
-  count. The default is 1: every probe in the calling process. The count may be a function that returns
-  a context manager yielding it (`discovery.held`), which is how a CPU budget lends its slots: it is
-  called only when probes have to run, so a memoized or cached matrix claims nothing.
+  count. The default of `matrix` is 1: every probe in the calling process; what a build probes with is
+  in §3.11 (Probes). The count may be a function that returns a context manager yielding it
+  (`discovery.held`), which is how a CPU budget lends its slots: it is called only when probes have to
+  run, so a memoized or cached matrix claims nothing.
 - Failures leave nothing behind, whatever the count. A probe turns a read the read guard
   refuses into a verdict, so an enumeration during which the guard refused a read ends in
   `CoverageError` and is neither kept nor cached. A probe process journals each refusal as it happens:
@@ -2490,6 +2491,18 @@ module lists what a caller would have to supply for that.
 - **Build checks.** `logic_check` starts a thread per supported ISA (24), so the checks take turns: one at
   a time per 24 CPUs of the budget. A check waits for its turn as long as it takes and none is skipped;
   the slot of a worker that died is free at once (a byte-range lock the kernel releases).
+- **Probes.** The types, the forms and the MX cases are probed before any library starts, outside
+  the budget's slots unless their count is a function that claims them (§3.1). A stated count is the
+  most of them at once, as it is: `--workers N` on the driver CLI for all three,
+  `build_all(workers=N)` for the forms and the MX cases, `discovery_workers=N` for the types and,
+  above 1, the forms, before `workers`. Without a count the types are probed in the calling process
+  and the MX cases as `mx.matrix` chooses (`KINTSUGI_MX_WORKERS`, else a third of the machine's
+  CPUs). The forms take the CPUs of the budget when the build made that budget itself (the driver
+  CLI, a direct call), not a third of the machine's, of which an allocation can be a small part. A
+  build on a budget it was given (a server's) keeps the third: the CPUs of that budget are other
+  builds' too. A share and a merge (§3.12) probe with no count above the CPUs of their budget,
+  stated or not. What a job builds is the same for any count; the `workers` and `cpu_budget` it
+  records follow a stated count.
 - **Record.** The job holds `workers` and `cpu_budget` (the slots, each cap and which one bound).
   `workers` is the libraries that run at once when each holds one slot; with an exact helper count
   fewer do (four libraries on four slots with one helper each run two at a time), which the build's

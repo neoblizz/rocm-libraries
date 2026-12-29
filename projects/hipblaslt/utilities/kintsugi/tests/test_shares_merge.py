@@ -1350,6 +1350,16 @@ def test_a_share_and_a_merge_probe_within_the_cpu_budget(tmp_path, monkeypatch):
     driver.build_all(
         harness.ARCH, tmp_path / "plain", progress=lambda _: None, attestation=lambda: GUARDED
     )
+    # The forms of a build that made its own budget take that budget's CPUs.
+    assert ("variant_rows", 2) in asked and ("mx_matrix", None) in asked
+    del asked[:]
+    driver.build_all(
+        harness.ARCH,
+        tmp_path / "given",
+        progress=lambda _: None,
+        attestation=lambda: GUARDED,
+        budget=budget.Budget(),
+    )
     assert ("variant_rows", 32) in asked and ("mx_matrix", None) in asked  # as it was
 
 
