@@ -16,8 +16,8 @@ earlier runs.
 | 11 | Record the results, check promotion | CPU, command line |
 
 From step 6 on, the runbook uses the command-line form of each check, not the MCP tool of the same
-name (`kintsugi_freeze_check`, `kintsugi_challenge_sizes`, `kintsugi_evaluation_plan`,
-`kintsugi_record_evaluation`, `kintsugi_promotion_check`). Both call the same functions and write
+name (`kintsugi_freeze_check`, `kintsugi_evaluation_sizes`, `kintsugi_evaluation_plan`,
+`kintsugi_record_evaluation`, `kintsugi_acceptance_check`). Both call the same functions and write
 the same files, but the tools serve only the session that built the job: the trace is complete
 only once the server has exited, a job cannot be looked up after that, and a server never reads a
 dataset under one of its deny paths.
@@ -102,7 +102,7 @@ export KINTSUGI_SCORER=<path>/origami-score
 export KINTSUGI_OPERAND_BUDGET_BYTES=<bytes of device memory the operands may use>
 export KINTSUGI_DENY_PATHS=<earlier runs>:<installed libraries>:<evaluation data>
 <hide the device node> strace -f -y -e trace=%file,%process,chdir,fchdir -o TRACE \
-    python3 -P -m kintsugi.mcp --work-dir FRESH_DIR/work --library-free --wait 50
+    python3 -P -m kintsugi.mcp --work-dir FRESH_DIR/work --no-existing-logic --wait 50
 ```
 
 - Hide the device node with a `/dev/null` bind mount in a user and mount namespace: `/dev/dxg` on WSL,
@@ -127,8 +127,8 @@ The exchange is newline-delimited JSON-RPC:
 → {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"client","version":"1"}}}
 → {"jsonrpc":"2.0","method":"notifications/initialized"}
 → {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"kintsugi_capabilities","arguments":{"arch":"ARCH"}}}
-   check: library_free == true, modes.library.available == true,
-          modes.library.zero_shot_native["ARCH"].available == true (its runtime_profile.status
+   check: no_existing_logic == true, modes.library.available == true,
+          modes.library.origami_ranking["ARCH"].available == true (its runtime_profile.status
           is "reported", "nominal" or "unknown"; promotion always needs a passing parity replay,
           and only "reported" passes the runtime-profile gate without one)
 → {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"kintsugi_parse_request","arguments":{"description":"<the request, with ARCH>"}}}
@@ -137,7 +137,7 @@ The exchange is newline-delimited JSON-RPC:
    → {"job_id":"<JOB>","state":"running",...}
 → {"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"kintsugi_job","arguments":{"job_id":"<JOB>","wait_seconds":600}}}
    repeat while state is running; save the final reply as build-result.json
-→ {"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"kintsugi_type_coverage","arguments":{"job_id":"<JOB>"}}}
+→ {"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"kintsugi_problem_type_support","arguments":{"job_id":"<JOB>"}}}
 → {"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"kintsugi_freeze_check","arguments":{"job_id":"<JOB>"}}}
    then close stdin: the server stops and closes its audit, which completes TRACE
 ```
@@ -158,15 +158,15 @@ The exchange is newline-delimited JSON-RPC:
 
   ```
   kintsugi/scripts/mcp_client.py --out DIR --request-file REQUEST.txt \
-      --then kintsugi_type_coverage --then kintsugi_freeze_check \
+      --then kintsugi_problem_type_support --then kintsugi_freeze_check \
       -- kintsugi/scripts/mcp-server.sh --trace DIR/trace --hide-device NODE --work-dir DIR/work
   ```
 
   Before it builds, it checks that the server offers each tool, that each planned call fits the schema
   the tool advertises (argument names, required arguments, number bounds), that
   `modes.library.available` is true, and that the parse is `ready` with mode `library`. The other
-  checks above stay manual, on `capabilities.json` and `parsed-request.json`: `library_free`,
-  `zero_shot_native` for the architecture and its `runtime_profile`, `source`, `data_types`,
+  checks above stay manual, on `capabilities.json` and `parsed-request.json`: `no_existing_logic`,
+  `origami_ranking` for the architecture and its `runtime_profile`, `source`, `data_types`,
   `coverage.passes` and `effective_request`. It stops at a question (`needs_input`, or a parse that is
   not `ready`), prints the job's support table (what was built per data type and transpose) and then
   the verdict line, and exits 0 only when the job state is `succeeded` and every
