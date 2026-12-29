@@ -1386,9 +1386,8 @@ def variant_rows(arch, progress=None, workers=None):
             progress(f"probing the forms of every served type on {arch}")
         rows = matrix(arch, progress, workers)
         with discovery.held(workers) as count:
-            if count and count > 1:
-                return variants(arch, rows, count, progress)
-            return variants(arch, rows)
+            # One process wide as well: ``progress`` is where a caller's cancellation is heard.
+            return variants(arch, rows, max(1, count or 1), progress)
 
     rows = _shared("variants", _VARIANTS, arch, compute, progress, {"owners": owners})
     _VARIANT_OWNERS[arch] = owners

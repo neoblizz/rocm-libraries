@@ -1005,9 +1005,23 @@ class Handlers:
         return target
 
     def _job(self, kind, arguments, function, listener):
-        """Start a job, wait up to ``wait_seconds`` for it and return its description."""
+        """Start a job, wait up to ``wait_seconds`` for it and return its description. A job
+        that is claimed while the server stops ends before ``function`` runs."""
+        from ..advisor.jobs import Cancelled
+
         wait = arguments.get("wait_seconds", self.server.default_wait)
-        job = self.server.jobs.start(kind, function, wait=wait, listener=listener)
+        stopping = getattr(self.server, "stopping", None)
+
+        def admitted(job):
+            # Read in the job's own thread, once the job is registered. The server sets
+            # ``stopping`` before it cancels the jobs that are registered, so a job is among
+            # those, or it sees the event here: none starts after the server has stopped.
+            if stopping is not None and stopping.is_set():
+                job.cancelled.set()
+                raise Cancelled("the server is stopping: the job was not started")
+            return function(job)
+
+        job = self.server.jobs.start(kind, admitted, wait=wait, listener=listener)
         if listener is not None:
             job.detach(listener)  # progress belongs to this request, which ends now
         return job.describe()

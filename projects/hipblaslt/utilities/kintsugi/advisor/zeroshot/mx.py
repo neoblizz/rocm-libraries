@@ -1888,7 +1888,8 @@ def matrix(arch, only=None, progress=None, workers=None):
     one: their accesses and violations are added to it, and a violation raises CoverageError.
     A script that calls this needs the ``__main__`` guard. ValueError for a label that is no
     MX label. ``workers`` may be a function that returns a context manager yielding the count
-    (a CPU budget's claim): it is entered only if a label is unprobed.
+    (a CPU budget's claim): it is entered only if a label is unprobed, and of the count it
+    yields no more is used than the default above.
     """
     from . import guard
 
@@ -1902,8 +1903,11 @@ def matrix(arch, only=None, progress=None, workers=None):
     missing = [label for label in wanted if label not in memo]
     if callable(workers):  # a CPU budget's claim (``discovery.held``): only for what is missing
         if missing:
+            # Never wider than without a budget: where this function would probe in this
+            # process (few CPUs, or ``WORKERS_ENV`` at 1) it still does, on a slot it holds.
+            own = int(os.environ.get(WORKERS_ENV) or (os.cpu_count() or 2) // 3)
             with workers() as count:
-                matrix(arch, only, progress, count)
+                matrix(arch, only, progress, max(1, min(count, own)))
         return {label: memo[label] for label in wanted}
     workers = workers or int(os.environ.get(WORKERS_ENV) or (os.cpu_count() or 2) // 3)
     if len(missing) > 2 and workers > 1:

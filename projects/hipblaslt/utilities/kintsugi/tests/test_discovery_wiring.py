@@ -5,8 +5,11 @@
 slots only while probes have to run, and a stated worker count keeps its meaning."""
 
 import contextlib
+import io
+import json
 import os
 import threading
+from concurrent.futures import Future
 
 import pytest
 from kintsugi.advisor.jobs import Cancelled
@@ -327,3 +330,92 @@ def test_the_base_plan_of_a_narrow_type_is_read_from_the_discovered_cases(monkey
         {label: ([{"case": mx.case_id(case), "status": "served"}], {})},
     ):
         assert driver._narrow_plan(ARCH, cases_, label, layout) == ("probed again", ARCH, case)
+
+
+@pytest.mark.parametrize(
+    "setting, cpus, free, stated, pools, serial",
+    [
+        ("1", 64, 8, None, [], 4),  # the operator's setting stays effective on a budget
+        (None, 4, 8, None, [], 4),  # a third of four CPUs is one process: this one
+        ("3", 64, 8, None, [3], 0),  # no wider than the setting
+        (None, 64, 2, None, [2], 0),  # and no wider than the slots that were free
+        ("1", 64, 8, 5, [4], 0),  # a stated count is the caller's own: one process a label
+    ],
+)
+def test_the_mx_enumeration_is_no_wider_on_a_budget_than_without_one(
+    monkeypatch, machine, setting, cpus, free, stated, pools, serial
+):
+    shared, made, probed = budget_module.Budget(8), [], []
+    found = (["a row"], {"refused": 0})
+
+    class Pool:
+        """Stands for the process pool: how wide it is made, each label answered at once."""
+
+        def __init__(self, max_workers, mp_context=None):
+            made.append(max_workers)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+        def submit(self, function, arch, label, cache_dir, rules):
+            answer = Future()
+            answer.set_result((found, None))
+            return answer
+
+    monkeypatch.setattr(mx, "ProcessPoolExecutor", Pool)
+    monkeypatch.setattr(mx, "_known", lambda only: ("w", "x", "y", "z"))
+    monkeypatch.setattr(mx, "_load", lambda arch, label: None)
+    monkeypatch.setattr(mx, "_compute", lambda arch, label: probed.append(label) or found)
+    monkeypatch.setattr(mx, "_MATRIX", {ARCH: {}})
+    monkeypatch.setattr(coverage, "_cache_dir", lambda: None)
+    monkeypatch.setattr(os, "cpu_count", lambda: cpus)
+    if setting is None:
+        monkeypatch.delenv(mx.WORKERS_ENV, raising=False)
+    else:
+        monkeypatch.setenv(mx.WORKERS_ENV, setting)
+    with shared.slots(8 - free):  # another build holds the rest
+        rows = mx.matrix(ARCH, workers=stated or shared.slots)
+    assert rows == dict.fromkeys("wxyz", found)
+    assert (made, len(probed)) == (pools, serial)
+
+
+def test_a_form_enumeration_one_slot_wide_still_hears_its_progress(monkeypatch):
+    seen, said = [], []
+
+    def forms(arch, rows, workers=1, progress=None):
+        seen.append((rows, workers, progress))
+        return ["a form"]
+
+    monkeypatch.setattr(coverage, "matrix", lambda arch, progress=None, workers=None: ["a row"])
+    monkeypatch.setattr(coverage, "variants", forms)
+    monkeypatch.setattr(coverage, "_cached", lambda kind, arch, clean, extra: clean())
+    monkeypatch.setattr(coverage, "_VARIANTS", {})
+    monkeypatch.setattr(coverage, "_VARIANT_OWNERS", {})
+    progress = said.append
+    assert coverage.variant_rows(ARCH, progress, 1) == ["a form"]
+    # The callback is where a cancelled caller is heard: one process wide gets it too.
+    assert seen == [(["a row"], 1, progress)]
+
+
+def test_a_job_claimed_as_the_server_stops_starts_nothing(tmp_path, monkeypatch, machine):
+    fakes.install(monkeypatch)
+    with fakes.session(tmp_path):
+        server = fakes.server(tmp_path, cpu_budget=1)
+        ran = []
+        # Before the server stops a job runs.
+        first = server.handlers._job(
+            "probe", {"wait_seconds": WAIT}, lambda job: ran.append(1), None
+        )
+        assert first["state"] == "succeeded" and ran == [1]
+        server.serve(io.BytesIO(b""), io.BytesIO())  # the end of input: the server stops
+        assert server.stopping.is_set()
+        # A call whose enumeration ended after that claims its job: the job is registered
+        # after the server cancelled the jobs it had, and ends before its function runs.
+        late = server.handlers._job(
+            "probe", {"wait_seconds": WAIT}, lambda job: ran.append(2), None
+        )
+        assert late["state"] == "failed" and ran == [1]
+        assert "the server is stopping" in json.dumps(late["error"])
