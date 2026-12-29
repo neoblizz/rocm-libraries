@@ -106,6 +106,8 @@ def install(monkeypatch, forms, labels=(F16,), fail=(), layouts=("NN", "TN"), ep
         coverage, "_MATRIX", {ARCH: [row(label, "served", layouts=layouts) for label in labels]}
     )
     monkeypatch.setattr(coverage, "_VARIANTS", {ARCH: rows})
+    # Listed for whatever owners are registered now: an earlier test's must not drop them.
+    monkeypatch.setattr(coverage, "_VARIANT_OWNERS", {})
     monkeypatch.setattr(driver, "ProcessPoolExecutor", fakes.Pool)
     fakes.Pool.worker = worker(fail, epilogue)
     monkeypatch.setattr(scoring, "probe_native", fakes.probe(True))
@@ -250,6 +252,23 @@ def test_selected_forms_without_evidence_fail_the_gate(tmp_path, monkeypatch):
     unresolved = gate(unknown)
     assert unresolved["passes"] and unresolved["forms"]["unresolved"] == 1
     assert not unresolved["architecture_complete"]
+    # Without the rows nothing says which forms the scope's names are: the job does not pass.
+    unprobed = gate(None)
+    assert unprobed["reasons"] == ["the job's scope names forms, and the forms were not probed"]
+    assert not unprobed["passes"] and "forms" not in unprobed
+    assert "forms not probed: ask for the variants" in unprobed["incomplete"]
+    assert gate(None, None)["passes"]  # a scope that names none needs no rows
+    # A probe of the same selection, with no job to gate: what a job would have to cover.
+    probe = coverage.report(ARCH, matrix, variant_list=rows, forms="all")
+    assert probe["kind"] == "probe" and probe["passes"]
+    assert probe["forms"] == {
+        "requested": {"all": True, "classes": [], "forms": []},
+        "required": 1,
+        "missing": 0,
+        "unreasoned": 0,
+        "unresolved": 0,
+    }
+    assert probe["counts"]["required_forms"] == 1 and "covered_forms" not in probe["counts"]
 
 
 def test_the_libraries_that_serve_forms_are_timed_like_the_base_ones(tmp_path, monkeypatch):
@@ -293,7 +312,7 @@ def test_a_worker_is_handed_the_form_and_the_parameters_its_probe_found(monkeypa
     assert oracle.problem_type(owned, "TN", False)["MXBlockB"] == 32
 
 
-def test_a_selection_builds_its_forms_only_and_refuses_unknown_names(tmp_path, monkeypatch):
+def test_a_selection_builds_its_forms_only_and_refuses_unknown_names(tmp_path, monkeypatch, capsys):
     forms = [scoped(F16, "OutputAmaxD"), scoped(F16, "GroupedGemm"), scoped(BF16, "OutputAmaxD")]
     forms.append(scoped(F16, "SwizzleTensorA", NN="unreachable", TN="unresolved"))
     install(monkeypatch, forms, labels=(F16, BF16))
@@ -328,6 +347,11 @@ def test_a_selection_builds_its_forms_only_and_refuses_unknown_names(tmp_path, m
         "forms": ["UseScaleAB=Scalar+UseScaleCD"],
     }
     assert coverage.form_selection(None) is None and coverage.form_selection([]) is None
+    # The command line refuses the same unknown name as a usage error, before the job directory.
+    with pytest.raises(SystemExit) as usage:
+        driver.main(["--arch", ARCH, "--out", str(tmp_path / "cli"), "--variant", "warp"])
+    assert usage.value.code == 2 and not (tmp_path / "cli").exists()
+    assert "error: 'warp' is neither a form class (" in capsys.readouterr().err
 
 
 def test_without_variants_a_job_is_unchanged_and_says_what_it_left(tmp_path, monkeypatch):
@@ -429,6 +453,7 @@ def small_library(arch, label, layout, tmp_path, seeds=96, keep=3):
     return search, rows, target, logic
 
 
+@pytest.mark.slow
 @needs_scorer
 @pytest.mark.parametrize(
     "arch,label,layout,name",
