@@ -94,6 +94,19 @@ def _build(server, **arguments):
         ({"description": ONE + " for N = 1"}, "dimensions"),
         ({"description": EVERY, "scale_ab": True}, "scale_ab"),
         ({"description": EVERY + " with MXFP8 block scaling"}, "all data types"),
+        # A field stated twice with two values, in words or as a layout and its flag.
+        ({"description": ONE + " with GemmA2A and A2AGemm"}, "several values for FusedA2A"),
+        ({"description": ONE + " NN layout with TransposeA"}, "two values for trans_a"),
+        # One value named beside its negation or its bare key is that value, which no library has.
+        ({"description": ONE + " with GemmA2A, not A2AGemm"}, "cannot satisfy FusedA2A=GemmA2A"),
+        (
+            {"description": ONE + " --FusedA2A FusedA2A=GemmA2A"},
+            "cannot satisfy FusedA2A=GemmA2A",
+        ),
+        # MX settings in words: the format has no selector, a block size and a scale type are read.
+        ({"description": ONE + " with mx scale format"}, "Build without MXScaleFormat"),
+        ({"description": ONE + " with mx block a 32"}, "mx_block_a=32"),
+        ({"description": ONE + " with mxsa e8m0"}, "mx_scale_type_a=E8"),
     ],
 )
 def test_a_constraint_the_build_would_drop_is_a_question(tmp_path, monkeypatch, arguments, words):

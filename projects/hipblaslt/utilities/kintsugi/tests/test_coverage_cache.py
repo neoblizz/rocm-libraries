@@ -4,6 +4,7 @@
 """The on-disk cache of coverage.matrix and coverage.variant_rows, with fake probes. CPU only."""
 
 import json
+from pathlib import Path
 
 import pytest
 from kintsugi.advisor.zeroshot import coverage, provenance
@@ -56,6 +57,12 @@ def fake(tmp_path, monkeypatch):
     monkeypatch.setattr(coverage, "scorer_digest", lambda arch: caps.get("scorer", "s"))
     monkeypatch.setattr(coverage, "generator_digest", lambda: caps.get("generator", "g"))
     monkeypatch.setattr(coverage, "source_digest", lambda: caps.get("source", "k"))
+    real = coverage.profile_digest
+
+    def profile(arch):  # a test may state another profile; otherwise the real digest, as before
+        return caps["profile"] if "profile" in caps else real(arch)
+
+    monkeypatch.setattr(coverage, "profile_digest", profile)
     monkeypatch.setattr(coverage, "_MATRIX", {})
     monkeypatch.setattr(coverage, "_VARIANTS", {})
     monkeypatch.setattr(coverage, "CACHE_DIR", None)
@@ -101,7 +108,7 @@ def test_first_call_writes_and_second_call_hits(fake, monkeypatch):
     assert second[0]["refusals"]["[16, 16, 4]"] == ("isa", "refused")
 
 
-@pytest.mark.parametrize("part", ["scorer", "generator", "source"])
+@pytest.mark.parametrize("part", ["scorer", "generator", "source", "profile"])
 def test_a_changed_dependency_misses(fake, monkeypatch, part):
     calls, caps, cache = fake
     coverage.matrix(ARCH)
@@ -147,6 +154,8 @@ def test_memo_wins_without_touching_disk(fake, monkeypatch):
         lambda r: json.dumps(dict(r, key=dict(r["key"], source="x"))),
         lambda r: json.dumps(dict(r, rows=[1, 2])),
         lambda r: json.dumps(dict(r, rows={"__items__": [[[1], 2]]})),
+        lambda r: "[]",  # JSON, and not a record
+        lambda r: json.dumps({k: v for k, v in r.items() if k != "rows"}),
     ],
 )
 def test_bad_file_recomputes_and_overwrites(fake, monkeypatch, corrupt):
@@ -188,6 +197,18 @@ def _extra_verdict_field(record):
     record["rows"][0]["layouts"]["NN"]["served"] = True
 
 
+def _not_rows(record):
+    record["rows"] = [1, 2]
+
+
+def _not_a_list(record):
+    record["rows"] = {"rows": record["rows"]}
+
+
+def _unhashable_key(record):
+    record["rows"] = {"__items__": [[[1], 2]]}  # decodes to a mapping keyed by a list
+
+
 @pytest.mark.parametrize(
     "edit",
     [
@@ -198,6 +219,9 @@ def _extra_verdict_field(record):
         _claim_served,
         _other_key,
         _extra_verdict_field,
+        _not_rows,
+        _not_a_list,
+        _unhashable_key,
     ],
 )
 def test_an_incomplete_or_inconsistent_payload_is_recomputed(fake, monkeypatch, edit):
@@ -308,6 +332,7 @@ def _matrix_payload(record):
         _unknown_layout,
         _listed_twice,
         _matrix_payload,
+        _not_a_list,
     ],
 )
 def test_malformed_variant_rows_are_recomputed(fake, monkeypatch, edit):
@@ -317,6 +342,37 @@ def test_malformed_variant_rows_are_recomputed(fake, monkeypatch, edit):
     rewrite(path, edit)
     monkeypatch.setattr(coverage, "_VARIANTS", {})
     assert coverage.variant_rows(ARCH) == first and calls["variants"] == 2
+
+
+@pytest.mark.parametrize(
+    "note, cached",
+    [
+        # Keys JSON cannot hold, one of them the tag of a tuple: stored as items.
+        ({(16, 16, 4): ("isa", "refused"), "__tuple__": [1]}, True),
+        (Path("kernel.s"), False),  # no JSON form
+        (float("nan"), False),  # read back, it would not equal what was computed
+    ],
+    ids=["keys that are not text", "a path", "not a number"],
+)
+def test_rows_are_cached_only_if_a_hit_would_equal_them(fake, monkeypatch, note, cached):
+    calls, _, cache = fake
+    plain = coverage.probe
+    monkeypatch.setattr(coverage, "probe", lambda *args: dict(plain(*args), note=note))
+    first = coverage.matrix(ARCH)
+    assert first[0]["note"] is note and len(files(cache)) == int(cached)
+    monkeypatch.setattr(coverage, "_MATRIX", {})
+    # Never an error and never other rows: a hit, or the enumeration again.
+    assert coverage.matrix(ARCH) == first and calls["probe"] == (4 if cached else 8)
+
+
+def test_an_unusable_cache_directory_costs_only_the_enumeration(fake, monkeypatch, tmp_path):
+    calls, _, _ = fake
+    (tmp_path / "taken").write_text("a file where the directory would be")
+    coverage.set_cache_dir(tmp_path / "taken" / "cache")
+    first = coverage.matrix(ARCH)
+    monkeypatch.setattr(coverage, "_MATRIX", {})
+    assert coverage.matrix(ARCH) == first and calls["probe"] == 8
+    assert (tmp_path / "taken").read_text() == "a file where the directory would be"
 
 
 def test_disabled_cache_writes_nothing(fake, monkeypatch, tmp_path):
@@ -364,6 +420,31 @@ def test_the_scorer_digest_is_its_module_or_says_why_not(tmp_path, monkeypatch):
     assert coverage.scorer_digest(ARCH) is None  # unreadable: no key, no cache
     found["module"] = None
     assert coverage.scorer_digest(ARCH) == "unavailable"
+
+
+def test_the_profile_digest_is_what_the_scorer_probe_says_of_the_architecture(monkeypatch):
+    from kintsugi.advisor.zeroshot import scoring
+
+    profile = {"status": "ok", "device": {"N_CU": 80}, "policy": {"StreamK": 3}}
+    said = {"available": True, "detail": "", "module": "/a.so", "runtime_profile": profile}
+
+    def digest(**changes):
+        answer = dict(said, **changes)
+        monkeypatch.setattr(scoring, "probe_native", lambda executable=None, *, arch: answer)
+        return coverage.profile_digest(ARCH)
+
+    first = digest()
+    assert len(first) == 64 and digest() == first
+    assert digest(module="/b.so") == first  # the scorer digest's part of the key, not this one's
+    others = [
+        digest(available=False),
+        digest(detail="no profile of the architecture"),
+        digest(runtime_profile=dict(profile, status="unknown")),
+        digest(runtime_profile=dict(profile, device={"N_CU": 64})),
+        digest(runtime_profile=dict(profile, policy={"StreamK": 0})),
+        digest(runtime_profile=None),  # no profile at all is a key too
+    ]
+    assert len({first, *others}) == 1 + len(others) and all(len(d) == 64 for d in others)
 
 
 def test_the_generator_digest_follows_the_generator_and_its_helpers(monkeypatch):
