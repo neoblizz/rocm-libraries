@@ -100,39 +100,29 @@ def _solutions_in(data):
     return [item.get("SolutionUID") if isinstance(item, dict) else None for item in solutions]
 
 
-def _read(root, row):
-    """The reading half of ``_reconcile``: the row's name, its logic file, record and audit,
-    and the bytes of each, read once. FreezeError for a file that is missing, outside the
-    job or unreadable."""
-    from . import mx
-
-    name = row.get("mx") or f"{row.get('type')} {row.get('layout')}"
-    path = Path(row["logic_file"]).resolve()
-    if not path.is_relative_to(root) or not path.is_file():
-        raise FreezeError(f"published file {row['logic_file']} is missing or outside {root}")
-    tag = mx.tag(row.get("layout"), row.get("mx"))
-    record_path = path.parent / f"record_{tag}.json"
-    audit_path = root / "audit" / f"{path.parent.name}_{tag}.json"
-    try:
-        logic_bytes, record_bytes, audit_bytes = (
-            found.read_bytes() for found in (path, record_path, audit_path)
-        )
-    except (OSError, ValueError, TypeError) as error:
-        raise FreezeError(f"{name}: unreadable record, audit or logic file: {error}") from None
-    return name, path, record_path, audit_path, logic_bytes, record_bytes, audit_bytes
-
-
 def _reconcile(root, row, read=None, made=()):
     """The published library of a job row, checked against the worker's record, its audit and
     the bytes on disk, with the sha256 of each. Every file is read once, so the entry describes
     the bytes those hashes are of. FreezeError names the first thing that does not agree.
 
-    ``read``: the row's files as ``_read`` read them ahead of its turn (``_reading``);
-    ``made``: ``(_solutions_in(logic bytes),)`` where a check process parsed those bytes."""
-    name, path, record_path, audit_path, logic_bytes, record_bytes, audit_bytes = read or _read(
-        root, row
-    )
+    ``read``: what ``_read_ahead`` read of the row ahead of its turn, instead of reading it
+    here; ``made``: ``(_solutions_in(logic bytes),)`` where a check process parsed them."""
+    if read is None:
+        from . import mx
+
+        name = row.get("mx") or f"{row.get('type')} {row.get('layout')}"
+        path = Path(row["logic_file"]).resolve()
+        if not path.is_relative_to(root) or not path.is_file():
+            raise FreezeError(f"published file {row['logic_file']} is missing or outside {root}")
+        tag = mx.tag(row.get("layout"), row.get("mx"))
+        record_path = path.parent / f"record_{tag}.json"
+        audit_path = root / "audit" / f"{path.parent.name}_{tag}.json"
+    else:
+        name, path, record_path, audit_path = read[:4]
     try:
+        logic_bytes, record_bytes, audit_bytes = (
+            read[4:] if read else (found.read_bytes() for found in (path, record_path, audit_path))
+        )
         record = json.loads(record_bytes)
         audit = json.loads(audit_bytes)
         in_file = made[0] if made else _solutions_in(logic_bytes)
@@ -180,28 +170,56 @@ def _reconcile(root, row, read=None, made=()):
 
 
 def _beside(rows):
-    """Whether rows are reconciled with their parses made beside the loop (``_reading``):
-    in a build of the driver's command line (``coverage.stated``), rows that are a list."""
+    """Whether rows are read ahead of the row being reconciled (``_read_ahead``): in a build
+    of the driver's command line (``coverage.stated``), rows that are a list."""
     coverage = sys.modules.get(f"{__package__}.coverage")
     return coverage is not None and coverage.stated() and isinstance(rows, (list, tuple))
 
 
-def _reading(root, rows):
-    """``coverage.in_turn`` for the rows of ``rows`` that have a logic file: within it,
-    ``((row, read), made)`` of each, for ``_reconcile(root, row, read, made)``. The rows are
-    read (``_read``) up to one per check process ahead of the row being reconciled, each
-    file once and in the rows' order, and the logic bytes read are parsed meanwhile. A row
-    is reconciled in its turn, with the bytes read for it; an error of its read is raised
-    then, and no row after it is read."""
+def _read_ahead(root, rows):
+    """``((row, read), made)`` of every row of ``rows`` that has a logic file, in the rows'
+    order, for ``_reconcile(root, row, read, made)``, in a build of the driver's command
+    line. The rows are read here, by the first statements of ``_reconcile`` (repeated, at
+    the depth they have there), up to one row per check process ahead of the row being
+    reconciled (``coverage.window``): each file as often and in the order it always was,
+    while the logic bytes read are parsed by a check process. A row is reconciled in its
+    turn with what was read for it; an error of its read is raised then, and no row after
+    it is read."""
     coverage = sys.modules[f"{__package__}.coverage"]
+    with coverage.window(_solutions_in, len(rows)) as ahead:
+        for row in rows:
+            try:
+                if not row.get("logic_file"):
+                    continue
+                from . import mx
 
-    def begin(row):
-        if not row.get("logic_file"):
-            return None
-        read = _read(root, row)
-        return (row, read), read[4]
-
-    return coverage.in_turn(rows, begin, _solutions_in)
+                name = row.get("mx") or f"{row.get('type')} {row.get('layout')}"
+                path = Path(row["logic_file"]).resolve()
+                if not path.is_relative_to(root) or not path.is_file():
+                    raise FreezeError(
+                        f"published file {row['logic_file']} is missing or outside {root}"
+                    )
+                tag = mx.tag(row.get("layout"), row.get("mx"))
+                record_path = path.parent / f"record_{tag}.json"
+                audit_path = root / "audit" / f"{path.parent.name}_{tag}.json"
+                try:
+                    logic_bytes, record_bytes, audit_bytes = (
+                        found.read_bytes() for found in (path, record_path, audit_path)
+                    )
+                except (OSError, ValueError, TypeError) as error:
+                    raise FreezeError(
+                        f"{name}: unreadable record, audit or logic file: {error}"
+                    ) from None
+            except Exception as error:  # noqa: BLE001 - raised at this row's turn
+                ahead.hold(error)
+                break
+            read = name, path, record_path, audit_path, logic_bytes, record_bytes, audit_bytes
+            ahead.reading(len(logic_bytes))
+            ahead.add((row, read), logic_bytes)
+            while ahead.full():
+                yield ahead.next()
+        while ahead:
+            yield ahead.next()
 
 
 def _as_written(written, sealing):
@@ -248,7 +266,9 @@ def freeze(out_dir, result, job_sha256=None):
             (
                 [
                     _reconcile(root, row, read, made)
-                    for (row, read), made in loops.enter_context(_reading(root, rows))
+                    for (row, read), made in loops.enter_context(
+                        contextlib.closing(_read_ahead(root, rows))
+                    )
                 ]
                 if _beside(rows := result.get(name) or [])
                 else [_reconcile(root, row) for row in rows if row.get("logic_file")]

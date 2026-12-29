@@ -664,8 +664,8 @@ def build_all(
         rows, mx_rows = listed(False), listed(True)
     stages.lap("gate")
     # Under the driver's command line (``coverage.beside``) the gate and the freeze read the
-    # logic files a few rows ahead of the one they judge and have them parsed meanwhile on
-    # the build's slots, within its worker count.
+    # logic files a few rows ahead of the row they judge and have them parsed meanwhile by
+    # check processes on the build's slots, within its worker count.
     slots = (lambda most: budget.slots(min(most, workers))) if workers > 1 else None
     with coverage.checking(slots, cancelled):
         gate = coverage.report(
@@ -790,9 +790,8 @@ def main(argv=None):
     parser.add_argument(
         "--workers",
         type=int,
-        help="processes: for the libraries (default: a third of the CPUs), within that count "
-        "for parsing their logic files beside the gate and the freeze and, when given, for "
-        "probing the types too",
+        help="processes: for the libraries (default: a third of the CPUs) and, when given, "
+        "for probing the types too",
     )
     parser.add_argument(
         "--helpers",

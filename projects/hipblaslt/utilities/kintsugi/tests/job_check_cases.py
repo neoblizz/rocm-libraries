@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 
 """What the job-check tests have parsed in check processes: a parse with a known value, and
-the freeze's own parse, reading and reconciliation behind switches.
+the freeze's own parse and reconciliation behind switches.
 
 A spawned process imports this module by name. ``parse`` is told how to behave by the bytes
 it is given (their first word): ``raise`` (it fails), ``die`` (its check process ends; this
@@ -12,10 +12,9 @@ behind, which fails the test), ``deep <n>`` (it needs ``n`` frames of recursion 
 ``n``), and a value that is not plain: ``lambda``, ``set``, ``nan``, ``thing``.
 
 The freeze's functions take theirs from ``STEER`` (JSON): ``notes``, a directory in which
-every process that parses is noted; ``reads``, a directory in which every library read is
-noted; ``die``, the sha256 of bytes whose parse ends its check process; ``read`` and
-``judged``, ``{name: [[from, to], ...]}``: files this process copies over others before it
-reads, or before it reconciles, the library ``name``.
+every process that parses is noted; ``die``, the sha256 of bytes whose parse ends its check
+process; ``judged``, ``{name: [[from, to], ...]}``: files this process copies over others
+before it reconciles the library ``name``.
 """
 
 import hashlib
@@ -31,7 +30,6 @@ STEER = "JOB_CHECKS_STEER"
 PATIENCE = 300.0  # seconds a parse waits for its marker before it fails
 MISSED = ".missed"  # beside a marker: a parse gave up waiting for it
 REAL_SOLUTIONS = freeze._solutions_in
-REAL_READ = freeze._read
 REAL_RECONCILE = freeze._reconcile
 
 
@@ -127,14 +125,6 @@ def _edit(when, row):
     name = row.get("mx") or f"{row.get('type')} {row.get('layout')}"
     for source, target in (_steered().get(when) or {}).get(name) or ():
         shutil.copyfile(source, target)
-
-
-def read(root, row):
-    """``freeze._read``, before which this process makes the ``read`` edits of the row."""
-    _edit("read", row)
-    if _steered().get("reads"):
-        note(_steered()["reads"], f"{row.get('type')} {row.get('layout')}")
-    return REAL_READ(root, row)
 
 
 def reconcile(root, row, read=None, made=()):

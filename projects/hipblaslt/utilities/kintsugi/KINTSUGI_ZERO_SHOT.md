@@ -1960,31 +1960,35 @@ per-library times from the per-layout records.
   - `gate` and `freeze` spend nearly all their time parsing the libraries' logic files (the whole
     file of each MX library for the gate, every published one for the freeze). Each of the two
     loops reads a library's files and then judges it. In a build of the driver's command line the
-    reading runs a few libraries ahead of the one being judged (at most one per check process),
-    and what was read is parsed meanwhile by check processes on the build's CPU slots
-    (`coverage.in_turn`; at most one per slot, guarded and counted in the session's audit; they
-    open no file of the job). Every file is still read once, by the build's own process and in
-    the same order, and every library is judged in its turn with the parse of exactly what was
-    read for it. The loop parses in place whatever a check process cannot give it as this process
-    would have made it: a parse that raised (so an error and its words are the in-process ones),
-    a value pickling could change (a set, a NaN), a parser that is not this process's (another
-    limit on integer digits, other YAML tables), less recursion depth left here than the parse
-    was given, or a check process that died.
-  - What differs from a build without check processes is when a file is read, not what is read:
-    on a job the gate or the freeze refuses at some library, the libraries read ahead by then
-    (at most one per check process) have been read too. Their paths are in the session's audit;
-    a read the guard refuses among them is recorded; and a file among them whose read never
-    returns holds the stage where it would otherwise have ended with the earlier refusal. An
-    error of a read is raised at its library's turn, and nothing is read after it. Leaving the
-    stage waits for the parses being made and ends no process, unless one died: then the rest
-    is left as a probe pool is on an error. Both stages keep `workers` 1, which counts library
-    and probe processes: their check processes show in `processes_started` and `children_cpu_s`.
-  - No check process is started before the loop has read 8 MiB, on a Python older than 3.12,
-    in a build with one worker, or in a build an MCP server runs: those stay the plain loops
-    (a server's builds until its discovery runs on the same CPU budget). A caller of
-    `freeze.freeze` or `coverage.report` gets the plain loops unless it states check processes
-    as the command line does (`coverage.beside` and `coverage.checking`). `verify` always reads
-    and hashes in its caller's process (2 to 3 ms a file).
+    reading runs a few libraries ahead of the one being judged (`coverage.window`: at most one
+    per check process), and what was read is parsed meanwhile by check processes on the build's
+    CPU slots (at most one per slot; each is guarded while it parses and what its guard checked
+    is counted in the session's audit; they open no file of the job). Every file is still read
+    by the build's own process, as often and in the order it was without them, and every
+    library is judged in its turn with the parse of exactly what was read for it. The loop parses
+    in place whatever a check process cannot give it as this process would have made it: a parse
+    that raised (so an error and its words are the in-process ones), a value pickling could
+    change (a set, a NaN), a parser that is not this process's (another limit on integer digits,
+    a YAML loader that holds anything but PyYAML's own code and tables), less recursion depth
+    left here than the parse was given, a check process that died, a cancelled job.
+  - What differs from a build without check processes is when a file is read, not what is read.
+    On a job the freeze refuses at some library, the libraries read ahead by then (at most one
+    per check process) have been read too: their paths are in the session's audit, a read the
+    guard refuses among them is recorded, and a file among them whose read never returns holds
+    the stage where it would otherwise have ended with the earlier refusal. The gate reads an MX
+    library's file to its end to hand its text out, where the parser alone stops at what it
+    refuses. A library's helper audits, read while it is judged, come after the files of the
+    libraries read ahead. An error of a read is raised at its library's turn, and nothing is
+    read after it. Leaving the stage waits for the parses being made and ends no process. Both
+    stages keep `workers` 1, which counts library and probe processes: their check processes
+    show in `processes_started` and `children_cpu_s`.
+  - No check process is started before the loop has read 256 KiB, on a Python older than 3.12,
+    where a new pipe holds less than 64 KiB, in a build with one worker, or in a build an MCP
+    server runs (until its discovery runs on the same CPU budget): there the two loops are the
+    statements they are without this, and a caller of `freeze.freeze` or `coverage.report` gets
+    them too unless it states check processes as the command line does (`coverage.beside` and
+    `coverage.checking`). `verify` always reads and hashes in its caller's process (2 to 3 ms a
+    file).
 - **`discovery`** (beside the stages) says what producing the matrix and the variants cost, measured
   where they were produced: the same figures as a stage, `computed` (false: read from the disk cache)
   and `in_run` (false: an earlier request of the same server produced them, so this job paid nothing).

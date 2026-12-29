@@ -12,12 +12,15 @@ fixes it from this process, with a marker file a parse waits for. No generator, 
 GPU.
 """
 
+import concurrent.futures
 import contextlib
 import datetime
+import functools
 import hashlib
 import json
 import multiprocessing
 import os
+import re
 import stat
 import sys
 import tempfile
@@ -30,7 +33,7 @@ import pytest
 import yaml
 from kintsugi.advisor.zeroshot import attest
 from kintsugi.advisor.zeroshot import budget as budget_module
-from kintsugi.advisor.zeroshot import coverage, discovery, driver, freeze, mx, provenance
+from kintsugi.advisor.zeroshot import coverage, driver, freeze, mx, provenance
 
 from . import job_check_cases as cases
 from . import parallel_harness as harness
@@ -43,6 +46,12 @@ LAYOUTS = ("NN", "NT", "TN", "TT")
 MX_LABEL = "f8->bf16/f32"
 MX_MODE = "BLOCK"  # a block scale mode, to the stubbed catalog below
 WAIT = 60  # seconds a test waits for a thread before it fails
+# The tests that need check processes: none is started on an older Python, where the loops
+# are the plain ones (the tests of that, and of every equality, run everywhere).
+pooled = pytest.mark.skipif(
+    sys.version_info < coverage.POOLED_PYTHON,
+    reason="no check process is started on a Python older than 3.12",
+)
 
 
 @pytest.fixture(autouse=True)
@@ -105,28 +114,28 @@ def grants(monkeypatch):
 def made(monkeypatch):
     """Whether each item a loop with check processes stated judged had its parse from one,
     in the items' order."""
-    found, real = [], coverage._Checks.made
+    found, real = [], coverage._Window.made
 
     def watched(self, future):
         answer = real(self, future)
         found.append(bool(answer))
         return answer
 
-    monkeypatch.setattr(coverage._Checks, "made", watched)
+    monkeypatch.setattr(coverage._Window, "made", watched)
     return found
 
 
 @pytest.fixture
 def pools(monkeypatch):
     """The number of processes of every pool of check processes that is made."""
-    found, real = [], discovery.Probes
+    found, real = [], concurrent.futures.ProcessPoolExecutor
 
     class Counted(real):
-        def __init__(self, workers, *rest, **more):
-            found.append(workers)
-            super().__init__(workers, *rest, **more)
+        def __init__(self, max_workers=None, **options):
+            found.append(max_workers)
+            super().__init__(max_workers=max_workers, **options)
 
-    monkeypatch.setattr(discovery, "Probes", Counted)
+    monkeypatch.setattr(concurrent.futures, "ProcessPoolExecutor", Counted)
     return found
 
 
@@ -151,20 +160,33 @@ def _files(tmp_path, contents, name="file"):
     return files
 
 
+def _reading(files, parse, events):
+    """The reading half of a loop over files, written as the gate's and the freeze's are: a
+    generator that reads each file itself and tells a window what it read."""
+    with coverage.window(parse, len(files)) as ahead:
+        for path in files:
+            try:
+                if events is not None:
+                    events.append(("read", Path(path).name))
+                data = Path(path).read_bytes()
+            except Exception as error:  # noqa: BLE001 - raised at this file's turn
+                ahead.hold(error)
+                break
+            ahead.reading(len(data))
+            ahead.add((path, data), data)
+            while ahead.full():
+                yield ahead.next()
+        while ahead:
+            yield ahead.next()
+
+
 def _loop(files, parse=cases.parse, events=None, body=None):
     """``[parse(bytes) for each file]`` by a loop written as the gate's and the freeze's
     are: its reading half reads a file, its body judges it with the parse of what was read.
     ``events``: every read and every judgement, as they happen; ``body(path)``: more of the
     judging half."""
-
-    def begin(path):
-        if events is not None:
-            events.append(("read", Path(path).name))
-        data = Path(path).read_bytes()
-        return (path, data), data
-
     parsed = []
-    with coverage.in_turn(files, begin, parse) as turns:
+    with contextlib.closing(_reading(files, parse, events)) as turns:
         for (path, data), parse_made in turns:
             if events is not None:
                 events.append(("judged", Path(path).name))
@@ -285,7 +307,9 @@ def _no_pool(monkeypatch):
     """Within the block no pool of check processes may be made."""
     with monkeypatch.context() as patched:
         patched.setattr(
-            discovery, "Probes", lambda *_, **__: pytest.fail("a pool of check processes was made")
+            concurrent.futures,
+            "ProcessPoolExecutor",
+            lambda *_, **__: pytest.fail("a pool of check processes was made"),
         )
         yield
 
@@ -314,15 +338,33 @@ def test_nothing_stated_is_the_plain_loop(tmp_path, monkeypatch, made):
                 assert _loop(files, events=events) == here
             assert events == _plain_order(files)
         with _stating(4):
-            # Items that cannot be counted, and a nested loop, are not read ahead.
-            assert _loop(iter(files)) == here
+            # A loop inside a loop is not read ahead.
             assert _loop(files[:1], body=lambda path: _loop(files[1:])) == here[:1]
-            # A Python whose pool can wait for ever on a process that died: plain.
-            monkeypatch.setattr(coverage, "POOLED_PYTHON", (99, 0))
-            assert _loop(files) == here
+            with monkeypatch.context() as patched:
+                # A Python whose pool can wait for ever on a process that died: plain.
+                patched.setattr(coverage, "POOLED_PYTHON", (99, 0))
+                assert _loop(files) == here
+            with monkeypatch.context() as patched:
+                # A pipe that holds less than what starts a process: plain.
+                patched.setattr(coverage, "_pipe_bytes", lambda: 4096)
+                assert _loop(files) == here
     assert not any(made)
 
 
+@pooled
+def test_a_pool_has_no_more_processes_than_a_pipe_holds_their_last_messages(
+    tmp_path, monkeypatch, made, pools
+):
+    files = _files(tmp_path, [f"file {index}".encode() for index in range(8)])
+    assert coverage._pipe_bytes() >= coverage.PIPE_BYTES > 100 * coverage.EXIT_BYTES
+    # Were a process's last message a third of a pipe, three processes would be the most.
+    monkeypatch.setattr(coverage, "EXIT_BYTES", coverage._pipe_bytes() // 3)
+    with _stating(8):
+        _loop(files)
+    assert pools == [3] and made == [True] * 8
+
+
+@pooled
 @pytest.mark.parametrize("count", [2, 3, 8, 20])
 def test_a_loop_reads_ahead_and_judges_every_item_in_its_turn(tmp_path, made, pools, count):
     contents = [f"file {index}".encode() for index in range(12)]
@@ -347,6 +389,7 @@ def test_a_loop_reads_ahead_and_judges_every_item_in_its_turn(tmp_path, made, po
             assert names.index(name) < read <= names.index(name) + min(count, 12)
 
 
+@pooled
 def test_the_parse_is_of_what_the_loop_read(tmp_path, made):
     files = _files(tmp_path, [b"zero", b"one", b"two", b"three"])
 
@@ -359,6 +402,7 @@ def test_the_parse_is_of_what_the_loop_read(tmp_path, made):
     assert found[2]["sha256"] == hashlib.sha256(b"two").hexdigest() and made == [True] * 4
 
 
+@pooled
 def test_an_error_of_a_read_is_raised_at_its_turn_and_ends_the_reading(tmp_path, made):
     files = _files(tmp_path, [b"zero", b"one", b"two", b"three", b"four", b"five"])
     files[3].unlink()
@@ -377,6 +421,7 @@ def test_an_error_of_a_read_is_raised_at_its_turn_and_ends_the_reading(tmp_path,
     assert made == [True] * 6
 
 
+@pooled
 def test_an_error_of_a_judgement_leaves_at_most_one_item_per_process_read(tmp_path):
     files = _files(tmp_path, [f"file {index}".encode() for index in range(10)])
 
@@ -398,6 +443,7 @@ def test_an_error_of_a_judgement_leaves_at_most_one_item_per_process_read(tmp_pa
     assert pooled[1] == serial[1] and pooled[0] == [f"{index}.yaml" for index in range(5)]
 
 
+@pooled
 def test_a_parse_a_check_process_cannot_give_is_made_in_place(tmp_path, made):
     contents = [b"plain", b"lambda", b"set", b"nan", b"thing", b"plain too"]
     files = _files(tmp_path, contents)
@@ -466,25 +512,65 @@ def test_only_a_plain_parse_is_taken_from_a_check_process():
         assert not coverage._plain(value), value
 
 
+def test_a_loader_is_told_by_all_it_holds_in_its_order():
+    told = coverage._described
+    assert told({1: "a"}) != told({1: "b"}) and told({1: 2, 3: 4}) != told({3: 4, 1: 2})
+    assert told([re.compile("x")]) != told([re.compile("x", re.IGNORECASE)])
+    assert told({(1, yaml.ScalarNode): "tag"}) != told({(1, yaml.MappingNode): "tag"})
+    assert told({"b", "a"}) == told({"a", "b"}) and told(yaml.load) == told(yaml.load)
+    # PyYAML's own functions are told by their code; another module's, a function that
+    # closes over something and an object of another kind cannot be told.
+    own = yaml.constructor.SafeConstructor.construct_yaml_int
+    assert "construct_yaml_int" in told(own) and told(own) != told(yaml.safe_load)
+    for other in (cases.parse, functools.wraps(own)(lambda *given: own(*given)), object()):
+        with pytest.raises(coverage._Unverifiable):
+            told(other)
+    assert coverage._fingerprint() is not None
+    assert coverage._fingerprint() == coverage._fingerprint()
+
+
+@pooled
 def test_a_parse_made_by_another_parser_is_not_taken(tmp_path, monkeypatch, made):
     files = _files(tmp_path, [b"zero", b"one", b"two"])
     here = [cases.parse(path.read_bytes()) for path in files]
-    assert coverage._fingerprint() == coverage._fingerprint()
-    # This process's safe loader constructs a tag a new process's does not know.
-    constructors = {**yaml.SafeLoader.yaml_constructors, "!thing": lambda loader, node: None}
+    constructors, own = yaml.SafeLoader.yaml_constructors, yaml.constructor.SafeConstructor
+    integer = "tag:yaml.org,2002:int"
+    # Under its name and in its module, a function that does something else.
+    forged = types.FunctionType(
+        own.construct_yaml_float.__code__, vars(yaml.constructor), "construct_yaml_int"
+    )
+    forged.__qualname__ = own.construct_yaml_int.__qualname__
+    loaders = {
+        # A constructor a new process does not have.
+        "another tag": {**constructors, "!thing": lambda loader, node: None},
+        # The integer constructor wrapped, under its own name.
+        "wrapped": {
+            **constructors,
+            integer: functools.wraps(own.construct_yaml_int)(
+                lambda *given: own.construct_yaml_int(*given)
+            ),
+        },
+        "forged": {**constructors, integer: forged},
+    }
+    path = ((yaml.MappingNode, "NoSuchKey"),)
+    for name, table in loaders.items():
+        with monkeypatch.context() as patched:
+            patched.setattr(yaml.SafeLoader, "yaml_constructors", table)
+            assert (coverage._fingerprint() is None) == (name != "forged"), name
+            with _stating(3):
+                assert _loop(files) == here, name
     with monkeypatch.context() as patched:
-        patched.setattr(yaml.SafeLoader, "yaml_constructors", constructors)
+        # A path resolver a new process does not have.
+        patched.setattr(yaml.SafeLoader, "yaml_path_resolvers", {(path, yaml.MappingNode): integer})
         with _stating(3):
             assert _loop(files) == here
-    assert made == [False] * 3
+    assert made == [False] * 12
     with _stating(3):
         assert _anywhere(_loop(files)) == _anywhere(here)
-    assert made[3:] == [True] * 3
+    assert made[12:] == [True] * 3
 
 
-@pytest.mark.skipif(
-    not hasattr(sys, "set_int_max_str_digits"), reason="this Python has no limit on digits"
-)
+@pooled
 def test_a_parse_made_under_another_limit_on_digits_is_not_taken(tmp_path, made):
     # A logic file with an integer of 641 digits in a field nothing reads.
     data = b"Solutions:\n- {SolutionUID: one}\nIgnored: " + b"7" * 641 + b"\n"
@@ -508,6 +594,7 @@ def test_a_parse_made_under_another_limit_on_digits_is_not_taken(tmp_path, made)
     assert made == [True, True, False]
 
 
+@pooled
 def test_a_check_process_parses_no_deeper_than_this_process_could(tmp_path, made):
     limit = sys.getrecursionlimit()
 
@@ -529,6 +616,7 @@ def test_a_check_process_parses_no_deeper_than_this_process_could(tmp_path, made
     assert made == [True, False, False]
 
 
+@pooled
 def test_a_check_process_that_dies_leaves_the_rest_to_this_process(tmp_path, made):
     marker = tmp_path / "never"
     contents = [b"zero", f"wait {marker}\n1".encode(), b"die", b"three", b"four", b"five"]
@@ -540,7 +628,7 @@ def test_a_check_process_that_dies_leaves_the_rest_to_this_process(tmp_path, mad
     # item on every parse is this process's own. The loop is the plain one from there.
     assert _anywhere(found) == here and made[1:] == [False] * 5
     assert {value["pid"] for value in found[1:]} == {os.getpid()}
-    # The pool is left as a probe pool is on a death: no audit of it counts as complete.
+    # The processes of a pool in which one died stay not complete in the session's audit.
     assert active.children and not any(c["complete"] for c in active.children.values())
     assert not active.violations
 
@@ -552,13 +640,13 @@ def test_a_pool_that_cannot_be_made_or_started_leaves_the_plain_loop(tmp_path, m
     def unmade(*_, **__):
         raise OSError(24, "Too many open files")
 
-    class Unstarted(discovery.Probes):
-        def submit(self, function, *args):
+    class Unstarted(concurrent.futures.ProcessPoolExecutor):
+        def submit(self, function, /, *args, **options):
             raise OSError(11, "Resource temporarily unavailable")
 
     for pool in (unmade, Unstarted):
         with monkeypatch.context() as patched:
-            patched.setattr(discovery, "Probes", pool)
+            patched.setattr(concurrent.futures, "ProcessPoolExecutor", pool)
             events = []
             with _stating(4):
                 assert _loop(files, events=events) == here
@@ -566,15 +654,24 @@ def test_a_pool_that_cannot_be_made_or_started_leaves_the_plain_loop(tmp_path, m
     assert made == [False] * 6
 
 
-def test_leaving_a_loop_waits_for_the_parses_being_made(tmp_path):
+@pooled
+def test_leaving_a_loop_waits_for_the_parses_being_made(tmp_path, monkeypatch):
     notes = _notes(tmp_path)
     marker = notes / "go"
     waiting = [f"wait {marker}\n{index}".encode() for index in (1, 2)]
     files = _files(tmp_path, [b"zero", *waiting, b"three", b"four", b"five"])
-    raised = []
+    started = lambda: len(list(notes.glob("started-*")))  # noqa: E731
+    raised, leaving, end = [], threading.Event(), coverage._Window.end
 
-    def refuse(path):
-        raise ValueError("refused at once")
+    def watched(self):
+        leaving.set()
+        return end(self)
+
+    monkeypatch.setattr(coverage._Window, "end", watched)
+
+    def refuse(path):  # once both of the other parses are being made
+        assert _until(lambda: started() == 2)
+        raise ValueError("refused then")
 
     def loop():
         try:
@@ -586,17 +683,18 @@ def test_leaving_a_loop_waits_for_the_parses_being_made(tmp_path):
     with _threads(loop) as (thread,):
         try:
             thread.start()
-            # The first item is refused while two parses are being made: the loop is left
-            # only when both have ended, and neither process is ended for it.
-            assert _until(lambda: len(list(notes.glob("started-*"))) == 2)
+            # The first item is refused while two parses are being made. The loop is being
+            # left: it is left only when both have ended, and neither process is ended.
+            assert leaving.wait(WAIT) and started() == 2
             assert thread.is_alive() and not raised
             assert len(list(notes.glob("ended-*"))) == 0
         finally:
             cases.note(str(notes), "go")
-    assert raised == ["refused at once"]
+    assert raised == ["refused then"]
     assert len(list(notes.glob("ended-*"))) == 2
 
 
+@pooled
 def test_a_cancelled_job_lets_its_check_processes_go(tmp_path, made):
     contents = [f"file {index}".encode() for index in range(8)]
     files, flag, children = _files(tmp_path, contents), [], []
@@ -609,14 +707,39 @@ def test_a_cancelled_job_lets_its_check_processes_go(tmp_path, made):
 
     with _stating(3, cancelled=lambda: bool(flag)):
         found = _loop(files, body=body)
-    # Every item is judged as before; from the flag on nothing is handed out, the
-    # processes are gone when the next item is judged, and the rest is parsed here.
+    # Every item is judged as before. From the flag on nothing is handed out and nothing
+    # is taken, also not of the parses that were being made; the processes are gone when
+    # the next item is judged, and the rest is parsed here.
     assert _anywhere(found) == _anywhere(cases.parse(data) for data in contents)
-    assert made[:3] == [True] * 3 and made[5:] == [False] * 3
+    assert made == [True] * 3 + [False] * 5
     assert children == [[]] * 5
-    assert {value["pid"] for value in found[5:]} == {os.getpid()}
+    assert {value["pid"] for value in found[3:]} == {os.getpid()}
 
 
+@pooled
+def test_a_job_cancelled_while_its_loop_waits_for_slots_starts_no_process(
+    tmp_path, monkeypatch, machine, grants, pools
+):
+    shared = budget_module.Budget(2)
+    monkeypatch.setattr(coverage, "POOLED_BYTES", 0)
+    files, flag, found = _files(tmp_path, [b"zero", b"one", b"two"]), [], {}
+
+    def loop():
+        with _stating(shared.slots, cancelled=lambda: bool(flag)):
+            found["parses"] = _loop(files)
+
+    with _threads(loop) as (thread,):
+        with shared.slots() as held:  # a build that holds both slots
+            assert held == 2
+            thread.start()
+            assert _until(lambda: len(shared._claims) == 1)  # the loop's claim waits
+            flag.append("cancelled")
+    # Granted the slots after the flag was set, the loop gives them back and parses here.
+    assert found["parses"] == [cases.parse(path.read_bytes()) for path in files]
+    assert pools == [] and grants[-1] == [3, 2, 2, 0] and shared._used == 0
+
+
+@pooled
 def test_a_clean_loop_opens_every_file_once_with_or_without_check_processes(tmp_path, made):
     files = _files(tmp_path, [f"file {index}".encode() for index in range(6)])
     opened = []
@@ -635,6 +758,7 @@ def test_a_clean_loop_opens_every_file_once_with_or_without_check_processes(tmp_
     assert made == [True] * 6
 
 
+@pooled
 def test_a_budget_lends_its_slots_once_the_loop_has_read_enough(
     tmp_path, monkeypatch, machine, grants, made, pools
 ):
@@ -668,6 +792,7 @@ def test_a_budget_lends_its_slots_once_the_loop_has_read_enough(
     assert grants[2:] == [[5, 1, 1, 0]]
 
 
+@pooled
 def test_a_loop_waits_for_a_slot_and_holds_it_until_it_is_left(tmp_path, monkeypatch, machine):
     shared = budget_module.Budget(2)
     monkeypatch.setattr(coverage, "POOLED_BYTES", 0)
@@ -736,6 +861,7 @@ def test_what_is_stated_is_stated_on_its_thread_only(tmp_path, monkeypatch):
 # --- the freeze --------------------------------------------------------------------------------
 
 
+@pooled
 def test_a_freeze_is_the_same_bytes_with_its_parses_made_beside_it(tmp_path, monkeypatch, made):
     root, result = _job(tmp_path, monkeypatch, LABELS)
     built = (result["freeze"], *_state(root))
@@ -764,6 +890,7 @@ def test_a_freeze_is_the_same_bytes_with_its_parses_made_beside_it(tmp_path, mon
     assert freeze.verify(root)["status"] == "mismatch"
 
 
+@pooled
 def test_a_freeze_of_base_and_mx_libraries_is_the_same_bytes(tmp_path, monkeypatch):
     root = (tmp_path / "job").resolve()
     work, label = fakes.worker(), "f8->b8/f32"
@@ -873,17 +1000,24 @@ def test_an_error_that_is_no_refusal_is_the_same_error(tmp_path, monkeypatch, ki
     assert raised[0] == raised[1] and raised[0][1]
 
 
+@pooled
 def test_a_refused_freeze_has_read_at_most_one_row_per_process_more(tmp_path, monkeypatch):
-    root, _ = _job(tmp_path, monkeypatch)  # eight rows: a NN, a NT, a TN, a TT, b NN, ...
+    root, result = _job(tmp_path, monkeypatch)  # eight rows: a NN, a NT, a TN, a TT, b NN, ...
     _thaw(root)
     kept = _record(root, "a", "NT").read_bytes()
-    monkeypatch.setattr(freeze, "_read", cases.read)
-    rows = [f"{label} {layout}" for label in ("a", "b") for layout in LAYOUTS]
+    logic = {
+        f"{row['type']} {row['layout']}": str(Path(row["logic_file"]).resolve())
+        for row in result["libraries"]
+    }
+    rows = list(logic)
+    assert rows == [f"{label} {layout}" for label in ("a", "b") for layout in LAYOUTS]
 
     def refused(workers):
-        reads = _notes(tmp_path, f"reads-{len(list(tmp_path.glob('reads-*')))}")
-        cases.steer(monkeypatch, {"reads": str(reads)})
-        return _refusal(root, workers), sorted(note.name for note in reads.iterdir())
+        """The refusal, and the rows whose logic file the session's audit says was opened."""
+        with fakes.session(tmp_path) as active:
+            refusal = _refusal(root, workers)
+        assert not active.violations
+        return refusal, [name for name in rows if logic[name] in active.accessed]
 
     # The second row cannot be read: nothing is read after it, with or without processes.
     _record(root, "a", "NT").unlink()
@@ -899,6 +1033,7 @@ def test_a_refused_freeze_has_read_at_most_one_row_per_process_more(tmp_path, mo
     assert refused(3) == (serial[0], rows[:4]) and refused(8) == (serial[0], rows)
 
 
+@pooled
 def test_a_file_changed_after_the_freeze_read_it_is_frozen_as_it_was_read(tmp_path, monkeypatch):
     root, _ = _job(tmp_path, monkeypatch)
     logic = Path(_row(root, "a", "TN")["logic_file"])
@@ -937,6 +1072,7 @@ def test_a_file_changed_after_the_freeze_read_it_is_frozen_as_it_was_read(tmp_pa
     assert _refusal(root, None).startswith("a TN: the file's bytes are not the ones")
 
 
+@pooled
 def test_a_freeze_goes_on_in_this_process_when_a_check_process_dies(tmp_path, monkeypatch, made):
     root, result = _job(tmp_path, monkeypatch)
     built = (result["freeze"], *_state(root))
@@ -959,6 +1095,7 @@ def test_a_freeze_goes_on_in_this_process_when_a_check_process_dies(tmp_path, mo
 # --- a build -----------------------------------------------------------------------------------
 
 
+@pooled
 def test_a_build_under_the_command_line_parses_beside_its_freeze_and_gives_the_same_job(
     tmp_path, monkeypatch, machine, grants
 ):
@@ -1015,6 +1152,7 @@ def test_a_withdrawn_job_is_the_same(tmp_path, monkeypatch, grants):
     assert grants == []  # no published library: nothing to parse
 
 
+@pooled
 def test_a_build_with_a_refused_freeze_is_the_same(tmp_path, monkeypatch, machine, grants):
     # Fake library workers, real check processes: the second library's record disagrees.
     fakes.install(monkeypatch, ("a", "b"), overrides={("a", "NT"): {"kernel_count": 3}}, arch=ARCH)
@@ -1043,6 +1181,7 @@ def test_a_build_with_a_refused_freeze_is_the_same(tmp_path, monkeypatch, machin
     assert saved[0] == saved[1] and saved[0]["freeze"] == pooled["freeze"]
 
 
+@pooled
 def test_the_command_line_states_check_processes_and_an_mcp_server_does_not(
     tmp_path, monkeypatch, machine, grants, pools
 ):
@@ -1070,13 +1209,11 @@ def test_the_command_line_states_check_processes_and_an_mcp_server_does_not(
         job = fakes.server(work).handlers.call(
             "kintsugi_build_library", dict(request, wait_seconds=60)
         )
-    assert job["result"]["freeze"]["status"] == "frozen" and pools == [4]
+    assert job["result"]["freeze"]["status"] == "frozen"
+    assert pools == [4] and grants == [[4, 4, 4, 0]]
     served = Path(job["result"]["out_dir"])
-    # The two freezes list the same four libraries.
-    listed = [
-        [line.split("  ")[1] for line in (path / freeze.LIST).read_text().splitlines()]
-        for path in (out, served)
-    ]
+    # The two freezes list the same four libraries with the same bytes.
+    listed = [(path / freeze.LIST).read_text().splitlines() for path in (out, served)]
     assert listed[0] == listed[1] and len(listed[0]) == 4
 
 
@@ -1111,17 +1248,27 @@ def _catalog(monkeypatch):
 
 
 def _halves(paths, case, workers):
-    """``mx.solutions_problem`` of each path as the gate of a command-line build makes it:
-    read ahead by ``mx._solutions_read``, judged in turn by ``mx._solutions_judged``."""
+    """``mx.solutions_problem`` of each path as the gate of a command-line build makes it
+    while check processes run: read ahead by ``mx._solutions_read``, judged in turn by
+    ``mx._solutions_judged``."""
 
-    def begin(path):
-        read = mx._solutions_read(path, case)
-        return read, read[2].text()
+    def reading():
+        with coverage.window(mx.solution_formats, len(paths)) as ahead:
+            for path in paths:
+                read = mx._solutions_read(path, case)
+                text = read[2].text()
+                ahead.reading(len(text or ""))
+                ahead.add(read, text)
+                while ahead.full():
+                    yield ahead.next()
+            while ahead:
+                yield ahead.next()
 
-    with _stating(workers), coverage.in_turn(paths, begin, mx.solution_formats) as turns:
+    with _stating(workers), contextlib.closing(reading()) as turns:
         return [mx._solutions_judged(read, parse_made) for read, parse_made in turns]
 
 
+@pooled
 def test_the_solutions_of_an_mx_library_are_judged_the_same(tmp_path, monkeypatch, made):
     _catalog(monkeypatch)
     files = [tmp_path / name for name in LOGIC]
@@ -1212,15 +1359,16 @@ def test_a_file_that_fails_while_it_is_read_is_judged_as_the_parser_would_meet_i
     ]
     assert "mapping values are not allowed" in serial[2] and '"the file"' in serial[2]
     assert _halves(paths, case, None) == serial
-    kept = mx._Read("a read fails")
+    kept = mx._solutions_read("a read fails", case)[2]
     assert (kept.name, kept.pieces, kept.failed, kept.text()) == ("the file", [good], "read", None)
 
 
-def test_a_file_is_read_for_the_gate_as_the_parser_reads_it(tmp_path):
+def test_a_file_is_read_for_the_gate_as_the_parser_reads_it(tmp_path, monkeypatch):
+    _catalog(monkeypatch)
     for data in (b"a\r\nb\rc\n", "\ufeffbom: 1\n".encode(), b"x" * 10000, b"", b"\xff\xfe"):
         path = tmp_path / "text"
         path.write_bytes(data)
-        kept = mx._Read(path)
+        kept = mx._solutions_read(path, _case("NN"))[2]
         try:
             with open(path) as handle:
                 text, name = handle.read(), handle.name
@@ -1232,7 +1380,9 @@ def test_a_file_is_read_for_the_gate_as_the_parser_reads_it(tmp_path):
         assert [kept.read(mx.PIECE) for _ in range(len(kept.pieces) + 2)] == [*kept.pieces, "", ""]
 
 
-def test_the_mx_gate_is_the_same_with_its_parses_made_beside_it(tmp_path, monkeypatch, made):
+def _gate_job(tmp_path, monkeypatch):
+    """``(root, found, libraries, names)``: a job directory with MX logic files, the cases
+    the catalog serves, the job's library rows and the names of the cases."""
     _catalog(monkeypatch)
     root = (tmp_path / "job").resolve()
     root.mkdir()
@@ -1264,7 +1414,31 @@ def test_the_mx_gate_is_the_same_with_its_parses_made_beside_it(tmp_path, monkey
         library(served[5], "bom.yaml", directory=tmp_path),  # outside the job: not read
         dict(library(served[0], "set.yaml"), mx="no case of the job"),  # not read either
     ]
-    names = [mx.case_id(case) for case in served]
+    return root, found, libraries, [mx.case_id(case) for case in served]
+
+
+def test_the_mx_gate_without_check_processes_reads_as_it_always_did(tmp_path, monkeypatch):
+    root, found, libraries, _ = _gate_job(tmp_path, monkeypatch)
+    plain = coverage.report(ARCH, [], libraries, out_dir=root, mx_rows=found)
+    # Stated, but no check process is started (this Python is too old for one; one
+    # process; rows that cannot be counted): no file is read ahead of its library's turn
+    # or further than the parser asks, and the gate is the plain one.
+    monkeypatch.setattr(mx, "_solutions_read", lambda *_: pytest.fail("a file was read ahead"))
+    with _no_pool(monkeypatch):
+        with _stating(1):
+            assert coverage.report(ARCH, [], libraries, out_dir=root, mx_rows=found) == plain
+        with _stating(4):
+            rows = iter(libraries)
+            assert mx.section(ARCH, found, rows, None, root) == mx.section(
+                ARCH, found, libraries, None, root
+            )
+            monkeypatch.setattr(coverage, "POOLED_PYTHON", (99, 0))
+            assert coverage.report(ARCH, [], libraries, out_dir=root, mx_rows=found) == plain
+
+
+@pooled
+def test_the_mx_gate_is_the_same_with_its_parses_made_beside_it(tmp_path, monkeypatch, made):
+    root, found, libraries, names = _gate_job(tmp_path, monkeypatch)
 
     def gate(workers):
         with fakes.session(tmp_path) as active, _stating(workers):
@@ -1295,6 +1469,7 @@ def test_the_mx_gate_is_the_same_with_its_parses_made_beside_it(tmp_path, monkey
     assert made == [True, True, False, True, False, False] * 2
 
 
+@pooled
 def test_a_parse_made_beside_the_loop_is_the_parse_in_every_value(tmp_path, monkeypatch, made):
     root, result = _job(tmp_path, monkeypatch)
     logic = [Path(row["logic_file"]) for row in result["libraries"] if row["logic_file"]]
@@ -1313,11 +1488,18 @@ def test_a_parse_made_beside_the_loop_is_the_parse_in_every_value(tmp_path, monk
         "Solutions:\n- {MXScaleFormat: !!binary aGVsbG8=}\n- {MXScaleFormat: 2026-12-25 12:00:00+01:00}\n",
     ]
 
-    def begin(text):
-        return text, text
+    def reading():
+        with coverage.window(mx.solution_formats, len(texts)) as ahead:
+            for text in texts:
+                ahead.reading(len(text))
+                ahead.add(text, text)
+                while ahead.full():
+                    yield ahead.next()
+            while ahead:
+                yield ahead.next()
 
     del made[:]
-    with _stating(3), coverage.in_turn(texts, begin, mx.solution_formats) as turns:
+    with _stating(3), contextlib.closing(reading()) as turns:
         beside = [(text, parse_made) for text, parse_made in turns]
     assert made == [True] * 3
     for text, parse_made in beside:

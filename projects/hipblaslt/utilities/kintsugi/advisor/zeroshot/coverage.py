@@ -1561,26 +1561,31 @@ def artifact_problem(arch, label, layout, path, out_dir, attached=None, requeste
 # --- parses made beside a loop -------------------------------------------------------------
 #
 # The gate and the freeze of a job spend nearly all their time parsing the libraries' logic
-# files, one after the other: each of those loops reads a file and parses what it read.
-# ``in_turn`` runs the reading half of such a loop up to a bounded number of items ahead of
-# the item being judged, and has what each read gave parsed meanwhile by a check process.
-# Every file is read once, by the loop itself and in its order; every item is judged in its
-# turn, with the parse of what was read for it; an error of a read is raised at its item's
-# turn and nothing is read after it. Only a build of the driver's command line does so
-# (``beside``, ``checking``); anywhere else the loop is the plain one.
+# files, one after the other: each of those loops reads a file and parses what it read. In
+# a build of the driver's command line (``beside``, ``checking``) such a loop reads up to a
+# bounded number of items ahead of the item it judges (``window``), and what it read for
+# each is parsed meanwhile by a check process. Every file is read by the loop itself, as
+# often and in the order it always was; every item is judged in its turn, with the parse of
+# what was read for it; an error of a read is raised at its item's turn and nothing is read
+# after it. Anywhere else the loops are the statements they always were.
 
-# What a loop reads itself before check processes are asked of a budget: they take longer
-# to start than that much parsing takes.
-POOLED_BYTES = 8 << 20
+# What a loop reads itself before check processes are asked of a budget: they take about
+# as long to start as that much parsing takes (a logic file of a real library is larger).
+POOLED_BYTES = 1 << 18
 # The first Python whose process pool cannot wait for ever on what it was sending a process
-# that died; on an older one the loops stay plain.
+# that died; on an older one no check process is started.
 POOLED_PYTHON = (3, 12)
 # Frames of recursion kept back from a check process: its parse has no more depth than the
 # loop has left where its body would parse the same data itself, a few frames from where
 # the data is handed out and the parse taken.
 RESERVE = 32
-_STATED = threading.local()  # ``beside``, ``checking`` and a running ``in_turn`` of this thread
-_END = object()
+# What a pipe usually holds. A pool is started only where a new pipe holds that much: what
+# starts a process is written to one (a few thousand bytes, whatever the guard's rules).
+PIPE_BYTES = 1 << 16
+# What a process's last message to its pool takes in the pool's pipe, at most: a pool has
+# no more processes than a pipe holds such messages, so none waits to send its own.
+EXIT_BYTES = 64
+_STATED = threading.local()  # ``beside``, ``checking`` and an open ``window`` of this thread
 
 
 @contextlib.contextmanager
@@ -1599,10 +1604,11 @@ def beside():
 @contextlib.contextmanager
 def checking(workers, cancelled=None):
     """Within the block, on this thread and where ``beside`` allows it: the check processes
-    of ``in_turn``. ``workers``: how many, or a budget's ``slots`` (any ``claim(most)`` that
-    returns such a claim): processes on the slots it grants, asked for once the loop has
-    read ``POOLED_BYTES``; None: none. ``cancelled``: the job's flag, read at each item;
-    once it is true the processes are let go and the rest is parsed in place."""
+    of a loop that reads ahead (``window``). ``workers``: how many (used at once), or a
+    budget's ``slots`` (any ``claim(most)`` that returns such a claim): processes on the
+    slots it grants, asked for once the loop has read ``POOLED_BYTES`` bytes or characters;
+    None: none. ``cancelled``: the job's flag, read at each item; once it is true the
+    processes are let go and every parse is made in place."""
     before = getattr(_STATED, "stated", None)
     allowed = workers is not None and getattr(_STATED, "beside", False)
     _STATED.stated = (workers, cancelled) if allowed else None
@@ -1618,81 +1624,33 @@ def stated():
 
 
 @contextlib.contextmanager
-def in_turn(items, begin, parse):
-    """Within the block: an iterator of ``(state, made)`` for the items of ``items``, in
-    their order, for a loop that reads and then judges each item.
+def window(parse, most):
+    """Within the block: the ``_Window`` of a loop that reads ahead of the item it judges,
+    for the generator that does the loop's reading. ``parse``: what the loop makes of the
+    data it reads, a function of that data alone; ``most``: how many items it may read.
 
-    ``begin(item)`` is the loop's reading half: None for an item it passes over, else
-    ``(state, data)`` with the bytes or the text it read for the item (None: nothing to
-    parse). The body of the caller's loop is the judging half; ``made`` is ``()``, and the
-    body parses ``data`` itself, or ``(parse(data),)``. ``parse`` must be a function of
-    ``data`` alone.
+    The generator reads an item with the loop's own statements, tells the window what it
+    read (``reading``, ``add``; an error of the read: ``hold``, after which it reads no
+    more), yields ``next()`` while the window is ``full``, and at the end what is left. An
+    item is ``(state, made)``: ``made`` is ``()``, and the loop's body parses the data
+    itself, or ``(parse(data),)`` as a check process made it. The window holds one item
+    without check processes, so the loop reads and judges item by item; with them (stated
+    on this thread by ``checking``) one item per process, so the reading runs that far
+    ahead, in the items' order.
 
-    Nothing stated (``checking``), each item is begun when the loop gets to it and ``made``
-    is empty: the plain loop. With check processes stated and ``items`` a list, ``begin``
-    runs up to one item per process ahead of the item the loop is at, in the items' order,
-    and what it read goes to a check process (``discovery.Probes``: spawned, one CPU each,
-    guarded, its audit counted in the guard active here), which opens no file of the job.
-    ``made`` then holds the parse a process made of exactly the item's data, unless it
-    raised, is not plain (``_plain``), was made by a parser that is not this process's
-    (``_fingerprint``) or with more depth than is left here, or the process died: the body
-    parses in place, so an error and its words are the in-process ones. An error ``begin``
-    raises is raised at its item's turn, after the items before it; no item after it is
-    begun. Leaving the block asks nothing more of the processes and waits for the parses
-    they are making; none is ended unless one died.
+    A check process (spawned, CPU only) is guarded with the rules of the guard active here
+    while it parses, and what its guard checked comes back with the parse and is counted
+    here; it opens no file of the job. Its parse is used only if it is the one this process
+    would make: not if it raised, is not plain (``_plain``), was made by another parser
+    (``_fingerprint``) or with more recursion depth than is left here, if its guard
+    refused anything, if its process died or the job is cancelled. Leaving the block asks
+    nothing more of the processes and waits for the parses being made; none is ended.
     """
-    turns = _turns(items, begin, parse)
+    found = _Window(parse, most)
     try:
-        yield turns
+        yield found
     finally:
-        turns.close()
-
-
-def _turns(items, begin, parse):
-    checks = None
-    if stated() and not getattr(_STATED, "running", False) and isinstance(items, (list, tuple)):
-        checks = _Checks(*_STATED.stated)
-    if checks is None:
-        for item in items:
-            begun = begin(item)
-            if begun is not None:
-                yield begun[0], ()
-        return
-    _STATED.running = True
-    window = collections.deque()  # (state, future, error) of the items begun, in order
-    following, left = iter(items), len(items)
-    try:
-        while True:
-            while following is not None and len(window) < checks.ahead():
-                item = next(following, _END)
-                if item is _END:
-                    following = None
-                    break
-                left -= 1
-                # ``begin`` is called from this frame, one deeper than the loop's own: it is
-                # given that frame of recursion more, the room it has in the plain loop.
-                limit = sys.getrecursionlimit()
-                sys.setrecursionlimit(limit + 1)
-                try:
-                    begun = begin(item)
-                except Exception as error:  # noqa: BLE001 - raised at this item's turn
-                    window.append((None, None, error))
-                    following = None
-                    break
-                finally:
-                    sys.setrecursionlimit(limit)
-                if begun is not None:
-                    state, data = begun
-                    window.append((state, checks.hand(parse, data, left + 1), None))
-            if not window:
-                return
-            state, future, error = window.popleft()
-            if error is not None:
-                raise error
-            yield state, checks.made(future)
-    finally:
-        _STATED.running = False
-        checks.close()
+        found.close()
 
 
 def _depth():
@@ -1703,41 +1661,127 @@ def _depth():
     return depth
 
 
-def _named(function):
-    return f"{getattr(function, '__module__', '')}.{getattr(function, '__qualname__', '')}"
+def _pipe_bytes():
+    """The bytes a new pipe of this process holds (4096 where that cannot be asked)."""
+    import fcntl
+
+    try:
+        reader, writer = os.pipe()
+    except OSError:
+        return 0
+    try:
+        return fcntl.fcntl(writer, fcntl.F_GETPIPE_SZ)
+    except (AttributeError, OSError):
+        return 4096
+    finally:
+        os.close(reader)
+        os.close(writer)
+
+
+class _Unverifiable(Exception):
+    """Something of a YAML loader is not PyYAML's own: no parse is compared with it."""
+
+
+_CODES = {}  # the id of a code object -> (the code object, the digest of what it does)
+
+
+def _described(value, seen=()):
+    """``value``, a part of a YAML loader, as text that is the same in every process that
+    has the same part, in its order; ``_Unverifiable`` for what cannot be told apart that
+    way: a function that is not a plain function of a PyYAML module, an object of another
+    kind."""
+    import types
+
+    if value is None or isinstance(value, (str, bytes, int, float, bool)):
+        return repr(value)
+    if id(value) in seen:
+        raise _Unverifiable(type(value).__name__)
+    seen = (*seen, id(value))
+    if isinstance(value, (staticmethod, classmethod)):
+        return f"{type(value).__name__} {_described(value.__func__, seen)}"
+    if isinstance(value, types.FunctionType):
+        module = sys.modules.get(value.__module__ or "")
+        own = str(value.__module__).split(".")[0] == "yaml" and value.__closure__ is None
+        if not own or module is None or value.__globals__ is not vars(module):
+            raise _Unverifiable(value.__qualname__)
+        code = value.__code__
+        if id(code) not in _CODES:
+            _CODES[id(code)] = code, hashlib.sha256(_coded(code).encode()).hexdigest()
+        defaults = _described((value.__defaults__, value.__kwdefaults__), seen)
+        return f"function {value.__module__}.{value.__qualname__} {_CODES[id(code)][1]} {defaults}"
+    if isinstance(value, (list, tuple)):
+        return f"{type(value).__name__} [{', '.join(_described(item, seen) for item in value)}]"
+    if isinstance(value, dict):
+        items = ((_described(key, seen), _described(item, seen)) for key, item in value.items())
+        return f"dict [{', '.join(f'{key}: {item}' for key, item in items)}]"
+    if isinstance(value, (set, frozenset)):
+        return f"{type(value).__name__} {sorted(_described(item, seen) for item in value)}"
+    if isinstance(value, re.Pattern):
+        return f"pattern {value.pattern!r} {value.flags}"
+    if isinstance(value, type):
+        return f"class {value.__module__}.{value.__qualname__}"
+    if isinstance(value, property):
+        return f"property {_described((value.fget, value.fset, value.fdel), seen)}"
+    native = (
+        types.BuiltinFunctionType,
+        types.MethodDescriptorType,
+        types.WrapperDescriptorType,
+        types.GetSetDescriptorType,
+        types.MemberDescriptorType,
+        types.ClassMethodDescriptorType,
+    )
+    if isinstance(value, native) or type(value).__name__ in (
+        "cython_function_or_method",
+        "PyCapsule",
+    ):
+        return f"native {type(value).__name__} {getattr(value, '__name__', '')}"
+    raise _Unverifiable(type(value).__name__)
+
+
+def _coded(code):
+    """What a code object does, as text: its instructions, names and constants, with the
+    code it nests."""
+    consts = [
+        (
+            _coded(const)
+            if hasattr(const, "co_code")
+            else str(sorted(map(repr, const))) if isinstance(const, frozenset) else repr(const)
+        )
+        for const in code.co_consts
+    ]
+    names = code.co_names, code.co_varnames, code.co_freevars, code.co_argcount
+    return f"{code.co_code.hex()} {names} {consts}"
 
 
 def _fingerprint():
-    """What a parse depends on besides its data: the interpreter, its limit on the digits
-    of an integer and its text mode, PyYAML with or without libyaml, and what the safe
-    loaders construct and resolve. A parse made under another one is not used."""
-    import yaml
+    """What a parse depends on besides its data, or None where that cannot be told: the
+    interpreter, its limit on the digits of an integer and its text mode, PyYAML and
+    libyaml, ``yaml.load`` and ``yaml.safe_load``, and the safe loaders, each as every
+    class it is made of holds it: the code of each function and each table with its
+    entries, in their order. A loader that holds anything but PyYAML's own plain functions
+    and plain data cannot be told (``_Unverifiable``). A parse made under another
+    fingerprint, or under none, is not used."""
+    try:
+        import yaml
 
-    tables = []
-    for loader in (yaml.SafeLoader, getattr(yaml, "CSafeLoader", None)):
-        if loader is None:
-            continue
-        for name in ("yaml_constructors", "yaml_multi_constructors"):
-            made = getattr(loader, name, None) or {}
-            tables.append(sorted((repr(tag), _named(function)) for tag, function in made.items()))
-        resolved = getattr(loader, "yaml_implicit_resolvers", None) or {}
-        tables.append(
-            sorted(
-                (repr(first), repr(tag), getattr(rule, "pattern", repr(rule)))
-                for first, rules in resolved.items()
-                for tag, rule in rules
-            )
+        parts = [_described(yaml.load), _described(yaml.safe_load)]
+        for loader in (yaml.SafeLoader, getattr(yaml, "CSafeLoader", None)):
+            for owner in loader.__mro__[:-1] if loader is not None else ():
+                parts.append(_described(owner))
+                parts += [f"{name} {_described(value)}" for name, value in vars(owner).items()]
+            parts.append("-")
+        native = getattr(sys.modules.get("yaml._yaml"), "get_version_string", None)
+        digits = getattr(sys, "get_int_max_str_digits", None)
+        return (
+            sys.version,
+            sys.flags.utf8_mode,
+            digits() if digits else None,
+            yaml.__version__,
+            native() if native else None,
+            hashlib.sha256("\n".join(parts).encode()).hexdigest(),
         )
-        tables.append(sorted(map(repr, getattr(loader, "yaml_path_resolvers", None) or {})))
-    digits = getattr(sys, "get_int_max_str_digits", None)
-    return (
-        sys.version,
-        sys.flags.utf8_mode,
-        digits() if digits else None,
-        yaml.__version__,
-        bool(getattr(yaml, "__with_libyaml__", False)),
-        hashlib.sha256(repr(tables).encode()).hexdigest(),
-    )
+    except Exception:  # noqa: BLE001 - what cannot be inspected cannot be compared
+        return None
 
 
 def _plain(value):
@@ -1766,94 +1810,173 @@ def _plain(value):
     return True
 
 
-def _answer(parse, data, room):
-    """In a check process: ``(fingerprint, pickled parse)`` of ``data``, parsed with at most
-    ``room`` frames of recursion, or None: the parse raised or is not plain (``_plain``),
-    and the loop parses in place."""
+def _begin():
+    """A check process's first call: CPU only, one thread for each math library."""
+    from . import budget
+
+    os.environ.setdefault("HIP_VISIBLE_DEVICES", "-1")
+    budget.limit_threads()
+
+
+def _answer(rules, parse, data, room):
+    """In a check process: ``(answer, audit)`` of one parse. ``answer`` is ``(fingerprint,
+    pickled parse)`` of ``data``, parsed with at most ``room`` frames of recursion, or None:
+    the parse raised, is not plain (``_plain``) or was made by a parser that cannot be told
+    (``_fingerprint``), and the loop parses in place. ``audit`` is what this process's
+    guard, on for the parse under ``rules``, checked meanwhile."""
     import pickle
 
-    limit = sys.getrecursionlimit()
-    try:
-        sys.setrecursionlimit(_depth() + room)
+    from . import guard
+
+    active = guard.LibraryFree.recorded(*rules) if rules else guard.LibraryFree()
+    answer, limit = None, sys.getrecursionlimit()
+    with active:
         try:
-            value = parse(data)
-        finally:
-            sys.setrecursionlimit(limit)
-        return (_fingerprint(), pickle.dumps(value)) if _plain(value) else None
-    except (Exception, SystemExit):  # noqa: BLE001 - raised where the loop parses
-        return None
+            sys.setrecursionlimit(_depth() + room)
+            try:
+                value = parse(data)
+            finally:
+                sys.setrecursionlimit(limit)
+            made = _fingerprint()
+            if made is not None and _plain(value):
+                answer = made, pickle.dumps(value)
+        except (Exception, SystemExit):  # noqa: BLE001 - raised where the loop parses
+            answer = None
+    audit = {
+        "pid": os.getpid(),
+        "events": active.events,
+        "paths": sorted(active.accessed),
+        "violations": list(active.violations),
+    }
+    return answer, audit
 
 
 def _nothing():
     """In a check process: nothing. Handing it out makes the pool look at its processes."""
 
 
-class _Checks:
-    """The check processes of one loop of ``in_turn`` and the slots they run on."""
+class _Window:
+    """What a loop has read and not yet judged, in its order, and the check processes that
+    parse it meanwhile on the slots stated on this thread (``window``)."""
 
-    def __init__(self, workers, cancelled):
-        self.workers, self.cancelled = workers, cancelled
+    def __init__(self, parse, most):
+        workers, cancelled = getattr(_STATED, "stated", None) or (None, None)
+        self.parse, self.workers, self.cancelled = parse, workers, cancelled
+        self.left = most  # items the loop may still read
+        self.nested = getattr(_STATED, "running", False)
+        _STATED.running = True
+        self.items = collections.deque()  # (state, future, error) of the items read
         self.read = 0  # bytes or characters the loop has read so far
-        self.asked = False  # whether processes were asked for: once
-        self.pool, self.count = None, 0  # ``discovery.Probes`` while parses are made beside
+        # Processes are asked for once; never by a loop inside a loop, or with none stated.
+        self.asked = workers is None or self.nested
+        self.over = False  # the job is cancelled or a process died: nothing more is taken
+        self.pool, self.count = None, 0  # the processes, while parses are made beside
+        self.guard, self.rules = None, None  # the guard active here, and its rules
         self.held = contextlib.ExitStack()  # the budget's claim
         self.pending = {}  # future -> the room of its parse (None: nothing to do)
         self.answers = {}  # future -> (room, fingerprint, pickled parse)
+        self.noted = set()  # the processes that are in the session's audit
 
-    def ahead(self):
-        """How many items may be begun and not yet judged."""
-        return self.count if self.pool is not None else 1
+    def __len__(self):
+        return len(self.items)
 
-    def start(self, most):
-        """Claim slots for at most ``most`` processes and start them. A claim that fails is
-        raised; a host that cannot give what a pool needs leaves the loop the plain one."""
-        from . import budget, discovery
+    def pooled(self):
+        """Whether what the loop reads now is parsed beside it."""
+        return self.pool is not None and not self.stopped()
 
-        if most < 2 or sys.version_info < POOLED_PYTHON:
+    def full(self):
+        """Whether the oldest item is to be judged before another is read."""
+        return len(self.items) >= (self.count if self.pool is not None else 1)
+
+    def reading(self, size):
+        """The loop reads ``size`` bytes or characters for its next item. Check processes
+        are asked for once it has read ``POOLED_BYTES`` (a stated count: at once)."""
+        self.read += size
+        if not self.asked and (not callable(self.workers) or self.read >= POOLED_BYTES):
+            self.asked = True
+            if not self.stopped():
+                self.start()
+
+    def add(self, state, data=None):
+        """The loop has read an item: ``state`` for its judgement, and ``data``, what a
+        check process parses of it meanwhile (None: nothing)."""
+        self.left -= 1
+        self.items.append((state, self.hand(data), None))
+
+    def hold(self, error):
+        """A read failed: ``error`` is raised when its item's turn comes."""
+        self.items.append((None, None, error))
+
+    def next(self):
+        """``(state, made)`` of the oldest item read; an error held for it is raised."""
+        state, future, error = self.items.popleft()
+        if error is not None:
+            raise error
+        return state, self.made(future)
+
+    def start(self):
+        """Claim slots and start the processes. A claim that fails is raised; a host that
+        cannot give what a pool needs leaves the loop without one."""
+        import multiprocessing
+        from concurrent.futures import ProcessPoolExecutor
+
+        from . import guard
+
+        most, pipe = self.left, _pipe_bytes()
+        if most < 2 or sys.version_info < POOLED_PYTHON or pipe < PIPE_BYTES:
             return
         workers = self.workers
         if callable(workers):
             workers = self.held.enter_context(workers(most))
-        count = min(int(workers or 0), most)
-        if count > 1:
+        count = min(int(workers or 0), most, pipe // EXIT_BYTES)
+        if count > 1 and not self.stopped():  # the job may be cancelled while a claim waits
+            active = guard.active()
             try:
-                self.pool = discovery.Probes(count, budget.limit_threads).__enter__()
-                self.count = count
-            except Exception:  # noqa: BLE001 - no pool: the loop stays the plain one
+                self.pool = ProcessPoolExecutor(
+                    max_workers=count,
+                    mp_context=multiprocessing.get_context("spawn"),
+                    initializer=_begin,
+                )
+            except Exception:  # noqa: BLE001 - the host cannot give what a pool needs
                 self.pool = None
+            else:
+                self.count, self.guard = count, active
+                self.rules = (active.denied, active.allowed) if active is not None else None
         if self.pool is None:
             self.held.close()
 
     def stopped(self):
-        """Whether the job's flag is set: the processes are let go when it is."""
-        if self.cancelled is None or not self.cancelled():
-            return False
-        self.close()
-        return True
+        """Whether nothing more is handed out or taken: a process died, or the job's flag
+        is set, on which the processes are let go."""
+        if not self.over and self.cancelled is not None and self.cancelled():
+            self.over = True
+            self.end()
+        return self.over
 
-    def hand(self, parse, data, most):
-        """Hand ``data`` to a check process: the future of its parse, or None (the loop
-        parses it in place). ``most``: the items that can still be parsed."""
-        if data is None:
-            return None
-        self.read += len(data)
-        if self.stopped():
-            return None
-        if not self.asked and (not callable(self.workers) or self.read >= POOLED_BYTES):
-            self.asked = True
-            self.start(most)
-        if self.pool is None:
+    def hand(self, data):
+        """Hand ``data`` to a check process: the future of its parse, or None (the loop's
+        body parses it in place)."""
+        if data is None or self.pool is None or self.stopped():
             return None
         room = sys.getrecursionlimit() - _depth() - RESERVE
         if room < 1:
             return None
         try:
-            future = self.pool.submit(_answer, parse, data, room)
+            future = self.pool.submit(_answer, self.rules, self.parse, data, room)
         except Exception as error:  # noqa: BLE001 - no process could start, or one died
             self.fail(error)
             return None
         self.pending[future] = room
+        self.note()
         return future
+
+    def note(self):
+        """Have every process the pool has started in the session's audit: not complete,
+        until the pool has ended in order."""
+        if self.guard is not None:
+            for pid in set(getattr(self.pool, "_processes", None) or ()) - self.noted:
+                self.noted.add(pid)
+                self.guard.absorb(pid, 0, [], [], complete=False)
 
     def collect(self):
         """Keep the answers of the parses that are done, each with its process's audit."""
@@ -1866,10 +1989,13 @@ class _Checks:
             error = None if future.cancelled() else future.exception()
             if isinstance(error, BrokenProcessPool):
                 self.fail(error)
-            elif error is None and not future.cancelled():
-                value, raised, refused = self.pool._count(future)
-                if room is not None and raised is None and not refused and value is not None:
-                    self.answers[future] = (room, *value)
+            elif error is None and room is not None and not future.cancelled():
+                answer, audit = future.result()
+                if self.guard is not None:
+                    self.noted.add(audit["pid"])
+                    self.guard.absorb(**audit)
+                if answer is not None and not audit["violations"]:
+                    self.answers[future] = (room, *answer)
 
     def poke(self):
         """Hand the pool nothing to do, unless that is under way: it looks at its processes
@@ -1894,7 +2020,8 @@ class _Checks:
         one this process would make now; else ``()``."""
         import pickle
 
-        self.stopped()
+        if future is None or self.stopped():
+            return ()
         self.collect()
         while self.pool is not None and future in self.pending:
             self.wait()
@@ -1912,21 +2039,21 @@ class _Checks:
 
     def fail(self, error):
         """A process died, or none could start: nothing more is asked or taken of the
-        pool, and it is left as a probe pool is on an error (its processes ended, their
-        audits not complete). What the pool's own end raises changes nothing for the loop."""
-        pool, self.pool = self.pool, None
+        pool. Its processes stay not complete in the session's audit. What the pool's own
+        end raises changes nothing for the loop."""
+        pool, self.pool, self.over = self.pool, None, True
         self.pending.clear()
         self.answers.clear()
         try:
-            pool.__exit__(type(error), error, None)
-        except Exception:  # noqa: BLE001 - ``ProbeDied``, or the host is out of something
+            pool.shutdown(wait=True, cancel_futures=True)
+        except Exception:  # noqa: BLE001 - the host is out of something
             pass
         finally:
             self.held.close()
 
-    def close(self):
+    def end(self):
         """Let the processes go: ask nothing more of them, wait for the parses they are
-        making, count their audits and give the slots back."""
+        making, have them in the session's audit as complete, give the slots back."""
         if self.pool is None:
             return
         for future in [future for future in self.pending if future.cancel()]:
@@ -1934,13 +2061,23 @@ class _Checks:
         self.collect()
         while self.pool is not None and self.pending:
             self.wait()
-        if self.pool is None:  # a process died meanwhile: ``fail`` has left the pool
+        if self.over:  # a cancelled job takes nothing more
+            self.answers.clear()
+        if self.pool is None:  # a process died meanwhile: ``fail`` has ended the pool
             return
         pool, self.pool = self.pool, None
         try:
-            pool.__exit__(None, None, None)
+            pool.shutdown(wait=True)
+            for pid in self.noted:
+                self.guard.absorb(pid, 0, [], [], complete=True)
         finally:
             self.held.close()
+
+    def close(self):
+        """The loop is left: its processes are let go and its slots given back."""
+        _STATED.running = self.nested
+        self.end()
+        self.held.close()
 
 
 # --- the report ----------------------------------------------------------------------------
