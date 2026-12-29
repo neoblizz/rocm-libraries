@@ -887,9 +887,12 @@ def test_a_library_is_the_same_with_helpers(tmp_path, monkeypatch, label, layout
     stages = plain["timing"]["stages"]
     assert [stage["stage"] for stage in stages][:5] == ["setup", "mode", "sizes", "seeds", "search"]
     ids = [stage["round"] for stage in stages if stage["stage"] == "round"]
-    assert ids == list(range(len(ids))) and 1 <= len(ids) <= rounds + 1
+    assert ids == list(range(len(plain["rounds"]))) and 1 <= len(ids) <= rounds + 1
+    total = plain["timing"]["total"]
     derived = sum(stage["derivations"] for stage in stages)
-    assert derived == plain["timing"]["total"]["derivations"] >= plain["generator_derivations"]
+    assert derived == total["derivations"] == plain["generator_derivations"]
+    scored = sum(stage["scorer_calls"] for stage in stages)
+    assert scored == total["scorer_calls"] == plain["origami_calls"]
     assert not {"wall_s", "cpu_s", "processes_started"} & set(stages[0])
     differ = sorted(key for key in set(plain) | set(shared) if plain.get(key) != shared.get(key))
     assert not differ

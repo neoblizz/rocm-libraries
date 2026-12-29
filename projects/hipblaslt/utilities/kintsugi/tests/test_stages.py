@@ -16,6 +16,7 @@ import pytest
 
 from kintsugi.advisor.zeroshot import stages
 
+from .parallel_harness import stage_facts
 from .test_certificate_stats import _synthesize
 
 BUSY = "import time\nt = time.process_time() + 0.05\nwhile time.process_time() < t: pass"
@@ -97,7 +98,28 @@ def test_laps_measure_time_cpu_and_children():
 def test_launches_are_counted_wherever_the_interpreter_can_count_them():
     # the counter may not excuse itself: it is unknown only where the interpreter cannot count
     assert (stages.launched() is not None) == COUNTS_LAUNCHES
-    assert COUNTS_LAUNCHES == (sys.version_info >= (3, 12)), "a tool took both monitoring slots"
+
+
+@pytest.mark.skipif(not hasattr(sys, "monitoring"), reason="sys.monitoring is of Python 3.12")
+def test_a_fresh_interpreter_counts_its_launches():
+    # No tool of this test run holds a monitoring slot there: the counter has to work.
+    script = (
+        "import json, subprocess, sys\n"
+        "from kintsugi.advisor.zeroshot import stages\n"
+        "recorder = stages.Stages('two')\n"
+        "for _ in range(2):\n"
+        "    subprocess.run([sys.executable, '-c', 'pass'], check=True)\n"
+        "recorder.lap('none')\n"
+        "recorder.close()\n"
+        "print(json.dumps([stages.launched(), recorder.record()]))\n"
+    )
+    done = subprocess.run(  # nosec B603: this interpreter, a fixed script
+        [sys.executable, "-c", script], capture_output=True, text=True, check=True
+    )
+    launched, record = json.loads(done.stdout.splitlines()[-1])
+    assert launched == 2
+    assert [stage["processes_started"] for stage in record["stages"]] == [2, 0]
+    assert record["total"]["processes_started"] == 2
 
 
 @pytest.mark.parametrize(
@@ -232,6 +254,53 @@ def test_a_producer_records_its_cost_once_for_every_later_run():
     with pytest.raises(ZeroDivisionError):
         cached("computed", "arch-c", lambda: 1 / 0)
     assert stages.produced("arch-c") == {}
+
+
+def test_the_facts_of_a_stage_record_are_all_but_what_it_measures():
+    def run(busy=0.0, derived=(3, 4), order=("seeds", "round"), round_=1):
+        counter = {"derivations": 0}
+        recorder = stages.Stages("setup")
+        recorder.counting(lambda: dict(counter))
+        recorder.lap(order[0], workers=2)
+        _busy(busy)
+        counter["derivations"] += derived[0]
+        recorder.lap(order[1], round=round_)
+        counter["derivations"] += derived[1]
+        recorder.note(libraries=4)
+        recorder.close()
+        return dict(recorder.record(), to_verdict_s=recorder.elapsed(), freeze_check="verified")
+
+    first, slower = run(), run(busy=0.02)
+    assert first != slower and stage_facts(first) == stage_facts(slower)
+    assert stage_facts(first) == {
+        "schema": stages.SCHEMA,
+        "clock": "monotonic",
+        "freeze_check": "verified",
+        "stages": [
+            {"stage": "setup", "workers": 1, "native_processes_started": None, "derivations": 0},
+            {"stage": "seeds", "workers": 2, "native_processes_started": None, "derivations": 3},
+            {
+                "stage": "round",
+                "workers": 1,
+                "round": 1,
+                "libraries": 4,
+                "native_processes_started": None,
+                "derivations": 4,
+            },
+        ],
+        "total": {"native_processes_started": None, "derivations": 7},
+    }
+    # a counter, a round, the order of the stages or a job fact that differs shows
+    for changed in (
+        run(derived=(4, 3)),
+        run(round_=2),
+        run(order=("round", "seeds")),
+        dict(first, freeze_check="failed"),
+    ):
+        assert stage_facts(changed) != stage_facts(first)
+    # between worker counts the stage's workers are left out, and nothing else
+    assert "workers" not in stage_facts(first, without=("workers",))["stages"][1]
+    assert stage_facts(first, without=("workers",))["stages"][1]["derivations"] == 3
 
 
 def test_a_library_record_times_each_stage_of_synthesis(monkeypatch, tmp_path):

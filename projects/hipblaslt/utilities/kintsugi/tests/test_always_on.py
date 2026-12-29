@@ -5,7 +5,9 @@
 post-selection epilogue pass and its legality gates, and the MCP and CLI surfaces."""
 
 import json
+import os
 import random
+import shutil
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -449,8 +451,15 @@ def test_always_on_needs_a_library_free_server(tmp_path, monkeypatch):
     assert options.always_on.in_process == {"StreamK": 3}
 
 
+# The live case skips only without the executable: a scorer that is there and fails is a failure.
+has_scorer = pytest.mark.skipif(
+    not shutil.which(os.environ.get("KINTSUGI_SCORER", "origami-score")),
+    reason="set KINTSUGI_SCORER or put origami-score on PATH",
+)
+
+
 @pytest.mark.parametrize(
-    "preflight", ["a scorer that answers", pytest.param("live", marks=needs_scorer)]
+    "preflight", ["a scorer that answers", pytest.param("live", marks=has_scorer)]
 )
 def test_mcp_build_passes_server_and_call_settings_to_the_driver(tmp_path, monkeypatch, preflight):
     from kintsugi.advisor.zeroshot import driver, scoring

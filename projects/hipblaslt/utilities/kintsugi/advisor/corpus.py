@@ -485,50 +485,80 @@ def dispatch_identity(problem_type):
         return None
 
 
-# The stored fields that name the operand types: ``features`` reads them as the generator does.
-_OPERAND_FIELDS = ("DataType", "DataTypeA", "DataTypeB", "MacDataTypeA", "MacDataTypeB")
+# The stored fields that name the operand types, which a header may leave to ``DataType``.
+_OPERAND_FIELDS = ("DataTypeA", "DataTypeB", "MacDataTypeA", "MacDataTypeB")
+
+
+def _stored_types(problem_type):
+    """``(DataType, A, B, MAC A, MAC B)`` as TensileLite's normalizeLogicProblemType fills
+    them: an absent MAC type is the operand's part of ``DataType``, an absent storage type is
+    the MAC type."""
+
+    def part(value, side):
+        value = char(value)
+        return _MIXED.get(value, (value, value))[side]
+
+    found = [char(problem_type.get("DataType"))]
+    for side, letter in enumerate("AB"):
+        mac = problem_type.get(f"MacDataType{letter}")
+        mac = part(problem_type.get("DataType"), side) if mac is None else char(mac)
+        stored = problem_type.get(f"DataType{letter}")
+        found += [mac if stored is None else part(stored, side), mac]
+    return found
+
+
+def _switches(problem_type):
+    """``features`` without the operand types, which ``_stored_types`` reads."""
+    found = features(problem_type)
+    for name in ("a", "b", "math"):
+        del found[name]
+    return found
 
 
 def stored_alike(first, second):
     """Whether two stored problem types are one family as far as the files say, for use
-    without the generator: the same ``features`` (the operand types read from ``DataType``
-    where a header does not state them, an absent feature off), and the same value of every
-    other field both headers state.
+    without the generator: the same operand and arithmetic types (filled in as the generator
+    fills them), the same ``features`` (an absent feature is off), and the same value of
+    every other field both headers state.
 
     A field only one header states is not compared: a header written before the generator had
     the field lacks it, and the generator fills in its default there. Without the generator
     that default is not known here, so such a field cannot tell two files apart.
     """
-    if features(first) != features(second):
+    if _stored_types(first) != _stored_types(second) or _switches(first) != _switches(second):
         return False
-    shared = (first.keys() & second.keys()) - set(_OPERAND_FIELDS)
+    shared = (first.keys() & second.keys()) - {"DataType", *_OPERAND_FIELDS}
     return all(first[name] == second[name] for name in shared)
 
 
 def problem_families(matches):
-    """Families of exact matches, best first: one device directory and one dispatch identity
-    (without the generator: ``stored_alike`` the family's first file).
+    """Families of exact matches, best first: one device directory and one dispatch identity.
+    Without the generator a file joins the first family all of whose files it is
+    ``stored_alike``, so no family holds two files that state a field differently.
 
     Their kernels serve the same GEMM, and library creation would put them in one library.
     """
-    families = []  # [(device, variant, dispatch identity, problem type of the first), members]
+    families = []  # [(device, variant, dispatch identity), members]
     for item in matches:
         if not item.exact:
             continue
         entry = item.entry
         identity = dispatch_identity(entry.problem_type)
-        for (device, variant, known, first), members in families:
+        for (device, variant, known), members in families:
             if (device, variant) != (entry.device, entry.variant):
                 continue
             if identity is None:
-                same = stored_alike(first, entry.problem_type)
+                same = all(
+                    stored_alike(member.entry.problem_type, entry.problem_type)
+                    for member in members
+                )
             else:
                 same = identity == known
             if same:
                 members.append(item)
                 break
         else:
-            families.append(((entry.device, entry.variant, identity, entry.problem_type), [item]))
+            families.append(((entry.device, entry.variant, identity), [item]))
     return [members for _, members in families]
 
 

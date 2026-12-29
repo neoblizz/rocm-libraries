@@ -363,7 +363,6 @@ def build(directory, workers, completions=None):
 # solution UIDs with the hashes computed over bytes that hold them. "*" is any key or index.
 VOLATILE = (
     ("*", "elapsed_s"),
-    ("*", "timing"),
     ("*", "library_free_audit", "pid"),
     ("*", "library_free_audit", "distinct_paths"),
     ("*", "kernels", "*", "solution_uid"),
@@ -437,6 +436,10 @@ def _matches(path, pattern):
 def _masked(value, root, path, patterns=VOLATILE):
     if _volatile(path, patterns):
         return "<volatile>"
+    if path[-1] == "timing" and isinstance(value, dict) and "stages" in value:
+        # a stage record: its facts are compared, what it measures is not
+        across = ("result", "workers") in patterns
+        return stage_facts(value, without=("workers",) if across else ())
     if isinstance(value, dict):
         return {key: _masked(item, root, (*path, key), patterns) for key, item in value.items()}
     if isinstance(value, list):
@@ -476,11 +479,16 @@ def _bound_uids(root):
 
 def masked_logic(path):
     """The text of a logic file with ``<volatile>`` in place of each solution's SolutionUID
-    value, in either YAML quoting. A UID anywhere else in the file stays and is compared."""
+    value, quotes kept. A UID anywhere else in the file (another key, a comment, a second
+    solution) stays and is compared."""
     text = Path(path).read_text()
     for uid in freeze._solution_uids(path):  # parsed as the freeze does, in any YAML style
-        field = r"""(["']?SolutionUID["']?\s*:\s*)(["']?)""" + re.escape(str(uid)) + r"\2(?![\w-])"
-        text, masked = re.subn(field, r"\1<volatile>", text)
+        field = (
+            r"""(?m)((?:^|[{,-])[ \t]*["']?SolutionUID["']?[ \t]*:[ \t]*["']?)"""
+            + re.escape(str(uid))
+            + r"""(?=["']?[ \t]*(?:[,}\n]|$))"""
+        )
+        text, masked = re.subn(field, r"\g<1><volatile>", text)
         assert masked == 1, f"{path}: SolutionUID {uid} is the value of {masked} fields"
     return text
 

@@ -3,12 +3,14 @@
 
 """The advisor on the CPU: requests, the corpus, the models, the selection and written files."""
 
+import itertools
 import json
 import math
 import os
 import shutil
 import sys
 import time
+from pathlib import Path
 
 import pytest
 
@@ -260,9 +262,17 @@ def test_finds_the_exact_problem_type_and_its_pool(root):
     kernels, _ = corpus.pool([item.entry for item in family])
     assert len({kernel.key for kernel in kernels}) == len(kernels) > 10
     assert any(kernel.exact_rows for kernel in kernels)
+    _pools_both_files(family, kernels)
     # A second scan reads the cache file instead of the headers.
     assert list(root.parent.joinpath("cache").rglob("logic-index-*.json"))
     assert corpus.scan(root) == entries
+
+
+def _pools_both_files(family, kernels):
+    """The pool of a family is the union of its files' pools, and holds kernels of each."""
+    alone = [corpus.pool([item.entry])[0] for item in family]
+    assert {kernel.key for kernel in kernels} == {k.key for pool in alone for k in pool}
+    assert {kernel.source for kernel in kernels} == {item.entry.path for item in family}
 
 
 def test_without_the_generator_the_shipped_family_is_found_from_the_stored_fields(
@@ -283,6 +293,7 @@ def test_without_the_generator_the_shipped_family_is_found_from_the_stored_field
     kernels, _ = corpus.pool([item.entry for item in family])
     assert len({kernel.key for kernel in kernels}) == len(kernels) > 10
     assert any(kernel.exact_rows for kernel in kernels)
+    _pools_both_files(family, kernels)
 
 
 def test_without_the_generator_stored_fields_tell_two_problem_types_apart():
@@ -298,6 +309,43 @@ def test_without_the_generator_stored_fields_tell_two_problem_types_apart():
     # a field both state must agree
     assert not corpus.stored_alike(stored, dict(stored, UseBeta=False))
     assert not corpus.stored_alike(stored, dict(stored, Batched=False))
+    # an absent arithmetic type is the operand's part of DataType, not the storage type:
+    # fp16 storage of a bf16 DataType computes in bf16, of an fp16 DataType in fp16
+    mixed = dict(stored, DataType=7, DataTypeA=4, DataTypeB=4)
+    assert not corpus.stored_alike(mixed, dict(mixed, DataType=4))
+    assert corpus.stored_alike(mixed, dict(mixed, MacDataTypeA=7, MacDataTypeB=7))
+    assert not corpus.stored_alike(mixed, dict(mixed, MacDataTypeA=4, MacDataTypeB=4))
+
+
+@pytest.mark.parametrize("order", list(itertools.permutations(range(3))))
+def test_without_the_generator_no_family_holds_two_files_that_disagree(monkeypatch, order):
+    monkeypatch.setitem(sys.modules, "tensilelite.LibraryIO", None)
+    stored = {"OperationType": "GEMM", "DataType": 4, "UseBeta": True}
+    headers = [stored, dict(stored, UseScaleCD=False), dict(stored, UseScaleCD=True)]
+    matches = [
+        corpus.Match(
+            corpus.LogicEntry(
+                path=Path(f"file{index}.yaml"),
+                arch="gfx942",
+                device="gfx942",
+                library_type="Equality",
+                layout="dict",
+                compute_units=None,
+                problem_type=headers[index],
+                variant="",
+            ),
+            True,
+            (),
+            (),
+        )
+        for index in order
+    ]
+    families = corpus.problem_families(matches)
+    assert sorted(len(family) for family in families) == [1, 2]
+    for family in families:
+        stated = {item.entry.problem_type.get("UseScaleCD") for item in family} - {None}
+        assert len(stated) <= 1  # the header that omits the field joins one of the two
+    assert families[0][0] is matches[0]  # best first
 
 
 @needs_generator
@@ -305,14 +353,19 @@ def test_the_generator_and_the_stored_fields_agree_on_every_shipped_family(tmp_p
     # Every pair of shipped files the advisor can put in one family (one architecture, device
     # directory and variant): what the stored fields say without the generator is what
     # TensileLite's ProblemType says with it. A false join or a false split fails here.
-    if not SHIPPED.is_dir():
+    if not all((SHIPPED / name).is_file() for name in WIDE):
         pytest.skip("requires the shipped logic tree")
     isolate_cache(monkeypatch, tmp_path)
+    entries = corpus.scan(SHIPPED)
+    # every shipped file was read: none is left out of the comparison below
+    inventory = {p for p in SHIPPED.rglob("*.yaml") if p.is_file() and not p.is_symlink()}
+    assert corpus.scan_failures(SHIPPED) == [] and {entry.path for entry in entries} == inventory
     groups = {}
-    for entry in corpus.scan(SHIPPED):
+    for entry in entries:
         groups.setdefault((entry.arch, entry.device, entry.variant), []).append(entry)
     assert len(groups) > 10 and any(arch == "gfx942" for arch, _, _ in groups)
-    pairs, joined, wrong = 0, 0, []
+    types, switches = corpus._stored_types, corpus._switches
+    pairs, joined, wrong = 0, 0, {}
     for members in groups.values():
         identities = [corpus.dispatch_identity(entry.problem_type) for entry in members]
         assert None not in identities
@@ -320,26 +373,27 @@ def test_the_generator_and_the_stored_fields_agree_on_every_shipped_family(tmp_p
             for j in range(i + 1, len(members)):
                 second = members[j]
                 same = identities[i] == identities[j]
-                alike = corpus.stored_alike(first.problem_type, second.problem_type)
+                a, b = first.problem_type, second.problem_type
                 pairs += 1
                 joined += same
-                if alike != same:
-                    a, b = first.problem_type, second.problem_type
-                    wrong.append(
-                        {
-                            "files": [str(e.path.relative_to(SHIPPED)) for e in (first, second)],
-                            "generator": "one family" if same else "two families",
-                            "features": corpus.features(a) == corpus.features(b),
-                            "stated by both and different": sorted(
-                                name for name in a.keys() & b.keys() if a[name] != b[name]
-                            ),
-                            "stated by one": {
-                                name: (a.get(name), b.get(name)) for name in a.keys() ^ b.keys()
-                            },
-                        }
+                if corpus.stored_alike(a, b) != same:
+                    # one line per kind of disagreement, with how many pairs and the first
+                    kind = (
+                        "the generator joins" if same else "the generator splits",
+                        "types " + ("agree" if types(a) == types(b) else "differ"),
+                        "features " + ("agree" if switches(a) == switches(b) else "differ"),
+                        "both state, differently: "
+                        + ", ".join(sorted(n for n in a.keys() & b.keys() if a[n] != b[n])),
+                        "one states: "
+                        + ", ".join(f"{n}={(a | b)[n]!r}" for n in sorted(a.keys() ^ b.keys())),
                     )
+                    files = [str(entry.path.relative_to(SHIPPED)) for entry in (first, second)]
+                    wrong.setdefault(kind, [0, files])[0] += 1
     assert pairs > 1000 and 10 < joined < pairs  # both answers occur
-    assert not wrong, (len(wrong), wrong[:8])
+    report = [
+        f"{count} pairs: {'; '.join(kind)}; first {files}" for kind, (count, files) in wrong.items()
+    ]
+    assert not wrong, "\n".join(sorted(report))
 
 
 def test_a_missing_problem_type_names_the_nearest_files(root):

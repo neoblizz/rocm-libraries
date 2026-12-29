@@ -178,7 +178,8 @@ def test_a_failed_helper_fails_its_library_the_same_for_any_helper_count(tmp_pat
         for helpers in (1, 2, 4)
     }
     reference = harness.comparable(builds[1])
-    assert reference["result"]["workers"] == 4 and reference["result"]["cpu_budget"]["cpus"] >= 1
+    assert reference["result"]["workers"] == builds[1]["workers"] >= 1
+    assert reference["result"]["cpu_budget"] == builds[1]["cpu_budget"]
     assert reference["zero-shot-job.json"]["cpu_budget"] == reference["result"]["cpu_budget"]
     for helpers, result in builds.items():
         # result (its workers and CPU budget included: the worker count is the same), ordered
@@ -228,9 +229,31 @@ def test_helpers_do_not_change_a_job(tmp_path, monkeypatch):
         for name in plain
         if isinstance(plain[name], dict)
         for key in plain[name]
-        if plain[name][key] != across[name][key]
+        if plain[name][key] != across[name][key] and key != "timing"
     }
-    assert differing == set(harness.WORKER_COUNT)
+    # (of the stage records, the stages' own worker counts are left out as well)
+    assert across["result"]["timing"] == harness.stage_facts(builds[0]["timing"], ("workers",))
+    assert plain["result"]["timing"] == harness.stage_facts(builds[0]["timing"])
+    assert differing == {
+        ("result", "workers"),
+        ("result", "cpu_budget"),
+        ("zero-shot-job.json", "workers"),
+        ("zero-shot-job.json", "cpu_budget"),
+    }
+    # the stage records are compared too: a library whose stage derived one more differs
+    changed = copy.deepcopy(builds[0])
+    changed["timing"]["stages"][2]["libraries"] += 1
+    assert harness.comparable(changed) != plain
+    assert harness.comparable(changed, across_workers=True) != across
+    name = "a/record_NN.json"
+    assert [stage["stage"] for stage in plain[name]["timing"]["stages"]] == [
+        "setup",
+        "seeds",
+        "search",
+        "write",
+    ]
+    assert sum(stage["derivations"] for stage in plain[name]["timing"]["stages"]) > 0
+    assert "wall_s" not in plain[name]["timing"]["stages"][0]
 
 
 # --- the comparison itself -------------------------------------------------------------------
@@ -245,29 +268,35 @@ def test_the_comparison_refuses_solution_uids_shared_by_two_libraries(tmp_path, 
         harness.comparable(result)
 
 
-@pytest.mark.parametrize(
-    "line",
-    [
-        "- {{SolutionUID: '{0}', a: 1}}\n",
-        '- {{"a": 1, "SolutionUID": "{0}"}}\n',
-        "- SolutionUID: {0}\n",
-    ],
+STYLES = (
+    "- {{SolutionUID: '{0}', a: 1}}\n",
+    '- {{"a": 1, "SolutionUID": "{0}"}}\n',
+    "- SolutionUID: {0}\n",
 )
+
+
+@pytest.mark.parametrize("line", STYLES)
 def test_the_comparison_masks_a_uid_only_where_it_is_a_solution_uid(tmp_path, line):
-    def written(name, uids, note=""):
+    def written(name, uids, note="", line=line):
         path = tmp_path / name
         path.write_text(f"Note: {note}\nSolutions:\n" + "".join(map(line.format, uids)))
         return harness.masked_logic(path)
 
-    # two files that differ in their UIDs alone agree, and nothing but the two values is masked
+    # two files that differ in their UIDs alone agree, and nothing but the two values is
+    # masked: the quotes around them stay
     first = written("first.yaml", ["stub-aa", "stub-ab"])
     assert first == written("second.yaml", ["stub-ba", "stub-bb"])
-    bare = line.format("<volatile>").replace("'<volatile>'", "<volatile>")
-    assert first == "Note: \nSolutions:\n" + 2 * bare.replace('"<volatile>"', "<volatile>")
-    # a UID that is also in another field stays there, so the two files differ
-    copied = written("copied.yaml", ["stub-ca", "stub-cb"], note="stub-ca")
-    assert copied.count("<volatile>") == 2 and "Note: stub-ca\n" in copied
-    assert copied != written("other.yaml", ["stub-da", "stub-db"], note="stub-da")
+    assert first == "Note: \nSolutions:\n" + 2 * line.format("<volatile>")
+    # so the same UIDs written in another style are another text
+    for other in STYLES:
+        restyled = written("restyled.yaml", ["stub-aa", "stub-ab"], line=other)
+        assert (restyled == first) == (other == line)
+    # a UID that is also in another field, under a key that ends alike, or in a comment
+    # stays there, so two such files differ
+    for note in ("{}", "{{OtherSolutionUID: {}}}", "x # SolutionUID: {}"):
+        copied = written("copied.yaml", ["stub-ca", "stub-cb"], note=note.format("stub-ca"))
+        assert copied.count("<volatile>") == 2 and copied.count("stub-ca") == 1, note
+        assert copied != written("other.yaml", ["stub-da", "stub-db"], note=note.format("stub-da"))
     # one UID on two solutions is not masked into agreement
     with pytest.raises(AssertionError, match="is the value of 2 fields"):
         written("twice.yaml", ["stub-ea", "stub-ea"])

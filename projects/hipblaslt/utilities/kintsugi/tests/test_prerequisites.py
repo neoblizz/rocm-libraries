@@ -15,7 +15,7 @@ from tensilelite.Kintsugi.tests import prerequisites
 from tensilelite.Kintsugi.tests.test_prerequisites import run_pytest
 
 from . import conftest
-from .advisor_cases import HHS, SHIPPED
+from .advisor_cases import FILES, SHIPPED
 
 TESTS = Path(__file__).parent
 UTILITIES = TESTS.parents[1]
@@ -204,13 +204,14 @@ def test_two_tests_that_were_skipped_run_without_the_generator_and_the_scorer(
     lacking = {"KINTSUGI_SCORER": str(tmp_path / "missing"), "cwd": UTILITIES}
     family = ("-p", "no_rocisa", f"kintsugi/tests/{FAMILY}")
     code, counts, text = run_pytest(plugins, "-rs", *family, **lacking)
-    outcome = "passed" if (SHIPPED / HHS).is_file() else "skipped"
-    assert (code, counts) == (0, {outcome: 1}), text
+    shipped = all((SHIPPED / name).is_file() for name in FILES)  # what its fixture copies
+    assert (code, counts) == (0, {"passed" if shipped else "skipped": 1}), text
+    assert shipped or "requires the shipped logic file" in text
 
     settings = ("-p", "no_rocisa", f"kintsugi/tests/{SETTINGS}")
     code, counts, text = run_pytest(plugins, "-rs", *settings, **lacking)
     assert (code, counts) == (0, {"passed": 1, "skipped": 1}), text
-    assert "requires an origami-score" in text
+    assert "set KINTSUGI_SCORER or put origami-score on PATH" in text
     strict = {**lacking, prerequisites.NO_SKIP: "1"}
     code, counts, text = run_pytest(plugins, *settings, **strict)
     assert code == 1 and counts == {"passed": 1, "error": 1}, text
@@ -219,21 +220,38 @@ def test_two_tests_that_were_skipped_run_without_the_generator_and_the_scorer(
 
 
 def test_the_first_configuration_changes_no_environment(plugins):
-    # In a fresh interpreter, from before this suite's conftest is imported to after every
-    # plugin is configured: an assignment that a second configuration would repeat shows here.
+    # A fresh interpreter, from before this suite's conftest is imported to after every
+    # plugin is configured. Its environment holds only what it needs to start, so a variable
+    # this run's own configuration had set would not be there already.
     out = plugins / "environment.json"
     target = f"kintsugi/tests/test_prerequisites.py::{test_the_markers_are_declared.__name__}"
-    files = {"ENVIRONMENT_FILE": str(out), "CONFTEST_FILE": str(TESTS / "conftest.py")}
-    options = ("--collect-only", "-p", "environment_probe", target)
-    code, _, text = run_pytest(plugins, *options, cwd=UTILITIES, **files)
-    assert code == 0, text
-    found = json.loads(out.read_text())
+    environment = {
+        name: os.environ[name]
+        for name in ("PATH", "HOME", "LD_LIBRARY_PATH", "KINTSUGI_ROCISA")
+        if name in os.environ
+    }
+    environment.update(
+        PYTHONPATH=os.pathsep.join([str(plugins), os.environ.get("PYTHONPATH", "")]),
+        PYTEST_DISABLE_PLUGIN_AUTOLOAD="1",
+        ENVIRONMENT_FILE=str(out),
+        CONFTEST_FILE=str(TESTS / "conftest.py"),
+        KINTSUGI_TEST_PROBE="0",
+    )
+
+    def configured(*plugin):
+        command = [sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider"]
+        command += ["--collect-only", "-p", "environment_probe", *plugin, target]
+        done = subprocess.run(  # nosec B603: this interpreter, fixed arguments
+            command, cwd=UTILITIES, env=environment, capture_output=True, text=True, timeout=300
+        )
+        assert done.returncode == 0, done.stdout + done.stderr
+        return json.loads(out.read_text())
+
+    found = configured()
     assert found["conftest"] and set(prerequisites.MARKERS) <= set(found["markers"]), found
     assert found["changed"] == []
     # the same report sees a variable that a configuration hook sets
-    code, _, text = run_pytest(plugins, *options, "-p", "sets_a_variable", cwd=UTILITIES, **files)
-    assert code == 0, text
-    assert json.loads(out.read_text())["changed"] == ["KINTSUGI_TEST_PROBE"]
+    assert configured("-p", "sets_a_variable")["changed"] == ["KINTSUGI_TEST_PROBE"]
 
 
 def test_skips_in_a_test_and_at_the_top_of_a_module_give_their_markers(marks):
