@@ -90,11 +90,10 @@ def run(tmp_path):
 
 
 @pytest.fixture
-def notes(tmp_path):
-    """The directory the library processes of the test note their starts in."""
-    directory = tmp_path / "notes"
-    directory.mkdir()
-    return directory
+def notes(tmp_path_factory):
+    """The directory the processes of the test leave their notes in. Not beside a job: a
+    command's session guard denies the directories there."""
+    return tmp_path_factory.mktemp("notes")
 
 
 def _build(job, *more):

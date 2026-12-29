@@ -249,9 +249,32 @@ def install_forms(patch, names, epilogue, steer=None):
     the forms planned for them are built as libraries of their own once those are
     accepted. The libraries are made in this process."""
     from . import test_forms as forms
+    from . import zeroshot_fakes as fakes
 
     forms.install(patch, [forms.scoped(forms.F16, name) for name in names], epilogue=epilogue)
+    patch.setattr(fakes.Pool, "worker", _staged(fakes.Pool.worker))
     _host(patch, steer or {})
+
+
+def _staged(fake):
+    """The fake worker ``fake`` as one that is given a stage: like ``driver._worker`` it
+    then writes every file under the stage, while its record, and the record file it
+    stores, name the paths of the job."""
+
+    def staged(arch, label, layout, out_dir, deny, options):
+        stage = options.get("stage")
+        if not stage:
+            return fake(arch, label, layout, out_dir, deny, options)
+        rest = {name: value for name, value in options.items() if name != "stage"}
+        made = fake(arch, label, layout, stage, deny, rest)
+        written = made.pop("written")
+        named = driver._renamed(made, str(Path(stage)), str(out_dir))
+        stored = f"{driver.slug(label)}/record_{driver._tag(layout, options.get('mx'))}.json"
+        data = (json.dumps(named, indent=1, default=str) + "\n").encode()
+        Path(stage, stored).write_bytes(data)
+        return dict(named, written={**written, stored: hashlib.sha256(data).hexdigest()})
+
+    return staged
 
 
 def main(argv=None):
