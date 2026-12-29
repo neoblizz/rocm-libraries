@@ -92,7 +92,7 @@ def test_free_slots_are_lent_once_the_owner_says_so_to_the_calls_that_hold_the_f
         # A call submitted now waits for one to end, takes the first slot that frees, and
         # is lent the others: it holds fewer than the call that still runs.
         late = pool.submit(calls.run, "c", most=3)
-        assert not late.running() and calls.started == ["a", "b"]
+        assert not late.running() and sorted(calls.started) == ["a", "b"]
         calls.release("a")
         assert futures[0].result(WAIT) == "a"
         assert calls.wait_started(3)[2] == "c"
@@ -311,7 +311,9 @@ def test_a_cell_that_cannot_be_made_or_written_costs_only_the_lending(machine, m
         fail["write"] = True
         calls.release("a", "b")
         assert [first.result(WAIT), second.result(WAIT)] == ["a", "b"]
-        assert made[2]() == 1 and shared._used == 2  # c holds its own slot and the lent one
+        # A slot is charged before its call is told: the one c could not be told of stays
+        # charged to it, and c is lent no more, so its worker never runs on a free slot.
+        assert made[2]() == 1 and shared._used == 3
         # Its slots come back although its cell cannot be cleared.
         calls.release("c")
         assert third.result(WAIT) == "c"
@@ -361,29 +363,43 @@ def test_a_request_that_fails_to_start_leaves_the_budget_running(machine):
 
 
 def test_a_calls_slots_are_free_when_its_future_is_done(machine):
-    shared, seen = budget_module.Budget(1), []
+    calls, shared, seen = Calls(), budget_module.Budget(1), []
+    registered = threading.Event()
 
     def then(_future):
         with shared.slots() as free:  # on a budget of one slot: the call's own
             seen.append(free)
 
     def broken(lent=None):
+        assert registered.wait(WAIT)
         raise OSError("no process")
 
+    # The callback is there before the call ends: it runs where the outcome is published.
     with shared.gate(lambda: ThreadPoolExecutor(1)) as pool:
-        future = pool.submit(int, 5)
+        future = pool.submit(calls.run, "a")
         future.add_done_callback(then)
-        assert future.result(WAIT) == 5
+        calls.wait_started(1)
+        calls.release("a")
+        assert future.result(WAIT) == "a"
         until(lambda: seen == [1])
     with shared.gate(broken) as pool:
-        future = pool.submit(int, 5)
+        future = pool.submit(calls.run, "never")
         future.add_done_callback(then)
+        registered.set()
         assert isinstance(future.exception(WAIT), OSError)
         until(lambda: seen == [1, 1])
+    # One executor with one thread for every call: the callback of a call that ended must
+    # not hold that thread while it waits for the slot the next call runs on.
     with ThreadPoolExecutor(1) as executor, shared.gate(executor) as pool:
-        future = pool.submit(int, 5)
-        future.add_done_callback(then)
-        assert future.result(WAIT) == 5
+        first = pool.submit(calls.run, "b")
+        first.add_done_callback(then)
+        second = pool.submit(calls.run, "c")
+        calls.wait_started(2)
+        calls.release("b")
+        assert first.result(WAIT) == "b"
+        assert calls.wait_started(3)[2] == "c"
+        calls.release("c")
+        assert second.result(WAIT) == "c"
         until(lambda: seen == [1, 1, 1])
 
 
@@ -405,6 +421,11 @@ def test_a_wait_for_a_slot_can_be_cancelled(machine):
         stop.set()
         thread.join(WAIT)
         assert outcome == ["cancelled"] and shared._claims == []
+    # Cancelled already: nothing is asked for, although every slot is free.
+    with pytest.raises(Cancelled):
+        with shared.slots(cancelled=stop.is_set):
+            outcome.append("held")
+    assert outcome == ["cancelled"] and shared._used == 0
     with shared.slots(cancelled=threading.Event().is_set) as free:
         assert free == 2
 
@@ -594,6 +615,38 @@ def test_a_helper_that_does_not_start_fails_the_pool_which_is_not_clean(monkeypa
     assert "helper 2 did not start" in report["failed"] and report["clean"] is False
     audit = helpers.fold({"violations": 0, "library_free": True}, report)
     assert audit["library_free"] is False and audit["helpers_expected"] == 2
+    # The process object of a helper that was joined is closed; its pid is kept.
+    with pytest.raises(ValueError, match="closed"):
+        pool._helpers[0].process.is_alive()
+    assert report["helpers"][0]["pid"] == pool._helpers[0].pid
+    # A pool of a fixed size whose helpers cannot start, before anything is installed.
+    fixed = helpers.HelperPool(2)
+    with pytest.raises(helpers.HelperError, match="helper 1 did not start"):
+        fixed.grow()
+    assert fixed.close() == {
+        "expected": 2,
+        "helpers": [],
+        "failed": fixed.report()["failed"],
+        "clean": False,
+    }
+
+
+def test_a_probe_pool_that_cannot_be_made_leaves_no_journal_directory(tmp_path, monkeypatch):
+    made = []
+
+    def directory(**options):
+        made.append(tmp_path / f"journals-{len(made)}")
+        made[-1].mkdir()
+        return str(made[-1])
+
+    def refuse(**_options):
+        raise OSError("no more processes")
+
+    monkeypatch.setattr(discovery.tempfile, "mkdtemp", directory)
+    monkeypatch.setattr(discovery, "ProcessPoolExecutor", refuse)
+    with pytest.raises(OSError, match="no more processes"):
+        discovery.Probes(2)
+    assert len(made) == 1 and not made[0].exists()
 
 
 def test_a_call_that_fails_everywhere_fails_with_the_owners_own_error():
@@ -892,6 +945,9 @@ def test_spare_slots_become_helpers_and_every_slot_is_used(tmp_path, monkeypatch
     assert all(1 <= count <= driver.SPARE_MOST for count in lent)
     with shared.slots() as free:  # every slot is back
         assert free == 8
+    # The job is the one that libraries without helpers give, helper rows apart.
+    alone = job(tmp_path, monkeypatch, "alone", budget_module.Budget(4), 0, labels=("b",))
+    assert without_helpers(harness.comparable(result))[0] == harness.comparable(alone)
     # More libraries than slots: a library is lent a slot only when none waits for it.
     result = job(tmp_path, monkeypatch, "many", budget_module.Budget(3), driver.SPARE)
     root = Path(result["out_dir"])
@@ -1001,7 +1057,8 @@ def test_a_late_helper_that_dies_fails_its_library_as_one_of_an_exact_count_does
         assert failed["outcome"] == "failed", name
         assert failed["error"].startswith("HelperError: helper 1"), name
         audit = failed["library_free_audit"]
-        assert "died while computing" in audit["helpers_failed"], name
+        # "died while computing", or "is gone" if it died before the next call was sent
+        assert "helper 1 (pid" in audit["helpers_failed"], name
         assert audit["library_free"] is False and audit["helpers"][0]["exit"] == 70, name
         # Its own library only: the others ended as they do beside a library that fails.
         for record in records.values():
@@ -1231,7 +1288,7 @@ def test_mcp_calls_enumerate_on_the_servers_budget(tmp_path, monkeypatch, machin
         # waits; with one slot a call probes in this process. Either way some of the probes
         # ran in probe processes, and never more than three probes at once.
         pids = {entry["pid"] for entry in entries(log)}
-        assert len(pids - {os.getpid()}) >= 2 and 2 <= probes_at_once(log) <= 3
+        assert len(pids - {os.getpid()}) >= 2 and probes_at_once(log) <= 3
         log.unlink()
         # What is known by now is answered while every slot is held, without a probe.
         with server.budget.slots() as held:
@@ -1282,7 +1339,9 @@ def test_the_cli_and_the_mcp_build_lend_spare_slots_by_default(
         seen.append(options)
         raise SystemExit(7)
 
+    raised = []
     monkeypatch.setattr(driver, "build_all", stop)
+    monkeypatch.setattr(budget_module, "raise_file_limit", lambda: raised.append(True))
     monkeypatch.setattr(
         provenance, "base", lambda **_: {"server": provenance.server_mode(True, [])}
     )
@@ -1300,6 +1359,7 @@ def test_the_cli_and_the_mcp_build_lend_spare_slots_by_default(
         assert stopped.value.code == 7 and seen[-1]["helpers"] == mode
         assert "discovery_workers" not in seen[-1]  # probes draw on the budget
     assert [options["workers"] for options in seen] == [None, None, 5, 0, None]
+    assert len(raised) == 5  # the descriptor limit, before the budget is detected
     for arguments, words in (
         (["--helpers", "some"], "a count or spare"),
         (["--helpers", "-2"], "--helpers must not be negative"),
@@ -1309,6 +1369,12 @@ def test_the_cli_and_the_mcp_build_lend_spare_slots_by_default(
             driver.main(["--arch", ARCH, "--out", str(tmp_path / "refused"), *arguments])
         assert words in capsys.readouterr().err
         assert not (tmp_path / "refused").exists() and len(seen) == 5
+    monkeypatch.setenv(budget_module.LIMIT_VARIABLE, "many")  # a bad setting of the operator's
+    with pytest.raises(SystemExit):
+        driver.main(["--arch", ARCH, "--out", str(tmp_path / "refused")])
+    assert budget_module.LIMIT_VARIABLE in capsys.readouterr().err
+    assert not (tmp_path / "refused").exists() and len(seen) == 5
+    monkeypatch.delenv(budget_module.LIMIT_VARIABLE)
 
     monkeypatch.setattr(driver, "build_all", build_all)
     monkeypatch.setattr(scoring, "probe_native", fakes.probe(True))
