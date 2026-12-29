@@ -220,3 +220,11 @@ def test_a_kernel_another_rule_refuses_keeps_its_reason_alone(capsys):
     assert derived is None and outcome["check"] == "Valid"
     assert outcome["solution"]["WorkGroup"] == [32, 16, 4]
     assert rejections == ["reject: Currently does not accept ActivationAlt."]
+
+
+def test_a_listed_work_group_leaves_the_solution_alone():
+    """The registry is asked of the WorkGroup the step derived with; a listed one ends there."""
+    from tensilelite.SolutionStructs.Validators.WorkGroup import rejectUnlistedWorkGroup
+
+    assert rejectUnlistedWorkGroup([16, 16, 1], object()) is False
+    assert rejectUnlistedWorkGroup([32, 16, 2], object(), False) is False
