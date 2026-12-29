@@ -550,7 +550,10 @@ never runs one; a request that both asks for and rules out a GPU gets a question
 | `kintsugi_optimize_gemm` | Runs mode `gpu` or `analytical` as a job |
 | `kintsugi_build_library` | Runs mode `library` as a job |
 | `kintsugi_problem_type_support` | Lists every GEMM problem type TensileLite defines for an architecture with its status and, given a zero-shot `job_id`, runs that job's problem-type coverage check, MX cases included; `variants` adds the problem-type variants (scaled, converted, swizzled, AmaxD, grouped, aux, gradient and more) |
+| `kintsugi_mx_support` | Lists the MX block-scaling and 4-/6-bit cases of an architecture with a verdict for every stage, for all data types or the named ones, or gives the full verdict of one case |
 | `kintsugi_freeze_check` | Recomputes every hash of a zero-shot job's freeze |
+| `kintsugi_job_identity` | Gives the digest of a job's canonical view, by which two jobs are the same build or not, and for two jobs of the session says where they differ |
+| `kintsugi_strace_review` | Reviews an `strace` log of the server against a frozen job of the session and writes the external audit that the acceptance check needs |
 | `kintsugi_evaluation_sizes` | Draws the sizes the GPU evaluation of a frozen job times, from its freeze hash; they are fixed once drawn |
 | `kintsugi_evaluation_methodology` | Shows the evaluation methodology a plan would use (the shipped default with the server's and the given changes) and where each entry comes from; plans nothing |
 | `kintsugi_evaluation_plan` | Publishes the GPU evaluation plan of a frozen job, once, from the default methodology, overrides of it or a replacement, and returns its `plan_sha256` |
@@ -614,7 +617,11 @@ follows) and freezes what it published. The tools after the build (`kintsugi_fre
 `kintsugi_evaluation_sizes`, `kintsugi_evaluation_plan`, `kintsugi_record_evaluation` and
 `kintsugi_acceptance_check`) verify the freeze, then plan, record and check a GPU evaluation that
 runs outside the server. Each refuses when its precondition fails, and none tests a kernel's
-output: a configuration TensileLite accepts is taken as valid. Required settings
+output: a configuration TensileLite accepts is taken as valid. Three more tools answer what
+the command lines of `advisor/zeroshot/attest.py`, `identity.py` and `mx.py` answer, with the
+same functions: `kintsugi_strace_review` (the external audit of a job of the session, which
+`kintsugi_acceptance_check` requires), `kintsugi_job_identity` (whether two jobs are the same
+build) and `kintsugi_mx_support` (the MX cases stage by stage). Required settings
 (`required_settings` of `kintsugi_build_library`, or the server's `--required-settings JSON`) fix
 solution parameters on every kernel (`kernel_parameters`) or attach shipped epilogue features
 after the kernels are chosen (`epilogue`).

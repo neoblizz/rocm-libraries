@@ -482,6 +482,9 @@ than two unprobed labels are probed in spawned processes (`KINTSUGI_MX_WORKERS`,
 CPUs). Exit codes: 0 no failing case, 1 a gap, inconclusive or error, 2 the probe cannot run or an
 argument names no type or case.
 
+`kintsugi_mx_support` (§8.2) gives the same report, or the one case's verdict, through the MCP: it
+calls the same functions and takes no worker count of its own.
+
 *Results* (CPU; counts are cases). "Before": a scorer build without `scoring.capability`, 4- and
 6-bit operand types or a gfx1250 profile. "After": the scorer of this tree.
 
@@ -1578,6 +1581,10 @@ layout and are not compared. A path or diagnostic that holds the tool's placehol
 library whose minimum-cover solve stopped on its time limit (§3.8) is listed apart: what such a solve
 reports depends on the load of the machine in any build, and it is still compared. With one job the
 command prints the digest of its view.
+
+`kintsugi_job_identity` (§8.2) gives the same digest for a job of its session and the same comparison
+for two of them, from the same functions. Jobs of two sessions are compared by their digests, or with
+the command.
 
 ### 3.5 Scoring: Origami, roofline and runtime dispatch
 
@@ -3037,6 +3044,8 @@ and for a failed or unavailable gate to be reported as blocking. They describe
 `required_settings` with an example call and explain how a required scaled variant (`scale_ab`, a form with
 a library of its own) differs from attaching `UseScaleAB`/`UseScaleCD` support. Forecasts are
 reported as forecasts, with their backend named.
+Beside the sequence they name `kintsugi_strace_review` (the external audit that
+`kintsugi_acceptance_check` requires), `kintsugi_job_identity` and `kintsugi_mx_support`.
 
 ### 8.2 Tools
 
@@ -3074,7 +3083,10 @@ tool's inputs and what it does on a library-free server.
 | `kintsugi_optimize_gemm` | `mode` (gpu/analytical), `devices` (one 1–3 digit string), `edits` (0–10, default 3), `workspace_bytes` (gpu mode: the workspace of every bench launch; default the evaluation methodology's), `time_budget_s`, `wait_seconds`, `output_dir` | GPU timing or CPU logic YAML (job) | **Refused** |
 | `kintsugi_build_library` | `target_efficiency?` (0, 1], `time_budget_s?` (1–604800), `max_kernels?` (1–10000), `efficiency_reference` (best_kernel/roofline), `required_settings?` (§6.1), `variants?`, `wait_seconds`, `output_dir` | Normal: build from shipped kernels to a target. Backend `gpu` is refused | **Zero-shot**; see the field effects below. The result carries `scope`, `out_dir`, `coverage`, `outcome`, `verdict`, `provenance`, `file_read_audit.session`, `freeze`, `effective_request`, `origami_ranking`, the job's `always_on` (with `unmet`) and, on failure, `detail` |
 | `kintsugi_problem_type_support` | `arch?`, `job_id?` (one at least), `variants?` | `arch`: the probe report. `job_id`: the **gate** for a finished zero-shot job (refuses a running job, an arch mismatch, or a missing scope; accepts an incomplete one). `passes`, `counts`, `gaps`, `inconclusive`, `errors`, `architecture_complete`, `reasons`; `variants` on request | Available |
+| `kintsugi_mx_support` | `arch`, `types?`, `case?` | The report of the MX command (§3.1): the `mx` section for the named types (default, also for an empty list: every type with an MX case) with the catalog's `axes`; with `case`, the full staged verdict of that case and nothing else. Refuses a type without an MX case, a text that is no case id, an architecture whose toolchain does not answer, and a server without TensileLite's generator | Available |
 | `kintsugi_freeze_check` | `job_id` | `verified`, `not frozen` or `mismatch` with the first differing file, also for a verified freeze that is not the one the build issued; writable frozen files are listed, not relied on | This session's jobs; earlier ones via `freeze verify DIR` |
+| `kintsugi_job_identity` | `job_id`, `other_job_id?`, `limit?` (0–10000, default 50) | What the identity command answers (§3.4): `digest` and `time_limited` of one job, or the comparison of two (`identical`, `digests`, `verdicts`, `differences` up to `limit`, `guard_policy`, `time_limited`). Refuses a job the command cannot view, in the command's words (the job is read by the identity reader alone, through its own descriptors: a pipe or a link in the job is refused at once), and a job that was read under another freeze than the one its build issued (`identity.frozen_view` gives the view and the freeze's digest from one read); writes nothing | This session's jobs; a build of another session is compared by its digest, or with the command |
+| `kintsugi_strace_review` | `job_id`, `trace` | What `attest` does (§6): reviews an `strace` log of the server against the job's deny roots and writes `evaluation/external-audit.json` with the kept trace, under the evaluation lock (an acceptance check that starts once the job has its lock file reads both or neither; the lock is not taken through a linked `evaluation` directory, which `attest` refuses); returns the record, whose `status` is `clean`, `violations` or `inconclusive`. Refuses a job whose session was not traced and a trace that does not show the job's server, job record and workers | Available; `trace` is a regular file inside the work dir or an `--evaluation-root`, never a path the session is denied. It is opened once, after the lock is taken, by the path the rule accepted and not by the name, and the path the kernel has for the open file is held to the rule as it is written, without following a link again: the review is of that open file, whatever the name leads to before or afterwards, and a file removed in between is refused; the suffix of the given name says whether it is gzip (`.gz`). In the build's session the trace is the server's own, as far as it is written; the command reviews the whole of it once the server has exited |
 | `kintsugi_evaluation_sizes` | `job_id`, `draws?`, `per_stratum?` (0 is kept), `max_mnk?`, `max_elements?` | Draws or returns the job's sealed set (`evaluation/challenge/`), with `fresh` and `residual-hole` samples; refuses an unverified freeze, a library without recorded synthesis sizes, an edited set, other parameters, or caps that leave a library without a fresh case | Available |
 | `kintsugi_evaluation_methodology` | `methodology?`, `methodology_overrides?`, `bench_help?` | The effective methodology (document, sha256, source, overridden values, known steps and settings) without planning; refuses what the plan would refuse | Available |
 | `kintsugi_evaluation_plan` | `job_id`, `methodology?`, `methodology_overrides?`, `bench_help?`, `dataset?`, `acknowledge?`, `acceptance_criteria?` | Publishes `evaluation/plan.json` once and returns `plan_sha256` and the methodology's source and overridden values; refuses an incomplete methodology, an unknown step, setting or field, a template that does not bind its step, invalid setting values, unknown or formatted placeholders, a command the bench would not read as the settings say, flags absent from the capture, an unsupported bar, a missing challenge set, or an incomplete freeze without its exact reasons (then `diagnostic`) | Available; a `dataset` the session is denied is refused without reading it |

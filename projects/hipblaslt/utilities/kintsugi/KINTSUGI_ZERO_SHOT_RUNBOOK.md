@@ -21,6 +21,8 @@ name (`kintsugi_freeze_check`, `kintsugi_evaluation_sizes`, `kintsugi_evaluation
 the same files, but the tools serve only the session that built the job: the trace is complete
 only once the server has exited, a job cannot be looked up after that, and a server never reads a
 dataset under one of its deny paths.
+`kintsugi_strace_review` is the tool form of the trace review of step 6, for the session that built
+the job.
 
 Paths are relative to `projects/hipblaslt/utilities/kintsugi/` unless they say otherwise.
 `<out_dir>` is the job's output directory (step 6).
@@ -287,6 +289,12 @@ Then:
   are checked by the build (a bad one withdraws every library) and again by the freeze; the server
   audit `library-free-audit.json` closes with the session, and each job records its violation count.
   That audit and that count include the processes a discovery probed in.
+- In the build's session, `kintsugi_strace_review` makes the same review of the trace as far as it
+  is written then (a trace file under an evaluation root of the server). The review needs the
+  job's server, its job record and its workers to their exit: it is refused until the trace
+  holds them, and a line that is cut off makes it `inconclusive`. A clean review lets the
+  `external_audit` check of `kintsugi_acceptance_check` pass in that session. The review above,
+  after the server has exited, covers the whole trace and replaces that record.
 - A failed gate is frozen with its incomplete verdict, or the job is rebuilt.
 
 ---
