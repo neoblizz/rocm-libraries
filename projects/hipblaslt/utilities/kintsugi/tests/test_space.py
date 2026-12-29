@@ -18,9 +18,12 @@ import pytest
 
 from .. import bench_runner, scoring, space_html, structure
 from ..cli import main
+from ..graph import build_graph
+from ..queue import prioritize
 from ..schema import SchemaError, decode, encode
 from ..space import reader
 from ..space_html import page_payload, render_space
+from . import cases
 from .space_cases import (
     BYPASS,
     BYPASS_SLOT,
@@ -72,21 +75,33 @@ def test_reader_checks_a_document_without_the_generator(document):
     found = reader.support(rows, pins, profile="logic-load", context=section["context"]["id"])
     assert [row["slot"] for row in found] == [0, 1]
     assert reader.light(again, 0)["witness"]["id"] == section["ids"][0]
-    for change in (
-        lambda d: d.update(schema="kintsugi.graph/2"),
-        lambda d: d.update(edges=[]),
-        lambda d: d["witnesses"][0].update(outcome={}),
-        lambda d: d["witnesses"][0].update(scope="sampled"),
-        lambda d: d["witnesses"][0]["columns"].update({"solution/NotAField": {}}),
+    for change, message in (
+        (lambda d: d.update(schema="kintsugi.graph/2"), "not a kintsugi.space/1"),
+        (lambda d: d.update(edges=[]), "expected the sections"),
+        (lambda d: d["witnesses"][0].update(outcome={}), "'outcome' is not part of the space"),
+        (lambda d: d["witnesses"][0].update(scope="sampled"), "names its scope"),
+        (
+            lambda d: d["witnesses"][0]["columns"].update({"solution/NotAField": {}}),
+            "solution/NotAField has no field in the catalog",
+        ),
         # A witness is a complete assignment: a document without its columns is refused.
-        lambda d: d["witnesses"][0].update(columns={}),
-        lambda d: d["witnesses"][0]["columns"].pop("derived/MacroTile0"),
-        lambda d: d["witnesses"][0]["rows"].update(slot=""),
-        lambda d: d["witnesses"][0]["attestation"].update(type_mismatches=3),
+        (
+            lambda d: d["witnesses"][0].update(columns={}),
+            "every witness requests a field that has a default",
+        ),
+        (
+            lambda d: d["witnesses"][0]["columns"].pop("derived/MacroTile0"),
+            "the witness identifiers do not match the columns",
+        ),
+        (lambda d: d["witnesses"][0]["rows"].update(slot=""), "one slot per row"),
+        (
+            lambda d: d["witnesses"][0]["attestation"].update(type_mismatches=3),
+            "the type-mismatch count names its slots",
+        ),
     ):
         broken = deepcopy(document)
         change(broken)
-        with pytest.raises(SchemaError):
+        with pytest.raises(SchemaError, match=message):
             reader.load(encode(broken))
     with pytest.raises(SchemaError, match="duplicate"):
         reader.load(b'{"schema": 1, "schema": 2}')
@@ -367,7 +382,7 @@ def test_existing_graph_commands_are_untouched():
     assert args.command == "graph"
     args = arguments(["run", "--logic", "l.yaml", "--html", "g.html", "--dry-run"])
     assert args.html == Path("g.html")
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="unrecognized arguments: --legacy-graph"):
         arguments(["run", "--logic", "l.yaml", "--legacy-graph"])
     viewer = Path(space_html.__file__).with_name("viewer")
     assert {path.name for path in viewer.iterdir()} == {
@@ -410,9 +425,32 @@ def test_installed_launcher_reports_a_missing_generator(tmp_path):
         assert "requires the TensileLite generator" in decode(result.stdout)["error"]
 
 
+@pytest.mark.parametrize(
+    "module, arguments",
+    [
+        ("catalog", ("catalog", "--arch", "gfx942")),
+        ("activate", ("light", "--logic", "logic.yaml", "--slot", 0)),
+        ("config", ("region", "--config", "config.yaml", "--arch", "gfx942")),
+        ("query", ("why", "--logic", "logic.yaml", "--slot", 0, "--set", "DepthU=32")),
+        ("parity", ("parity", "--logic", "logic.yaml")),
+    ],
+)
+def test_every_space_command_names_the_generator_it_lacks(capsys, monkeypatch, module, arguments):
+    """Without the generator's part of the space a command is a usage error, never a traceback."""
+    monkeypatch.setitem(sys.modules, f"tensilelite.Kintsugi.space.{module}", None)
+    code, out, err = cli(capsys, "space", *arguments)
+    assert (code, out) == (2, "")
+    assert err.startswith(
+        "hipblaslt-kintsugi: The parameter space requires the TensileLite generator"
+    )
+
+
 def test_unchecked_and_unreadable_rows_reach_the_page(tmp_path):
     requires_generator()
-    page, summary = exported(tmp_path, shipped(BYPASS), shipped(RANGE))
+    saved = tmp_path / "space.json"
+    page, summary = exported(
+        tmp_path, shipped(BYPASS), shipped(RANGE), extra=("--space-json", saved)
+    )
     bypass, ranged = summary["files"]
     assert bypass["unchecked"] == 2 and bypass["row_state"] == "accepted"
     assert (ranged["kernels"], ranged["unchecked"], ranged["row_state"]) == (
@@ -424,6 +462,13 @@ def test_unchecked_and_unreadable_rows_reach_the_page(tmp_path):
     assert str(BYPASS_SLOT) in spaces[0]["unchecked"]
     assert "IndexOrder" in spaces[1]["rows"]["cause"]
     assert len({space["context"]["id"] for space in spaces}) == 2
+    # An unchecked declaration is a witness of nothing: 55 accepted witnesses, not 57.
+    document = decode(saved.read_bytes())[0]
+    section = document["witnesses"][0]
+    accepted = reader.support(
+        reader.rows(document), [], profile="logic-load", context=section["context"]["id"]
+    )
+    assert (len(accepted), section["slots"]) == (55, 57)
 
 
 @pytest.fixture(scope="module")
@@ -551,21 +596,35 @@ def test_installed_reader_imports_without_the_generator(tmp_path, document):
 
 def test_every_launch_quantity_the_graph_builder_emits_has_a_field(document):
     """Tile grid, occupancy and workspace: what the builder computes for a row is in the catalog."""
-    from .. import graph
-
     launch = {
         field["name"]: field
         for field in document["catalog"]["fields"]
         if field["namespace"] == "launch"
     }
     builders = {field["builder"] for field in launch.values() if "builder" in field}
-    problem = {"m": 4096, "n": 1024, "batch": 1, "k": 16384}
-    config = {"MacroTile0": 256, "MacroTile1": 128, "DepthU": 64}
-    geometry = graph._geometry(problem, config, {}, 2, 304)
+    # One exact row as a report states it: 4096 x 1024 x 16384 on a 256 x 128 x 64 tile,
+    # launched with a split of 2 on 304 compute units, 4 workspace bytes per element.
+    split = cases.edit(
+        0,
+        rows=4096,
+        solution_name="Cijk_MT256x128x64",
+        derived_changes={"WorkspaceCheck": [[4, 0, 2], [4, 0, 1]]},
+    )
+    split["problem"].update(n=1024, k=16384)
+    plan = cases.candidates(split)
+    report = prioritize(plan, cases.predictions(plan))
+    report["compute_units"] = 304
+    graph = build_graph(report)
+    geometry = next(node for node in graph["nodes"] if node["id"] == "problem:0")["launch"]
     assert geometry["tile_grid"] == 128 and geometry["grid_occupancy"] == 128 * 2 / 304
     emitted = set(geometry) - {"split"}  # the resolved split is launch/GlobalSplitU
     assert emitted <= builders, sorted(emitted - builders)
-    assert graph._workspace(problem, 4, 2) > 0 and "workspace" in builders
+    (workspace,) = [
+        change
+        for change in graph["edits"][0]["derived_changes"]
+        if change["quantity"] == "derived:split_workspace"
+    ]
+    assert workspace["before"] > 0 and "workspace" in builders
     assert builders == emitted | {"workspace"}
     assert "GlobalSplitU" in launch and {"TileGrid", "GridOccupancy", "WorkspaceBytes"} <= set(
         launch
