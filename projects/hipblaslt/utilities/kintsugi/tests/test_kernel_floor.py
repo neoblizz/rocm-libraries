@@ -109,7 +109,7 @@ def test_the_buffer_offset_limit_is_the_predicate_of_the_runtime_model():
 def test_a_floor_raises_the_least_size_and_names_the_rule():
     plain, domain = _domain(), _domain(_floor())
     assert shapes.FLOOR not in plain and domain[shapes.FLOOR] == _floor()
-    assert domain[shapes.FLOOR]["kernels"] == [KERNEL]
+    assert _strict(domain[shapes.FLOOR]["kernels"]) == _strict([KERNEL])
     # B is transposed and read two elements at a time: N = 1 has no kernel. A reads one.
     assert [domain["box"][axis][0] for axis in shapes.AXES] == [1, 2, 1, 1]
     size = {"m": 5, "n": 1, "k": 9, "batch": 153}
@@ -500,6 +500,12 @@ def _derive(search, references, oracle=None, seeds=(), **more):
     return floor.derive(search, references, oracle, seeds, **more)
 
 
+def _strict(value):
+    """``value`` as JSON: a buffer flag that is 1 is not one that is true. The runtime
+    predicates read a flag with ``is True``, so a floor kernel that carries 1 checks nothing."""
+    return json.dumps(value, sort_keys=True)
+
+
 def _extents(found):
     return [[kernel[name] for name in floor.EXTENT] for kernel in found["kernels"]]
 
@@ -514,7 +520,7 @@ def _derived(generator, *extra, **rules):
 def test_the_floor_is_what_the_generator_derives_and_says():
     generator = Generator()
     found = _derive(_search(generator, pins={B: 16}), [PROBE])
-    assert found["kernels"] == [KERNEL]
+    assert _strict(found["kernels"]) == _strict([KERNEL])
     assert found["problem_type"] == NT and found["types"] == vars(_types())
     assert "only when every one of these kernels refuses it" in found["rule"]
     evidence = found["evidence"]
@@ -898,7 +904,10 @@ def test_the_whole_floor_is_asked_of_the_type_the_library_is_published_with():
     narrow = dict(PROBE, grvw=1)
     found = _derive(_search(searched), [PROBE], published, seeds=[PROBE, narrow])
     assert not searched.asked and len(published.asked) == found["evidence"]["requests"]
-    assert found["kernels"] == [KERNEL]
+    assert _strict(found["kernels"]) == _strict([KERNEL])
+    # The published type derives no kernel without either buffer: both flags are the boolean.
+    (kernel,) = found["kernels"]
+    assert kernel["BufferLoad"] is True and kernel["BufferStore"] is True
     assert found["evidence"]["asked_of"] == "Cijk_fake_Bias"
     assert found["evidence"]["BufferLoad"]["asked_of"] == "Cijk_fake_Bias"
     assert found["evidence"]["seeds"]["asked"] == 2
@@ -919,7 +928,7 @@ def test_without_the_seeds_of_a_search_nothing_is_claimed_of_reads_tiles_and_dep
     generator = Generator()
     found = floor.derive(_search(generator), [PROBE])
     least = dict.fromkeys((A, B, *floor.EXTENT), 1)
-    assert found["kernels"] == [dict(KERNEL, **least)]
+    assert _strict(found["kernels"]) == _strict([dict(KERNEL, **least)])
     assert found["evidence"]["unclaimed"] == floor.UNCLAIMED
     # The reference, then each buffer off beside what the generator ties to it.
     assert len(generator.asked) == found["evidence"]["requests"] == 1 + 3 + 3
@@ -930,7 +939,7 @@ def test_without_the_seeds_of_a_search_nothing_is_claimed_of_reads_tiles_and_dep
     assert found["no_kernel"][0]["sizes"].endswith("DepthU 1 with macro tile 1 x 1")
     # What the floor of the same generator leaves out with its seeds known stays inside.
     known = _derive(_search(Generator()), [PROBE])
-    assert known["kernels"] == [KERNEL] and "unclaimed" not in known["evidence"]
+    assert _strict(known["kernels"]) == _strict([KERNEL]) and "unclaimed" not in known["evidence"]
     for size in ((5, 1, 9, 153), (92242306, 6, 50, 1), (35264320, 96, 9, 1)):
         shape = dict(zip(shapes.AXES, size))
         assert shapes.no_kernel_reason(shape, known) and not shapes.no_kernel_reason(shape, found)
@@ -968,6 +977,7 @@ def test_no_legal_reference_kernel_is_no_floor(monkeypatch):
 
 
 def test_a_kernel_no_floor_kernel_bounds_is_a_breach():
+    assert _strict([KERNEL]) != _strict([dict(KERNEL, BufferLoad=1)]) and KERNEL["BufferLoad"] == 1
     found = _floor()
     assert floor.breaches(found, [KERNEL, dict(KERNEL, DepthU=256, MacroTile1=64)]) == []
     shallow = [dict(KERNEL, DepthU=64), dict(KERNEL, DepthU=32)]
@@ -1438,10 +1448,12 @@ def test_tensilelite_has_no_kernel_for_one_4_bit_element_of_a_transposed_b(ready
     # and TensileLite reads a 16-wide tile of A and none of the 4-bit B. A is read one
     # element at a time, B two; both buffers stay on.
     reads = {A: 1, B: 2}
-    assert found["kernels"] == [
-        {**reads, "DepthU": 128, "MacroTile0": 16, "MacroTile1": 32, **ON},
-        {**reads, "DepthU": 64, "MacroTile0": 32, "MacroTile1": 64, **ON},
-    ]
+    assert _strict(found["kernels"]) == _strict(
+        [
+            {**reads, "DepthU": 128, "MacroTile0": 16, "MacroTile1": 32, **ON},
+            {**reads, "DepthU": 64, "MacroTile0": 32, "MacroTile1": 64, **ON},
+        ]
+    )
     families = evidence["families"]
     assert [(f["instruction"], f["DepthU"]["derived"]) for f in families] == [
         ([16, 16, 128, 1], 128),
@@ -1539,10 +1551,12 @@ def test_an_8_bit_operand_is_read_one_element_at_a_time(ready):
     # The complete floor. A's leading size is free and one 8-bit element is a read: M = 1 has
     # a kernel. B is not transposed, so its read bounds no size and the floor says nothing of
     # it. One instruction shape, 128 deep, with a 16 x 32 and a 32 x 16 tile and no 16 x 16.
-    assert found["kernels"] == [
-        {A: 1, "DepthU": 128, "MacroTile0": 16, "MacroTile1": 32, **ON},
-        {A: 1, "DepthU": 128, "MacroTile0": 32, "MacroTile1": 16, **ON},
-    ]
+    assert _strict(found["kernels"]) == _strict(
+        [
+            {A: 1, "DepthU": 128, "MacroTile0": 16, "MacroTile1": 32, **ON},
+            {A: 1, "DepthU": 128, "MacroTile0": 32, "MacroTile1": 16, **ON},
+        ]
+    )
     (family,) = evidence["families"]
     assert family["instruction"] == [16, 16, 128, 1] and "unsearched" not in family
     assert family["DepthU"]["derived"] == 128 and family["DepthU"]["requests"] >= 126
