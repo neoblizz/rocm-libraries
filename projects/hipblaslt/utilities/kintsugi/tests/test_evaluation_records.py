@@ -197,7 +197,7 @@ def test_the_cli_plans_once_with_what_its_options_name(tmp_path, monkeypatch, ca
         (tmp_path / name).write_text(content)
         files[name] = str(tmp_path / name)
     options = ["plan", str(out), "--methodology", files["methodology.json"]]
-    options += ["--bench-help", files["help.txt"], "--gates", files["bar.json"]]
+    options += ["--bench-help", files["help.txt"], "--acceptance-criteria", files["bar.json"]]
     options += ["--dataset", files["suite.csv"]]
     # An incomplete freeze is planned with its reasons alone: without them nothing is published.
     assert evaluation.main(options) == 1
