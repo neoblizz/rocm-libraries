@@ -251,7 +251,7 @@ def test_budgets_targets_and_backends():
 # --- corpus ---------------------------------------------------------------------------------
 
 
-def test_finds_the_exact_problem_type_and_its_pool(root):
+def test_finds_the_exact_problem_type_and_its_pool(root, monkeypatch):
     entries = corpus.scan(root)
     assert len(entries) == 3 and {entry.arch for entry in entries} == {"gfx942"}
     spec = parse_text("fp16 NN gfx942").spec.resolved("gfx942")
@@ -266,6 +266,10 @@ def test_finds_the_exact_problem_type_and_its_pool(root):
     # A second scan reads the cache file instead of the headers.
     assert list(root.parent.joinpath("cache").rglob("logic-index-*.json"))
     assert corpus.scan(root) == entries
+    # ... also when this process no longer remembers the tree and no header can be read
+    monkeypatch.setattr(corpus, "_INDEX", {})
+    monkeypatch.setattr(corpus, "_header", lambda path: 1 / 0)
+    assert corpus.scan(root) == entries and corpus.scan_failures(root) == []
 
 
 def _pools_both_files(family, kernels):
@@ -315,6 +319,9 @@ def test_without_the_generator_stored_fields_tell_two_problem_types_apart():
     assert not corpus.stored_alike(mixed, dict(mixed, DataType=4))
     assert corpus.stored_alike(mixed, dict(mixed, MacDataTypeA=7, MacDataTypeB=7))
     assert not corpus.stored_alike(mixed, dict(mixed, MacDataTypeA=4, MacDataTypeB=4))
+    # a type key that is there without a value is not an absent key
+    assert not corpus.stored_alike(stored, dict(stored, MacDataTypeA=None))
+    assert not corpus.stored_alike(stored, dict(stored, DataTypeB=None))
 
 
 @pytest.mark.parametrize("order", list(itertools.permutations(range(3))))
@@ -353,17 +360,16 @@ def test_the_generator_and_the_stored_fields_agree_on_every_shipped_family(tmp_p
     # Every pair of shipped files the advisor can put in one family (one architecture, device
     # directory and variant): what the stored fields say without the generator is what
     # TensileLite's ProblemType says with it. A false join or a false split fails here.
-    if not all((SHIPPED / name).is_file() for name in WIDE):
+    # every shipped file was read: none is left out of the comparison below
+    inventory = {p for p in SHIPPED.rglob("*.yaml") if p.is_file() and not p.is_symlink()}
+    if not inventory:
         pytest.skip("requires the shipped logic tree")
     isolate_cache(monkeypatch, tmp_path)
     entries = corpus.scan(SHIPPED)
-    # every shipped file was read: none is left out of the comparison below
-    inventory = {p for p in SHIPPED.rglob("*.yaml") if p.is_file() and not p.is_symlink()}
     assert corpus.scan_failures(SHIPPED) == [] and {entry.path for entry in entries} == inventory
     groups = {}
     for entry in entries:
         groups.setdefault((entry.arch, entry.device, entry.variant), []).append(entry)
-    assert len(groups) > 10 and any(arch == "gfx942" for arch, _, _ in groups)
     types, switches = corpus._stored_types, corpus._switches
     pairs, joined, wrong = 0, 0, {}
     for members in groups.values():
@@ -389,7 +395,8 @@ def test_the_generator_and_the_stored_fields_agree_on_every_shipped_family(tmp_p
                     )
                     files = [str(entry.path.relative_to(SHIPPED)) for entry in (first, second)]
                     wrong.setdefault(kind, [0, files])[0] += 1
-    assert pairs > 1000 and 10 < joined < pairs  # both answers occur
+    if len(inventory) > 1000:  # the whole tree, not a part of it: both answers occur often
+        assert len(groups) > 10 and pairs > 1000 and 10 < joined < pairs
     report = [
         f"{count} pairs: {'; '.join(kind)}; first {files}" for kind, (count, files) in wrong.items()
     ]

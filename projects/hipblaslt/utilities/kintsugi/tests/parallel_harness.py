@@ -22,7 +22,6 @@ import json
 import multiprocessing
 import os
 import random
-import re
 import time
 import types
 from concurrent.futures import ProcessPoolExecutor
@@ -478,18 +477,30 @@ def _bound_uids(root):
 
 
 def masked_logic(path):
-    """The text of a logic file with ``<volatile>`` in place of each solution's SolutionUID
-    value, quotes kept. A UID anywhere else in the file (another key, a comment, a second
-    solution) stays and is compared."""
+    """The text of a logic file with ``<volatile>`` in place of the contents of each
+    solution's SolutionUID value, found by its position in the YAML source: quotes stay, and
+    a UID anywhere else in the file (another key, a comment) stays and is compared.
+    AssertionError when two solutions hold one UID."""
+    import yaml
+
     text = Path(path).read_text()
-    for uid in freeze._solution_uids(path):  # parsed as the freeze does, in any YAML style
-        field = (
-            r"""(?m)((?:^|[{,-])[ \t]*["']?SolutionUID["']?[ \t]*:[ \t]*["']?)"""
-            + re.escape(str(uid))
-            + r"""(?=["']?[ \t]*(?:[,}\n]|$))"""
-        )
-        text, masked = re.subn(field, r"\g<1><volatile>", text)
-        assert masked == 1, f"{path}: SolutionUID {uid} is the value of {masked} fields"
+    document = yaml.compose(text, Loader=yaml.SafeLoader)
+    values = [
+        value
+        for key, solutions in document.value
+        if key.value == "Solutions"
+        for solution in solutions.value
+        for name, value in solution.value
+        if name.value == "SolutionUID"
+    ]
+    assert len(values) == len(freeze._solution_uids(path)), f"{path}: a solution without a UID"
+    for value in values:
+        count = [other.value for other in values].count(value.value)
+        assert count == 1, f"{path}: SolutionUID {value.value} is the value of {count} fields"
+    for value in reversed(values):
+        quote = value.style if value.style in ("'", '"') else ""
+        start, end = value.start_mark.index, value.end_mark.index
+        text = f"{text[:start]}{quote}<volatile>{quote}{text[end:]}"
     return text
 
 

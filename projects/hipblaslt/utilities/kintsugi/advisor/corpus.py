@@ -490,9 +490,9 @@ _OPERAND_FIELDS = ("DataTypeA", "DataTypeB", "MacDataTypeA", "MacDataTypeB")
 
 
 def _stored_types(problem_type):
-    """``(DataType, A, B, MAC A, MAC B)`` as TensileLite's normalizeLogicProblemType fills
-    them: an absent MAC type is the operand's part of ``DataType``, an absent storage type is
-    the MAC type."""
+    """``[DataType, A, MAC A, B, MAC B]`` as TensileLite's normalizeLogicProblemType fills
+    them: a MAC type the header lacks is the operand's part of ``DataType``, a storage type
+    it lacks is the MAC type. A key that is there with no value stays without one."""
 
     def part(value, side):
         value = char(value)
@@ -500,10 +500,14 @@ def _stored_types(problem_type):
 
     found = [char(problem_type.get("DataType"))]
     for side, letter in enumerate("AB"):
-        mac = problem_type.get(f"MacDataType{letter}")
-        mac = part(problem_type.get("DataType"), side) if mac is None else char(mac)
-        stored = problem_type.get(f"DataType{letter}")
-        found += [mac if stored is None else part(stored, side), mac]
+        if f"MacDataType{letter}" in problem_type:
+            mac = char(problem_type[f"MacDataType{letter}"])
+        else:
+            mac = part(problem_type.get("DataType"), side)
+        if f"DataType{letter}" in problem_type:
+            found += [part(problem_type[f"DataType{letter}"], side), mac]
+        else:
+            found += [mac, mac]
     return found
 
 

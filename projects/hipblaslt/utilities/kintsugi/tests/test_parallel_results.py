@@ -178,8 +178,11 @@ def test_a_failed_helper_fails_its_library_the_same_for_any_helper_count(tmp_pat
         for helpers in (1, 2, 4)
     }
     reference = harness.comparable(builds[1])
-    assert reference["result"]["workers"] == builds[1]["workers"] >= 1
-    assert reference["result"]["cpu_budget"] == builds[1]["cpu_budget"]
+    # eight libraries, four workers asked for: as many as the budget has CPUs, four at most
+    budget = builds[1]["cpu_budget"]
+    assert 1 <= budget["cpus"] <= 4 and builds[1]["workers"] == min(4, budget["cpus"])
+    assert reference["result"]["workers"] == builds[1]["workers"]
+    assert reference["result"]["cpu_budget"] == budget
     assert reference["zero-shot-job.json"]["cpu_budget"] == reference["result"]["cpu_budget"]
     for helpers, result in builds.items():
         # result (its workers and CPU budget included: the worker count is the same), ordered
@@ -293,9 +296,16 @@ def test_the_comparison_masks_a_uid_only_where_it_is_a_solution_uid(tmp_path, li
         assert (restyled == first) == (other == line)
     # a UID that is also in another field, under a key that ends alike, or in a comment
     # stays there, so two such files differ
-    for note in ("{}", "{{OtherSolutionUID: {}}}", "x # SolutionUID: {}"):
+    for note in (
+        "{}",
+        "{{OtherSolutionUID: {}}}",
+        "{{SolutionUID: {}}}",  # the key itself, outside the solutions
+        "x # SolutionUID: {}",
+        "x # {{SolutionUID: {}}}",
+    ):
         copied = written("copied.yaml", ["stub-ca", "stub-cb"], note=note.format("stub-ca"))
-        assert copied.count("<volatile>") == 2 and copied.count("stub-ca") == 1, note
+        masked = 2 * line.format("<volatile>")
+        assert copied == f"Note: {note.format('stub-ca')}\nSolutions:\n{masked}", note
         assert copied != written("other.yaml", ["stub-da", "stub-db"], note=note.format("stub-da"))
     # one UID on two solutions is not masked into agreement
     with pytest.raises(AssertionError, match="is the value of 2 fields"):

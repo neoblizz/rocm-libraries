@@ -20,6 +20,7 @@ import pytest
 from kintsugi.advisor import jobs
 from kintsugi.advisor.zeroshot import attest, coverage, driver, freeze, guard, helpers
 from kintsugi.advisor.zeroshot import oracle as oracle_module
+from kintsugi.advisor.zeroshot import stages as stages_module
 
 from . import helper_cases as cases
 from . import zeroshot_fakes as fakes
@@ -457,13 +458,16 @@ def _job(monkeypatch, fail=None, steps=1, after=None):
         generations=40,
         offspring=48,
     ):
+        recorder = stages_module.Stages("setup")  # as the real synthesis records its stages
         shared = cases.stub_oracle()
+        recorder.counting(lambda: {"derivations": shared.derived})
         if helpers is not None:
             shared.use_helpers(helpers)
             if fail.get(layout) == "setup":
                 helpers.install("broken", cases.broken)
                 helpers.map("broken", [1, 2])
         for step in range(steps):
+            recorder.lap("derive", round=step)
             progress(f"step {step}")
             kind = fail.get(layout)
             genomes = [{"x": 1 + 100 * step, "boom": kind == "boom", "die": kind == "die"}]
@@ -476,7 +480,9 @@ def _job(monkeypatch, fail=None, steps=1, after=None):
         text += "".join(f"- {{SolutionUID: {uid!r}}}\n" for uid in uids)
         logic = Path(out_dir) / f"{arch}_{layout}.yaml"
         logic.write_text(text)
+        recorder.close()
         return {
+            "timing": recorder.record(),
             "type": label,
             "layout": layout,
             "outcome": "accepted",
@@ -567,7 +573,20 @@ def test_a_job_and_its_saved_options_do_not_depend_on_the_helper_count(tmp_path,
     names = [stage["stage"] for stage in saved[0]["timing"]["stages"]]
     assert names == ["discovery", "provenance", "synthesis", "gate"]
     assert saved[0]["timing"]["stages"][2]["libraries"] == 4
-    assert all("wall_s" not in record["timing"]["total"] for record in saved[1].values())
+    # ... and those of each of the four libraries, with what each stage derived
+    assert sorted(saved[1]) == [f"record_{layout}.json" for layout in ("NN", "NT", "TN", "TT")]
+    for record in saved[1].values():
+        assert record["timing"]["stages"] == [
+            {"stage": "setup", "workers": 1, "native_processes_started": None, "derivations": 0},
+            {
+                "stage": "derive",
+                "workers": 1,
+                "round": 0,
+                "native_processes_started": None,
+                "derivations": record["generator_derivations"],
+            },
+        ]
+        assert record["timing"]["total"]["derivations"] == record["generator_derivations"] > 0
     # the job's solution UIDs are the files', library by library, and no two libraries share one
     uids = []
     for row in shared["libraries"]:

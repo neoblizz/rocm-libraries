@@ -55,6 +55,14 @@ def _exit(_):
     os._exit(3)
 
 
+def _affinity():
+    """The CPUs this process may run on, asked of the platform; None where it cannot say."""
+    try:
+        return len(os.sched_getaffinity(0))
+    except (AttributeError, OSError):
+        return None
+
+
 def test_laps_measure_time_cpu_and_children():
     counter = {"n": 0}
     recorder = stages.Stages("sleep")
@@ -70,8 +78,8 @@ def test_laps_measure_time_cpu_and_children():
     recorder.lap("open")
     found = recorder.record()
     assert found["schema"] == stages.SCHEMA and found["clock"] == "monotonic"
-    assert found["cpus"]["machine"] == os.cpu_count() >= 1
-    assert found["cpus"]["affinity"] == len(os.sched_getaffinity(0)) >= 1
+    assert found["cpus"]["machine"] == os.cpu_count()
+    assert found["cpus"]["affinity"] == _affinity()
     assert found["cpus"] == stages.cpus()
     sleep, busy, children = found["stages"]
     assert [sleep["stage"], busy["stage"], children["stage"]] == ["sleep", "busy", "children"]
@@ -198,11 +206,7 @@ def test_without_tensilelite_the_record_holds_the_cpus_it_can_read():
         [sys.executable, "-c", script], capture_output=True, text=True, check=True
     )
     found = json.loads(done.stdout.splitlines()[-1])
-    assert found == {
-        "machine": os.cpu_count(),
-        "affinity": len(os.sched_getaffinity(0)),
-        "available": None,
-    }
+    assert found == {"machine": os.cpu_count(), "affinity": _affinity(), "available": None}
 
 
 def test_without_the_resource_module_times_remain_and_the_rest_is_unknown():
