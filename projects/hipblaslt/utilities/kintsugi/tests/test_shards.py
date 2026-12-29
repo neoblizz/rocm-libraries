@@ -571,6 +571,44 @@ def test_a_resume_is_held_to_the_scope_the_stopped_build_wrote(tmp_path, monkeyp
     resumed.close("stopped")
 
 
+def test_a_resume_that_plans_no_library_takes_no_job_and_writes_no_record(tmp_path, monkeypatch):
+    cases.install(monkeypatch, LABELS)
+    job = tmp_path / "shards" / "job"
+    with pytest.raises(Cancelled):
+        cases.build(job, cancelled=lambda: True)  # the plan and one complete batch
+    resumed = shards.Coordinator(harness.ARCH, job, lease_s=cases.LEASE_S, resume=True)
+    resumed.scope(json.loads((job / "scope.json").read_text()))
+    with resumed.batch() as submit:
+        submit.lend()  # its discovery planned nothing
+    with pytest.raises(shards.ShardError, match="which this build did not plan"):
+        resumed.close()
+    with pytest.raises(shards.ShardError, match="is not this build's"):
+        resumed.finish(job / "zero-shot-job.json", b"{}")
+    assert not (job / "zero-shot-job.json").exists()
+    assert not (job / "shards" / "owner.1").exists()
+
+
+def test_a_last_heartbeat_that_cannot_be_read_is_no_lost_host(tmp_path, monkeypatch):
+    """What the guard of a host with a library in the job recorded by its end must be read."""
+    cases.install(monkeypatch, LABELS)
+    job = tmp_path / "shards" / "job"
+    section, read = shards.Coordinator.section, shards._read
+
+    def unread(path, *limit):
+        if os.path.basename(os.path.dirname(path)) == "hosts":
+            raise OSError(errno.EIO, "the server does not answer", str(path))
+        return read(path, *limit)
+
+    def sealing(self):
+        monkeypatch.setattr(shards, "_read", unread)
+        return section(self)
+
+    monkeypatch.setattr(shards.Coordinator, "section", sealing)
+    with pytest.raises(shards.ShardError, match="last heartbeat of the host .* cannot be read"):
+        cases.build(job, lease_s=4.0)
+    assert not (job / "zero-shot-job.json").exists()
+
+
 def test_what_a_stopped_coordinators_host_built_under_a_violation_is_built_again(
     tmp_path, monkeypatch, plain
 ):
