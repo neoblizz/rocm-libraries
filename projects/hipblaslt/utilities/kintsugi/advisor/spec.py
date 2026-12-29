@@ -381,10 +381,12 @@ _NEGATION = (
 )
 _NEG = _NEGATION + r"\s+(?:an?\s+|any\s+|the\s+|use\s+|using\s+|need\s+|want\s+)?"
 # Negations that follow a feature: "bias disabled", "gradient off", "bias: no". A bare "no"
-# before another word of the clause negates that word instead ("mxfp8 no swizzle").
+# before another word of the clause negates that word instead ("mxfp8 no swizzle"), unless
+# the word only joins what follows ("bias no on this target").
+_JOINING = r"(?:on|for|at|in|with|and|or|to)(?![a-z0-9])"
 _POST_NEG = (
     r"\s*(?:(?:is\s+|=\s*|:\s*)?(?:disabled|off|false|none|0|not\s+(?:needed|required|used|"
-    r"wanted|enabled))|(?:is\s+|=\s*|:\s*)no|no(?!\s+[a-z0-9]))(?![a-z0-9])"
+    rf"wanted|enabled))|(?:is\s+|=\s*|:\s*)no|no(?!\s+(?!{_JOINING})[a-z0-9]))(?![a-z0-9])"
 )
 _WORD_NUMBERS = {
     "a": 1,

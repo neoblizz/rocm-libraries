@@ -81,6 +81,10 @@ def test_a_no_before_the_next_feature_does_not_disable_the_one_before_it(
         ("fp16 library with gradient no.", {"gradient": False}),
         ("fp16 library, bias no", {"bias": False}),
         ("fp16 library, bias no, gradient", {"bias": False, "gradient": True}),
+        # A word that only joins what follows is not a feature the "no" could negate.
+        ("fp16 library with bias no on this target", {"bias": False}),
+        ("fp16 library with gradient no for now", {"gradient": False}),
+        ("fp16 library with bias no and gradient", {"bias": False}),
         ("fp8 library, no MXFP8", {"mx": False}),
         ("fp8 library without mx", {"mx": False}),
         ("fp8 library, MXFP8 off", {"mx": False}),
