@@ -950,6 +950,11 @@ def main(argv=None):
     except ValueError as error:
         parser.error(str(error))
     out = out.resolve()
+    if args.shards:
+        try:  # before the job directory, its audit or its cache is touched
+            shards_module.startable(out, args.resume)
+        except shards_module.ShardError as error:
+            parser.error(str(error))
     deny = [root for root in [os.environ.get("KINTSUGI_LOGIC_ROOT")] if root]
     # before any guard starts
     session = provenance_module.base(library_free=True, deny_roots=deny)

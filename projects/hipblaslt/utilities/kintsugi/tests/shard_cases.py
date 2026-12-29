@@ -31,6 +31,7 @@ from . import parallel_harness as harness
 # "die_once": [...], "cheat_once": {...}, "violate": true, "manifest": {part: value}}
 STEER = "SHARD_CASES"
 LEASE_S = 10.0  # long enough that a busy node expires no healthy host
+LABELS = ("a", harness.REFUSE_ALL, "b")  # 12 libraries; every "refused" one fails
 MANIFEST = {
     "toolchain": {"status": "ok", "sha256": "1" * 64, "fp8_encodings": ["ocp"]},
     "generator": "2" * 64,
@@ -190,6 +191,22 @@ def start(job, cpus=2, steer=None, arguments=(), log=None):
         )
 
 
+def coordinate(job, lease_s, log=None):
+    """A coordinator of ``job`` over ``LABELS`` in a process group of its own, building too:
+    what ``build`` does, in a process a test can kill."""
+    environment = dict(os.environ, PYTHONPATH=os.pathsep.join(path for path in sys.path if path))
+    command = [sys.executable, "-m", "kintsugi.tests.shard_cases", "build", "--job", str(job)]
+    with open(log or os.devnull, "ab") as output:
+        return subprocess.Popen(
+            [*command, "--lease", str(lease_s)],
+            env=environment,
+            stdin=subprocess.DEVNULL,
+            stdout=output,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+
+
 def stop(process):
     """End a host started by ``start`` with everything it started."""
     if process.poll() is None:
@@ -242,7 +259,8 @@ def main(argv=None):
     """The worker command with the stub in place of the generator.
 
     ``relay ...`` before the arguments is dropped with everything up to ``work``: a launch
-    prefix of a test ends in it, and the coordinator appends its worker command. With
+    prefix of a test ends in it, and the coordinator appends its worker command. ``build``
+    coordinates a job instead (``coordinate``). With
     ``violate`` in ``STEER`` the host's own guard records a violation when its first library
     has ended.
     """
@@ -251,6 +269,11 @@ def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0] == "relay":
         argv = argv[argv.index("work") :]
+    if argv and argv[0] == "build":  # ``coordinate``: build --job DIR --lease SECONDS
+        with pytest.MonkeyPatch.context() as patch:
+            cases.install(patch, cases.LABELS)
+            cases.build(argv[argv.index("--job") + 1], lease_s=float(argv[-1]))
+        return 0
     with pytest.MonkeyPatch.context() as patch:
         cases.install(patch, ())
         if cases.steering().get("violate"):

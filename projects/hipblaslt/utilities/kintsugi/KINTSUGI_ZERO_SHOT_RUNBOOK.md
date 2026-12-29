@@ -175,6 +175,49 @@ The exchange is newline-delimited JSON-RPC:
 
 ---
 
+## Steps 4 and 5 on several hosts
+
+Steps 4 and 5 build on one host. The driver's command line builds the same libraries on any number of
+hosts (Slurm allocations, machines reached with ssh) that mount `<out_dir>` at the same path
+([design §3.12][d-3.12]). One process coordinates and builds; each further host runs a worker.
+
+Every host needs the same checkout and Python environment, the CPU-only variables of step 4, and the
+same value of every `KINTSUGI_*` variable except `KINTSUGI_CPU_BUDGET`, `KINTSUGI_WORKER_MEMORY_MB`,
+`KINTSUGI_COVERAGE_CACHE`, `KINTSUGI_MX_WORKERS` and `KINTSUGI_CACHE_DIR`. A host that differs refuses to
+work and prints what differs.
+
+```sh
+# The coordinator. Start it where <out_dir> is not reached through a symbolic link.
+python3 -m kintsugi.advisor.zeroshot.driver --arch ARCH --out <out_dir> --shards
+
+# A worker per further host, started before or after the coordinator: with srun,
+srun -N1 -n1 -c <cpus> python3 -m kintsugi.advisor.zeroshot.shards work --job <out_dir>
+# in a batch script submitted with sbatch, or over ssh after setting the same environment there.
+python3 -m kintsugi.advisor.zeroshot.shards work --job <out_dir>
+
+# Or let the coordinator start and stop its workers: one per prefix.
+python3 -m kintsugi.advisor.zeroshot.driver --arch ARCH --out <out_dir> --shards \
+    --shard-launch 'srun -N1 -n1 -c <cpus>' --shard-launch 'srun -N1 -n1 -c <cpus>'
+
+# What runs where, from any host.
+python3 -m kintsugi.advisor.zeroshot.shards status --job <out_dir>
+
+# A coordinator that stopped before it wrote zero-shot-job.json: the same command and options again.
+python3 -m kintsugi.advisor.zeroshot.driver --arch ARCH --out <out_dir> --shards --resume
+```
+
+- A worker uses the CPUs of its own allocation (`--cpus N` or `KINTSUGI_CPU_BUDGET` for fewer) and exits
+  with 0 when the job closes, 3 when it refuses to work, 4 when it lost its lease or was stopped.
+- A host that dies costs only the libraries it was building: they are offered to the other hosts after
+  the lease (`--shard-lease SECONDS`, default 60), twice in all (`--shard-attempts N`).
+- `--mixed-cpus` accepts workers of another CPU model. The job records it; compare such a job with one
+  built on a single CPU model before relying on it.
+- The job is checked with steps 6 and 7 like any other, except for the trace review: `attest` refuses a
+  job built by several hosts, since one trace cannot cover them. External attestation, and so
+  promotion through it (step 11), is not available for such a job yet.
+
+---
+
 ## Step 6. Check the files
 
 Four records exist and are different things:
@@ -356,5 +399,6 @@ space CLI (`python -m tensilelite.Kintsugi.space …`) and `KINTSUGI_UPDATE_GOLD
 [d-1.1]: KINTSUGI_ZERO_SHOT.md#11-goal
 [d-1.4]: KINTSUGI_ZERO_SHOT.md#14-what-accepted-does-and-does-not-mean
 [d-3.11]: KINTSUGI_ZERO_SHOT.md#311-write-validate-publish-freeze
+[d-3.12]: KINTSUGI_ZERO_SHOT.md#312-a-build-on-several-hosts-shardspy
 [d-3.5]: KINTSUGI_ZERO_SHOT.md#35-scoring-origami-roofline-and-runtime-dispatch
 [d-7]: KINTSUGI_ZERO_SHOT.md#7-the-default-evaluation-methodology

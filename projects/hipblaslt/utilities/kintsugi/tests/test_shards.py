@@ -23,7 +23,7 @@ from kintsugi.advisor.zeroshot import attest, budget, coverage, driver, freeze, 
 from . import parallel_harness as harness
 from . import shard_cases as cases
 
-LABELS = ("a", harness.REFUSE_ALL, "b")  # 12 libraries; every "refused" one fails
+LABELS = cases.LABELS  # 12 libraries; every "refused" one fails
 LAYOUTS = ("NN", "NT", "TN", "TT")
 
 
@@ -408,8 +408,13 @@ def test_a_stopped_build_resumes_and_builds_no_published_library_again(
         with pytest.raises(shards.ShardError, match="plan of another build: manifest differ"):
             cases.build(job, resume=True)
     assert _records(job) == kept
-    hosts(job)
+    # A worker started once the build is open again (the stopped one had closed the job).
+    join = _meanwhile(
+        lambda: cases.until(lambda: not (job / "shards" / "closed").exists(), "the resume")
+        or hosts(job)
+    )
     result = cases.build(job, resume=True)
+    join()
     assert cases.comparable(result) == plain
     assert freeze.verify(job)["status"] == "verified"
     # A library published before the stop ran once; one stopped with the build ran again,
@@ -428,6 +433,42 @@ def test_a_stopped_build_resumes_and_builds_no_published_library_again(
         with pytest.raises(shards.ShardError, match="holds a job record"):
             cases.build(job, **settings)
     assert freeze.verify(job)["status"] == "verified"
+
+
+def test_a_killed_coordinator_is_resumed_beside_the_host_that_kept_working(
+    tmp_path, monkeypatch, hosts, plain
+):
+    cases.install(monkeypatch, LABELS)
+    runs = tmp_path / "runs"
+    runs.mkdir()
+    cases.steer(monkeypatch, runs=str(runs))
+    job = tmp_path / "shards" / "job"
+    worker = hosts(job)
+    coordinator = cases.coordinate(job, lease_s=6.0, log=tmp_path / "coordinator.log")
+    try:
+        cases.until(lambda: len(_records(job)) >= 3, "three libraries to be built")
+    finally:
+        cases.stop(coordinator)  # with its own libraries: no closed file, no job record
+    kept = _records(job)
+    assert not (job / "shards" / "closed").exists() and not (job / "zero-shot-job.json").exists()
+    result = cases.build(job, resume=True, lease_s=6.0)
+    assert worker.wait(timeout=120) == 0  # it worked through the stop and saw the job close
+    assert cases.comparable(result) == plain
+    assert freeze.verify(job)["status"] == "verified"
+    ran = cases.ran(runs)
+    mine = {claim["host"] for claim in _claims(job, worker.pid).values()}
+    again = []
+    for row in result["shards"]["tasks"]:
+        name = f"{row['type']}-{row['layout']}"
+        if (row["task"], 1) in kept:  # built before the stop, or by the live host after it
+            assert ran[name] == 1 and _outcomes(row["attempts"]) == ["published"], name
+        if len(row["attempts"]) > 1:
+            again.append(row["attempts"])
+    # What the dead coordinator's own host was building ran out with the lease; nothing of
+    # the live host did.
+    assert again and all(_outcomes(entries) == ["dead", "published"] for entries in again)
+    assert all("renewed nothing for 6 s" in entries[0]["reason"] for entries in again)
+    assert not mine & {entries[0]["host"] for entries in again}
 
 
 # --- who may work ------------------------------------------------------------------------------
@@ -586,8 +627,10 @@ def test_the_driver_cli_coordinates_a_sharded_build(tmp_path, monkeypatch, capsy
     assert host["local"] is True and host["guard"]["status"] == "guarded"
     assert job["library_free"]["session"]["violations"] == 0
     # A job with its record is not resumed; the options of a sharded build need --shards.
+    audit = (out / "library-free-audit.json").read_bytes()
     for wrong, said in (
         ([*arguments, "--resume"], "holds a job record"),
+        (arguments, "exists and is not an empty directory"),
         (["--arch", harness.ARCH, "--out", str(tmp_path / "new"), "--resume"], "need --shards"),
         (["--arch", harness.ARCH, "--out", str(tmp_path / "new"), "--mixed-cpus"], "need --shards"),
         ([*arguments[:3], str(tmp_path / "new"), "--shards", "--resume"], "no sharded build"),
@@ -595,6 +638,9 @@ def test_the_driver_cli_coordinates_a_sharded_build(tmp_path, monkeypatch, capsy
         with pytest.raises(SystemExit) as stopped:
             driver.main(wrong)
         assert stopped.value.code == 2 and said in capsys.readouterr().err, wrong
+    # A refused command leaves the finished job as it was.
+    assert (out / "library-free-audit.json").read_bytes() == audit
+    assert not (tmp_path / "new").exists() and freeze.verify(out)["status"] == "verified"
 
 
 def test_an_operators_coverage_cache_is_kept(tmp_path, monkeypatch):
@@ -644,6 +690,36 @@ def test_the_status_command_says_what_the_shard_files_hold(tmp_path, monkeypatch
     ]
     assert shards.main(["status", "--job", str(tmp_path / "nothing")]) == 1
     assert "shards:" in capsys.readouterr().err
+
+
+# --- the build around the queue -----------------------------------------------------------------
+
+
+@pytest.mark.parametrize("sharded", [False, True])
+def test_forms_are_planned_against_the_accepted_libraries_in_planned_order(
+    tmp_path, monkeypatch, sharded
+):
+    """The order libraries finish in must not decide which one serves a form."""
+    from . import zeroshot_fakes as fakes
+
+    fakes.install(monkeypatch, labels=("a", "b", "c"))
+    monkeypatch.setattr(shards, "manifest", cases.manifest)
+    seen = []
+
+    def accepted_headers(records):
+        seen.extend((record["type"], record["layout"]) for record in records)
+        return {}
+
+    monkeypatch.setattr(coverage, "accepted_headers", accepted_headers)
+    driver.build_all(
+        harness.ARCH,
+        tmp_path / "job",
+        variants="all",
+        progress=lambda _: None,
+        attestation=lambda: {"status": "guarded", "violations": 0},
+        shards={} if sharded else None,
+    )
+    assert seen == [(label, layout) for label in ("a", "b", "c") for layout in LAYOUTS]
 
 
 # --- one writer ------------------------------------------------------------------------------

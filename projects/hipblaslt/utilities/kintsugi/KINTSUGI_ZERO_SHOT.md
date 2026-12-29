@@ -143,6 +143,7 @@ full-architecture claim still needs `scope.all_types=true` and `coverage.scope="
 | `methodology.py` | The evaluation methodology a plan uses: the shipped default (`default_methodology.json`), the overrides and replacements merged into it, and the checks of its commands against the bench (§7) |
 | `records.py` | What an evaluation keeps under `evaluation/`: the plan's receipt, the chained ingests and the lock its calls take turns with |
 | `discovery.py` | One enumeration of an architecture's types shared by the callers that ask for it at the same time, with what it cost (§3.1) |
+| `shards.py` | A build on several hosts that share the job directory (`kintsugi.shards/1`): the plan, tasks, claims, stages and outcomes, the host loop, the coordinator that publishes checked outcomes into the job, and a CLI (§3.12) |
 
 Other components:
 
@@ -1947,6 +1948,98 @@ per-library times from the per-layout records.
 - Process-wide figures include every thread of the process, so jobs running together in one MCP server
   share them.
 
+### 3.12 A build on several hosts (`shards.py`)
+
+`build_all(shards={...})` and the driver's `--shards` build the libraries of one job on every host that
+works on the job directory, which all of them mount at the same path. The directory is the only
+transport. Discovery, the gate, the job record and the freeze stay with one process, the *coordinator*:
+`run(batch)` takes its futures from `shards.Coordinator.batch()` instead of `driver.library_pool`, and
+the code after it is the same, so the job is made from the same records by the same lines. A build
+without `shards` is unchanged.
+
+**Hosts.** A host is the coordinator's own process (unless `local` is false) or a process started with
+`python3 -m kintsugi.advisor.zeroshot.shards work --job DIR`, by the operator (srun, sbatch, ssh) or by
+the coordinator (`--shard-launch PREFIX`: the worker command is appended to the prefix, and the worker
+is stopped with the build). A worker runs under the guard rules of the driver's own process. It takes a
+task while its own CPU budget (`budget.Budget`: affinity, cgroup, Slurm allocation, `KINTSUGI_CPU_BUDGET`,
+`--cpus`) has a free slot, the longest first, and runs it through `driver.library_pool`: a worker process
+per library, with the library's own guard and audit, as on one host. Hosts may join at any time; a worker
+started before the coordinator waits for the plan.
+
+**Files** under `<job>/shards` (schema `kintsugi.shards/1`). The directory has mode 0700 and a file is
+read only if it is the user's and no one else can write it. Every file is JSON; a task and a record go
+through the tagged encoding of the coverage cache, so that a tuple stays a tuple, and one that would not
+decode to itself is refused with the value named.
+
+| File | Written by | Holds |
+|---|---|---|
+| `plan.json` | the coordinator, with the first library | Architecture, deny roots, lease, attempts, helper mode, and the manifest every host must match |
+| `tasks/<n>.json` | the coordinator | The arguments of `driver._worker` for task n. Numbers follow the start order (longest first) and count on over the batches of a build (late form libraries are a second batch) |
+| `offers/<n>.<k>` | the coordinator | Attempt k > 1 of task n is open, with what ended attempt k - 1 |
+| `claims/<n>.<k>` | the host that takes the attempt | Its name (node, pid, a random part) |
+| `work/<n>.<k>/` | that host | The attempt's *stage*: `tree/`, the files of the library under the names they have in the job, and `record.json`, the record its worker returned |
+| `outcome/<n>.<k>` | that host, or the coordinator | How the attempt ended: `record`, or `dead` with the reason |
+| `hosts/<host>.json` | each host | Its heartbeat, replaced at a quarter of the lease: CPUs, running attempts, what its own guard recorded |
+| `closed` | the coordinator | It takes no more outcomes: every host stops |
+
+**Rules.**
+
+- **One writer.** A claim, an offer and an outcome are written whole to a temporary file and linked
+  into place (`schema.atomic_write`), so the first writer wins and no reader sees part of one. A link
+  that is reported as existing is read back and compared: the answer of the first try can be lost on
+  NFS. Directory listings only find work sooner; every decision opens the file it is about or creates
+  one. `tests/test_shards.py` races eight processes for forty files.
+- **Stage.** A host passes `options["stage"]` to `driver._worker`. The worker writes its record, logic
+  file, audit and helper audits there, while the record, the record file and `written` name the job's
+  paths. Its guard keeps the job's rules and also denies `<job>/shards` outside its own stage: the
+  transport, and what other attempts wrote. No attempt writes into the job.
+- **Publication.** The coordinator accepts a `record` outcome only if the record is of that plan, task,
+  attempt and library, every file it names lies in its library's directory or is one of its audits and
+  has the sha256 its worker stated, no name is taken by another file, and the guard of its host (a
+  worker's own process) recorded no violation. It then links the files into the job, without replacing
+  any, and removes the stage's tree. A record that fails a check is `refused`; nothing of it enters
+  the job.
+- **Death and retry.** A library process that dies is published `dead` by its host at once, with the
+  error the process pool raised. A dead or refused attempt's task is offered again immediately, to any
+  host, `attempts` times in all (default 2). What the dead attempt wrote stays in its stage and is never
+  read again. A task with no attempt left gives the record a dead worker gives on one host
+  (`worker: BrokenProcessPool: ...`), with the same consequence: no audit, every library withdrawn. A
+  library whose synthesis raises, or that fails, returns a record: that is a result, not retried.
+- **Lease.** The coordinator publishes an attempt `dead` when its host's heartbeat has not changed for
+  `lease_s` (default 60 s), measured on the coordinator's clock from what it reads; no clocks are
+  compared between hosts. A host that renewed nothing for half the lease, or finds one of its attempts
+  declared dead, stops its libraries through the pool's stop event and exits. A late host can only write
+  into its own stage, and its outcome loses to the one that exists.
+- **Manifest.** `shards.manifest(arch)` states what a record depends on besides its task: the toolchain
+  record of the provenance, the generator digest, the source digest, a digest of every file of the
+  package (data files included), the scorer module and what its probe says of the architecture, the
+  Python, NumPy and SciPy versions, the CPU model, and every `KINTSUGI_*` variable except those that only
+  say what one host may use (`KINTSUGI_CPU_BUDGET`, `KINTSUGI_WORKER_MEMORY_MB`, `KINTSUGI_COVERAGE_CACHE`,
+  `KINTSUGI_MX_WORKERS`, `KINTSUGI_CACHE_DIR`). The coordinator refuses to start if a part cannot be
+  read. A worker whose manifest differs refuses to work and names the parts. `--mixed-cpus` (on the
+  coordinator for every host, or on one worker) leaves the CPU model out; the job records it, and
+  identical results across CPU models are not claimed.
+- **Resume.** `resume` (driver `--resume`) continues a build that stopped during synthesis: the job has
+  no `zero-shot-job.json` yet. Discovery runs again (the driver CLI keeps its cache in `shards/cache`
+  unless one is configured), and the plan and every task must be the stored ones, else the build is
+  refused. Published outcomes are kept and not built again; attempts still running on live hosts are
+  awaited; those of dead hosts expire. A library stopped because the earlier build closed is offered
+  again without counting as a death.
+- **Cancellation.** A cancelled build writes `closed`; every host stops its libraries as a build on one
+  host does, and `jobs.Cancelled` is raised.
+- **The job record** of such a build has one more section, `shards`: each host that took an attempt
+  (name, node, CPUs, what its own guard recorded) and, per task, its attempts with host, outcome
+  (`published`, `dead`, `refused`) and reason. The freeze seals it with the record. `shards` itself is
+  outside the frozen set (`freeze.UNFROZEN`).
+- **Reading the state.** `python3 -m kintsugi.advisor.zeroshot.shards status --job DIR` prints the
+  tasks, the running attempts with their hosts, the dead attempts and the hosts' last heartbeats.
+
+**What it does not do.** Discovery and the helper processes of one library stay on one host. The
+external trace review (`attest`) refuses a job with a `shards` section: one trace of the coordinator
+cannot show what other hosts read, so promotion through it is not available for such a job. A library
+that hangs keeps its lease while its host is healthy, as it would hang a build on one host. A
+coordinator that is killed leaves no `closed`: its workers wait until it is resumed or they are stopped.
+
 ---
 
 ## 4. Mathematics and statistics: reading the outputs
@@ -2668,6 +2761,8 @@ synchronously, which takes minutes on gfx1201.
   - `always_on.py`: `parse`, `merge`, `from_cli`, `pin`, `check_pins`, `evidence`, `plan`, `attach`,
     `survey`; data `shipped_patterns.json`;
   - `driver.py`: `build_all(always_on=)`, CLI `main`;
+  - `shards.py`: `Coordinator` (`batch`, `close`, `section`), `Host` (`run`), `manifest`,
+    `differences`, `status`, CLI `main`;
   - `provenance.py`: `base`, `collect`, `missing`; `freeze.py`: `freeze`, `verify`; `attest.py`:
     `session`, `attest`, `load`; `challenge.py`: `draw`; `evaluation.py`: `plan`, `record`, `review`,
     `parity`; `promotion.py`: `check`;

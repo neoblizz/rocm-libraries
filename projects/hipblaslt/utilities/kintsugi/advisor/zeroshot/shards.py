@@ -783,6 +783,27 @@ def _poll_s(lease_s):
 # --- the coordinator -------------------------------------------------------------------------
 
 
+def startable(job, resume=False):
+    """ShardError unless a sharded build may start in the directory ``job``, or with
+    ``resume`` continue there: nothing is written before this holds."""
+    from . import freeze
+
+    files = _Files(os.path.abspath(job))
+    if (files.job / freeze.JOB).exists():
+        raise ShardError(
+            f"{files.job} holds a job record: its build got past synthesis, and only "
+            "synthesis is resumed"
+        )
+    stored = files.plan.exists()
+    if stored and not resume:
+        raise ShardError(
+            f"{files.job} holds the plan of a sharded build: resume it, or build in a new "
+            "directory"
+        )
+    if resume and not stored:
+        raise ShardError(f"{files.job} holds no sharded build to resume")
+
+
 class _Task:
     def __init__(self, number, label, layout, plan, future):
         from . import driver
@@ -845,8 +866,6 @@ class Coordinator:
         mixed_cpus=False,
         local=True,
     ):
-        from . import freeze
-
         if isinstance(lease_s, bool) or not isinstance(lease_s, (int, float)) or lease_s <= 0:
             raise ValueError("the shard lease must be a positive number of seconds")
         if type(attempts) is not int or attempts < 1:
@@ -857,19 +876,7 @@ class Coordinator:
             (lambda message: progress(f"shards: {message}")) if progress else (lambda _: None)
         )
         self._launch, self._local, self._resume = list(launch), local, resume
-        if (self.files.job / freeze.JOB).exists():
-            raise ShardError(
-                f"{self.files.job} holds a job record: its build got past synthesis, and "
-                "only synthesis is resumed"
-            )
-        stored = self.files.plan.exists()
-        if stored and not resume:
-            raise ShardError(
-                f"{self.files.job} holds the plan of a sharded build: resume it, or build "
-                "in a new directory"
-            )
-        if resume and not stored:
-            raise ShardError(f"{self.files.job} holds no sharded build to resume")
+        startable(self.files.job, resume)
         found = manifest(arch)
         missing = sorted(name for name, value in found.items() if value is None)
         if missing:
@@ -998,6 +1005,10 @@ class Coordinator:
             raise ShardError(f"{self.files.job} got the plan of another build meanwhile")
         self._thread = threading.Thread(target=self._watch, name="kintsugi-shards", daemon=True)
         self._thread.start()
+
+    def _start_hosts(self):
+        """Start this process's host and the launched workers. The watcher does it at its
+        first look, so that a resumed build whose first tasks are refused starts none."""
         if self._local:
             self._host = Host(
                 self.files.job, self._budget, limit=self._limit, local=True, say=self._say
@@ -1012,8 +1023,7 @@ class Coordinator:
         if self._launch:
             _private(self.files.root / "launch")
         for index, prefix in enumerate(self._launch):
-            log = open(self.files.root / "launch" / f"{index}.log", "ab")
-            with log:
+            with open(self.files.root / "launch" / f"{index}.log", "ab") as log:
                 self._processes.append(
                     subprocess.Popen(  # nosec B603 - the operator's own launch command
                         [*shlex.split(prefix), *command],
@@ -1058,7 +1068,7 @@ class Coordinator:
                 },
             )
         if self._host_thread is not None:
-            self._host_thread.join()
+            self._host_thread.join()  # its libraries have stopped
         deadline = time.monotonic() + STOP_WAIT_S
         for process in self._processes:
             try:
@@ -1106,6 +1116,8 @@ class Coordinator:
 
     def _watch(self):
         try:
+            if not self._done.wait(min(self._poll_s, 0.2)):
+                self._start_hosts()
             while not self._done.wait(self._poll_s):
                 if self._cancelled is not None and self._cancelled():
                     self._end(None)
