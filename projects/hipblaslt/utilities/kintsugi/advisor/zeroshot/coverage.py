@@ -1688,8 +1688,8 @@ _CODES = {}  # the id of a code object -> (the code object, the digest of what i
 def _described(value, seen=()):
     """``value``, a part of a YAML loader, as text that is the same in every process that
     has the same part, in its order; ``_Unverifiable`` for what cannot be told apart that
-    way: a function that is not a plain function of a PyYAML module, an object of another
-    kind."""
+    way: a function that is not a function of a PyYAML module (with that module's names,
+    and with what it closes over), an object of another kind."""
     import types
 
     if value is None or isinstance(value, (str, bytes, int, float, bool)):
@@ -1701,14 +1701,15 @@ def _described(value, seen=()):
         return f"{type(value).__name__} {_described(value.__func__, seen)}"
     if isinstance(value, types.FunctionType):
         module = sys.modules.get(value.__module__ or "")
-        own = str(value.__module__).split(".")[0] == "yaml" and value.__closure__ is None
+        own = str(value.__module__).split(".")[0] == "yaml"
         if not own or module is None or value.__globals__ is not vars(module):
             raise _Unverifiable(value.__qualname__)
         code = value.__code__
         if id(code) not in _CODES:
             _CODES[id(code)] = code, hashlib.sha256(_coded(code).encode()).hexdigest()
-        defaults = _described((value.__defaults__, value.__kwdefaults__), seen)
-        return f"function {value.__module__}.{value.__qualname__} {_CODES[id(code)][1]} {defaults}"
+        cells = tuple(cell.cell_contents for cell in value.__closure__ or ())
+        bound = _described((value.__defaults__, value.__kwdefaults__, cells), seen)
+        return f"function {value.__module__}.{value.__qualname__} {_CODES[id(code)][1]} {bound}"
     if isinstance(value, (list, tuple)):
         return f"{type(value).__name__} [{', '.join(_described(item, seen) for item in value)}]"
     if isinstance(value, dict):
