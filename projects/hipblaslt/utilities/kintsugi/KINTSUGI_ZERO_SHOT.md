@@ -1074,8 +1074,11 @@ step wrap, and read the wrong columns from its second loop iteration on. So:
   buffer-load kernel of its own depth stops addressing the operand (`Synthesis.far_steps`: the
   same predicate, asked with the widest read as the pointer shift), so it never serves a request
   whose step would wrap. A kernel the generator derives deeper than asked is refused
-  (`Synthesis.loose_steps`). Inside a library's domain the bound takes no size away: with K past
-  the offset, an operand that large exceeds the memory budget.
+  (`Synthesis.loose_steps`). The split the runtime chooses multiplies the step too; it is at
+  most the device's compute units over the work groups of the request (`AutoGSU.hpp`), so with
+  a split the leading size is within that many tiles, and a kernel whose tile times the compute
+  units times its depth would not fit is refused as well. Inside a library's domain the bound
+  takes no size away: with K past the offset, an operand that large exceeds the memory budget.
 - This was read from TensileLite's source and not run: Kintsugi tests no kernel.
 `BufferStore` stays pinned: the generator refuses a kernel without buffer stores ("GlobalSplitU
 requires BufferStore (flat store workspace addressing not supported)", with the automatic split and

@@ -277,7 +277,7 @@ def test_a_flat_load_kernel_exists_only_as_asked():
     )
     # a kernel the generator derives deeper than asked steps further than its request bound
     double = models.Types("D", "D", "D", "D")
-    fake = SimpleNamespace(logic_type=_layout("NN"), types=double)
+    fake = SimpleNamespace(logic_type=_layout("NN"), types=double, domain={"compute_units": 304})
     bound = LIMIT // 8 // 16  # the least M a buffer-load kernel of depth 16 does not address
     state = dict(_floor(), BufferLoad=False, AssertSizeLessThan={0: bound})
     assert Synthesis.loose_steps(fake, {"far": "k"}, state) is None
@@ -288,6 +288,15 @@ def test_a_flat_load_kernel_exists_only_as_asked():
         "flat loads: the generator derives a loop whose step the predicate does not bound"
     )
     assert Synthesis.loose_steps(fake, {"far": 0}, dict(state, DepthU=32)) is None
+    # the runtime's split multiplies the step: at most the compute units over the work groups,
+    # so with a split the leading size is within that many tiles of MacroTile0
+    wide = dict(state, MacroTile0=512, DepthU=256, AssertSizeLessThan={0: LIMIT // 8 // 256})
+    assert 512 * 304 * 256 * 8 < LIMIT and Synthesis.loose_steps(fake, {"far": "k"}, wide) is None
+    fake.domain = {"compute_units": 8192}
+    assert 512 * 8192 * 256 * 8 >= LIMIT
+    assert Synthesis.loose_steps(fake, {"far": "k"}, wide) == (
+        "flat loads: the runtime's split could wrap the step of an operand"
+    )
     # K leads both operands of TN: no step to bound, and no predicate to carry
     fake.logic_type = _layout("TN")
     assert Synthesis.loose_steps(fake, {"far": "k"}, dict(state, AssertSizeLessThan={})) is None

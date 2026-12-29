@@ -1259,8 +1259,14 @@ class Synthesis:
 
     def loose_steps(self, genome, state):
         """Why a derived flat-load kernel could wrap the step of an operand a free size
-        leads, or None. ``far_steps`` set the bound for the depth and the widest read the
-        request could get; the kernel's own depth and reads must ask for no less."""
+        leads, or None.
+
+        ``far_steps`` set the bound for the depth and the widest read the request could get;
+        the kernel's own depth and reads must ask for no less. The step is also multiplied
+        by the split the runtime chooses, at most the device's compute units over the work
+        groups of the request (AutoGSU.hpp): with more than one split the leading size is
+        at most that many tiles, so a tile times the compute units must fit as well.
+        """
         if not genome.get("far"):
             return None
         names = (*LOAD_EXTENTS, *LOAD_MULTIPLES)
@@ -1271,6 +1277,11 @@ class Synthesis:
             return (
                 "flat loads: the generator derives a loop whose step the predicate does not bound"
             )
+        units = self.domain["compute_units"]
+        for size, operand in zip(FREE_SIZES, (self.types.a, self.types.b)):
+            split = state[f"MacroTile{SIZE_INDEX[size]}"] * units * state["DepthU"]
+            if size in limits and split * models.TYPE_BYTES[operand] >= models.BUFFER_LOAD_LIMIT:
+                return "flat loads: the runtime's split could wrap the step of an operand"
         return None
 
     @staticmethod
