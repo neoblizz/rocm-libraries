@@ -269,7 +269,7 @@ def _joined(function):
 
 def _checked(root):
     """The module's own freeze check of the job in ``root``, on a tree pinned for it."""
-    tree = identity._Tree(root)
+    tree = identity._Tree(root, Path(root))
     try:
         return identity._verified(tree, Path(root))
     finally:
@@ -1281,7 +1281,7 @@ def test_a_link_led_elsewhere_or_a_file_exchanged_during_a_view_is_never_waited_
     os.mkfifo(trap / freeze.LIST)
     latest = tmp_path / "latest"
     latest.symlink_to(job, target_is_directory=True)
-    read, opened = identity._read, []
+    read, opened, roots = identity._read, [], set()
 
     def leading_elsewhere(tree, name):
         """The link leads to the other job from the first read on."""
@@ -1289,6 +1289,8 @@ def test_a_link_led_elsewhere_or_a_file_exchanged_during_a_view_is_never_waited_
             latest.unlink()
             latest.symlink_to(trap, target_is_directory=True)
         opened.append(name)
+        pinned = os.fstat(tree.directory(()))
+        roots.add((pinned.st_dev, pinned.st_ino))
         return read(tree, name)
 
     monkeypatch.setattr(identity, "_read", leading_elsewhere)
@@ -1297,6 +1299,8 @@ def test_a_link_led_elsewhere_or_a_file_exchanged_during_a_view_is_never_waited_
     assert _joined(lambda: identity.digest(identity.view(latest))) == [digest]
     assert latest.resolve() == trap.resolve() and len(opened) > 20
     assert freeze.LIST in opened and len(set(opened)) == len(opened)  # each file once
+    assert roots == {(job.stat().st_dev, job.stat().st_ino)}  # and each below the first job
+    assert (trap.stat().st_dev, trap.stat().st_ino) not in roots
 
     # A file that becomes a pipe between two reads is refused, not waited for.
     copy = tmp_path / "exchanged"
@@ -1340,6 +1344,27 @@ def test_a_link_led_elsewhere_or_a_file_exchanged_during_a_view_is_never_waited_
     with pytest.raises(ValueError, match="does not verify: audit/b_NN.json: content changed"):
         identity.view(copy)
     assert (copy / "audit").is_symlink()
+    # A link at the top of a job is refused from its directory entry alone: nothing is asked
+    # about what it leads to, be that nothing, or a pipe that would never answer.
+    monkeypatch.setattr(identity, "_read", read)
+    stat_, asked = os.stat, []
+
+    def recording(path, *given, **named):
+        asked.append((os.fspath(path) if not isinstance(path, int) else path, named))
+        return stat_(path, *given, **named)
+
+    for name, target in (("nothing", tmp_path / "nowhere"), ("a pipe", trap / freeze.LIST)):
+        copy = tmp_path / f"a link to {name}"
+        shutil.copytree(job, copy, symlinks=True)
+        copy.chmod(0o755)
+        (copy / "extra").symlink_to(target)
+        monkeypatch.setattr(os, "stat", recording)
+        try:
+            with pytest.raises(ValueError, match="extra: a symbolic link, not a file or directory"):
+                identity.view(copy)
+        finally:
+            monkeypatch.setattr(os, "stat", stat_)
+        assert not [path for path, _ in asked if str(path).endswith("extra")], asked
     # Exchanged before it was listed, the link is not followed: it is no directory of the job.
     copy = spoiled("exchanged-before-the-listing")
     monkeypatch.setattr(identity, "_read", exchanging_the_directory(copy, JOB))
@@ -1348,7 +1373,7 @@ def test_a_link_led_elsewhere_or_a_file_exchanged_during_a_view_is_never_waited_
     assert (copy / "audit").is_symlink()
 
 
-def test_the_freeze_check_made_here_agrees_with_the_freezes_own(built, tmp_path):
+def test_the_freeze_check_made_here_agrees_with_the_freezes_own(built, tmp_path, monkeypatch):
     job = built(3, pool=2)
     check, files, logic, sealed = _checked(job)
     theirs, their_files = freeze.verified(job)
@@ -1400,6 +1425,31 @@ def test_the_freeze_check_made_here_agrees_with_the_freezes_own(built, tmp_path)
         assert mine["detail"] == theirs["detail"] or name == "list removed", name
         with pytest.raises(ValueError, match="does not verify"):
             identity.view(copy)
+    # A job at a root so long that the freeze check cannot spell the path of its list: the
+    # freeze record still fits, the longer name does not. Read below a pinned root every file
+    # has a short name, and the job is refused all the same.
+    limit = os.pathconf(tmp_path, "PC_PATH_MAX")
+    deep, target = tmp_path.resolve(), limit - 15
+    while len(os.fsencode(str(deep))) < target:
+        room = target - len(os.fsencode(str(deep))) - 1
+        deep = deep / ("d" * (room if room <= 200 else min(200, room - 2)))
+        deep.mkdir()
+    assert len(os.fsencode(str(deep))) == target
+    monkeypatch.chdir(deep)
+    try:
+        shutil.copytree(job, ".", symlinks=True, dirs_exist_ok=True)
+        theirs, mine = freeze.verify("."), _checked(Path(".").resolve())[0]
+        assert theirs["status"] == mine["status"] == "mismatch"
+        assert "File name too long" in theirs["detail"] and freeze.LIST in theirs["detail"]
+        assert f"{freeze.LIST}: with the job's directory its path is longer" in mine["detail"]
+        with pytest.raises(ValueError, match="longer than a path may be"):
+            identity.view(".")
+        assert identity.main(["."]) == 2
+    finally:
+        for path in [Path("."), *Path(".").rglob("*")]:  # so that the tree can be removed
+            if path.is_dir() and not path.is_symlink():
+                path.chmod(0o755)
+        monkeypatch.chdir(tmp_path)
 
 
 def test_only_a_difference_exits_with_one(built, monkeypatch, capsys):

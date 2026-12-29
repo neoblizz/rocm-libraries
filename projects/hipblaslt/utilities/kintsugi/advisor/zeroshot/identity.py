@@ -204,6 +204,13 @@ _BEFORE = r"""(?<![^\s'"(=:\[{,])"""
 _REST = r"""((?:/[^\s'"),;:\]}]*)?)(?![^\s'"),;:\]}])"""
 _OPEN = getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
 _DIRECTORY = getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
+# Whether this platform can do what pinning a job needs: open below a directory descriptor
+# without following a link, without waiting, and list a directory by its descriptor.
+_PINS = (
+    all(hasattr(os, flag) for flag in ("O_DIRECTORY", "O_NOFOLLOW", "O_NONBLOCK"))
+    and os.open in os.supports_dir_fd
+    and os.scandir in os.supports_fd
+)
 _PLAIN = re.compile(r"[A-Za-z_][\w-]*\Z")
 _HELPER_ROWS = ("helpers", "helpers_expected")  # with them: "helpers_failed", which names one
 
@@ -603,19 +610,44 @@ def _plain(name):
 
 class _Tree:
     """A job directory, pinned: one descriptor of the directory the job was when the view
-    began, and one of every directory below it that is listed or read from, each opened from
-    its parent's without following a link and kept until the view ends. Every name is looked
-    up, and every byte read, through these descriptors: a directory or a link exchanged
-    meanwhile is not followed."""
+    began, and one of each directory below it that is listed or read from, opened from its
+    parent's without following a link and kept while it is needed. Every name is looked up,
+    and every byte read, through these descriptors; a link is never looked through, not even
+    to see what it leads to.
 
-    def __init__(self, path):
+    What this establishes: every byte that is compared was read below the pinned root. A
+    directory is pinned when it is first opened, so a job that someone changes while it is
+    read can give a verified collection of bytes that never stood there together: a view
+    is of a job at rest. A job with more directories of records than the process may hold
+    descriptors is refused."""
+
+    def __init__(self, path, root):
+        if not _PINS:
+            raise ValueError("this platform cannot open below a directory without following links")
         # A link given as the job is followed here, once.
-        self.fds = {(): os.open(os.fspath(path), os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))}
+        self.fds = {(): os.open(os.fspath(path), os.O_RDONLY | os.O_DIRECTORY)}
+        # The freeze check opens each file by its path below ``root``: a path it cannot
+        # spell is a file it cannot verify, and this reader does not accept more than it.
+        self.prefix = len(os.fsencode(str(root))) + 1
+        try:
+            self.limit = os.fpathconf(self.fds[()], "PC_PATH_MAX")
+        except (OSError, ValueError):
+            self.limit = 0
+        self.limit = self.limit if self.limit > 0 else 4096
 
     def close(self):
-        for fd in self.fds.values():
+        fds, self.fds = self.fds, {}
+        for fd in fds.values():  # every one, whatever one of them says
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+
+    def release(self, parts):
+        """Close the descriptor of a directory that nothing more is read from."""
+        fd = self.fds.pop(tuple(parts), None)
+        if fd is not None:
             os.close(fd)
-        self.fds = {}
 
     def directory(self, parts):
         """The descriptor of the directory ``parts`` below the root."""
@@ -648,6 +680,11 @@ class _Tree:
         directory's descriptor without following a link and without waiting for the writer
         of a pipe; ValueError for anything else."""
         parts = name.split("/")
+        if self.prefix + len(os.fsencode(name)) >= self.limit:
+            raise ValueError(
+                f"{name}: with the job's directory its path is longer than a path may be "
+                f"({self.limit} bytes), so the freeze check cannot open it"
+            )
         try:
             fd = os.open(parts[-1], os.O_RDONLY | _OPEN, dir_fd=self.directory(parts[:-1]))
         except OSError as error:
@@ -677,6 +714,9 @@ def _logic_names(tree, skipped):
     found = []
 
     def walk(parts):
+        # A directory below the top ones that was opened for this search alone is closed
+        # again: nothing is read from it later.
+        mine = len(parts) > 1 and tuple(parts) not in tree.fds
         for name, kind in tree.entries(parts).items():
             if not parts and (name in skipped or name.startswith(".staging-")):
                 continue
@@ -684,6 +724,8 @@ def _logic_names(tree, skipped):
                 walk((*parts, name))
             elif kind in ("file", "link") and Path(name).suffix in freeze.LOGIC:
                 found.append("/".join((*parts, name)))
+        if mine:
+            tree.release(parts)
 
     walk(())
     return sorted(found)
@@ -692,23 +734,19 @@ def _logic_names(tree, skipped):
 def _record_names(tree, transport):
     """The records, audits and form rows of a pinned job by name, as the freeze finds them:
     ``<directory>/record_*.json``, ``audit/*.json`` and the form rows, outside the top
-    directories ``transport``. ValueError for one that is a link or stands in a linked
-    directory: it would stand for another file."""
+    directories ``transport``. ValueError for one that is a link, and for any link at the top
+    of the job: the freeze would search a linked directory for records, and a link is never
+    looked through here, not even to see what it leads to."""
     top, names = tree.entries(), set()
-    for directory, kind in top.items():
+    for directory, kind in sorted(top.items()):
         if directory in transport:
             continue
         if kind == "link" and directory != FORMS:
-            # What the link leads to is not looked at: a linked directory is no part of a job.
-            try:
-                leads = os.stat(directory, dir_fd=tree.directory(())).st_mode
-            except OSError:
-                continue
-            if stat.S_ISDIR(leads):
-                raise ValueError(f"{directory}: a symbolic link, not a directory of the job")
+            raise ValueError(f"{directory}: a symbolic link, not a file or directory of the job")
         if kind != "directory":
             continue
-        for name, sort in tree.entries((directory,)).items():
+        held = False
+        for name, sort in sorted(tree.entries((directory,)).items()):
             record = name.startswith("record_") and name.endswith(".json")
             if record or (directory == "audit" and name.endswith(".json")):
                 if sort == "link":
@@ -716,6 +754,9 @@ def _record_names(tree, transport):
                         f"{directory}/{name}: a symbolic link, not a file a worker wrote"
                     )
                 names.add(f"{directory}/{name}")
+                held = True
+        if not held:
+            tree.release((directory,))  # nothing more is read from it
     if FORMS in top:
         if top[FORMS] == "link":
             raise ValueError(f"{FORMS}: a symbolic link, not a file a worker wrote")
@@ -847,7 +888,7 @@ def _viewed(job_dir):
             raise ValueError(f"{given}: {error}") from None
         # Pinned once: a link that leads elsewhere afterwards, or a directory exchanged for
         # another, changes nothing of what is read.
-        tree = _Tree(given)
+        tree = _Tree(given, root)
         try:
             if tree.entries().get(JOB) != "file":
                 raise ValueError(f"{given} has no {JOB}")

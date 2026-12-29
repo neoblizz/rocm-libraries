@@ -1221,9 +1221,16 @@ verify. The tool makes the checks of the freeze itself (`freeze.verified`'s), on
 It pins the job's directory once, as a descriptor, and looks up every name and reads every byte through
 descriptors below that root: a directory is opened from its parent's descriptor without following a link,
 a file likewise and without waiting for the writer of a pipe, and what was opened must be a regular file.
+A link is never looked through, not even to see what it leads to: a link in place of a sealed file, of a
+directory on the way to one, or anywhere at the top of the job (the transport of a multi-host job apart,
+which is not looked at) is a refusal. A job whose directory has a path so long that the freeze check
+could not spell the path of one of its files is refused as well.
 What the reader establishes is this: every byte it compares was read through descriptors below the root
-it pinned, and those are the bytes it verified. A link or a directory that someone exchanges while the
-tool reads is not followed, and the result is a refusal or the view of what was pinned, never a wait.
+it pinned, and those are the bytes it verified. It establishes no more. A directory is pinned when it is
+first opened, so a job that someone changes while the tool reads it can yield a verified collection of
+bytes that never stood there together: the tool compares jobs at rest. The descriptors of the directories
+that hold records stay open during a view, so a job with more of them than the process may hold
+descriptors is refused (exit status 2), like every other job the tool cannot read; it never waits.
 A job's rows, records, freeze entries, logic files and audits must account for each other one to one,
 with the hashes the job states for them: an audit that no record lists, a helper without a sealed clean
 audit of its own, a manifest that is not the sealed files, or a `scope.json` that is not the sealed scope
