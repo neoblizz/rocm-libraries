@@ -230,12 +230,27 @@ class LibraryFree:
         }
 
     def write(self, path):
-        """Write the audit with every path accessed; return the sha256 of the bytes written."""
+        """Write the audit with every path accessed; return the sha256 of the bytes written.
+
+        A guard of a share (``shares.staged``) writes its audit as a new file, never in
+        place of anything and never through a link: the share's directory is its own. One
+        of a library of a share names the paths of the share's tree as they are in the
+        job, as the library's record does: the audit goes into the job with it."""
+        from . import shares
+
         report = self.report()
         report["paths"] = sorted(self.accessed)
+        share = shares.staged(self.allowed, self.denied)
+        if share and share[1]:
+            report = shares.final(report, share[1], share[0])
+            for name in ("allowed_roots", "paths", "yaml_files_opened"):
+                report[name] = sorted(set(report[name]))
         data = (json.dumps(report, indent=1, sort_keys=True) + "\n").encode()
         Path(path).parent.mkdir(parents=True, exist_ok=True)
-        Path(path).write_bytes(data)
+        if share:
+            shares.create(path, data)
+        else:
+            Path(path).write_bytes(data)
         return hashlib.sha256(data).hexdigest()
 
 

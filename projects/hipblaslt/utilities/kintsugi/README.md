@@ -129,10 +129,26 @@ not planned is an error. Without a selection, the queue takes legal removals fir
 5. **Export.** The decision is replayed, the key and kernel identity are copied from hipBLASLt's
    row and the winning override is added.
 
+Unless `--bench-args` changes it, every launch states the plain request the runtime replays
+an overlay row for: host scalars alpha 1 and beta 0, and C in the memory of D (the runtime
+replays a row only where it holds the two scalars as floats). This timing is a tuning
+measurement with its own recipe, not the [evaluation methodology](#evaluation-methodology)
+of a zero-shot library. The two share the bench's names of the real types and the default
+workspace, the methodology's `workspace_bytes` (128 MiB, the bench's own default). With that
+budget the probe can select another incumbent than under a larger one, or fail to bind one
+that needs more, and an edit that needs more is recorded as an error or skipped: the
+workspace is allocated in whole tiles, so a split whose size fits the runtime's 128 MiB cap
+can still need more than a 128 MiB budget. Raise `--workspace` to measure such an edit. MCP
+mode `gpu` gives its sweep and its edits the default workspace, or the request's
+`workspace_bytes`. Its sweep states the same plain request by choice (the runtime asks it
+only of an overlay), with what the problem type adds, such as an alpha vector.
+
 One worker per GPU takes the next edit. Without `--devices`, busy GPUs are skipped; an explicit
 list or `all` uses them anyway. Results stay in queue order. To resume, repeat the command with
 the same `--receipts` directory; a retried edit restarts at the probe without mixing samples
-across attempts. Run one Kintsugi job per GPU on a quiet machine. In the summary, `relaunches`
+across attempts. Receipts made without `--workspace` before the default became 128 MiB are
+resumed with `--workspace 268435456`, the default they were measured under, and with the plan
+and the other inputs they were made with. Run one Kintsugi job per GPU on a quiet machine. In the summary, `relaunches`
 counts processes restarted after a signal, and `unstable` counts unresolved edits that failed the
 stability check.
 
@@ -817,7 +833,7 @@ Repeating `--report` keeps each report and graph apart in one JSON array.
 | `--devices LIST`, `--max-workers N` | `benchmark`, `run` | GPU indices (`0,2` or `all`; default: every idle GPU) and the worker cap |
 | `--repeats N` | `benchmark`, `run` | Timing pairs per edit (default 5, minimum 2) |
 | `--noise-floor-pct PCT`, `--max-spread-pct PCT` | `benchmark`, `run` | Minimum median change (default 1) and maximum spread of either series (default 5) |
-| `--workspace BYTES`, `--timeout SECONDS` | `benchmark`, `run` | Workspace (default 268435456, 256 MiB) and limit per bench process (default 60) |
+| `--workspace BYTES`, `--timeout SECONDS` | `benchmark`, `run` | Workspace (default 134217728, 128 MiB: the `workspace_bytes` parameter of the [evaluation methodology](#evaluation-methodology), which is the bench's own default) and limit per bench process (default 60) |
 | `--launch-retries N` | `benchmark`, `run` | Relaunches per process killed by a signal (default 2) |
 | `--receipts DIR`, `--retry-interrupted`, `--retry-errors` | `benchmark`, `run` | Save and reuse each edit's result; restart interrupted or failed edits from the probe |
 | `--overlay NEW.csv` | `export`, `run` | Write measured wins to a new cache CSV |
@@ -888,7 +904,8 @@ Zero-shot inputs, records and results ([KINTSUGI_ZERO_SHOT.md](KINTSUGI_ZERO_SHO
 | `kintsugi.always-on/1` | `shipped_patterns.json`: a survey of the epilogue patterns shipped logic carries per architecture and data types |
 | `kintsugi.library-free-audit/1` | Paths checked by Python's audit hook in a library-free session, including attempts it denied (`library-free-audit.json`) |
 | `kintsugi.zero-shot-freeze/1` | `freeze.json`: digests of the published libraries, the job record and each library's record and audit |
-| `kintsugi.challenge-manifest/3` | The sealed challenge set of a frozen job; its seed hashes `kintsugi.challenge/2`, the architecture and the freeze's list digest |
+| `kintsugi.shares/1` | `outcome.json` of one share of a job built by several hosts (the plan's digest, the libraries of the share with the names of their record files, every file of its directory with its sha256, the host fingerprint) and the `shards` section of the merged job's record |
+| `kintsugi.challenge-manifest/4` | The sealed challenge set of a frozen job; its seed hashes `kintsugi.challenge/2`, the architecture and the freeze's list digest. A set published as `kintsugi.challenge-manifest/3`, which has an earlier name for the known failing sizes, still verifies and is read under today's names |
 | `kintsugi.eval-methodology/2` | The steps and settings of an evaluation, each with a source and a status: the shipped default, an overridden copy of it or a replacement |
 | `kintsugi.eval-plan/3` | The commands and cases of an evaluation, built from a `kintsugi.eval-methodology/2` document that it records with its source and overridden values, with an optional `kintsugi.promotion-bar/1` |
 | `kintsugi.eval-conditions/2` | The `conditions` part of an evaluation plan: the source files read with their digests, the bench client's packed layout, each condition's definition and, per published library, its planned and excluded conditions with the reason and counts |

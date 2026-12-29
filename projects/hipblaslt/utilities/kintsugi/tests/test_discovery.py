@@ -374,7 +374,7 @@ def test_a_type_served_outside_nn_has_one_row_for_any_worker_count(stubbed, monk
     assert (row["status"], row["served"]) == ("gap", True)
     # The details of NT, the first served layout, not of NN's gap.
     assert row.get("origami_scoreable") is True
-    assert row.get("seeding") == {"mode": "mi", "matrix_instruction": [16, 16, 4, 1]}
+    assert row.get("kernel_family") == {"family": "mi", "matrix_instruction": [16, 16, 4, 1]}
 
 
 def test_probes_run_in_several_processes_at_once(tmp_path):
@@ -818,7 +818,7 @@ def test_variants_split_by_row_are_the_serial_variants(monkeypatch):
             "type": name,
             "key": [name.upper()] * 4,
             "origami_scoreable": name == "a",
-            "seeding": {"matrix_instruction": [16, 16, 4, 1]},
+            "kernel_family": {"matrix_instruction": [16, 16, 4, 1]},
             "layouts": {layout: {"status": status} for layout, status in layouts.items()},
         }
 

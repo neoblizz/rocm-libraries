@@ -17,13 +17,9 @@ from pathlib import Path
 from ..advisor import problem_words
 from ..advisor.spec import MAX_BATCH
 
-# How a finished zero-shot job is reported: the first text line of its result (the verdict's
-# status as server._verdict_line prints it) and the job state of each verdict.
-VERDICT_LINES = "COMPLETE, INCOMPLETE: reasons or FAILED: reasons"
-VERDICT_STATES = (
-    "succeeded only when the verdict is complete and the freeze is verified; otherwise "
-    "incomplete (or failed)"
-)
+# The first text line of a finished zero-shot job's result: the verdict's status as
+# server._verdict_line prints it.
+VERDICT_LINES = "CHECKS PASSED, CHECKS FAILED: reasons or FAILED: reasons"
 
 INSTRUCTIONS = f"""\
 Kintsugi chooses hipBLASLt GEMM kernels and writes them as logic files. It works in three modes;
@@ -102,10 +98,14 @@ checked by the server; a step whose precondition fails is refused, never skipped
    built and loads, each library's selection check, the problem-type coverage check within
    the job's scope, the file-read audits and the build record), computes the verdict and
    freezes the job as its last step: it records the SHA-256 of every file, after comparing
-   each published file with what its worker wrote. The job state is
-   {VERDICT_STATES}.
+   each published file with what its worker wrote. The job state is failed when no logic
+   file was written, when the job was not frozen, or when its freeze does not verify under
+   the digest the build issued; any of these takes precedence. Otherwise it is succeeded when
+   every library was built and every build check passed (verdict checks_passed), and
+   checks_failed when a build check did not pass (the reasons name each).
    The result's first text line is {VERDICT_LINES}.
-   Report that line verbatim; a job whose checks did not all pass is never reported as done.
+   Report that line verbatim, and report the build as done only when the job state is
+   succeeded.
 2. kintsugi_freeze_check: every hash of the freeze recomputed.
 3. kintsugi_evaluation_sizes: the sizes the GPU evaluation times, fixed once drawn; the frozen
    libraries determine the random seed; caps that leave a library without a size are refused.
@@ -128,7 +128,12 @@ checked by the server; a step whose precondition fails is refused, never skipped
    changes nothing. Report a check that failed or is unavailable as not passed, never as
    passed.
 kintsugi_problem_type_support with the job_id lists what the job built, what it did not and
-what is not supported.
+what is not supported. The result of a build that ran to its end holds support_matrix: for
+each data type (input->output/compute) and transA/transB, one state. With a library, and its
+kernel count: passed (a passed selection check is recorded for it) or built (none is
+recorded). Without a library that counts: failed, not_requested, not_supported,
+not_buildable, undetermined or check_error. The MX cases are counted per transpose. Its text
+lines say what each state means; show them to the person as they are.
 
 Workflow: call kintsugi_capabilities first, then kintsugi_parse_request on the person's words.
 If it returns questions, ask them; never invent an architecture, data type or mode. Long work runs
@@ -502,6 +507,13 @@ TOOLS = [
                     "maximum": 10,
                     "description": "Runtime edits to measure for each size that is a row of a "
                     "shipped Equality logic file (gpu mode, default 3)",
+                },
+                "workspace_bytes": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2**64 - 1,  # the bench's size_t, as a recorded workspace is read
+                    "description": "Workspace of every bench launch in bytes (gpu mode; "
+                    "default: workspace_bytes of the evaluation methodology)",
                 },
                 "time_budget_s": BUDGET,
                 **WAIT,
@@ -904,8 +916,8 @@ def prompt(name, arguments, *, library_free=False):
             "constraint it asks about. Then call kintsugi_build_library, poll the job, and "
             f"report the first line of its result ({VERDICT_LINES}) verbatim, the kernel count "
             "and the selection check of each library, the problem-type coverage check, the "
-            "freeze and where the logic YAML files are. Never report a job whose checks did "
-            "not all pass as done."
+            "freeze and where the logic YAML files are. Report the build as done only when "
+            "the job state is succeeded."
         )
     else:
         text = (
@@ -1291,7 +1303,7 @@ class Handlers:
             result["note"] = "The logic tree has no readable logic file: no mode can run."
         elif not generator["available"]:
             result["note"] = (
-                "Without TensileLite's loader, written files are not checked; their validation "
+                "Without TensileLite's loader, written files are not checked; their loader_check "
                 "says 'unchecked'."
             )
         return result
@@ -1482,6 +1494,7 @@ class Handlers:
                     edits=arguments.get("edits", 3),
                     hardware_override=hardware,
                     progress=job.progress,
+                    workspace=arguments.get("workspace_bytes"),
                 )
             return engine.analytical(
                 request,
@@ -1579,7 +1592,8 @@ class Handlers:
 
         def work(job):
             directory = output or job.directory
-            directory.mkdir(parents=True, exist_ok=True)
+            if output is None:  # a named directory is the build's to make: one build makes it
+                directory.mkdir(parents=True, exist_ok=True)
             job.stages = stages
             result = driver.build_all(
                 request.arch,
@@ -1963,7 +1977,7 @@ def _effective_request(selection, served):
         "constraints": selection.stated,
         "layouts": "all served",
         # The fixed limits of the selection check, under the name the build's constants use.
-        "limits": constants["limits"] if "limits" in constants else constants["targets"],
+        "limits": constants["limits"],
         "seed": constants["seed"],
         "required_settings": (
             reported_settings(selection.settings.as_dict()) if selection.settings else {}
