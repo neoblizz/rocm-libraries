@@ -11,9 +11,12 @@ from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 from . import corpus, library, models, select
-from .spec import ALL_TYPE_INPUTS, TYPE_NAMES
+from .spec import ALL_TYPE_INPUTS, REFERENCE_WORDS, TYPE_NAMES
 
 SCHEMA = "kintsugi.advisor/1"
+# Why a size has no kernel after derivation, and why a type is built again with the roofline.
+NOT_ADMITTED = "no candidate kernel admits this size by its predicates"
+SCORED_NONE = "scored no kernel among this data type's candidate kernels"
 
 
 class NeedsInput(ValueError):
@@ -60,10 +63,13 @@ class Context:
                 for role in ("a", "b", "d", "compute")
             },
             "primary_logic": primary.describe(self.root),
-            "pool_sources": [item.entry.describe(self.root)["logic_file"] for item in self.family],
-            "pool_kernels": len(self.kernels),
-            "pool_stream_k_kernels": sum(1 for kernel in self.kernels if kernel.stream_k),
-            "pool_notes": self.notes,
+            # The candidate kernels: the checked kernels of the problem type's logic files.
+            "candidate_logic_files": [
+                item.entry.describe(self.root)["logic_file"] for item in self.family
+            ],
+            "candidate_kernels": len(self.kernels),
+            "candidate_stream_k_kernels": sum(1 for kernel in self.kernels if kernel.stream_k),
+            "candidate_notes": self.notes,
             "unrequested_features": list(self.family[0].extras),
             "hardware": {
                 key: getattr(self.device, key)
@@ -204,7 +210,7 @@ def rank(request, *, logic_root=None, top=5, hardware_override=None, progress=pr
 def validated(ctx, compose, target, progress, rounds=3):
     """Compose, load the file with the generator in a scratch directory, and publish it.
 
-    ``compose(refused, refused_cells)`` returns the chosen pool rows and the compose options;
+    ``compose(refused, refused_cells)`` returns the chosen kernel rows and the compose options;
     refused kernels, and (kernel, column) pairs whose size the derived predicates reject, are
     excluded on the next round. The ``sizes`` option, ``(problem, chosen slots)`` pairs, asks the
     loader to check every size against the derived solutions (``library.validate``). The file
@@ -280,11 +286,15 @@ _validated = validated
 
 
 def outcome(verdict, *, complete=True):
-    """``accepted``, ``unchecked``, ``partial`` or ``failed``, from a validation verdict."""
+    """``built``, ``written_not_loaded``, ``partial`` or ``failed``, from the loader's verdict
+    on the written logic file: built if TensileLite's loader accepts it, written_not_loaded
+    if no loader could be imported to check it; partial if the caller says the file is short
+    of what was asked (``complete`` false). Built says nothing of a compiled hipBLASLt
+    library: no kernel is assembled or run here."""
     if verdict["status"] == "accepted":
-        return "accepted" if complete else "partial"
+        return "built" if complete else "partial"
     if verdict["status"] == "unchecked":
-        return "unchecked" if complete else "partial"
+        return "written_not_loaded" if complete else "partial"
     return "failed"
 
 
@@ -352,7 +362,7 @@ def analytical(request, out_dir, *, logic_root=None, hardware_override=None, pro
                 {
                     "problem": size,
                     "kernel": None,
-                    "reason": "no kernel of the pool serves this size",
+                    "reason": "no candidate kernel serves this size",
                 }
             )
             continue
@@ -379,7 +389,7 @@ def analytical(request, out_dir, *, logic_root=None, hardware_override=None, pro
         "evidence": "analytical",
         "sizes": sizes,
         "logic_file": str(target) if written else None,
-        "validation": verdict,
+        "loader_check": verdict,
         "kernels": (
             [dict(_kernel(ctx, row), new_solution_uid=uid) for row, uid in zip(chosen, uids)]
             if written
@@ -410,17 +420,26 @@ _uids = kernel_uids  # deprecated alias
 
 
 def build_library(
-    request, out_dir, *, logic_root=None, basis=None, hardware_override=None, progress=print
+    request,
+    out_dir,
+    *,
+    logic_root=None,
+    efficiency_reference=None,
+    hardware_override=None,
+    progress=print,
 ):
     """Mode ``library``: write a greedy covering set of kernels as an Origami logic file.
 
-    The set keeps every size the pool reaches at the target. Without requested sizes it covers
+    The selection aims to keep every size the candidate kernels bring to the target, measured
+    against ``efficiency_reference`` (default: the request's); the kernel limit and the time
+    budget can stop it short. Without requested sizes it covers
     the sizes of ``select.fit_coverage``. The time budget (600 s by default) is split: modeling
     until 60% of it, choosing until 80%, and the rest for writing and loading the file. A build
     the budget cut short is still written and checked, and says what stopped it.
     """
     started = time.monotonic()
-    basis = basis or request.basis or "pool"
+    reference = efficiency_reference or request.efficiency_reference or "best_kernel"
+    against = REFERENCE_WORDS[reference]  # as a sentence names it; KeyError if unknown
     budget = request.time_budget_s if request.time_budget_s is not None else 600.0
     deadline = started + budget
     model_deadline = started + budget * 0.6
@@ -441,7 +460,8 @@ def build_library(
         )
     matrix = model_matrix(ctx, problems, request.backend, model_deadline, progress)
     progress(
-        f"Choosing kernels for {len(problems)} sizes at {request.target_efficiency:.0%} ({basis})"
+        f"Choosing kernels for {len(problems)} sizes at {request.target_efficiency:.0%} of "
+        f"{against}"
     )
     out_dir = Path(out_dir)
     source = ctx.family[0].entry
@@ -450,7 +470,7 @@ def build_library(
     coverage_holder = {}
     if outside:
         notes = notes + [
-            f"{len(outside)} small or irregular sizes left out: no kernel of the pool admits "
+            f"{len(outside)} small or irregular sizes left out: no candidate kernel admits "
             "them by its predicates, so another family of the logic tree must serve them"
         ]
 
@@ -460,7 +480,7 @@ def build_library(
         result = select.cover(
             matrix,
             request.target_efficiency,
-            basis=basis,
+            efficiency_reference=reference,
             max_kernels=request.max_kernels,
             deadline=select_deadline,
         )
@@ -492,15 +512,15 @@ def build_library(
     complete = met and matrix.complete
     if coverage.stopped == "refinement gain below threshold":
         why = (
-            f"{len(chosen)} kernels: {coverage.covering} bring every size the pool reaches to "
-            f"{request.target_efficiency:.0%} of the {basis} reference (greedy cover, not a "
-            f"proven minimum); {len(chosen) - (coverage.covering or 0)} more each raised the "
+            f"{len(chosen)} kernels: {coverage.covering} bring every size the candidate "
+            f"kernels reach to {request.target_efficiency:.0%} of {against} (greedy cover, not "
+            f"a proven minimum); {len(chosen) - (coverage.covering or 0)} more each raised the "
             "mean efficiency by at least 0.2%"
         )
     else:
         why = (
             f"{len(chosen)} kernels, chosen greedily by the sizes each brings to "
-            f"{request.target_efficiency:.0%} of the {basis} reference"
+            f"{request.target_efficiency:.0%} of {against}"
             + (f"; stopped by the {coverage.stopped}" if coverage.stopped else "")
         )
     result = {
@@ -515,14 +535,14 @@ def build_library(
             "count": len(problems),
             "origin": origin,
             "notes": notes,
-            "small_or_irregular_outside_pool": outside[:20],
-            "small_or_irregular_outside_pool_count": len(outside),
+            "small_or_irregular_outside_candidates": outside[:20],
+            "small_or_irregular_outside_candidates_count": len(outside),
         },
         "coverage": report,
         "target_met": met,
         "how_many_kernels": why,
         "logic_file": str(target) if written else None,
-        "validation": verdict,
+        "loader_check": verdict,
         "kernels": (
             [
                 dict(
@@ -558,7 +578,7 @@ def build_library(
 
 
 def _admits(ctx, size):
-    """Whether some kernel of the pool admits ``size`` by its own predicates."""
+    """Whether some candidate kernel admits ``size`` by its own predicates."""
     problem_type = ctx.header["ProblemType"]
     return any(
         models.not_applicable(
@@ -574,10 +594,10 @@ def _admits(ctx, size):
 
 
 def _admitted_edges(ctx, problems, budget, batch):
-    """Split off the small and irregular coverage sizes no kernel of the pool admits.
+    """Split off the small and irregular coverage sizes no candidate kernel admits.
 
-    The rest stay, so the selection must keep a kernel for every skinny or odd size the pool
-    can serve. Returns ``(problems, outside)``.
+    The rest stay, so the selection must keep a kernel for every skinny or odd size the
+    candidate kernels can serve. Returns ``(problems, outside)``.
     """
     edges = select.edge_problems(budget, batch)
     kept, outside = [], []
@@ -594,22 +614,23 @@ def _derived_coverage(ctx, problems, check, examples=20):
     """The loader's size check in sizes, and why each unserved size has no kernel.
 
     A size is unserved after derivation when no derived solution of the file admits it. The
-    reason says whether any kernel of the pool admits it by its own predicates: if none does,
-    the pool cannot serve it and another family of the logic tree must.
+    reason says whether any candidate kernel admits it by its own predicates: if none does,
+    the candidate kernels cannot serve it and another family of the logic tree must.
     """
     if not check:
         return {"checked": False, "detail": "the file was not loaded, so no size was checked"}
     unserved = []
     for column in check["unserved_sizes"]:
         size = problems[column]
-        pool = _admits(ctx, size)
+        admitted = _admits(ctx, size)
         unserved.append(
             {
                 "problem": size,
                 "reason": (
-                    "a pool kernel admits this size but the backend gave none a score"
-                    if pool
-                    else "no kernel of the pool admits this size by its predicates"
+                    "a candidate kernel admits this size by its predicates, but no solution derived "
+                    "from the written file does"
+                    if admitted
+                    else NOT_ADMITTED
                 ),
             }
         )
@@ -619,9 +640,7 @@ def _derived_coverage(ctx, problems, check, examples=20):
         "served": check["served"],
         "unserved": check["unserved"],
         "unserved_sizes": unserved[:examples],
-        "unserved_by_pool": sum(
-            1 for item in unserved if item["reason"].startswith("no kernel of the pool")
-        ),
+        "unserved_by_candidates": sum(1 for item in unserved if item["reason"] == NOT_ADMITTED),
         "detail": "Each coverage size, including the small and irregular ones, checked against "
         "the size predicates of every solution TensileLite derived from the written file.",
     }
@@ -637,7 +656,7 @@ def served_types(request, logic_root=None, *, hardware_override=None):
     """The input types of ``ALL_TYPE_INPUTS`` the architecture's logic serves, and the rest.
 
     Each type is resolved exactly as a one-type request would be (``context``), so a type is
-    served when a library build for it alone would find a pool of checked kernels. Returns
+    served when a library build for it alone would find checked candidate kernels. Returns
     ``(served, not_served)``: lists of ``(request, label)`` and of ``{type, reason}``.
     """
     served, not_served, seen = [], [], set()
@@ -671,7 +690,7 @@ def no_type_question(request, not_served):
     """The question for an all-types request no data type can serve, with each type's reason."""
     reasons = "; ".join(f"{item['type']}: {item['reason']}" for item in not_served[:6])
     return (
-        f"No data type has a pool of checked kernels on {request.arch} for this request"
+        f"No data type has checked candidate kernels on {request.arch} for this request"
         + (f" ({reasons})" if reasons else "")
         + ". Remove the fields that pin every type (for example the output or compute type), "
         "or name one input type."
@@ -685,14 +704,16 @@ def _attempt(result):
         "outcome": result.get("outcome"),
         "elapsed_s": (result.get("budget") or {}).get("elapsed_s"),
         "model_complete": (result.get("budget") or {}).get("model_complete"),
-        "validation": (result.get("validation") or {}).get("reason")
-        or (result.get("validation") or {}).get("status"),
-        "detail": result.get("error") or (result.get("validation") or {}).get("detail"),
+        "loader_check": (result.get("loader_check") or {}).get("reason")
+        or (result.get("loader_check") or {}).get("status"),
+        "detail": result.get("error") or (result.get("loader_check") or {}).get("detail"),
         "unscored": result.get("unscored"),
     }
 
 
-def _build_one(one, directory, label, *, logic_root, basis, hardware_override, progress):
+def _build_one(
+    one, directory, label, *, logic_root, efficiency_reference, hardware_override, progress
+):
     """``build_library`` for one type; a stage error becomes a ``failed`` result."""
     started = time.monotonic()
     try:
@@ -700,7 +721,7 @@ def _build_one(one, directory, label, *, logic_root, basis, hardware_override, p
             one,
             directory,
             logic_root=logic_root,
-            basis=basis,
+            efficiency_reference=efficiency_reference,
             hardware_override=hardware_override,
             progress=lambda message: progress(f"{label}: {message}"),
         )
@@ -715,18 +736,26 @@ def _build_one(one, directory, label, *, logic_root, basis, hardware_override, p
 
 
 def build_libraries(
-    request, out_dir, *, logic_root=None, basis=None, hardware_override=None, progress=print
+    request,
+    out_dir,
+    *,
+    logic_root=None,
+    efficiency_reference=None,
+    hardware_override=None,
+    progress=print,
 ):
     """Mode ``library`` for every data type: one ``build_library`` per served input type.
 
-    Each type is built in its own subdirectory of ``out_dir`` with the same target, basis and
-    sizes. A stated time budget covers the whole job, discovery included: each type gets an even
+    Each type has its own subdirectory of ``out_dir`` and the same target and efficiency
+    reference. Explicitly requested sizes are shared; generated coverage sizes are determined
+    per data type.
+    A stated time budget covers the whole job, discovery included: each type gets an even
     share of what is left when it starts, so time a type leaves unused passes on. Without one,
-    each type gets the one-type default. With backend ``auto``, a type whose pool Origami scored
+    each type gets the one-type default. With backend ``auto``, a type whose kernels Origami scored
     completely without serving any size (on gfx1201, the FP32 and FP64 kernels use no matrix
     instruction) is built again with the roofline in what is left of its share, and its row
     keeps both attempts. A type the budget cut short is not retried. The outcome is
-    ``accepted`` when every type's is, ``failed`` when none wrote a file, else ``partial``.
+    ``built`` when every type's is, ``failed`` when none wrote a file, else ``partial``.
     """
     started = time.monotonic()
     total = request.time_budget_s
@@ -752,7 +781,7 @@ def build_libraries(
         progress(f"[{index}/{len(served)}] {label}")
         options = dict(
             logic_root=logic_root,
-            basis=basis,
+            efficiency_reference=efficiency_reference,
             hardware_override=hardware_override,
             progress=progress,
         )
@@ -770,7 +799,7 @@ def build_libraries(
         fallback, skipped = None, None
         scored_none = (
             request.backend == "auto"
-            and result.get("validation", {}).get("reason") == "no_selection"
+            and result.get("loader_check", {}).get("reason") == "no_selection"
             and (result.get("backend") or {}).get("name") not in (None, "roofline")
             and (result.get("coverage") or {}).get("sizes_served") == 0
         )
@@ -783,12 +812,12 @@ def build_libraries(
                 )
             elif remaining <= 0:
                 skipped = (
-                    f"{result['backend']['name']} scored no kernel of this pool, and the type's "
-                    "share of the time budget is spent; not retried with the roofline"
+                    f"{result['backend']['name']} {SCORED_NONE}, and the type's share of the "
+                    "time budget is spent; not retried with the roofline"
                 )
             else:
-                fallback = f"{result['backend']['name']} scored no kernel of this pool: " + result[
-                    "validation"
+                fallback = f"{result['backend']['name']} {SCORED_NONE}: " + result[
+                    "loader_check"
                 ].get("detail", "")
                 progress(f"{label}: {fallback}; building with the roofline instead")
                 retry = Path(directory) / "roofline"
@@ -818,9 +847,9 @@ def build_libraries(
                 "backend_fallback": fallback,
                 "backend_fallback_skipped": skipped,
                 "kernels": len(result.get("kernels", [])),
-                "pool_kernels": context.get("pool_kernels"),
-                "pool_sources": context.get("pool_sources"),
-                "basis": coverage.get("basis"),
+                "candidate_kernels": context.get("candidate_kernels"),
+                "candidate_logic_files": context.get("candidate_logic_files"),
+                "efficiency_reference": coverage.get("efficiency_reference"),
                 "reference": coverage.get("reference"),
                 "target_efficiency": coverage.get("target_efficiency"),
                 "sizes_at_target": coverage.get("sizes_at_target"),
@@ -828,15 +857,15 @@ def build_libraries(
                 "sizes_unserved_after_derivation": derived.get("unserved"),
                 "mean_roofline_efficiency": coverage.get("mean_roofline_efficiency"),
                 "logic_file": result.get("logic_file"),
-                "validation": (result.get("validation") or {}).get("status"),
+                "loader_check": (result.get("loader_check") or {}).get("status"),
                 "detail": result.get("error") or result.get("how_many_kernels"),
                 "elapsed_s": round(time.monotonic() - type_started, 2),
                 "attempts": attempts,
             }
         )
     outcomes = {row["outcome"] for row in rows}
-    if outcomes == {"accepted"}:
-        overall = "accepted"
+    if outcomes == {"built"}:
+        overall = "built"
     elif all(row["logic_file"] is None for row in rows):
         overall = "failed"
     else:
@@ -852,9 +881,10 @@ def build_libraries(
         "not_served": not_served,
         "libraries": libraries,
         "assumptions": request.assumptions,
-        "efficiency_note": "Each row's efficiency is a forecast relative to its basis: 'pool' is "
-        "the best kernel the backend scored for each size within that row's pool (with Origami, "
-        "a roofline shortlist), so a one-kernel pool is at 100% by construction. "
+        "efficiency_note": "Each row's efficiency is a forecast relative to its "
+        "efficiency_reference: 'best_kernel' is the best kernel the backend scored for each "
+        "size among that row's candidate kernels (with Origami, a roofline shortlist), so a row "
+        "with one candidate kernel is at 100% of best_kernel at each size it has a score for. "
         "mean_roofline_efficiency is relative to the model's roofline. Neither is a measurement.",
         "budget": {
             "seconds": total,
@@ -864,7 +894,7 @@ def build_libraries(
         },
     }
     if overall == "failed":
-        result["validation"] = {
+        result["loader_check"] = {
             "reason": "failed",
             "detail": "no data type's library was written: "
             + "; ".join(f"{row['type']}: {row['outcome']}" for row in rows),

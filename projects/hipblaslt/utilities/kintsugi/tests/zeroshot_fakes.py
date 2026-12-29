@@ -8,10 +8,21 @@ import hashlib
 import json
 import os
 import re
+import stat
 from concurrent.futures import Future
 from pathlib import Path
 
-from kintsugi.advisor.zeroshot import budget, coverage, driver, guard, oracle, provenance, scoring
+from kintsugi.advisor.zeroshot import (
+    budget,
+    coverage,
+    driver,
+    freeze,
+    guard,
+    names,
+    oracle,
+    provenance,
+    scoring,
+)
 
 LAYOUTS = coverage.LAYOUTS
 # The header a zero-shot library carries with the default epilogue, and one without it.
@@ -68,7 +79,7 @@ def row(label, status="served", reason="r"):
         "key": KEYS.get(label, ["S", "S", "S", "S"]),
         "status": status,
         "served": status == "served",
-        "origami_scoreable": True,
+        "ranked_by_origami": True,
         "reason": reason,
         "layouts": {layout: dict(verdict) for layout in LAYOUTS},
     }
@@ -92,8 +103,8 @@ class Pool:
         return future
 
 
-HOLE = {"m": 77, "n": 79, "k": 83, "batch": 1, "regret": 0.2}
-FEEDBACK = {"m": 101, "n": 103, "k": 107, "batch": 1, "regret": 0.3}
+HOLE = {"m": 77, "n": 79, "k": 83, "batch": 1, "loss": 0.2}
+FEEDBACK = {"m": 101, "n": 103, "k": 107, "batch": 1, "loss": 0.3}
 DEVICE = {"N_CU": 80, "totalGlobalMem": 16 << 30}
 
 
@@ -105,7 +116,7 @@ def shape_record(arch):
     domain = shapes.domain(arch, models.Types("H", "H", "H", "S"), profile=DEVICE)
     splits = {
         name: [[11, 13, 17, batch]]
-        for batch, name in enumerate(("train", "heldout", "validation", "final_test"), 1)
+        for batch, name in enumerate(("train", "unseen", "routing", "final_test"), 1)
     }
     return {
         "sizes": {
@@ -116,20 +127,21 @@ def shape_record(arch):
             "probes": [[11, 13, 17, 12]],
             "feedback": 2,
         },
-        "certificate": {"passes": True, "domain": domain},
+        "selection_check": {"passes": True, "domain": domain},
         "rounds": [
             {
-                "adversarial_searched": 1,
-                "adversarial_sizes": [[11, 13, 17, 5]],
+                "worst_case_searched": 1,
+                "worst_case_sizes": [[11, 13, 17, 5]],
                 "feedback_sizes": [dict(m=11, n=13, k=17, batch=5)],
             },
-            # The last round both fed a hole back and left one: only the second is residual.
+            # The last round both fed a hole back and left one: only the second is a known
+            # failing size.
             {
-                "adversarial_searched": 2,
-                "adversarial_sizes": [list(shapes.key(HOLE)), list(shapes.key(FEEDBACK))],
+                "worst_case_searched": 2,
+                "worst_case_sizes": [list(shapes.key(HOLE)), list(shapes.key(FEEDBACK))],
                 "feedback_sizes": [dict(FEEDBACK)],
-                "worst_holes": [dict(HOLE), dict(FEEDBACK)],
-                "uncovered_holes": [],
+                "worst_sizes": [dict(HOLE), dict(FEEDBACK)],
+                "uncovered_sizes": [],
             },
         ],
     }
@@ -150,7 +162,7 @@ def worker(overrides=None, pids=None, text=None):
         audit = Path(out_dir) / "audit" / f"{driver.slug(label)}_{tag}.json"
         audit.parent.mkdir(parents=True, exist_ok=True)
         report = {
-            "library_free": True,
+            "clean": True,
             "violations": [],
             "denied_roots": [str(Path(out_dir).parent / "denied"), *filter(None, deny)],
             "allowed_roots": [str(out_dir)],
@@ -176,21 +188,21 @@ def worker(overrides=None, pids=None, text=None):
         record = {
             "type": label,
             "layout": layout,
-            "outcome": "accepted",
+            "outcome": "built",
             "kernel_count": 2,
             "logic_file": str(logic),
-            "validation": {
+            "loader_check": {
                 "status": "accepted",
                 "sha256": hashlib.sha256(written.encode()).hexdigest(),
             },
             **shape_record(arch),
-            "library_free_audit": {
+            "file_read_audit": {
                 "file": str(audit),
-                "library_free": True,
+                "clean": True,
                 "violations": 0,
                 "pid": report["pid"],
             },
-            "targets": constants.pop("targets"),
+            "limits": constants.pop("limits"),
             "search": {name: options.get(name, value) for name, value in constants.items()},
         }
         record["kernels"] = [{"solution_uid": found} for found in uids]
@@ -198,7 +210,7 @@ def worker(overrides=None, pids=None, text=None):
             record.update(mx={"case": plan["case"]}, mx_library=not plan["base"])
         for name, value in changes.items():
             # A certificate override keeps the recorded domain unless it names one.
-            merge = name == "certificate" and isinstance(value, dict)
+            merge = name == "selection_check" and isinstance(value, dict)
             record[name] = {**record[name], **value} if merge else value
         if record.get("logic_file") is None:
             logic.unlink()
@@ -255,7 +267,7 @@ def install(
             "covered": [
                 [lib["type"], lib["layout"]]
                 for lib in libraries or []
-                if lib.get("outcome") == "accepted"
+                if lib.get("outcome") == "built"
             ],
             "uncovered": [],
             "required": [],
@@ -283,8 +295,8 @@ def complete_provenance(arch="gfx1201", search=None):
         "sources": dict(ok, sha256="1" * 64),
         "scorer": dict(ok, module_sha256=SCORER_MODULE, executable_sha256="4" * 64),
         "toolchain": dict(ok, sha256="3" * 64),
-        "certificate_targets": dict(driver.search_constants()["targets"], overridable=False),
-        "search": {k: v for k, v in search.items() if k != "targets"},
+        "limits": dict(driver.search_constants()["limits"], overridable=False),
+        "search": {k: v for k, v in search.items() if k != "limits"},
         "server": provenance.server_mode(True, ["/denied"]),
     }
 
@@ -295,7 +307,7 @@ def probe(available, profile=None):
             "available": available,
             "module": "/fake/_origami_edit_delta.so" if available else None,
             "detail": "" if available else "no scorer",
-            "runtime_profile": profile or {"status": "unknown", "detail": "fake"},
+            "device_profile": profile or {"status": "unknown", "detail": "fake"},
         }
 
     return run
@@ -364,3 +376,59 @@ def rewrites(client, earlier, option):
         return False
     call, parse = code.find(f" {loop[1]}(argc, argv);"), code.find("parse_command_line(argc, argv")
     return 0 <= loop.end() <= call < parse
+
+
+def earlier_names(kind, document):
+    """``document``, a record of ``kind`` under today's names, as a build wrote it before the
+    renamings of ``names.SERVER``: each rule undone, the last one first."""
+    undone = []
+    for where, key, new in reversed(names.SERVER.get(kind, ())):
+        if isinstance(new, dict):
+            undone.append((where, key, {today: before for before, today in new.items()}))
+        else:
+            undone.append((where, new, key))
+    return names.translate(document, undone)
+
+
+def freeze_earlier_names(job_dir):
+    """Rewrite the frozen job in ``job_dir`` as such a build left it: its audits, library
+    records, job record and freeze record under the earlier names (``earlier_names``), and
+    every sha256 that states the rewritten bytes brought in step, so that its freeze still
+    verifies. The files are left writable."""
+    root = Path(job_dir)
+    for path in [root, *root.rglob("*")]:
+        path.chmod(path.stat().st_mode | stat.S_IWUSR)
+
+    def sha(name):
+        return provenance.sha256_file(root / name)
+
+    def rewrite(name, kind, hashes=None):
+        document = load(root / name)
+        if hashes:
+            hashes(document)
+        (root / name).write_text(json.dumps(earlier_names(kind, document), indent=1) + "\n")
+
+    def of_helpers(record):  # each helper told its library the sha256 of its own audit
+        for row in (record.get("file_read_audit") or {}).get("helpers") or []:
+            if row.get("audit"):
+                row["audit"]["sha256"] = sha(f"audit/{Path(row['audit']['file']).name}")
+
+    def of_written(job):
+        job["written"] = {name: sha(name) for name in job["written"]}
+
+    def of_sealed(frozen):
+        frozen["job_record"]["sha256"] = sha(freeze.JOB)
+        frozen["records"] = {name: sha(name) for name in frozen["records"]}
+        for item in [*frozen["published"], *(frozen.get("mx_published") or [])]:
+            item.update(record_sha256=sha(item["record"]), audit_sha256=sha(item["audit"]))
+
+    sealed = sorted(load(root / freeze.RECORD)["records"])
+    for name in sealed:
+        if name.startswith("audit/"):
+            rewrite(name, "audit")
+    for name in sealed:
+        if Path(name).match("*/record_*.json"):
+            rewrite(name, "library", of_helpers)
+    rewrite(freeze.JOB, "job", of_written)
+    rewrite(freeze.RECORD, "freeze", of_sealed)
+    (root / freeze.MARK).write_text(sha(freeze.RECORD) + "\n")

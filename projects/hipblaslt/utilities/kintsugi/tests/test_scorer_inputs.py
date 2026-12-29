@@ -568,7 +568,7 @@ def test_narrow_operands_reach_the_scorer_from_synthesis(label, a, b):
         pytest.skip("requires a target with 4-bit matrix instructions")
     synthesis = synth.Synthesis(arch, label, "NN", progress=lambda _m: None)
     seeding = synthesis.choose_mode()
-    assert seeding["mode"] == "mi", seeding
+    assert seeding["family"] == "mi", seeding
     given = seeding["scorer_inputs"]
     assert (given["a_dtype"], given["b_dtype"], given["mi_dtype"]) == (a, b, a)
     assert (given["a_mx_block_size"], given["b_mx_block_size"]) == (0, 0)  # a plain library

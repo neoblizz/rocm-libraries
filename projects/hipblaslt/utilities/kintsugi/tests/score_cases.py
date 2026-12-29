@@ -142,7 +142,7 @@ class UndecidedSynthesis(StubSynthesis):
     five, as the runtime's filter cannot without a host value. It counts each such pair under
     the clause its kernel's tile names, so later kernels bring clauses earlier ones did not."""
 
-    _validation_cache = (None, None)  # no validation request scored yet
+    _routing_cache = (None, None)  # no request of the routing sizes scored yet
 
     def _score(self, certificates, shapes):
         arrays, (reasons, launched, undecided) = super()._score(certificates, shapes)

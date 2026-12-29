@@ -147,7 +147,8 @@ def test_bind_then_alternate_installed_index(bench, plan, monkeypatch):
     for call in launches:
         assert call["device"] == "3"
         assert call["argv"] == record["commands"][call["stage"]]
-        assert option(call["argv"], "--workspace") == "268435456"
+        # the one default: the workspace of the default evaluation methodology
+        assert option(call["argv"], "--workspace") == "134217728"
         assert "--c_equal_d" in call["argv"]
         assert option(call["argv"], "--alpha") == "1"
         assert option(call["argv"], "--beta") == "0"

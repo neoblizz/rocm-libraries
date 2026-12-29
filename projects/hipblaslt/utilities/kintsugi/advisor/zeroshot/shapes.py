@@ -553,7 +553,7 @@ def refinements(base, domain):
         for scale in (0.5, 0.2, 0.05):
             nearby.extend(round(value * math.exp(sign * scale)) for sign in (-1, 1))
         for candidate in nearby:
-            yield {**base, axis: min(hi, max(lo, candidate)), "stratum": "adversarial-refine"}
+            yield {**base, axis: min(hi, max(lo, candidate)), "stratum": "worst_case_local"}
 
 
 def dedupe(shapes):

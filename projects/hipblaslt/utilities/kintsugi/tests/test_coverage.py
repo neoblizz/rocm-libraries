@@ -45,7 +45,7 @@ def row(label, status, reason="r", layouts=coverage.LAYOUTS):
     }
 
 
-def library(label, layout, logic=None, outcome="accepted"):
+def library(label, layout, logic=None, outcome="built"):
     return {"type": label, "layout": layout, "outcome": outcome, "logic_file": logic}
 
 
@@ -371,9 +371,9 @@ def test_build_gate_job_mcp_and_cli_agree(tmp_path, monkeypatch, capsys):
         return {
             "type": label,
             "layout": layout,
-            "outcome": "accepted",
+            "outcome": "built",
             "logic_file": write_logic(out_dir, arch, label, layout),
-            "library_free_audit": {"file": str(audit), "library_free": True, "violations": 0},
+            "file_read_audit": {"file": str(audit), "clean": True, "violations": 0},
         }
 
     class Pool:
@@ -406,7 +406,7 @@ def test_build_gate_job_mcp_and_cli_agree(tmp_path, monkeypatch, capsys):
             return {"state": "succeeded", "result": saved}
 
     monkeypatch.setattr(server.jobs, "get", lambda _id: Job())
-    gated = server.handlers.call("kintsugi_type_coverage", {"job_id": "j"})
+    gated = server.handlers.call("kintsugi_problem_type_support", {"job_id": "j"})
     cli_out = tmp_path / "cli.json"
     code = coverage.main(
         ["--arch", "gfxX", "--job", str(out / "zero-shot-job.json"), "--output", str(cli_out)]
@@ -459,25 +459,25 @@ class _Job:
 
 
 def test_mcp_type_coverage_reports_and_refuses_unscoped_jobs(tmp_path, monkeypatch):
-    assert "kintsugi_type_coverage" in {tool["name"] for tool in TOOLS}
+    assert "kintsugi_problem_type_support" in {tool["name"] for tool in TOOLS}
     rows = [row("a", "served"), row("c", "excluded", "no instruction")]
     monkeypatch.setattr(coverage, "_MATRIX", {"gfx1201": rows})
     monkeypatch.setattr(coverage, "_MX", {"gfx1201": {}})
     server = Server(tmp_path, library_free=True)
-    report = server.handlers.call("kintsugi_type_coverage", {"arch": "gfx1201"})
+    report = server.handlers.call("kintsugi_problem_type_support", {"arch": "gfx1201"})
     assert report["kind"] == "probe"
     assert report["required"] == [["a", layout] for layout in coverage.LAYOUTS]
     unscoped = dict(_job(arch="gfx1201"), scope=None)
     jobs = {"old": _Job("succeeded", unscoped), "busy": _Job("running", None)}
     monkeypatch.setattr(server.jobs, "get", jobs.__getitem__)
     with pytest.raises(InvalidArguments, match="scope"):
-        server.handlers.call("kintsugi_type_coverage", {"job_id": "old"})
+        server.handlers.call("kintsugi_problem_type_support", {"job_id": "old"})
     with pytest.raises(InvalidArguments, match="arch, job_id"):
-        server.handlers.call("kintsugi_type_coverage", {})
+        server.handlers.call("kintsugi_problem_type_support", {})
     with pytest.raises(InvalidArguments, match="running"):
-        server.handlers.call("kintsugi_type_coverage", {"arch": "gfx1201", "job_id": "busy"})
+        server.handlers.call("kintsugi_problem_type_support", {"arch": "gfx1201", "job_id": "busy"})
     with pytest.raises(InvalidArguments, match="gfx1201"):
-        server.handlers.call("kintsugi_type_coverage", {"arch": "gfx942", "job_id": "old"})
+        server.handlers.call("kintsugi_problem_type_support", {"arch": "gfx942", "job_id": "old"})
 
 
 def _parse(server, **arguments):
@@ -502,7 +502,7 @@ def _stated_server(tmp_path, monkeypatch, typed):
         for label in STATED
     ]
     for item in rows:
-        item["origami_scoreable"] = True
+        item["ranked_by_origami"] = True
         if typed:
             item["key"] = list(coverage.candidates()[item["type"]]["key"])
     monkeypatch.setattr(coverage, "_MATRIX", {"gfx1201": rows, "gfx942": rows})
@@ -547,7 +547,7 @@ def test_mcp_never_substitutes_a_type_the_person_stated(tmp_path, monkeypatch, f
         unknown = _parse(server, arch="gfx1201", **arguments)  # no KeyError
         assert not unknown["ready"] and unknown["data_types"]["not_served"][0]["status"]
     if forms.startswith("empty"):
-        _never_plain(server, lambda field: f"No library the driver builds has {field}")
+        _never_plain(server, lambda field: f"No library the build generates has {field}")
         assert coverage._VARIANTS["gfx1201"] == []  # read, not probed again
     elif forms == "unlistable":
         _never_plain(
@@ -558,9 +558,9 @@ def test_mcp_never_substitutes_a_type_the_person_stated(tmp_path, monkeypatch, f
         _never_plain(
             server,
             lambda field: (
-                "The probes refuse UseScaleAB="
+                "The support checks refuse UseScaleAB="
                 if field.startswith("scale_ab")
-                else f"No library the driver builds has {field}"
+                else f"No library the build generates has {field}"
             ),
         )
         fp8 = "f8->bf16/f32"
@@ -603,7 +603,7 @@ def test_the_stated_rows_have_the_fields_of_the_typed_gemm_table():
 
 LOOKUP_ERRORS = [
     IndexError("no key of this row"),
-    KeyError("seeding"),
+    KeyError("kernel_family"),
     OSError("no cache file"),
     RuntimeError("the probe died"),
     ValueError("no such form"),
@@ -911,7 +911,7 @@ def test_gfx1201_matrix_serves_mixed_outputs_and_complex_and_excludes_by_capabil
         "f32c->f32c/f32c",
         "f64c->f64c/f64c",
     } <= served
-    assert verdicts["f8->bf16/f32"]["seeding"]["mode"] == "mi"
+    assert verdicts["f8->bf16/f32"]["kernel_family"]["family"] == "mi"
     for label in ("f8->bf16/f32", "f32c->f32c/f32c"):
         layouts = verdicts[label]["layouts"]
         assert set(layouts) == set(coverage.layouts(label))
@@ -944,8 +944,8 @@ def test_gfx1201_scaled_fp8_and_int8_variants_are_legal_and_scoped(monkeypatch):
         ),
         ("i8->i8/i32", "UseScaleAB=Vector", {"UseScaleAB": "Vector"}),
     ):
-        seed = list(rows[label]["seeding"]["matrix_instruction"])  # a copy: the expectation
-        instruction = rows[label]["seeding"]["matrix_instruction"]
+        seed = list(rows[label]["kernel_family"]["matrix_instruction"])  # a copy: the expectation
+        instruction = rows[label]["kernel_family"]["matrix_instruction"]
         form = axes.form_of(f"{label}+{name}", "NN")
         assert form.fields == scaling and form.pins == {}
         searches, problems = [], []
@@ -969,7 +969,7 @@ def test_gfx1201_scaled_fp8_and_int8_variants_are_legal_and_scoped(monkeypatch):
         plain = oracle.problem_type(label, "NN", False)
         assert all(plain.get(key) != value for key, value in scaling.items())
         assert seed and searches[0][3]["mi"] == seed, (label, name, searches)
-        assert list(rows[label]["seeding"]["matrix_instruction"]) == seed
+        assert list(rows[label]["kernel_family"]["matrix_instruction"]) == seed
         # With the kernel the type itself is served with: no other instruction, and no
         # other tile or depth of the grid, stands in for it.
         ptype = dict(oracle.problem_type(label, "NN", False), **scaling)
@@ -1004,12 +1004,12 @@ def test_gfx942_matrix_takes_fnuz_fp8_and_serves_tf32():
     verdicts = _verdicts("gfx942")
     for label in ("f8n->bf16/f32", "f8nxb8n->f16/f32", "i8->i32/i32", "f32->f32/f32"):
         assert verdicts[label]["status"] == "served", verdicts[label]
-    assert verdicts["f32->f32/f32"]["seeding"]["mode"] == "mi"  # MFMA, not gfx1201's MAC
+    assert verdicts["f32->f32/f32"]["kernel_family"]["family"] == "mi"  # MFMA, not gfx1201's MAC
     assert "FNUZ, not OCP" in verdicts["f8->bf16/f32"]["reason"]
     # TF32 is served by the XF32 MFMA Origami's table lists (32x32x4 or 16x16x8), which the
     # assembler accepts; a shape the table does not list is never taken.
     tf32 = verdicts["f32->f32/xf32"]
-    assert tf32["status"] == "served" and tf32["origami_scoreable"], tf32
-    assert tf32["seeding"]["matrix_instruction"][:3] in ([32, 32, 4], [16, 16, 8])
+    assert tf32["status"] == "served" and tf32["ranked_by_origami"], tf32
+    assert tf32["kernel_family"]["matrix_instruction"][:3] in ([32, 32, 4], [16, 16, 8])
     report = coverage.report("gfx942")
     assert report["passes"] and not report["gaps"], report["reasons"]

@@ -211,10 +211,28 @@ class Oracle:
         for key, genome in missing:
             unique.setdefault(key, genome)
         with self._generator():
-            if len(unique) > 1:
-                found = self._helpers.map("derive", list(unique.values()), local=self._derive)
-            else:  # nothing to share
-                found = [self._derive(genome) for genome in unique.values()]
+            # The pool grows before the batch is shared, to the helpers it may run now.
+            if len(unique) > 1 and self._helpers.grow():
+                counters = self.derived, self.codegens
+
+                def alone():
+                    """The batch as this process alone derives it: a derivation that raises
+                    leaves the counters, the cache and the error it leaves without helpers."""
+                    self.derived, self.codegens = counters
+                    for key, genome in unique.items():
+                        if key not in self.cache:
+                            self.cache[key] = self._derive(genome)
+
+                def local(genome):
+                    return self._derive(genome)
+
+                local.replay = alone
+                found = self._helpers.map("derive", list(unique.values()), local=local)
+            else:  # nothing to share, or no helper to share it with: as without a pool
+                for key, genome in unique.items():
+                    if key not in self.cache:
+                        self.cache[key] = self._derive(genome)
+                return
         for (key, genome), result in zip(unique.items(), found):
             if not isinstance(result, Certificate):  # a helper's
                 legal, reasons, state, digest, codegens = result
@@ -509,12 +527,54 @@ def device_names(arch):
     return ["Device 0000"]
 
 
+# What the checker prints for a file or a solution it rejects: a validator's "Error: ..." names
+# the file or the solution's index, and "reject: ..." is the generator's reason.
+_MARKER = re.compile(r"(?:Error|reject): ")
+# A traceback starts at its header or at a frame. Its indented lines quote source, which may
+# spell a marker, and the first line that is not indented is the exception's own.
+_TRACEBACK = re.compile(r'Traceback \(most recent call last\):|^\s+File ".*", line \d+')
+# The checker's own progress line (seconds of a wall clock, which can be set back) and the
+# blanks that clear it. Each is drawn after a carriage return, which text mode reads as a
+# line end, so one drawn inside a line would split it.
+_PROGRESS = re.compile(r"\n(?:Validating library logic\.\.\. -?\d+s elapsed {4}| {50}\n)")
+# A solution printed with its reason holds its SolutionUID: the time and random bits.
+_UID = re.compile(r"""(SolutionUID['"]?: )(?:'[^']*'|"[^"]*"|[^\s,}]+)""")
+REJECTIONS_KEPT = 32  # lines
+REJECTION_LENGTH = 400  # characters of one line
+
+
+def rejection_lines(text, path):
+    """``(lines, omitted)``: what a logic check's output ``text`` says it rejects, in the
+    checker's words and order, and nothing that follows the run. A line starts at the
+    checker's own marker, whatever progress output was drawn before it, and the checker's
+    progress line inside it is taken out; ``FILE`` stands for ``path``, the checked file, and
+    ``UID`` for a SolutionUID. A traceback is not read: neither its frames nor the
+    exception's line. The first ``REJECTIONS_KEPT`` lines are kept, each cut at
+    ``REJECTION_LENGTH``; ``omitted`` counts the rest."""
+    said, inside = [], False
+    for line in _PROGRESS.sub("", text).splitlines():
+        started = _TRACEBACK.search(line)
+        if started:
+            inside, line = True, line[: started.start()]  # what its header was drawn after
+        elif inside:
+            inside = not line.strip() or line[:1].isspace()
+            continue
+        found = _MARKER.search(line)
+        if found:
+            kept = _UID.sub(r"\1UID", line[found.start() :].rstrip().replace(str(path), "FILE"))
+            said.append(kept[:REJECTION_LENGTH])
+    return said[:REJECTIONS_KEPT], max(0, len(said) - REJECTIONS_KEPT)
+
+
 def logic_check(path, arch):
     """TensileLite's build-time logic check (``tensilelite logic --check-all``) of one file.
 
     The hipBLASLt build runs this on every logic file before it generates kernels; it adds the
     header's chip-ID validation and the per-solution validators to what the loader checks.
-    Returns ``{"status", "keep", "reject", "chip_id_failures", "exit", "tail"}``.
+    Returns ``{"status", "keep", "reject", "chip_id_failures", "exit", "tail", "rejections",
+    "rejections_omitted"}``: ``tail`` is the end of the output; ``rejections`` are the lines in
+    which the checker names what it rejects, and ``rejections_omitted`` how many more of them
+    it printed (``rejection_lines``).
     """
     import re
     import subprocess  # nosec B404: runs TensileLite's own checker on a file we wrote
@@ -552,6 +612,7 @@ def logic_check(path, arch):
         "chip_id_failures": count(r"Chip-ID failures\s+(\d+) files") or 0,
         "tail": text.strip().splitlines()[-6:],
     }
+    result["rejections"], result["rejections_omitted"] = rejection_lines(text, path)
     result["status"] = (
         "accepted"
         if done.returncode == 0
