@@ -64,6 +64,8 @@ def test_an_mx_type_word_before_no_swizzle_still_asks_for_mx():
         ("gfx1201 library for MXFP8 no swizzle", {"mx": True, "swizzle": False}),
         ("fp8 library with MX no swizzle", {"mx": True, "swizzle": False}),
         ("fp16 library with bias no gradient", {"bias": True, "gradient": False}),
+        # "no longer" before a feature word is that feature's, like a bare "no".
+        ("library for MXFP8 no longer swizzled", {"mx": True, "swizzle": False}),
         # A limit on what follows ("no more than") is no negation of the feature before it.
         ("fp16 library with bias no more than 8 kernels", {"bias": True}),
     ],
@@ -180,6 +182,14 @@ def test_an_assigned_swizzle_keeps_the_operands_the_description_names(assigned, 
     found, wanted = switches(stated, {"swizzle_a": value, "swizzle_b": value})
     assert not questions and found == wanted and "swizzle" not in stated
     assert read(f"fp8 library, {prose}") == (stated, [])
+
+
+def test_an_assigned_swizzle_reads_the_operands_of_its_own_clause():
+    # "A and B" in another sentence does not make the assignment one of both operands.
+    words = "fp8 library for inputs A and B. swizzle=true for A only, swizzle_b=false"
+    stated, questions = read(words)
+    found, wanted = switches(stated, {"swizzle": True, "swizzle_b": False})
+    assert not questions and found == wanted and "swizzle_a" not in stated
 
 
 @pytest.mark.parametrize("other", ["mx", "bias"])

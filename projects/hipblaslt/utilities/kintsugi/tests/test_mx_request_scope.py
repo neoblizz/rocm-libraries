@@ -1093,6 +1093,9 @@ def test_a_request_that_selects_nothing_lists_no_mx_cases(server, monkeypatch):
     # Refused by its base layouts: the answer needs no MX case.
     questions = base.refused(server, "trans_a", a_type="fp16", trans_a=False)
     assert any("would include" in why for why in questions), questions
+    # Nor with an MX field, by which a case could otherwise select the type.
+    questions = base.refused(server, "trans_a", a_type="fp16", trans_a=False, mx=False)
+    assert any("would include" in why for why in questions), questions
     # Nothing selected, and no MX field that a case could be selected by.
     base.refused(server, "scale_cd", a_type="fp16", scale_cd=True)
 
