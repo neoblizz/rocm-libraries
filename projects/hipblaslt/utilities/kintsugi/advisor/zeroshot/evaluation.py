@@ -732,8 +732,14 @@ DATASET_FIELDS = {
 }
 DATASET_TYPES = ("a_type", "b_type", "d_type", "compute_type")  # the client's type options
 HEADER_TYPES = ("DataTypeA", "DataTypeB", "DestDataType", "ComputeDataType")
-# Before a "no kernel" reason of a library whose certificate found its floor not to hold.
-UNVERIFIED = "unverified: "
+# The reason of a floor whose certificate was not read with its domain: it verifies nothing.
+UNREAD = "size domain: the certificate was not read with the domain"
+# The reason of a library whose record states no sampling domain, for the rows it may
+# serve that another library's floor leaves out: nothing says that it has no kernel for them.
+WITHOUT_DOMAIN = (
+    "size domain: no sampling domain is recorded for {} {}: a row it may serve is not known "
+    "to have no kernel"
+)
 
 
 def _rows(path):
@@ -770,13 +776,28 @@ def _client_types(root, published):
         return {}
 
 
+class _Recorded(dict):
+    """``{pair: domain}`` with what the read that gave each domain says of its floor:
+    ``failed`` is ``{pair: reasons}`` of the libraries whose certificate found the floor of
+    the size domain not to hold (``challenge.floor_failures``)."""
+
+    def __init__(self):
+        super().__init__()
+        self.failed = {}
+
+
 def _domains(root, pairs):
     """``{pair: domain}``: the sampling domain each frozen library's record states (its
-    ``sizes``, as ``shapes.domain`` wrote them), for the libraries whose record holds one."""
+    ``sizes``, as ``shapes.domain`` wrote them), for the libraries whose record holds one.
+
+    Each record is read once. Whether its certificate found the floor of that domain to
+    hold is taken from the same read (the mapping's ``failed``): read apart, a record that
+    could not be read the second time would pass for a floor that holds.
+    """
     from . import shapes
     from .driver import slug
 
-    domains = {}
+    domains = _Recorded()
     for label, layout in pairs:
         try:
             record = json.loads((root / slug(label) / f"record_{layout}.json").read_text())
@@ -785,26 +806,10 @@ def _domains(root, pairs):
         except (OSError, ValueError, KeyError, TypeError):
             continue
         domains[(label, layout)] = domain
+        failed = challenge_module.floor_failures(record)
+        if failed:
+            domains.failed[(label, layout)] = failed
     return domains
-
-
-def _failed_floors(root, pairs):
-    """``{pair: reasons}`` of the frozen libraries whose certificate found the floor of the
-    size domain not to hold, by the test and in the words of the job's row
-    (``driver._summary``): that such a domain leaves a size out for want of a kernel is not
-    established."""
-    from .driver import _summary, slug
-
-    failed = {}
-    for label, layout in pairs:
-        try:
-            record = json.loads((root / slug(label) / f"record_{layout}.json").read_text())
-            reasons = _summary(record).get("floor_failures")
-        except (OSError, ValueError, KeyError, TypeError, AttributeError):
-            continue
-        if reasons:
-            failed[(label, layout)] = reasons
-    return failed
 
 
 def _disclosure(dataset, root, published, timing):
@@ -819,7 +824,11 @@ def _disclosure(dataset, root, published, timing):
     A row whose library records no domain is counted under that and the library is named in
     ``gaps``. A row outside for want of a kernel, by a floor its library's certificate found
     not to hold, is counted under that reason marked ``unverified``, and ``unverified`` names
-    the libraries with their certificates' reasons: the row may have a kernel.
+    the libraries with their certificates' reasons: the row may have a kernel. A least size
+    of M or N above 1 is a floor's doing too: a row outside such a library only by it is
+    marked the same. So is a row a floor leaves out that also matches a library whose record
+    states no domain: it may have a kernel there. ``unverified`` names that library, and the
+    row is counted among those of an unknown domain too.
     """
     from . import shapes
 
@@ -838,7 +847,23 @@ def _disclosure(dataset, root, published, timing):
             (entry["type"], entry["layout"], size["m"], size["n"], size["k"], size["batch"])
         )
     domains, by_client = _domains(root, pairs), _client_types(root, published)
-    failed, doubted, unverified = _failed_floors(root, pairs), {}, 0
+    # Domains that come without what their read said of the floor leave it unverified.
+    failed, doubted, unverified = getattr(domains, "failed", None), {}, 0
+    if failed is None:
+        failed = {pair: [UNREAD] for pair, domain in domains.items() if shapes.FLOOR in domain}
+
+    def without_floor(domain):
+        """``domain`` without what a floor does to one: no floor, and the least sizes of M
+        and N at 1."""
+        box = domain["box"]
+        least = {axis: 1 if axis in shapes.READS else box[axis][0] for axis in shapes.AXES}
+        plain = {name: value for name, value in domain.items() if name != shapes.FLOOR}
+        return {**plain, "box": {axis: [least[axis], box[axis][1]] for axis in shapes.AXES}}
+
+    # Of each library whose floor is not verified. A row that fits it is left out by the
+    # floor alone, whatever names the reason: a predicate of its kernels, or a least size
+    # that stayed in the box of sizes whose floor is gone.
+    bare = {pair: without_floor(domains[pair]) for pair in failed if pair in domains}
     labels = {label for label, _ in pairs}
     columns = set().union(*(row.keys() for row in rows)) if rows else set()
 
@@ -889,17 +914,23 @@ def _disclosure(dataset, root, published, timing):
         if served and not why and any(pair not in domains for pair in served):
             counts["unknown"] += 1
         if why:
-            # Outside each domain, but not known to be where one of them says so by a floor
-            # that did not hold: that reason is the row's, marked.
-            weak = [
+            # Outside each domain that was read. Where one of them says so by its floor, the
+            # row is known to have no kernel only if that floor is verified and every
+            # library the row matches was read: else that reason is the row's, marked.
+            floors = [
                 (pair, text)
                 for pair, text in zip(scope, found)
-                if pair in failed and text.startswith(shapes.NO_KERNEL)
+                if text.startswith(shapes.NO_KERNEL)
+                or (pair in bare and shapes.outside_reason(case, bare[pair]) is None)
             ]
-            if weak:
-                why = f"{UNVERIFIED}{weak[0][1]}"
+            weak = [(pair, text) for pair, text in floors if pair in failed]
+            unread = [pair for pair in served if pair not in domains] if floors else []
+            if weak or unread:
+                why = shapes.UNVERIFIED + (weak or floors)[0][1]
                 unverified += 1
                 doubted.update({pair: failed[pair] for pair, _ in weak})
+                doubted.update({pair: [WITHOUT_DOMAIN.format(*pair)] for pair in unread})
+            counts["unknown"] += bool(unread)
             counts["domain"] += 1
             outside_domain[why] = outside_domain.get(why, 0) + 1
         counts["both"] += bool(reason and why)
