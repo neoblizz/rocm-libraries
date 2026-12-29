@@ -82,7 +82,7 @@ def search_configuration(options=None):
     return configuration
 
 
-def served_types(arch, progress=None, workers=1):
+def served_types(arch, progress=None, workers=None):
     """Split ``coverage.matrix`` rows into types with a supported layout and types with none."""
     rows = coverage.matrix(arch, progress, workers)
     return [r for r in rows if r["served"]], [r for r in rows if not r["served"]]
@@ -438,6 +438,18 @@ def _withdraw_unreported(out_dir, quarantine, records):
             path.rename(quarantine / "__".join(relative.parts))
 
 
+def _narrow_plan(arch, cases, label, layout):
+    """The MX plan of the base library of a type with a 4- or 6-bit input (``mx.plan``), from
+    the row the discovery of ``cases`` holds for it: probed again only without a served one."""
+    case = mx_module.plain_case(label, layout)
+    name = mx_module.case_id(case)
+    for row in (cases.get(label) or ((),))[0]:
+        kernel = ((row.get("stages") or {}).get("generation") or {}).get("kernel")
+        if row.get("case") == name and row.get("status") == "served" and kernel:
+            return mx_module._plan(case, kernel)
+    return mx_module.plan(arch, case)
+
+
 def _expected_cost(served):
     """The order key that starts the libraries expected to take longest first: those of
     matrix-instruction kernels, which a (type, layout) the scorer models gets."""
@@ -683,14 +695,15 @@ def build_all(
     request=None,
     variants=None,
     mx_cases=None,
-    discovery_workers=1,
+    discovery_workers=None,
 ):
     """Synthesize every served (type, layout) of ``arch`` into ``out_dir``; return the job record.
 
     A library starts when ``budget`` (a ``budget.Budget``, shared by the builds of one process;
     made from ``workers`` if omitted) has a free CPU slot, the longest first, in a worker
     process of its own. ``workers`` is the most slots this build holds at once, for its
-    libraries and their helpers (None or 0: the budget's). Neither changes a library's record.
+    probes, its libraries and their helpers (None or 0: the budget's). Neither changes a
+    library's record.
 
     No kernel budget and no time budget: each library stops on its regret certificate or when
     the hole search stalls or its rounds run out, and says which. ``helpers``: processes that
@@ -714,9 +727,11 @@ def build_all(
     The scope records the restriction and the gate follows it. ``stages``: a ``stages.Stages`` the
     caller started when the request arrived, so the job's ``timing`` counts from there (a new
     one if omitted).
-    ``discovery_workers``: processes probing the types when they are not known yet (1: in
-    this process; see ``coverage.matrix``), and the forms if above 1 (else the job's worker
-    count probes them); the job is the same for any count.
+    ``discovery_workers``: processes probing the types and the MX cases when they are not
+    known yet (1: in this process; see ``coverage.matrix``), and the forms if above 1 (else
+    as many as the job has slots probe them): the caller's own count, beside the budget.
+    Omitted, the probes run on the free slots of ``budget``, within ``workers``, held only
+    while probes run. The job is the same for any count.
     """
     started = time.monotonic()
     stages = stages or stages_module.Stages()
@@ -726,7 +741,7 @@ def build_all(
         raise ValueError(f"helpers must be a non-negative integer or {SPARE!r}")
     selection = coverage.form_selection(variants)  # ValueError before anything is written
     budget = budget or budget_module.Budget(workers)  # ValueError before anything is written
-    # The operator's cap on the slots of this build's libraries, helpers included.
+    # The operator's cap on the slots of this build, helpers and probes included.
     limit = budget_module.cap(workers)
     out_dir = Path(out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -734,7 +749,11 @@ def build_all(
     options = {name: search[name] for name in SEARCH_OPTIONS}
     if settings:
         options["always_on"] = settings.as_dict()
-    served, not_served = served_types(arch, progress, discovery_workers)
+    # Probes run on the budget's slots, within the build's own cap, claimed only if they
+    # run. A count the caller states is the caller's: that many processes.
+    slots = functools.partial(budget.slots, limit, cancelled)
+    probes = slots if discovery_workers is None else discovery_workers
+    served, not_served = served_types(arch, progress, probes)
     # The scope is fixed before synthesis: the gate, MCP and the CLI all read it back.
     scope = {"all_types": not types, "types": sorted(types or [v["type"] for v in served])}
     if request and "constraints" in request:
@@ -747,14 +766,15 @@ def build_all(
     if mx_cases is not None:
         # ValueError before scope.json is written, against the cases the job is about to plan.
         scope["mx_cases"] = mx_module.scope_cases(
-            coverage.mx_matrix(arch, progress, workers), mx_scope, mx_cases
+            coverage.mx_matrix(arch, progress, probes), mx_scope, mx_cases
         )
-    # The forms are probed with the job's worker count unless discovery was given its own,
-    # and before any library is written: if they cannot be probed, nothing is left behind.
-    form_workers = discovery_workers
-    if not callable(form_workers) and form_workers <= 1:
-        form_workers = workers or max(1, (os.cpu_count() or 2) // 3)
-    variant_list = coverage.variant_rows(arch, progress, form_workers)
+    # The forms are probed before any library is written: if they cannot be probed, nothing
+    # is left behind. With one discovery worker stated, as many as the job has slots probe
+    # them, the caller's own like every stated count.
+    form_probes = probes
+    if not callable(probes) and probes <= 1:
+        form_probes = limit or budget.cpus
+    variant_list = coverage.variant_rows(arch, progress, form_probes)
     (out_dir / "scope.json").write_text(json.dumps(scope, indent=1) + "\n")
     stages.lap("provenance")
     provenance = provenance_module.collect(
@@ -779,16 +799,14 @@ def build_all(
     ]
     # A base library of a type with a 4- or 6-bit input is built from its MX plan (its kernel
     # rules); an MX case is a task of its own: (type, layout, plan).
+    cases = coverage.mx_matrix(arch, progress, probes)
     narrow = {
-        (verdict["type"], layout): mx_module.plan(
-            arch, mx_module.plain_case(verdict["type"], layout)
-        )
+        (verdict["type"], layout): _narrow_plan(arch, cases, verdict["type"], layout)
         for verdict in served
         if mx_module.narrow(verdict["key"])
         for layout, v in verdict["layouts"].items()
         if v["status"] == "served"
     }
-    cases = coverage.mx_matrix(arch, progress, workers)
     mx_tasks = [
         (plan["case"].split(" ")[0], plan["case"].split(" ")[1], plan)
         for plan in mx_module.plans(
@@ -1056,10 +1074,9 @@ def main(argv=None):
     parser.add_argument(
         "--workers",
         type=int,
-        help="the most CPU slots the build holds at once, for its libraries and their helpers "
-        "together (default, and 0: every CPU the process may use, within KINTSUGI_CPU_BUDGET, "
-        "its Slurm allocation, its memory and its open-file limit) and, when given, the "
-        "processes for probing the types too",
+        help="the most CPU slots the build holds at once, for its probes, its libraries and "
+        "their helpers together (default, and 0: every CPU the process may use, within "
+        "KINTSUGI_CPU_BUDGET, its Slurm allocation, its memory and its open-file limit)",
     )
     parser.add_argument(
         "--helpers",
@@ -1124,7 +1141,6 @@ def main(argv=None):
             out,
             deny=deny,
             workers=args.workers,
-            discovery_workers=args.workers or 1,
             helpers=args.helpers,
             types=args.types,
             always_on=settings,
