@@ -164,6 +164,11 @@ def typed(rows=ROWS):
     return [(row, forms) for row in rows for forms in [coverage._forms_of(row)] if forms]
 
 
+def pieces_of(forms, workers):
+    """The pieces ``variants`` probes ``forms`` in: with one worker the type whole."""
+    return coverage._pieces(forms) if workers > 1 else [forms]
+
+
 def whole_calls():
     """``{type: the call that probes the type whole}``, as the enumeration made it before the
     forms were cut."""
@@ -269,37 +274,44 @@ def test_a_layout_without_forms_has_no_piece():
 @pytest.mark.parametrize("workers", WORKERS)
 def test_the_rows_are_those_of_one_process_per_type(faked, monkeypatch, workers, cut):
     cut_at(monkeypatch, cut)
+    names = [row["type"] for row, _ in typed()]
+    queued = []  # the type of each piece, in the order the pieces were queued
+
+    class Threads(concurrent.futures.ThreadPoolExecutor):
+        def submit(self, function, *args):
+            queued.append(args[1]["type"] if function is coverage._isolated else names[args[0]])
+            return super().submit(function, *args)
+
+    monkeypatch.setattr(concurrent.futures, "ThreadPoolExecutor", Threads)
     expected = one_process_per_type()
     given = copy.deepcopy(ROWS)
     assert same(coverage.variants(ARCH, ROWS, workers), expected)
     assert ROWS == given  # the matrix rows are only read
     # One probe process per piece: a type that is one piece exactly as before the forms were
-    # cut, the pieces of the others in order, and only the last with the rows beside the forms.
+    # cut, the pieces of the others in order, and only the last with the rows beside the
+    # forms. With one worker every type is one piece.
     whole = whole_calls()
     calls = {}
     for call in faked.asked:
         calls.setdefault(call[1]["type"], []).append(call)
     assert set(calls) == set(PROBES)
     for name, mine in calls.items():
-        pieces = coverage._pieces(whole[name][2])
+        pieces = pieces_of(whole[name][2], workers)
         assert all(call[1] is whole[name][1] for call in mine)  # the type's own matrix row
         if len(pieces) == 1:
             assert mine == [whole[name]]
             continue
         mine.sort(key=lambda call: pieces.index(call[2]))
         assert [call[2] for call in mine] == pieces
-        assert [call[3:] for call in mine] == [(False, False)] * (len(pieces) - 1) + [
-            (unowned(), True)
-        ]
-    if workers == 1:
-        # The queue: every type's first piece, then every type's second, each in row order.
-        seen, turns = {}, []
-        for call in faked.asked:
-            seen[call[1]["type"]] = seen.get(call[1]["type"], 0) + 1
-            turns.append(seen[call[1]["type"]])
-        assert turns == sorted(turns)
-        first = [call[1]["type"] for call, turn in zip(faked.asked, turns) if turn == 1]
-        assert first == [row["type"] for row, _ in typed()]
+        beside = [(False, False)] * (len(pieces) - 1) + [(unowned(), True)]
+        assert [call[3:] for call in mine] == beside
+    # The queue: every type's first piece, then every type's second, each in row order.
+    seen, turns = {}, []
+    for name in queued:
+        seen[name] = seen.get(name, 0) + 1
+        turns.append(seen[name])
+    assert len(queued) == len(faked.asked) and turns == sorted(turns)
+    assert [name for name, turn in zip(queued, turns) if turn == 1] == names
 
 
 DEATHS = {
@@ -358,14 +370,13 @@ def test_a_piece_whose_process_dies_has_its_type_probed_whole_as_before(faked, m
     dying = {name for name, call in whole.items() if faked.deadly(call)}
     for cut in CUTS:
         cut_at(monkeypatch, cut)
-        pieces = {name: len(coverage._pieces(call[2])) for name, call in whole.items()}
         for workers in WORKERS:
             faked.asked.clear()
             assert same(coverage.variants(ARCH, ROWS, workers), expected), (cut, workers)
             # Probed whole: every type that is one piece, and every type a piece of which
             # died; no other type, and each of them once.
             again = [call[1]["type"] for call in faked.asked if call == whole[call[1]["type"]]]
-            alone = {name for name in whole if pieces[name] == 1}
+            alone = {name for name, call in whole.items() if len(pieces_of(call[2], workers)) == 1}
             assert sorted(again) == sorted(alone | dying), (cut, workers)
 
 
@@ -479,7 +490,7 @@ def test_no_more_probe_processes_than_workers_run_at_once(faked, monkeypatch, wo
             super().__init__(max_workers=max_workers, **options)
 
     monkeypatch.setattr(concurrent.futures, "ThreadPoolExecutor", Threads)
-    pieces = sum(PIECES.values())
+    pieces = sum(PIECES.values()) if workers > 1 else len(PROBES)  # one worker: whole types
     faked.together = min(workers, pieces)
     assert same(coverage.variants(ARCH, ROWS, workers), one_process_per_type())
     assert threads == [min(workers, pieces)] and len(faked.asked) == pieces
@@ -493,33 +504,38 @@ def test_no_more_probe_processes_than_workers_run_at_once(faked, monkeypatch, wo
 def test_progress_hears_of_each_piece_and_of_each_whole_type(faked):
     messages = []
     coverage.variants(ARCH, ROWS, 1, messages.append)
-    # One process at a time, in queue order: every type's first piece, then the next ones.
-    turns = [("real", 1, 4), ("small", 1, 1), ("complex", 1, 9), ("partly", 1, 1), ("mx", 1, 1)]
-    turns += [(name, turn, PIECES[name]) for turn in (2, 3, 4) for name in ("real", "complex")]
-    turns += [("complex", turn, 9) for turn in (5, 6, 7, 8, 9)]
+    # One worker: each type whole, in row order, as before the forms were cut.
+    assert messages == [
+        f"{word} the forms of {name} on {ARCH}"
+        for name in ("real", "small", "complex", "partly", "mx")
+        for word in ("probing", "probed")
+    ]
+    # More: a report of each piece of a type that is cut, and of each whole type.
     expected = []
-    for name, turn, count in turns:
-        part = f" (piece {turn} of {count})" if count > 1 else ""
-        expected += [
-            f"{word} the forms of {name} on {ARCH}{part}" for word in ("probing", "probed")
-        ]
-    assert messages == expected
+    for name, count in PIECES.items():
+        for turn in range(1, count + 1):
+            part = f" (piece {turn} of {count})" if count > 1 else ""
+            expected += [
+                f"{word} the forms of {name} on {ARCH}{part}" for word in ("probing", "probed")
+            ]
     three = []
     coverage.variants(ARCH, ROWS, 3, three.append)
-    assert sorted(three) == sorted(expected)
+    assert sorted(three) == sorted(expected) and len(expected) == 2 * sum(PIECES.values())
 
 
 def test_a_cancelled_job_and_an_error_of_the_caller_stop_the_enumeration(faked):
     def cancelled(message):
         raise Cancelled("the server stopped this job")
 
-    with pytest.raises(Cancelled):
-        coverage.variants(ARCH, ROWS, 1, cancelled)
-    assert 1 <= len(faked.asked) <= sum(PIECES.values())  # stopped at a piece's first report
+    for workers in (1, 2):
+        faked.asked.clear()
+        with pytest.raises(Cancelled):
+            coverage.variants(ARCH, ROWS, workers, cancelled)
+        assert 1 <= len(faked.asked) <= sum(PIECES.values())  # stopped at a first report
     faked.asked.clear()
-    # An error the caller's ``progress`` raises is the caller's, whatever its type: it is not
-    # taken for a dead probe process, so the type is not probed again and no form of it
-    # becomes unresolved. Here it is raised at the last report of the type's last piece.
+    # An error the caller's ``progress`` raises while a piece is probed is the caller's,
+    # whatever its type: it is not taken for a dead probe process, so the type is not probed
+    # again and no form of it becomes unresolved. Here it is raised at the type's last report.
     heard = []
 
     def failing(message):
@@ -528,20 +544,20 @@ def test_a_cancelled_job_and_an_error_of_the_caller_stop_the_enumeration(faked):
             raise coverage.ProbeDied("raised by the caller")
 
     with pytest.raises(coverage.ProbeDied, match="raised by the caller"):
-        coverage.variants(ARCH, ROWS[:1], 1, failing)
-    assert heard == [
+        coverage.variants(ARCH, ROWS[:1], 2, failing)
+    assert sorted(heard) == sorted(
         f"{word} the forms of real on {ARCH} (piece {turn} of 4)"
         for turn in (1, 2, 3, 4)
         for word in ("probing", "probed")
-    ]
+    )
     assert len(faked.asked) == PIECES["real"] and whole_calls()["real"] not in faked.asked
 
 
 @pytest.mark.slow
 @needs_generator
 def test_the_real_generator_gives_the_rows_of_one_process_per_type(monkeypatch):
-    """Two layouts of one real type, 24 forms each: a process per layout, and then three per
-    layout, give the rows of one process for the whole type."""
+    """Two layouts of one real type, 24 forms each: a process per layout, three per layout,
+    and with one worker the type whole, give the rows of one process for the whole type."""
     label = "f16->f16/f32"
     row = {
         "type": label,
@@ -568,8 +584,10 @@ def test_the_real_generator_gives_the_rows_of_one_process_per_type(monkeypatch):
         return each(workers, function, calls, *rest)
 
     monkeypatch.setattr(discovery, "each", counted)
-    assert same(coverage.variants(REAL_ARCH, [row], 1), whole)
+    assert same(coverage.variants(REAL_ARCH, [row], 2), whole)
     assert asked == [(1, 1)] * 2  # a process per layout
     monkeypatch.setattr(coverage, "PIECE_PROBES", 8)
     assert same(coverage.variants(REAL_ARCH, [row], 3), whole)
     assert asked == [(1, 1)] * 8  # and three per layout
+    assert same(coverage.variants(REAL_ARCH, [row], 1), whole)
+    assert asked == [(1, 1)] * 9  # one worker: the type whole

@@ -328,12 +328,12 @@ The label grammar accepts any enumerated key, so any combination can be named, p
 - `variants(arch, rows, workers)` lists the forms in the calling process and probes them in
   processes of their own, `workers` at a time, under a library-free guard, so a registered owner's
   forms are probed in every mode. A type is probed in pieces, one process each: one layout, or an
-  even part of a layout of more than 150 probes; a type of at most 16 probes whole. Every type's
-  next piece starts before any type's one after, so the enumeration does not wait for the type
-  with the most to probe. If a piece's process dies, the type is probed again whole, where a form
-  whose probe kills TensileLite's generator is isolated and `unresolved` alone. The rows are those
-  of one process per type for any count. They are cached like the matrix, keyed also by the
-  registered owners.
+  even part of a layout of more than 150 probes; a type of at most 16 probes whole, and with one
+  worker every type whole. Every type's next piece starts before any type's one after, so the
+  enumeration does not wait for the type with the most to probe. If a piece's process dies, the
+  type is probed again whole, where a form whose probe kills TensileLite's generator is isolated
+  and `unresolved` alone. The rows are those of one process per type for any count. They are
+  cached like the matrix, keyed also by the registered owners.
 
 **MX block scaling and 4-/6-bit inputs** (`mx.py`).
 

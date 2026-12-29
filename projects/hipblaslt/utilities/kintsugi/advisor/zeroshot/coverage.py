@@ -856,7 +856,8 @@ def variants(arch, rows, workers=1, progress=None):
 
     If the process of a piece dies, nothing the type's pieces answered is kept: the type is
     probed again whole by ``_isolated``, which finds the form whose probe ends a process.
-    A type that is one piece is probed by ``_isolated`` at once. Every process is guarded.
+    A type that is one piece is probed by ``_isolated`` at once, and with one worker every
+    type is: one process at a time gains nothing from pieces. Every process is guarded.
 
     A form of a served type is tried with the type's own kernel first; MX blocks, until the
     MX stage report registers its forms, in TN with every matrix instruction of the types.
@@ -912,11 +913,12 @@ def variants(arch, rows, workers=1, progress=None):
             return None
         return answer[0]
 
-    cut = [_pieces(forms) for _, forms in tasks]
+    wide = max(1, workers or 1)
+    cut = [_pieces(forms) if wide > 1 else [forms] for _, forms in tasks]
     # Every type's first piece, then every type's second, and so on: the types with the most
     # to probe have a piece in every turn.
     queue = sorted((turn, at) for at, pieces in enumerate(cut) for turn in range(len(pieces)))
-    pool = ThreadPoolExecutor(max_workers=max(1, min(workers or 1, len(queue))))
+    pool = ThreadPoolExecutor(max_workers=min(wide, len(queue)))
     try:
         futures = {}
         for turn, at in queue:
