@@ -330,9 +330,14 @@ def _scripted(monkeypatch, script, order=None, closes=True):
 
 
 def _release(pipe):
-    """Let go whoever still waits to read ``pipe``: it reads nothing."""
-    with contextlib.suppress(OSError):
-        os.close(os.open(pipe, os.O_WRONLY | os.O_NONBLOCK))
+    """Let go whoever still waits to open ``pipe``: a writer writes to nobody, a reader
+    reads nothing."""
+    held = []
+    for how in (os.O_RDONLY, os.O_WRONLY):
+        with contextlib.suppress(OSError):
+            held.append(os.open(pipe, how | os.O_NONBLOCK))
+    for descriptor in held:
+        os.close(descriptor)
 
 
 # --- the checks: answers by position, in processes on a budget's slots ------------------------
@@ -419,11 +424,11 @@ def test_an_answer_that_cannot_be_sent_back_is_made_by_the_caller(tmp_path):
     assert all(child["complete"] for child in active.children.values())
 
 
-def test_a_check_process_opens_regular_files_only(tmp_path):
+def test_a_check_process_opens_regular_files_only(tmp_path, monkeypatch):
     plain, pipe, missing = (tmp_path / name for name in ("plain.yaml", "pipe.yaml", "none.yaml"))
     plain.write_text("plain\n")
     os.mkfifo(pipe)
-    found = {}
+    found, marker = {}, _marker(tmp_path)
 
     def writer():  # writes once, to the first process that opens the pipe
         pipe.write_text("once\n")
@@ -433,7 +438,7 @@ def test_a_check_process_opens_regular_files_only(tmp_path):
 
     def refused():
         try:
-            _checked(3, cases.read_by, [(str(missing),), (str(pipe),), (str(plain),)])
+            _checked(3, cases.read_by, [(str(missing), marker), (str(pipe),), (str(plain),)])
         except FileNotFoundError as error:
             found["error"] = error
 
@@ -449,8 +454,10 @@ def test_a_check_process_opens_regular_files_only(tmp_path):
     texts, pids = zip(*found["answers"])
     assert texts == ("plain\n", "once\n", "plain\n")
     assert pids[1] == os.getpid() and pids[0] != os.getpid()
-    # A pipe nobody writes to holds no check process either: the error of the call before
-    # it is raised as one process would raise it, which never reaches the pipe.
+    # A pipe nobody writes to holds no check process either. The call before it fails only
+    # once the answer of the pipe's check has arrived here; its error is then raised as one
+    # process would raise it, which never reaches the pipe.
+    _note_when_answered(monkeypatch, 1, marker)
     with _threads(refused) as (thread,):
         try:
             thread.start()

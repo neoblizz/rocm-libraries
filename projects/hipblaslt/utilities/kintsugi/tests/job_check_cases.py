@@ -108,8 +108,11 @@ def read(path):
     return Path(path).read_text()
 
 
-def read_by(path):
-    """A check that reads a file: its text, and the process that read it."""
+def read_by(path, marker=None):
+    """A check that reads a file: its text, and the process that read it. In a worker
+    process it goes on only once ``marker``, if one is named, is noted."""
+    if marker:
+        _wait(marker)
     return Path(path).read_text(), os.getpid()
 
 

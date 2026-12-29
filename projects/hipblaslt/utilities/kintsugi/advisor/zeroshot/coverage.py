@@ -1720,12 +1720,16 @@ def _answer(function, call):
         return False, None
 
 
-def _regular_files_only():
-    """Set-up of a check process: it opens regular files only. A pipe, a socket or a device
-    in a file's place is refused before the open, so a check that would read one fails in
-    its process without having waited for it or taken what it holds, and its caller makes
-    that check, as one process would."""
+def _check_process():
+    """Set-up of a check process: one CPU, and it opens regular files only. A pipe, a socket
+    or a device in a file's place is refused before the open, so a check that would read
+    one fails in its process without having waited for it or taken what it holds, and its
+    caller makes that check, as one process would."""
     import stat
+
+    from . import budget
+
+    budget.limit_threads()  # also where the pool's own first call does not
 
     def refuse(event, arguments):
         if event != "open" or not arguments or isinstance(arguments[0], int):
@@ -1787,7 +1791,7 @@ def _answers(count, cancelled, function, calls):
         raise Cancelled("the job was cancelled")
     size = min(count, len(calls))
     try:
-        pool = discovery.Probes(size, _regular_files_only)
+        pool = discovery.Probes(size, _check_process)
     except Exception:  # noqa: BLE001 - the host cannot give what a pool needs
         return {}, 0
     found, dead, enough, given_up, leaving = {}, None, False, False, False
