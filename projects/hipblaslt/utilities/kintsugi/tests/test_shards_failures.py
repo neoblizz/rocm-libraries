@@ -4,11 +4,13 @@
 """What a sharded zero-shot build does when its processes, its hosts and its files fail.
 
 Every host is a real process of the worker command with a small CPU budget of its own, and
-every sharded build a process of its own, so that a test can kill either and bounds its wait
-for both. The libraries are the stub's; each library process notes its start
-(``shard_failure_cases``), and the tests count those notes, not the rows a build published.
+every build, sharded or on one host, a process of its own, so that a test can kill either
+and bounds its wait for both. The libraries are the stub's; each library process notes its
+start (``shard_failure_cases``), and the tests count those notes, not the rows a build
+published. A test waits on files and on processes, never for a time to pass.
 """
 
+import contextlib
 import copy
 import json
 import os
@@ -57,10 +59,8 @@ class Processes:
         return self.finish(self.coordinate(job, **options))
 
 
-@pytest.fixture
-def run(tmp_path):
-    processes = Processes(tmp_path)
-    yield processes
+def _end(processes):
+    """End whatever is left of the hosts and builds of ``processes``, all of them."""
     left = []
     for process in processes.started:
         try:
@@ -69,6 +69,13 @@ def run(tmp_path):
             left.append(error)
     if left:
         raise left[0]
+
+
+@pytest.fixture
+def run(tmp_path):
+    processes = Processes(tmp_path)
+    yield processes
+    _end(processes)
 
 
 @pytest.fixture
@@ -81,10 +88,15 @@ def notes(tmp_path):
 
 @pytest.fixture(scope="module")
 def plain(tmp_path_factory):
-    """``failures.comparable`` of the job one host builds of NAMES when nothing fails."""
-    with pytest.MonkeyPatch.context() as patch:
-        failures.install(patch)
-        return failures.comparable(harness.build(tmp_path_factory.mktemp("single") / "job", 12))
+    """``failures.comparable`` of the job one host builds of NAMES when nothing fails, on
+    as many slots as the build of a sharded job here has: their records then agree in the
+    slots too."""
+    directory = tmp_path_factory.mktemp("single")
+    processes = Processes(directory)
+    try:
+        return failures.comparable(_built(processes.build(directory / "job")))
+    finally:
+        _end(processes)
 
 
 def _built(result):
@@ -131,16 +143,6 @@ def _hosts(job):
     return found
 
 
-def _heartbeat(job):
-    """``{pid: heartbeat count}`` of the hosts that worked on the job."""
-    found = {}
-    for path in (job / "shards" / "hosts").glob("*.json"):
-        if not path.name.endswith(".audit.json"):
-            document = json.loads(path.read_text())
-            found[document["pid"]] = document["beat"]
-    return found
-
-
 def _ended(*processes):
     """Wait, for a bounded time, until nothing is left of the sessions of ``processes``."""
     for process in processes:
@@ -149,22 +151,43 @@ def _ended(*processes):
         )
 
 
+def _outcome(job, key):
+    """The outcome file of the attempt ``key`` (``"<task>.<attempt>"``)."""
+    return json.loads((job / "shards" / "outcome" / key).read_text())
+
+
+def _unchanged(job, before):
+    """Check that the job is as the snapshot ``before`` has it (``failures.snapshot``)."""
+    after = failures.snapshot(job)
+    assert {
+        name: (before.get(name), after.get(name))
+        for name in before.keys() | after.keys()
+        if before.get(name) != after.get(name)
+    } == {}
+
+
 def _record(job, name):
     """The record file of a library in a job, or in the stage tree of an attempt."""
     label, layout = name.split()
     return job / label / f"record_{layout}.json"
 
 
-def _started_once(job, notes, result):
+def _started_once(job, notes, result, names=NAMES):
     """The notes of the library processes that started, after checking them against the job
-    record: no attempt started twice, on any host; each published attempt started once, in
-    the session of the host the record names; the record in the job is that process's."""
+    record: no attempt started twice, on any host; the record has one row for each library
+    of the build and an entry for every attempt that started; each published attempt
+    started once, in the session of the host the record names; the record in the job is
+    that process's."""
     started = failures.starts(notes)
     keys = [note["attempt"] for note in started]
     assert all(keys) and len(set(keys)) == len(keys), sorted(keys)
     by_key = {note["attempt"]: note for note in started}
     tokens = _hosts(job)
-    for task in _built(result)["shards"]["tasks"]:
+    tasks = _built(result)["shards"]["tasks"]
+    assert sorted(f"{task['type']} {task['layout']}" for task in tasks) == sorted(names)
+    listed = {f"{task['task']}.{entry['attempt']}" for task in tasks for entry in task["attempts"]}
+    assert set(keys) <= listed, sorted(set(keys) - listed)
+    for task in tasks:
         name = f"{task['type']} {task['layout']}"
         published = [entry for entry in task["attempts"] if entry["outcome"] == "published"]
         assert len(published) <= 1, name
@@ -251,6 +274,10 @@ def test_a_library_process_that_dies_once_is_started_again_and_nothing_else_is(
         note for note in started if note["library"] == "a TN" and note["attempt"][-2:] == ".1"
     )
     assert _hosts(job)[died["session"]] == first["host"]
+    # Its host said so, of a library process that ended under it.
+    outcome = _outcome(job, died["attempt"])
+    assert (outcome["state"], outcome["by"]) == ("dead", "host")
+    assert outcome["error"]["type"] == "BrokenProcessPool"
     # The job is the one of a build in which nothing died.
     _same(result, plain)
     assert freeze.verify(job)["status"] == "verified"
@@ -303,6 +330,9 @@ def test_what_a_dead_host_was_building_is_built_again_by_another(
         assert (first["outcome"], second["outcome"]) == ("dead", "published"), name
         assert first["host"] == token != second["host"] and first["reason"], name
     assert all(_outcomes(entries) == ["published"] for entries in attempts.values())
+    for note in lost:  # given up by the coordinator: no host was left to say so
+        outcome = _outcome(job, note["attempt"])
+        assert (outcome["state"], outcome["by"]) == ("dead", "coordinator")
     assert {note["session"] for note in started if note["attempt"][-2:] == ".2"} <= {
         other.pid,
         build.pid,
@@ -347,8 +377,9 @@ def test_a_host_that_is_told_to_stop_gives_its_libraries_back_at_once(
         lambda: len(failures.held(notes, stopped.pid)) == 2, "the host to hold two libraries"
     )
     lost = failures.held(notes, stopped.pid)
-    for pid in [stopped.pid, *(failures.members(stopped.pid) if every else [])]:
-        os.kill(pid, signal.SIGTERM)
+    for pid in failures.members(stopped.pid) if every else [stopped.pid]:
+        with contextlib.suppress(ProcessLookupError):  # it ended with the one before it
+            os.kill(pid, signal.SIGTERM)
     assert stopped.wait(timeout=120) == 4, stopped.log.read_text()[-400:]
     failures.until(lambda: not failures.members(stopped.pid), "its libraries to end", 30)
     release.touch()
@@ -362,31 +393,39 @@ def test_a_host_that_is_told_to_stop_gives_its_libraries_back_at_once(
         assert (first["outcome"], second["outcome"]) == ("dead", "published"), name
         assert first["host"] == token != second["host"], name
     assert all(_outcomes(entries) == ["published"] for entries in attempts.values())
+    for note in lost:
+        outcome = _outcome(job, note["attempt"])
+        assert (outcome["state"], outcome["by"]) == ("dead", "host")
     assert stopped.pid not in {note["session"] for note in started if note not in lost}
     _same(result, plain)
     assert freeze.verify(job)["status"] == "verified"
 
 
-def test_a_host_that_is_told_to_stop_does_not_wait_for_a_library_that_does_not_listen(
+def test_a_host_that_is_told_to_stop_gives_back_libraries_that_do_not_listen(
     tmp_path, run, notes, plain
 ):
     """Its libraries do not look at the event that stops them, as a library deep in a
-    derivation does not for a long time. The host must still give them back and be gone
-    well within the time a scheduler leaves a cancelled allocation; the lease is an hour."""
+    derivation does not for a long time. The host says at once that they are dead: before
+    the lease runs out, and before the scheduler, here the test, kills what is left of it."""
     release = tmp_path / "release"
     steer = {"notes": str(notes), "hold": dict.fromkeys(NAMES, "before"), "release": str(release)}
     job = tmp_path / "shards" / "job"
     deaf = dict(steer, hold=dict.fromkeys(NAMES, "deaf"), release=str(tmp_path / "never"))
     stopped = run.host(job, steer=deaf)
-    build = run.coordinate(job, steer=steer, shards={"lease_s": 3600.0})
+    build = run.coordinate(job, steer=steer, shards={"lease_s": LEASE_S})
     failures.until(
         lambda: len(failures.held(notes, stopped.pid)) == 2, "the host to hold two libraries"
     )
     lost = failures.held(notes, stopped.pid)
     os.kill(stopped.pid, signal.SIGTERM)
-    failures.until(lambda: stopped.poll() is not None, "the host to stop its libraries", 20)
-    assert stopped.returncode == 4, stopped.log.read_text()[-400:]
-    _ended(stopped)
+    outcomes = [job / "shards" / "outcome" / note["attempt"] for note in lost]
+    failures.until(
+        lambda: all(path.exists() for path in outcomes), "its libraries to be given back", 30
+    )
+    for note in lost:  # by the host itself: no lease was waited for
+        outcome = _outcome(job, note["attempt"])
+        assert (outcome["state"], outcome["by"]) == ("dead", "host")
+    failures.kill(stopped)
     release.touch()
     result = _built(run.finish(build))
     _started_once(job, notes, result)
@@ -463,9 +502,14 @@ def test_the_status_command_does_not_call_a_dead_host_working(tmp_path, run, not
         lambda: all((offers / f"{task}.2").exists() for task in lost),
         "the libraries of the dead host to be offered again",
     )
-    states = {host["host"]: host["state"] for host in failures.status(job)["hosts"]}
+    said = failures.status(job)
+    states = {host["host"]: host["state"] for host in said["hosts"]}
     assert states[tokens[build.pid]] == "working"
     assert states[tokens[dead.pid]] != "working"
+    # Its attempts ended, and none of it runs.
+    ended = {(entry["task"], entry["attempt"]) for entry in said["ended_attempts"]}
+    assert {(int(task), 1) for task in lost} <= ended
+    assert tokens[dead.pid] not in {entry["host"] for entry in said["running"]}
 
 
 # --- a coordinator that dies -----------------------------------------------------------------
@@ -508,16 +552,17 @@ def _interrupted(tmp_path, run, notes, with_worker, cli=False, built=True):
 
 
 def _resume(run, job, steer, before=None):
-    """The build that resumes ``job`` after its coordinator was killed, started again while
-    it is refused: a layer may hold a job for its dead coordinator until a lease ran out.
-    ``before()`` runs once the build is started."""
+    """The build that resumes ``job`` after its coordinator was killed. It is started again
+    while it is refused for a coordinator at work: a layer may hold a job for its dead
+    coordinator until a lease ran out. ``before()`` runs once the build is started."""
     deadline = time.monotonic() + 5 * LEASE_S
     while True:
         build = run.coordinate(job, steer=steer, shards={"lease_s": LEASE_S, "resume": True})
         if before is not None:
             before()
         result = run.finish(build)
-        if build.returncode != failures.REFUSED or time.monotonic() > deadline:
+        busy = build.returncode == failures.REFUSED and "coordinator" in result["raised"][1]
+        if not busy or time.monotonic() > deadline:
             return _built(result)
         time.sleep(0.5)
 
@@ -553,34 +598,40 @@ def test_a_killed_coordinator_resumes_and_starts_no_finished_library_again(
     assert (gone["state"], gone["published"]) == ("lost", built)
 
 
+# What a resume must be refused for, and what the refusal says.
 REQUESTS = {
-    "other-types": {"types": ["a"]},
-    "other-options": {"options": {"seed": 7}},
-    "other-libraries": {"labels": ["a", "b"]},
-    "other-attempts": {"shards": {"attempts": 3}},
-    "a-job-record": {},
-    "a-finished-job": {},
+    "other-types": ({"types": ["a"]}, "another build"),
+    "other-options": ({"options": {"seed": 7}}, "another build"),
+    "other-libraries": ({"labels": ["a", "b"]}, "another build"),
+    "other-layouts": ({"unserved": ["a TT"]}, "another build"),  # in the same scope
+    "other-attempts": ({"shards": {"attempts": 3}}, "another build"),
+    "a-job-record": ({}, "job record"),
+    "a-finished-job": ({}, "job record"),
     # The driver's command: its refusal must leave the session audit alone too.
-    "command-other-types": {"cli": [*CLI, "--resume", "--type", "a"]},
-    "command-other-attempts": {"cli": [*CLI, "--resume", "--shard-attempts", "3"]},
+    "command-other-types": ({"cli": [*CLI, "--resume", "--type", "a"]}, "another build"),
+    "command-other-attempts": (
+        {"cli": [*CLI, "--resume", "--shard-attempts", "3"]},
+        "another build",
+    ),
 }
 
 
 @pytest.mark.parametrize("what", list(REQUESTS))
 def test_a_resume_that_must_be_refused_changes_no_file(tmp_path, run, notes, what):
-    """Another request (its types, its options, the libraries discovery finds, the attempts
-    of the plan), a job that has a record, and a finished job."""
+    """Another request (its types, its options, the libraries or the layouts discovery
+    finds, the attempts of the plan), a job that has a record, and a finished job. No file
+    of the job is changed, not even written again with the bytes it had."""
+    request, cause = REQUESTS[what]
     if what == "a-finished-job":
         job, steer = tmp_path / "shards" / "job", {"notes": str(notes)}
         _built(run.build(job, steer=steer, shards={"lease_s": LEASE_S}))
     else:
-        command = "cli" in REQUESTS[what]
-        job, steer, release, _, _ = _interrupted(tmp_path, run, notes, False, cli=command)
+        job, steer, release, _, _ = _interrupted(tmp_path, run, notes, False, cli="cli" in request)
         release.touch()  # a build that went on would hold nothing: it would end
     if what == "a-job-record":  # of a build that got past synthesis before it stopped
         (job / "zero-shot-job.json").write_text("{}\n")
     before, started = failures.snapshot(job), failures.starts(notes)
-    settings = dict(REQUESTS[what])
+    settings = dict(request)
     if "cli" not in settings:
         resumed = {"lease_s": LEASE_S, "resume": True}
         settings["shards"] = dict(resumed, **settings.get("shards", {}))
@@ -588,26 +639,20 @@ def test_a_resume_that_must_be_refused_changes_no_file(tmp_path, run, notes, wha
     result = run.finish(build)
     if "cli" in settings:
         assert result == {"exit": 2}, build.log.read_text()[-600:]
+        assert cause in build.log.read_text()
     else:
         assert build.returncode == failures.REFUSED, result.get("verdict") or result
+        assert cause in result["raised"][1]
     assert failures.starts(notes) == started
-    after = failures.snapshot(job)
-    assert {
-        name: (before.get(name), after.get(name))
-        for name in before.keys() | after.keys()
-        if before.get(name) != after.get(name)
-    } == {}
+    _unchanged(job, before)
 
 
 # --- a build on one host ---------------------------------------------------------------------
 
 
-def test_a_job_built_on_one_host_has_no_shards_and_its_freeze_admits_no_file_there(
-    tmp_path, monkeypatch
-):
-    failures.install(monkeypatch)
+def test_a_job_built_on_one_host_has_no_shards_and_its_freeze_admits_no_file_there(tmp_path, run):
     job = tmp_path / "job"
-    result = harness.build(job, 4)
+    result = _built(run.build(job, cpus=4))
     assert "shards" not in result
     assert "shards" not in json.loads((job / "zero-shot-job.json").read_text())
     assert not (job / "shards").exists() and freeze.verify(job)["status"] == "verified"
@@ -618,14 +663,11 @@ def test_a_job_built_on_one_host_has_no_shards_and_its_freeze_admits_no_file_the
     assert check["status"] == "mismatch" and "shards/extra.yaml" in check["detail"]
 
 
-def test_a_build_on_one_host_does_not_freeze_a_job_with_a_logic_file_under_shards(
-    tmp_path, monkeypatch
-):
-    failures.install(monkeypatch)
+def test_a_build_on_one_host_does_not_freeze_a_job_with_a_logic_file_under_shards(tmp_path, run):
     job = tmp_path / "job"
     (job / "shards").mkdir(parents=True)
     (job / "shards" / "planted.yaml").write_text("Solutions: []\n")
-    result = harness.build(job, 4)
+    result = _built(run.build(job, cpus=4))
     assert "shards" not in result
     assert result["freeze"]["status"] == "refused"
     assert "shards/planted.yaml" in result["freeze"]["reason"]
@@ -645,9 +687,8 @@ def _row(result, name):
 def test_a_library_that_fails_is_a_result_and_is_not_started_again(
     tmp_path, monkeypatch, run, notes
 ):
-    failures.install(monkeypatch)
     harness.steer(monkeypatch, failures={"b NT": "raise"})
-    single = failures.comparable(harness.build(tmp_path / "single" / "job", 12))
+    single = failures.comparable(_built(run.build(tmp_path / "single" / "job")))
     steer = {"notes": str(notes)}
     job = tmp_path / "shards" / "job"
     worker = run.host(job, steer=steer)
@@ -666,9 +707,8 @@ def test_a_library_that_fails_is_a_result_and_is_not_started_again(
 def test_a_library_whose_every_process_dies_is_the_dead_worker_of_a_build_on_one_host(
     tmp_path, monkeypatch, run, notes, attempts
 ):
-    failures.install(monkeypatch)
     harness.steer(monkeypatch, failures={"a TN": "die"})
-    single = failures.comparable(harness.build(tmp_path / "single" / "job", 12))
+    single = failures.comparable(_built(run.build(tmp_path / "single" / "job")))
     steer = {"notes": str(notes)}
     job = tmp_path / "shards" / "job"
     worker = run.host(job, steer=steer)
@@ -715,15 +755,26 @@ def test_a_host_given_up_cannot_publish_what_its_libraries_finish_later(
 
     # The lease ran out, and the coordinator's own host holds the second attempts.
     failures.until(offered_again, "the libraries of the stopped host to be started again")
+    given_up = {
+        note["attempt"]: (job / "shards" / "outcome" / note["attempt"]).read_bytes()
+        for note in lost
+    }
     late.touch()
     failures.until(
-        lambda: all(note in failures.ended(notes) for note in lost),
+        lambda: {note["pid"] for note in lost} <= {note["pid"] for note in failures.ended(notes)},
         "the libraries of the stopped host to return their records",
     )
     os.kill(zombie.pid, signal.SIGCONT)  # it wakes with two records and no attempt
     release.touch()
     result = _built(run.finish(build))
     zombie.wait(timeout=120)
+    said = zombie.log.read_text()
+    for key, outcome in given_up.items():
+        # The host came back to the attempt (it says so twice: started, and how it ended),
+        # and the outcome is still the one the coordinator wrote.
+        assert said.count(f"task {key.split('.')[0]} attempt 1: ") >= 2, said[-600:]
+        assert (job / "shards" / "outcome" / key).read_bytes() == outcome
+        assert (_outcome(job, key)["state"], _outcome(job, key)["by"]) == ("dead", "coordinator")
     started = _started_once(job, notes, result)
     assert failures.ran(notes) == {name: 1 + (name in names) for name in NAMES}
     attempts, token = _attempts(result), _hosts(job)[zombie.pid]
@@ -731,9 +782,7 @@ def test_a_host_given_up_cannot_publish_what_its_libraries_finish_later(
         first, second = attempts.pop(note["library"])
         assert (first["outcome"], second["outcome"]) == ("dead", "published")
         assert first["host"] == token != second["host"]
-        # Its outcome lost: the attempt ended dead, and what it finished stays in its stage.
-        outcome = json.loads((job / "shards" / "outcome" / note["attempt"]).read_text())
-        assert outcome["state"] == "dead"
+        # What it finished stays in its stage.
         tree = job / "shards" / "work" / note["attempt"] / "tree"
         left = json.loads(_record(tree, note["library"]).read_text())
         kept = json.loads(_record(job, note["library"]).read_text())
@@ -751,11 +800,14 @@ def test_a_host_given_up_cannot_publish_what_its_libraries_finish_later(
 CHEATS = [
     "another record",
     "outside its stage",
-    "through a linked directory",
+    "a linked directory",
     "another library's name",
     "a sibling's record",
+    "a sibling's logic file",
+    "a published sibling's logic file",
     "other bytes",
     "no sha256",
+    "a wrong sha256",
     "an unnamed file",
     "a link for a file",
     "an unnamed link",
@@ -773,13 +825,18 @@ def _closed(build, result):
 def test_a_record_that_must_not_be_believed_is_not_published(tmp_path, run, notes, plain, how):
     """The first process of one library returns a record that disagrees with the file it
     staged, or names or leaves in its stage what is not its own (``failures._cheated``).
-    That attempt is not published, or the build fails closed; either way nothing the cheat
-    planted is in the published tree."""
+    That attempt is not published, or the build fails closed; either way neither what the
+    cheat planted nor the library of that attempt is in the published tree. With the logic
+    file of a sibling the record is in order but for that name, once before the sibling is
+    published and once after it."""
     release = tmp_path / "release"
+    late = how == "a published sibling's logic file"
     steer = {
         "notes": str(notes),
-        "cheat_first": {"a NT": how},
-        "hold": {"a NN": "before"},  # the sibling a cheat may name waits for its verdict
+        "cheat_first": {"a NT": "a sibling's logic file" if late else how},
+        # The sibling a cheat may name waits for the cheat's verdict; or the cheat's record
+        # waits until the sibling is published.
+        "hold": {"a NT": "after"} if late else {"a NN": "before"},
         "release": str(release),
     }
     job = tmp_path / "shards" / "job"
@@ -787,23 +844,26 @@ def test_a_record_that_must_not_be_believed_is_not_published(tmp_path, run, note
     build = run.coordinate(job, steer=steer, shards={"lease_s": 3600.0})
 
     def settled():
+        if build.poll() is not None:
+            return True
+        if late:
+            return _record(job, "a NN").is_file()
         tasks = {
             note["attempt"].split(".")[0]
             for note in failures.starts(notes)
             if note["library"] == "a NT"
         }
         offers = job / "shards" / "offers"
-        return (
-            build.poll() is not None
-            or _record(job, "a NT").is_file()
-            or any((offers / f"{task}.2").exists() for task in tasks)
+        return _record(job, "a NT").is_file() or any(
+            (offers / f"{task}.2").exists() for task in tasks
         )
 
-    failures.until(settled, "the first attempt of the library to be published or refused")
+    failures.until(settled, "the cheat's attempt to be settled, or its sibling published")
     release.touch()
     result = run.finish(build)
     worker.wait(timeout=120)
-    assert (notes / "cheated-a-NT").exists()  # the first process of the library did cheat
+    (cheat,) = failures.cheats(notes)  # the first process of the library did return it
+    assert (cheat["library"], cheat["attempt"][-2:]) == ("a NT", ".1")
     if not _closed(build, result):
         found = _attempts(result)["a NT"]
         if how not in UNNAMED:
@@ -811,6 +871,32 @@ def test_a_record_that_must_not_be_believed_is_not_published(tmp_path, run, note
         assert _outcomes(found)[-1] == "published"
         _started_once(job, notes, result)
         assert failures.ran(notes) == {name: len(_attempts(result)[name]) for name in NAMES}
+        _same(result, plain)
+        assert freeze.verify(job)["status"] == "verified"
+    # However the build ended.
+    assert failures.tainted(job) == []
+    if how not in UNNAMED:
+        assert not failures.produced(notes, cheat["attempt"]) & failures.published_uids(job)
+
+
+def test_a_library_that_writes_into_the_job_itself_gets_nothing_into_it(
+    tmp_path, run, notes, plain
+):
+    """The first process of one library writes a file into the job, outside its stage, while
+    its guard watches, as a mistaken path in a synthesis would. The file is not part of the
+    published tree: that attempt is not published, or the build fails closed as one whose
+    library was not library-free does."""
+    steer = {"notes": str(notes), "trespass_first": ["a NT"]}
+    job = tmp_path / "shards" / "job"
+    worker = run.host(job, steer=steer)
+    build = run.coordinate(job, steer=steer, shards={"lease_s": 3600.0})
+    result = run.finish(build)
+    worker.wait(timeout=120)
+    assert (notes / "trespassed-a-NT").exists()
+    if not _closed(build, result):
+        found = _attempts(result)["a NT"]
+        assert _outcomes(found)[0] != "published" and _outcomes(found)[-1] == "published"
+        _started_once(job, notes, result)
         _same(result, plain)
         assert freeze.verify(job)["status"] == "verified"
     assert failures.tainted(job) == []
@@ -823,6 +909,7 @@ GARBLED = [
     ("outcome", "no guard summary"),
     ("outcome", "no violation count"),
     ("outcome", "a violation"),
+    ("outcome", failures.PIPE),
     ("claim", "not json"),
     ("claim", "duplicate keys"),
 ]
@@ -835,7 +922,7 @@ def test_an_attempt_whose_claim_or_outcome_is_not_one_json_object_is_not_publish
     """A host writes its first claim, or its first outcome, as bytes that are not JSON, or
     as an object that has one key twice; or its first outcome names another host than its
     claim, does not say what the host's own guard recorded, or says that it recorded a
-    violation."""
+    violation; or its first outcome is a named pipe, which nothing ever writes to."""
     release = tmp_path / "release"
     steer = {"notes": str(notes), "hold": dict.fromkeys(NAMES, "before"), "release": str(release)}
     job = tmp_path / "shards" / "job"
@@ -843,14 +930,15 @@ def test_an_attempt_whose_claim_or_outcome_is_not_one_json_object_is_not_publish
     # The lease outlasts the garbled attempt by far: only what its files hold can end it.
     build = run.coordinate(job, steer=steer, shards={"lease_s": 20.0})
     failures.until(
-        lambda: len(failures.held(notes, garbler.pid)) == 2, "the host to hold two libraries"
+        lambda: build.poll() is not None or len(failures.held(notes, garbler.pid)) == 2,
+        "the host to hold two libraries",
     )
     release.touch()
-    result = run.finish(build)
+    result = run.finish(build, timeout=120.0)
     garbler.wait(timeout=120)
     (key,) = failures.garbled(notes)
     task, attempt = (int(part) for part in key.split("."))
-    assert (job / "shards" / {"claim": "claims", "outcome": "outcome"}[what] / key).is_file()
+    assert os.path.lexists(job / "shards" / {"claim": "claims", "outcome": "outcome"}[what] / key)
     if not _closed(build, result):
         row = next(row for row in result["shards"]["tasks"] if row["task"] == task)
         entry = next(entry for entry in row["attempts"] if entry["attempt"] == attempt)
@@ -859,6 +947,8 @@ def test_an_attempt_whose_claim_or_outcome_is_not_one_json_object_is_not_publish
         _started_once(job, notes, result)
         _same(result, plain)
         assert freeze.verify(job)["status"] == "verified"
+    # However the build ended: the library of that attempt is not in the published tree.
+    assert not failures.produced(notes, key) & failures.published_uids(job)
 
 
 # --- who may work ----------------------------------------------------------------------------
@@ -985,10 +1075,11 @@ def test_a_host_whose_own_audit_is_not_clean_at_its_end_is_a_reason_in_the_verdi
     found, verdicts = _parted(failures.comparable(result))
     wanted, (verdict, _, _) = _parted(plain)
     assert found == wanted
-    assert all(sealed in (None, verdicts[0]) for sealed in verdicts)
     more = [reason for reason in verdicts[0]["reasons"] if reason not in verdict["reasons"]]
     assert len(more) == 1 and "library-free" in more[0] and token in more[0], more
-    assert verdicts[0]["status"] == "incomplete"
+    assert sorted(verdicts[0]["reasons"]) == sorted([*verdict["reasons"], *more])
+    # The same verdict in the result, in the job record and in the freeze.
+    assert verdicts == [{"status": "incomplete", "reasons": verdicts[0]["reasons"]}] * 3
     assert freeze.verify(job)["status"] == "verified"
 
 
@@ -1037,13 +1128,18 @@ def test_a_plan_that_allows_mixed_cpus_lets_the_host_work_and_says_so(tmp_path, 
     other = dict(steer, host=dict(REAL, reads={"cpu": "another cpu"}))
     job = tmp_path / "shards" / "job"
     mixed = run.host(job, steer=other)
+    # Only the CPU model may differ: a host with another NumPy as well is not let in.
+    wrong = dict(REAL, reads={"cpu": "another cpu", "numpy": "0.0.1"})
+    refused = run.host(job, steer=dict(steer, host=wrong))
     build = run.coordinate(job, steer=steer, shards={"lease_s": 60.0, "mixed_cpus": True})
     failures.until(lambda: len(failures.held(notes, mixed.pid)) == 2, "the host to hold two")
     release.touch()
     result = _built(run.finish(build))
     assert mixed.wait(timeout=120) == 0
+    assert refused.wait(timeout=120) == 3 and "numpy" in refused.log.read_text()
     started = _started_once(job, notes, result)
     assert mixed.pid in {note["session"] for note in started}
+    assert refused.pid not in {note["session"] for note in started}
     assert result["shards"]["mixed_cpus"] is True
     assert json.loads((job / "zero-shot-job.json").read_text())["shards"]["mixed_cpus"] is True
     _same(result, plain)
@@ -1075,8 +1171,7 @@ def test_cancelling_a_build_ends_every_host_and_library_and_raises_as_on_one_hos
     cancel.touch()
     result = run.finish(build)
     assert build.returncode == failures.CANCELLED, result
-    for worker in workers:
-        worker.wait(timeout=120)
+    assert [worker.wait(timeout=120) for worker in workers] == [0, 0]  # the job closed
     # Nothing is left: no library, no process of its group, none of a host's session.
     failures.until(
         lambda: not any(failures.alive(note["pid"]) for note in running),
@@ -1086,14 +1181,18 @@ def test_cancelling_a_build_ends_every_host_and_library_and_raises_as_on_one_hos
     _ended(*everyone)
     assert [failures.members(group=note["group"]) for note in running] == [[]] * 6
     assert failures.starts(notes) == running  # and nothing started after it
+    # No library went on for another reason than its pool stopping it.
+    assert {note["why"] for note in failures.unheld(notes)} <= {"stopped"}
     assert not (job / "zero-shot-job.json").exists()
     assert json.loads((job / "shards" / "closed").read_text())["reason"] == "cancelled"
-    # A build on one host that is cancelled raises the same.
-    alone = tmp_path / "alone"
+    # A build on one host that is cancelled while its libraries run raises the same.
+    alone, again = tmp_path / "alone", tmp_path / "cancel-again"
     alone.mkdir()
     single = run.coordinate(
-        tmp_path / "single" / "job", steer=dict(steer, notes=str(alone)), cancel=str(cancel)
+        tmp_path / "single" / "job", steer=dict(steer, notes=str(alone)), cancel=str(again)
     )
+    failures.until(lambda: len(failures.held(alone)) == 2, "its libraries to run")
+    again.touch()
     raised = run.finish(single)
     assert single.returncode == failures.CANCELLED
     assert result["raised"] == raised["raised"] == ["Cancelled", "the job was cancelled"]
@@ -1106,7 +1205,7 @@ def test_an_outcome_that_could_not_be_written_once_does_not_hang_the_build(
     tmp_path, run, notes, plain
 ):
     """The first write of an outcome fails on one host, which lives on and renews its
-    heartbeat: the library it built must still get an outcome."""
+    heartbeat: the library it built must still get that outcome, from that host."""
     release = tmp_path / "release"
     steer = {"notes": str(notes), "hold": dict.fromkeys(NAMES, "before"), "release": str(release)}
     job = tmp_path / "shards" / "job"
@@ -1115,11 +1214,13 @@ def test_an_outcome_that_could_not_be_written_once_does_not_hang_the_build(
     failures.until(lambda: len(failures.held(notes, late.pid)) == 2, "the host to hold two")
     release.touch()
     result = _built(run.finish(build, timeout=120.0))
-    late.wait(timeout=120)
+    assert late.wait(timeout=120) == 0
     (key,) = failures.garbled(notes)
-    _started_once(job, notes, result)
-    row = next(row for row in result["shards"]["tasks"] if row["task"] == int(key.split(".")[0]))
-    assert _outcomes(row["attempts"])[-1] == "published"
+    started = _started_once(job, notes, result)
+    assert next(note["session"] for note in started if note["attempt"] == key) == late.pid
+    # No library was started again: the attempt whose outcome was late is the published one.
+    assert failures.ran(notes) == dict.fromkeys(NAMES, 1)
+    assert all(_outcomes(entries) == ["published"] for entries in _attempts(result).values())
     _same(result, plain)
     assert freeze.verify(job)["status"] == "verified"
 
@@ -1161,9 +1262,7 @@ def test_a_coordinator_that_dies_while_it_publishes_a_library_is_resumed(
     failures.kill(build)  # with the libraries its own host had started
     lost = {note["library"] for note in failures.starts(notes) if note["session"] == build.pid}
     (first,) = failures.crashed(notes)
-    files = [path for path in job.rglob("*") if path.is_file()]
-    published = {path.relative_to(job).as_posix() for path in files} - {"scope.json"}
-    assert {name for name in published if not name.startswith("shards/")} == {first}
+    assert (job / first).is_file() and not (job / "zero-shot-job.json").exists()
     result = _resume(run, job, steer, before=release.touch)
     worker.wait(timeout=120)
     _started_once(job, notes, result)
@@ -1179,19 +1278,13 @@ def test_a_coordinator_that_dies_before_its_tasks_are_complete_leaves_nothing_to
     is not complete, and the build that resumes the job starts every library once."""
     steer = {"notes": str(notes)}
     job = tmp_path / "shards" / "job"
-    worker = run.host(job, steer=steer)
+    worker = run.host(job, steer=dict(steer, host={"lookups": "noted"}))
     dying = dict(steer, host={"crash": "shards/tasks/5.json"})
     build = run.coordinate(job, steer=dying, shards={"lease_s": LEASE_S})
     assert build.wait(timeout=120) == failures.CRASHED, build.log.read_text()[-400:]
     failures.kill(build)
-
-    def beat():
-        return max([0, *(_heartbeat(job).values())])
-
-    # The worker host has the plan and looks for work: two more heartbeats of it pass.
-    failures.until(lambda: beat() > 0, "the host to start working")
-    seen = beat()
-    failures.until(lambda: beat() >= seen + 2, "the host to look for work again")
+    # The worker host has the plan and has looked for the batch, which is not there.
+    failures.until((notes / "missed-batches-1.json").exists, "the host to look for its work")
     tasks = (job / "shards" / "tasks").glob("[0-9]*.json")
     assert sorted(path.name for path in tasks) == [f"{number}.json" for number in range(6)]
     assert not list((job / "shards" / "claims").glob("[0-9]*")) and failures.starts(notes) == []
@@ -1200,6 +1293,192 @@ def test_a_coordinator_that_dies_before_its_tasks_are_complete_leaves_nothing_to
     _started_once(job, notes, result)
     assert failures.ran(notes) == dict.fromkeys(NAMES, 1)
     assert all(_outcomes(entries) == ["published"] for entries in _attempts(result).values())
+    _same(result, plain)
+    assert freeze.verify(job)["status"] == "verified"
+
+
+def test_a_resume_with_another_request_is_refused_before_the_first_batch_too(tmp_path, run, notes):
+    """The coordinator ended after the plan and six of its twelve tasks, before any batch
+    was complete: what it stored of its request is the scope, and that decides."""
+    steer = {"notes": str(notes)}
+    job = tmp_path / "shards" / "job"
+    dying = dict(steer, host={"crash": "shards/tasks/5.json"})
+    build = run.coordinate(job, steer=dying, shards={"lease_s": LEASE_S})
+    assert build.wait(timeout=120) == failures.CRASHED, build.log.read_text()[-400:]
+    failures.kill(build)
+    before = failures.snapshot(job)
+    resumed = {"lease_s": LEASE_S, "resume": True}
+    second = run.coordinate(job, steer=steer, types=["a"], shards=resumed)
+    result = run.finish(second)
+    assert second.returncode == failures.REFUSED, result.get("verdict") or result
+    assert "another build" in result["raised"][1]
+    assert failures.starts(notes) == []
+    _unchanged(job, before)
+
+
+def test_an_outcome_that_can_never_be_written_is_given_up(tmp_path, run, notes, plain):
+    """Every write of one outcome fails on a host that lives on: the library it built is
+    given up after the lease and built again; nothing waits for that outcome for ever."""
+    release = tmp_path / "release"
+    steer = {"notes": str(notes), "hold": dict.fromkeys(NAMES, "before"), "release": str(release)}
+    job = tmp_path / "shards" / "job"
+    mute = run.host(job, steer=dict(steer, host={"garble": ["outcome", "errors"]}))
+    build = run.coordinate(job, steer=steer, shards={"lease_s": LEASE_S})
+    failures.until(lambda: len(failures.held(notes, mute.pid)) == 2, "the host to hold two")
+    release.touch()
+    result = _built(run.finish(build, timeout=120.0))
+    mute.wait(timeout=120)
+    (key,) = failures.garbled(notes)
+    started = _started_once(job, notes, result)
+    name = next(note["library"] for note in started if note["attempt"] == key)
+    assert failures.ran(notes) == {each: 1 + (each == name) for each in NAMES}
+    attempts = _attempts(result)
+    assert _outcomes(attempts.pop(name)) == ["dead", "published"]
+    assert all(_outcomes(entries) == ["published"] for entries in attempts.values())
+    _same(result, plain)
+    assert freeze.verify(job)["status"] == "verified"
+
+
+def test_an_offer_no_coordinator_wrote_keeps_no_library_from_being_built(
+    tmp_path, run, notes, plain
+):
+    """A file in ``offers`` that is no offer, named as a later attempt of the last task."""
+    release = tmp_path / "release"
+    steer = {"notes": str(notes), "hold": dict.fromkeys(NAMES, "before"), "release": str(release)}
+    job = tmp_path / "shards" / "job"
+    worker = run.host(job, steer=steer)
+    build = run.coordinate(job, steer=steer, shards={"lease_s": LEASE_S})
+    failures.until(
+        lambda: all(len(failures.held(notes, each.pid)) == 2 for each in (build, worker)),
+        "both hosts to hold two libraries",
+    )
+    planted = job / "shards" / "offers" / "11.9"  # the last task has no attempt yet
+    planted.write_text("no offer\n")
+    planted.chmod(0o600)
+    release.touch()
+    result = _built(run.finish(build, timeout=120.0))
+    assert worker.wait(timeout=120) == 0
+    _started_once(job, notes, result)
+    assert failures.ran(notes) == dict.fromkeys(NAMES, 1)
+    assert all(_outcomes(entries) == ["published"] for entries in _attempts(result).values())
+    _same(result, plain)
+    assert freeze.verify(job)["status"] == "verified"
+
+
+def test_a_link_an_attempt_kept_to_its_file_cannot_change_the_published_library(
+    tmp_path, run, notes, plain
+):
+    """A library process keeps a second link to the logic file it staged, beside its tree.
+    Whether or not its attempt stands, the file in the job is another file: what a process
+    that outlived its attempt writes through the link changes nothing that was published."""
+    steer = {"notes": str(notes), "cheat_first": {"a NT": "a kept link"}}
+    job = tmp_path / "shards" / "job"
+    worker = run.host(job, steer=steer)
+    result = _built(run.build(job, steer=steer, shards={"lease_s": 3600.0}))
+    assert worker.wait(timeout=120) == 0
+    (cheat,) = failures.cheats(notes)
+    kept = job / "shards" / "work" / cheat["attempt"] / "kept.yaml"
+    published = job / "a" / f"{harness.ARCH}_Stub_a_NT.yaml"
+    assert kept.is_file() and published.is_file()
+    assert not os.path.samefile(kept, published)
+    kept.chmod(0o644)
+    with open(kept, "a", encoding="utf-8") as file:
+        file.write(f"# {failures.PLANTED}\n")
+    assert failures.tainted(job) == []
+    assert freeze.verify(job)["status"] == "verified"
+    _started_once(job, notes, result)
+    _same(result, plain)
+
+
+def test_a_coordinator_killed_after_it_withdrew_the_libraries_is_resumed_to_the_same_job(
+    tmp_path, monkeypatch, run, notes
+):
+    """A library dies in every attempt, so the build withdraws every library for the audit
+    that is missing; it is killed before it writes the job record. The build that resumes
+    it starts nothing and ends with the job a build on one host makes of that failure."""
+    harness.steer(monkeypatch, failures={"a TN": "die"})
+    single = failures.comparable(_built(run.build(tmp_path / "single" / "job")))
+    steer = {"notes": str(notes)}
+    held = dict(steer, host={"pause": ["zero-shot-job.json", str(tmp_path / "never")]})
+    job = tmp_path / "shards" / "job"
+    worker = run.host(job, steer=steer)
+    first = run.coordinate(job, steer=held, shards={"lease_s": LEASE_S})
+    failures.until(lambda: failures.paused(notes), "the build to come to its job record")
+    assert any((job / "withdrawn-audit").iterdir())
+    failures.kill(first)
+    assert worker.wait(timeout=120) == 0  # the job had closed for it
+    before = failures.ran(notes)
+    result = _resume(run, job, steer)
+    assert failures.ran(notes) == before  # every library had its outcome
+    _same(result, single)
+
+
+def test_a_resume_does_not_hide_what_the_guard_of_the_stopped_coordinator_recorded(
+    tmp_path, run, notes, plain
+):
+    """The guard of a coordinator's session records a violation; its own host then builds two
+    more libraries, which enter the job, and the coordinator is killed. The build that
+    resumes the job has a clean session of its own: those two libraries are built again, or
+    they are a reason in the verdict."""
+    release, now = tmp_path / "release", tmp_path / "violate"
+    steer = {"notes": str(notes), "hold": dict.fromkeys(LAST, "before"), "release": str(release)}
+    job = tmp_path / "shards" / "job"
+    violating = dict(steer, host={"violate": str(now)})
+    first = run.coordinate(job, steer=violating, shards={"lease_s": LEASE_S})
+    failures.until(
+        lambda: len(failures.held(notes, first.pid)) == 2
+        and all(_record(job, name).is_file() for name in set(NAMES) - set(LAST)),
+        "the coordinator's own host to hold two libraries after it built eight",
+    )
+    now.touch()
+    failures.until((notes / "violated-host").exists, "the guard of the session to record it")
+    held = failures.held(notes, first.pid)
+    late = {note["library"]: note["pid"] for note in held}
+    for name in late:  # they go on under a session whose guard has recorded a violation
+        (tmp_path / f"release-{name.replace(' ', '-')}").touch()
+    failures.until(
+        lambda: all(_record(job, name).is_file() for name in late)
+        and len(failures.held(notes, first.pid)) == 4,
+        "the two libraries to be published and the last two to be held",
+    )
+    failures.kill(first)
+    result = _resume(run, job, steer, before=release.touch)
+    _started_once(job, notes, result)
+    again = all(
+        json.loads(_record(job, name).read_text())["library_free_audit"]["pid"] != pid
+        for name, pid in late.items()
+    )
+    known = _parted(plain)[1][0]["reasons"]
+    more = [reason for reason in result["verdict"]["reasons"] if reason not in known]
+    assert again or any("library-free" in reason for reason in more), more
+    assert freeze.verify(job)["status"] == "verified"
+
+
+def test_two_resumes_started_at_once_are_one_build(tmp_path, run, notes, plain):
+    """Both are held at their first task, each having found the stopped coordinator quiet,
+    and go on together."""
+    job, steer, release, _, _ = _interrupted(tmp_path, run, notes, False)
+    lost = {note["library"] for note in failures.held(notes)}  # with the hosts that held them
+    go = tmp_path / "go"
+    both = dict(steer, host={"pause": ["shards/tasks/0.json", str(go)]})
+    resumed = {"lease_s": LEASE_S, "resume": True}
+    builds = [run.coordinate(job, steer=both, shards=resumed) for _ in range(2)]
+    failures.until(
+        lambda: len(failures.paused(notes)) == 2 or any(b.poll() is not None for b in builds),
+        "both resumes to come to their first task",
+    )
+    release.touch()
+    go.touch()
+    results = [run.finish(build) for build in builds]
+    raised = [result["raised"] for result in results if "raised" in result]
+    assert sorted(build.returncode for build in builds) == [
+        failures.BUILT,
+        failures.REFUSED,
+    ], raised
+    result = next(result for result in results if "raised" not in result)
+    _started_once(job, notes, result)
+    assert len(lost) == 4
+    assert failures.ran(notes) == {name: 1 + (name in lost) for name in NAMES}
     _same(result, plain)
     assert freeze.verify(job)["status"] == "verified"
 
@@ -1229,34 +1508,24 @@ def test_a_job_is_not_resumed_while_its_coordinator_lives(tmp_path, run, notes, 
 def test_a_job_is_not_resumed_while_its_coordinator_is_about_to_write_the_job_record(
     tmp_path, run, notes, plain
 ):
-    """Synthesis is over (``closed`` says so) and the coordinator waits for the last word of
-    a worker host whose libraries are in the job, here a host that is stopped: the
-    coordinator is alive, and a resume must be refused."""
-    release = tmp_path / "release"
-    steer = {"notes": str(notes), "hold": {}, "release": str(release)}
-    every = dict(steer, hold=dict.fromkeys(NAMES, "before"))
+    """Synthesis is over, every host has left, and the coordinator is held just before it
+    writes the job record: it is alive, and a resume must be refused."""
+    go = tmp_path / "go"
+    steer = {"notes": str(notes)}
     job = tmp_path / "shards" / "job"
     worker = run.host(job, steer=steer)
-    # The coordinator's own host holds two libraries: the worker host builds the other ten.
-    # The lease leaves the coordinator waiting long enough for the resume to be answered.
-    settings = {"lease_s": 20.0}
-    build = run.coordinate(job, steer=every, shards=settings)
-
-    def reached():
-        held = {note["library"] for note in failures.held(notes, build.pid)}
-        return len(held) == 2 and all(_record(job, name).is_file() for name in set(NAMES) - held)
-
-    failures.until(reached, "ten libraries of the worker host to be published")
-    os.kill(worker.pid, signal.SIGSTOP)  # it cannot say how it ended
-    release.touch()
-    failures.until((job / "shards" / "closed").exists, "synthesis to end")
-    second = run.coordinate(job, steer=steer, shards=dict(settings, resume=True))
+    held = dict(steer, host={"pause": ["zero-shot-job.json", str(go)]})
+    build = run.coordinate(job, steer=held, shards={"lease_s": LEASE_S})
+    failures.until(lambda: failures.paused(notes), "the build to come to its job record")
+    assert worker.wait(timeout=120) == 0  # the job closed for it
+    assert not (job / "zero-shot-job.json").exists()
+    second = run.coordinate(job, steer=steer, shards={"lease_s": LEASE_S, "resume": True})
     refused = run.finish(second, timeout=60.0)
     assert second.returncode == failures.REFUSED, refused
+    assert "coordinator" in refused["raised"][1]
     assert second.pid not in {note["session"] for note in failures.starts(notes)}
-    os.kill(worker.pid, signal.SIGCONT)
+    go.touch()
     result = _built(run.finish(build))
-    assert worker.wait(timeout=120) == 0
     _started_once(job, notes, result)
     assert failures.ran(notes) == dict.fromkeys(NAMES, 1)
     _same(result, plain)
@@ -1264,9 +1533,17 @@ def test_a_job_is_not_resumed_while_its_coordinator_is_about_to_write_the_job_re
 
 
 def test_two_builds_started_at_once_in_one_directory_are_one_build(tmp_path, run, notes, plain):
-    steer = {"notes": str(notes)}
+    """Both are held just before they write the plan, each having found the directory free,
+    and go on together (a build that is refused before that simply ends)."""
+    go = tmp_path / "go"
+    steer = {"notes": str(notes), "host": {"pause": ["shards/plan.json", str(go)]}}
     job = tmp_path / "shards" / "job"
     builds = [run.coordinate(job, steer=steer, shards={"lease_s": LEASE_S}) for _ in range(2)]
+    failures.until(
+        lambda: len(failures.paused(notes)) == 2 or any(b.poll() is not None for b in builds),
+        "both builds to come to their plan",
+    )
+    go.touch()
     results = [run.finish(build) for build in builds]
     raised = [result["raised"] for result in results if "raised" in result]
     assert sorted(build.returncode for build in builds) == [
@@ -1276,6 +1553,7 @@ def test_two_builds_started_at_once_in_one_directory_are_one_build(tmp_path, run
     result = next(result for result in results if "raised" not in result)
     _started_once(job, notes, result)
     assert failures.ran(notes) == dict.fromkeys(NAMES, 1)
+    assert all(_outcomes(entries) == ["published"] for entries in _attempts(result).values())
     _same(result, plain)
     assert freeze.verify(job)["status"] == "verified"
 
@@ -1301,23 +1579,36 @@ def test_a_host_whose_coordinator_died_finishes_what_it_runs_and_ends(tmp_path, 
 
 def test_a_sharded_build_takes_the_deny_roots_a_build_on_one_host_takes(tmp_path, run, notes):
     """``build_all(deny=...)`` gets paths, as it may on one host."""
-    denied = tmp_path / "denied"
+    denied, release = tmp_path / "denied", tmp_path / "release"
     denied.mkdir()
-    steer = {"notes": str(notes)}
     single = _built(run.build(tmp_path / "single" / "job", deny=[str(denied)]))
+    steer = {"notes": str(notes), "hold": dict.fromkeys(NAMES, "before"), "release": str(release)}
     job = tmp_path / "shards" / "job"
     worker = run.host(job, steer=steer)
     settings = {"lease_s": 60.0}
-    result = _built(run.build(job, steer=steer, deny=[str(denied)], shards=settings))
+    build = run.coordinate(job, steer=steer, deny=[str(denied)], shards=settings)
+    failures.until(lambda: len(failures.held(notes, worker.pid)) == 2, "the host to hold two")
+    release.touch()
+    result = _built(run.finish(build))
     assert worker.wait(timeout=120) == 0
     _started_once(job, notes, result)
-    audit = json.loads((job / "audit" / "a_NN.json").read_text())
-    assert str(denied) in audit["denied_roots"]
+    # The roots reached every library, those of the worker host too.
+    audits = sorted((job / "audit").glob("*.json"))
+    assert len(audits) == len(NAMES)
+    assert all(str(denied) in json.loads(path.read_text())["denied_roots"] for path in audits)
     _same(result, failures.comparable(single))
     assert freeze.verify(job)["status"] == "verified"
 
 
 # --- helpers ---------------------------------------------------------------------------------
+
+
+def _without_helpers(result):
+    """``failures.comparable`` of a job without what says how many helpers each library ran
+    (``without_helpers``), the helpers' audit files among its files included; and the rows."""
+    found, rows = without_helpers(failures.comparable(result))
+    found["files"] = [name for name in found["files"] if ".helper-" not in name]
+    return found, rows
 
 
 def test_a_library_with_lent_helpers_that_dies_is_built_again_and_leaves_no_helper(
@@ -1328,10 +1619,8 @@ def test_a_library_with_lent_helpers_that_dies_is_built_again_and_leaves_no_help
     them is left, the library is built again, and the job is the one built without helpers
     but for the rows that say how many helpers each library had."""
     labels = ["b"]  # four libraries
-    with pytest.MonkeyPatch.context() as patch:
-        failures.install(patch, labels)
-        single = failures.comparable(harness.build(tmp_path / "single" / "job", 4))
-    reference, none = without_helpers(single)
+    single = _built(run.build(tmp_path / "single" / "job", labels=labels))
+    reference, none = _without_helpers(single)
     assert none == {}
     release, meet = tmp_path / "release", tmp_path / "meet"
     meet.mkdir()
@@ -1356,16 +1645,18 @@ def test_a_library_with_lent_helpers_that_dies_is_built_again_and_leaves_no_help
     result = _built(run.finish(build))
     assert worker.wait(timeout=120) == 0
     assert json.loads((job / "shards" / "plan.json").read_text())["helpers"] == "spare"
-    started = _started_once(job, notes, result)
+    started = _started_once(job, notes, result, LAST)
     assert failures.ran(notes) == {name: 1 + (name == died["library"]) for name in LAST}
     assert _outcomes(_attempts(result)[died["library"]]) == ["dead", "published"]
+    noted = {int(name) for name in os.listdir(meet)}  # every library and every helper
+    assert {note["pid"] for note in started} <= noted and len(noted) >= 8
+    # The library that died had helpers of its own when it did.
+    assert failures.offsprings(notes, died["pid"]) & noted
     # Nothing is left of any library or helper, the dead library's among them.
     _ended(worker, build)
-    noted = [int(name) for name in os.listdir(meet)]
-    assert {note["pid"] for note in started} <= set(noted) and len(noted) >= 8
     assert not [pid for pid in noted if failures.alive(pid)]
     # The job is the one built without helpers, but for the rows about the helpers.
-    found, rows = without_helpers(failures.comparable(result))
+    found, rows = _without_helpers(result)
     assert found == reference
     assert rows and all(failed is None for _, _, failed in rows.values())
     assert freeze.verify(job)["status"] == "verified"

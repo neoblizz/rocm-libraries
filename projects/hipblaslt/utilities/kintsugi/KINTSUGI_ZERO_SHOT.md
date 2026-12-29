@@ -2052,6 +2052,14 @@ transport. Discovery, the gate, the job record and the freeze stay with one proc
 the code after it is the same, so the job is made from the same records by the same lines. A build
 without `shards` is unchanged.
 
+**What it handles, and what it does not.** The layer handles faults: a process or a host that dies or
+is late, a view of the directory that is stale, a write that is interrupted or whose answer is lost, a
+worker whose record is wrong. It is no defence against an adversary that runs with the build's own
+uid: such a process can write anywhere in the job, here exactly as in a build on one host, and the
+checks below are not a boundary against it. What a build on one host has stands here too: the freeze
+seals the bytes the workers reported, so a file changed after its record fails the freeze or its
+verification.
+
 **Hosts.** A host is the coordinator's own process, which always builds too, or a process started with
 `python3 -m kintsugi.advisor.zeroshot.shards work --job DIR`, by the operator (srun, sbatch, ssh) or by
 the coordinator (`--shard-launch PREFIX`: the worker command is appended to the prefix, and the worker
@@ -2074,14 +2082,15 @@ text, number, boolean or null does not go: the attempt ends with the value named
 |---|---|---|
 | `plan.json` | the coordinator, with the first library | Architecture, deny roots, lease, attempts, helper mode, whether CPU models may differ, and the manifest every host must match |
 | `owner` | the coordinator that begins the build | Its name: of two builds that begin at once in one directory, one is refused |
-| `coordinator.json` | the coordinator | Its heartbeat and the name of its own host, until the build closes: a job has one coordinator at a time |
+| `owner.<r>` | the coordinator that resumes it for the r-th time | Its name, written when its first batch was found to be the stored one: of two resumes at once, one is refused |
+| `coordinator.json` | the coordinator | Its heartbeat and the name of its own host, until the build wrote its job record: a job has one coordinator at a time |
 | `tasks/<n>.json` | the coordinator | The arguments of `driver._worker` for task n. Numbers follow the start order (longest first) and count on over the batches of a build (late form libraries are a second batch) |
 | `batches/<b>.json` | the coordinator, when a batch is complete | The build's scope and the sha256 of each task file of the batch, in order. A host takes tasks of complete batches only |
 | `offers/<n>.<k>` | the coordinator | Attempt k > 1 of task n is open, with what ended attempt k - 1 |
 | `claims/<n>.<k>` | the host that takes the attempt | Its name and the nonce of this claim |
 | `work/<n>.<k>/` | that host | The attempt's *stage*: `tree/`, the files of the library under the names they have in the job, and `record.json`, the record its worker returned |
 | `outcome/<n>.<k>` | that host, or the coordinator | How the attempt ended: `record`, or `dead` with the reason |
-| `published/<n>.<k>` | the coordinator | The files of an accepted record, noted before they enter the job |
+| `published/<n>.<k>` | the coordinator | The journal of an accepted record: its claim and its files with their sha256, written before the first of them enters the job |
 | `hosts/<host>.json` | each host | Its heartbeat, replaced at a quarter of the lease: CPUs, running attempts; at its end, what its own guard recorded and the sha256 of the audit it wrote (`hosts/<host>.audit.json`) |
 | `closed` | the coordinator | It takes no more outcomes: every host stops |
 
@@ -2090,32 +2099,47 @@ text, number, boolean or null does not go: the attempt ends with the value named
 - **One writer.** A claim, an offer and an outcome are written whole to a temporary file and linked
   into place (`schema.atomic_write`), so the first writer wins and no reader sees part of one. A link
   that is reported as existing is read back and compared: the answer of the first try can be lost on
-  NFS, and each such file holds something only its writer knows (the nonce of a claim). A host tries
-  for an attempt once in its life. Directory listings only find work sooner; every decision opens the
-  file it is about or creates one. Before a host looks for a file that another host writes (the plan,
+  NFS, and each such file holds something only its writer knows (the nonce of a claim). A host goes
+  for an attempt once in its life, with one nonce: a claim or an offer whose write failed is written
+  again, the same bytes, until the file is its writer's or another's. A host looks for the claim file
+  before it writes one, so that hosts which want the same task write nothing in vain. Directory
+  listings only find work sooner; every decision opens the file it is about or creates one. A file
+  among the offers that is no offer of the plan is looked past. Before a host looks for a file that
+  another host writes (the plan,
   the next batch, `closed`, a claim) it creates and removes a file of its own in that directory: the
   client of a network filesystem otherwise answers for up to a minute from what it remembers.
   `tests/test_shards.py` races eight processes for forty files.
 - **Stage.** A host passes `options["stage"]` to `driver._worker`. The worker writes its record, logic
   file, audit and helper audits there, while the record, the record file and `written` name the job's
-  paths. Its guard keeps the job's rules and also denies `<job>/shards` outside its own stage: the
-  transport, and what other attempts wrote. No attempt writes into the job.
+  paths. Its guard keeps the job's rules and denies the whole job outside its own stage: what is
+  published, the transport, and what other attempts wrote. A library that opens a file of the job is
+  refused by its guard and has a violation in its audit; no attempt of this code writes into the job.
 - **Publication.** The coordinator accepts a `record` outcome only if all of this holds. The outcome
   and the record name the plan, the task file's sha256, the attempt, the host and the nonce of the
-  claim that took the attempt. A host other than the coordinator's own states a guard without a
-  violation. The record is of the task's library and, without `written`, serializes to exactly the
-  record file of its stage. `written` names exactly the files such a library writes (its record, its
-  audit, its helpers' audits, its logic file in its own directory), each with a sha256; each is a
-  regular file under real directories of the stage with that sha256; and no name is taken in the job.
-  The coordinator notes the publication, links the files into the job (or moves them where links stay
-  within one directory) and removes the stage's tree. A record that fails a check is `refused`;
-  nothing of it enters the job. At the merge, a file two libraries report is sealed for neither.
+  claim that took the attempt, and the claim names them too. Its host states what its own guard had
+  recorded (see the evidence of a host). The record is of the task's library and, without `written`,
+  serializes to exactly the record file of its stage. `written` names exactly the files such a library
+  writes (its record, its audit, its numbered helpers' audits, its logic file in its own directory,
+  named after the problem type the record states), each with a sha256; each is a regular file under
+  real directories of the stage; and no name is taken in the job. The coordinator then copies each
+  file beside its place (`.<name>.part`, in the same directory, so that the link works on every
+  filesystem), hashing what it copies, so that what enters the job is the bytes that were checked, in
+  a file of the coordinator's making, whatever happens to the stage's file later. It notes the
+  publication in the journal, links the copies into place (never in place of a file), removes the
+  copies and removes the stage's tree last, in one step. A coordinator that stopped anywhere in between
+  left a state the next one completes: an attempt with a journal and no tree is published, one with a
+  tree is taken up where it was, and copies left beside their places are removed by the coordinator
+  that resumes the job. A record that fails a check is `refused`; what its publication had put into the job is
+  removed before its task is offered again. At the merge, a file two libraries report is sealed for
+  neither.
 - **Death and retry.** A library process that dies is published `dead` by its host at once, with the
   error the process pool raised. A dead or refused attempt's task is offered again immediately, to any
   host, `attempts` times in all (default 2). A task with no attempt left gives the record a dead worker
-  gives on one host (`worker: BrokenProcessPool: ...`), with the same consequence: no audit, every
-  library withdrawn. `--shard-attempts 1` is the rule of a build on one host. A library whose
-  synthesis raises, or that fails, returns a record: that is a result, not retried.
+  gives on one host, with the same consequence: no audit, every library withdrawn. Its error is the
+  one that ended its last attempt: `worker: BrokenProcessPool: ...` where the library's process died,
+  as on one host; `worker: Dead: ...` where its host was given up; `worker: Refused: ...` where its
+  record was. `--shard-attempts 1` is the rule of a build on one host. A library whose synthesis
+  raises, or that fails, returns a record: that is a result, not retried.
 - **Why a retry may be published.** The published library is the retry's alone: its worker ran from
   the start under a guard of its own, whose clean audit is sealed, and that guard denies everything an
   earlier attempt left. A retry replays the same seeded search, so the sizes a dead attempt scored are
@@ -2125,19 +2149,31 @@ text, number, boolean or null does not go: the attempt ends with the value named
 - **Lease.** The coordinator publishes an attempt `dead` when its host has not raised its heartbeat
   count for `lease_s` (default 60 s), measured on the coordinator's clock from when it first read the
   claim, or when two further heartbeats of the host do not list the attempt as running. No clocks are
-  compared between hosts. Death is declared only by winning the outcome's link: a record the host
-  published first stands. A host that renewed nothing for half the lease stops its libraries through
-  the pool's stop event and exits; an attempt declared dead while its host lives is left to finish, its
-  outcome loses, and what it wrote stays in its stage. A host that is stopped (SIGTERM, as a scheduler
-  sends before it kills) publishes its attempts dead first and stops its libraries after, so they are
-  offered again at once. A report that cannot be written, and a file that cannot be read, are tried
-  again for the lease at most before they count against an attempt.
+  compared between hosts, and a time is taken when a file is read. A host lists an attempt as running
+  from before it writes the claim. Death is declared only by winning the outcome's link: a record the
+  host published first stands. A host that renewed nothing for half the lease stops its libraries and
+  exits; an attempt declared dead while its host lives is left to finish, its outcome loses, and what
+  it wrote stays in its stage. A worker that is stopped (SIGTERM, as a scheduler sends before it kills)
+  takes nothing more, publishes its attempts dead first and then ends its libraries with their process
+  groups, since a library deep in a derivation does not look at the event that stops it; the
+  coordinator's own host waits for its libraries, as a build on one host does. Trouble is bounded by
+  the lease, per attempt and per thing that fails: an outcome that cannot be written is given up by
+  its host (it stops listing the attempt, and the coordinator offers the task again), a claim that
+  cannot be read is treated as one no host renews, a record that cannot be read is refused, and a
+  death the coordinator cannot write ends the build with an error instead of a wait. The coordinator's
+  own host that ends while the build goes on fails the build: no other host may ever come.
 - **One coordinator.** The coordinator that begins a build writes `owner`; a second one in the same
-  directory is refused. A resume is refused while the coordinator it would continue still renews its
-  heartbeat (it watches for half the lease unless that coordinator said it stopped), and a coordinator
-  that finds another one's heartbeat in place of its own stops its host and writes nothing more: no
-  `closed`, no job record. A worker whose coordinator's heartbeat has not changed for the lease
-  finishes what it runs, takes nothing new and exits; its outcomes stay for a resume.
+  directory is refused. A coordinator renews its heartbeat until its build wrote the job record, so
+  through the merge as well, and is ended with the build that made it, however that ends. A resume is
+  refused while the coordinator it would continue still renews its heartbeat (it watches for half the
+  lease unless that coordinator said it stopped) and looks for the job record again after it watched.
+  Each resume makes the job its own by creating `owner.<r>` for the next r no coordinator has taken,
+  so of two resumes begun at once one is refused before it writes anything else. A coordinator that
+  finds another one's heartbeat in place of its own (a resume that took it for dead while it was
+  stalled) stops its host and writes nothing more: no `closed`, no shard section, no job record; it
+  reads the heartbeat file afresh before it accepts a record and again before it links one into the
+  job. A worker whose coordinator's heartbeat has not changed for the lease finishes what it runs,
+  takes nothing new and exits; its outcomes stay for a resume.
 - **Manifest.** `shards.manifest(arch)` states what a record depends on besides its task: the toolchain
   record of the provenance, the generator digest, the source digest, a digest of every file of the
   package (data files included), the scorer module and what its probe says of the architecture, the
@@ -2149,13 +2185,18 @@ text, number, boolean or null does not go: the attempt ends with the value named
   out for every host; the job records it, and identical results across CPU models are not claimed.
 - **Resume.** `resume` (driver `--resume`) continues a build that stopped during synthesis: the job has
   no `zero-shot-job.json` yet. Discovery runs again (the driver CLI keeps its cache in `shards/cache`
-  unless one is configured), and the plan, the scope and every batch must be the stored ones. That is
-  checked before the resuming coordinator writes anything: its heartbeat starts, and the stopped
-  build's `closed` is removed, only once the first batch was found to be the stored one. A refused
-  resume changes no file of the job, its session audit included. What a coordinator of the job
-  published before is kept and not judged again; attempts still running on live hosts are awaited;
-  those of dead hosts expire. A library stopped because the earlier build closed is offered again
-  without counting as a death.
+  unless one is configured), and the plan, the scope and every batch must be the stored ones. The
+  scope is held to the job's `scope.json` and to the first batch, the offers to the attempts they are
+  of. That is checked before the resuming coordinator writes anything: its heartbeat starts, and the
+  stopped build's `closed` is removed, only once the first batch was found to be the stored one. A
+  refused resume changes no file of the job, its session audit included; what its discovery had to
+  probe anew is added to the cache, whose entries are facts of the toolchain and no part of the job.
+  Hosts take the tasks of every stored batch, a later one included, as they did while the stopped
+  coordinator was gone; a coordinator publishes only tasks of batches it computed itself and found
+  equal to the stored ones, and ends the build with an error if one differs. What a coordinator of the
+  job published before is kept, on the evidence its outcome holds; attempts still running on live
+  hosts are awaited; those of dead hosts expire. A library stopped because the earlier build closed is
+  offered again without counting as a death.
 - **Cancellation.** A cancelled build writes `closed`; every host stops its libraries as a build on one
   host does, and `jobs.Cancelled` is raised. The coordinator stops its own host in process.
 - **The job record** of such a build has one more section, `shards`, which the freeze seals with the
@@ -2165,7 +2206,10 @@ text, number, boolean or null does not go: the attempt ends with the value named
   end and the sha256 of the audit it wrote). For a job with this section the freeze leaves `shards` out,
   as it leaves `evaluation` out; a job built on one host keeps its rule.
 - **The evidence of a host** is what each of its accepted outcomes states of its guard: a worker's
-  record is refused unless it comes with a guard that had recorded no violation by then. A host only
+  record is refused unless it comes with a guard that had recorded no violation by then. Only the
+  session of the coordinator at work is exempt, since its audit is the job's session audit: the own
+  host of a coordinator that stopped is held to what each of its outcomes states of that session's
+  guard, and a library published under a violation is removed from the job and built again. A host only
   schedules: each library ran in a process of its own, under a guard whose audit is sealed with it, so
   a violation of the host after a library was published cannot have reached that library, and one
   before it is in the count the outcome carries. What the guard recorded by the host's end is listed
@@ -2176,14 +2220,23 @@ text, number, boolean or null does not go: the attempt ends with the value named
   coordinator that finished the build.
 - **Reading the state.** `python3 -m kintsugi.advisor.zeroshot.shards status --job DIR` prints the
   tasks, the running attempts with their hosts, the unclaimed ones, the ended attempts and the hosts'
-  last heartbeats.
+  last heartbeats. A host is shown as lost when its last heartbeat is the one at which the coordinator
+  gave it up, or is older than twice the lease by the filesystem's clock.
 
 **What it does not do.** Discovery and the helper processes of one library stay on one host. The
 external trace review (`attest`) refuses a job with a `shards` section: one trace of the coordinator
 cannot show what other hosts read, so promotion through it is not available for such a job. A library
 that hangs keeps its lease while its host is healthy, as it would hang a build on one host. A
 coordinator that is killed leaves no `closed`: its workers finish what they run and leave when its
-heartbeat has been quiet for the lease, and the build waits to be resumed.
+heartbeat has been quiet for the lease, and the build waits to be resumed. A filesystem operation
+that never returns (a hard mount whose server is gone) stops whichever process waits for it, as it
+stops a build on one host; the ends of the coordinator's own threads are waited for with a limit, so
+the build then ends with an error. The coordinator resolves the job's path, as a build on one host
+does, and the plan holds that string: start it where the path has no symbolic link that other hosts
+resolve differently. The coordinator's own host follows the rule of one host for an exact helper
+count its allocation cannot hold (it runs, on more processes than slots); a worker host refuses. The
+manifest does not cover the path at which the scorer module is installed, which a record names: all
+hosts use one checkout at one path.
 
 ---
 

@@ -293,10 +293,18 @@ def _session(leader):
 
 def stop(process):
     """End a process started here with everything it started: its whole session (a library's
-    worker leads a process group of its own)."""
-    for pid in {process.pid, *_session(process.pid)}:
-        with contextlib.suppress(ProcessLookupError, PermissionError):
-            os.kill(pid, signal.SIGKILL)
+    worker leads a process group of its own). The session is looked at until it is empty,
+    since a process can start another while it is ended; a leader that was waited for is
+    not signalled again."""
+    for _ in range(100):
+        members = {process.pid, *_session(process.pid)}
+        alive = [pid for pid in members if pid != process.pid or process.poll() is None]
+        if not alive:
+            break
+        for pid in alive:
+            with contextlib.suppress(ProcessLookupError, PermissionError):
+                os.kill(pid, signal.SIGKILL)
+        time.sleep(0.02)
     process.wait(timeout=60)
 
 

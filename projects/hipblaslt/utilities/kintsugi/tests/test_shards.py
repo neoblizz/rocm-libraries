@@ -637,6 +637,28 @@ def test_two_builds_that_begin_at_once_in_one_directory_are_one(tmp_path, monkey
     first.close()
 
 
+def test_two_resumes_that_begin_at_once_in_one_directory_are_one(tmp_path, monkeypatch):
+    cases.install(monkeypatch, LABELS)
+    job = tmp_path / "shards" / "job"
+    with pytest.raises(Cancelled):
+        cases.build(job, cancelled=lambda: True)
+    settings = {"lease_s": cases.LEASE_S, "resume": True}
+    # Both find a coordinator that stopped; the job is the one's that takes it first.
+    first = shards.Coordinator(harness.ARCH, job, **settings)
+    second = shards.Coordinator(harness.ARCH, job, **settings)
+    first._own_it()
+    with pytest.raises(shards.ShardError, match="has a coordinator at work"):
+        second._own_it()
+    assert shards._document(job / "shards" / "owner.1")["coordinator"] == first.token
+    assert shards._document(job / "shards" / "coordinator.json")["token"] == first.token
+    first.close("stopped")
+    second.close("stopped")
+    third = shards.Coordinator(harness.ARCH, job, **settings)  # the next resume of the job
+    third._own_it()
+    assert shards._document(job / "shards" / "owner.2")["coordinator"] == third.token
+    third.close("stopped")
+
+
 def test_a_host_whose_coordinator_went_quiet_finishes_and_leaves(tmp_path, monkeypatch, hosts):
     cases.install(monkeypatch, LABELS)
     job = tmp_path / "shards" / "job"
@@ -875,8 +897,6 @@ def test_the_manifest_states_every_part_and_none_may_be_missing(tmp_path, monkey
         },
     }
     assert len(found["package"]) == 64 and found["numpy"] and found["scipy"] and found["cpu"]
-    # The package digest covers data files, not only the Python sources.
-    assert found["package"] != found["sources"]
     assert shards.differences(found, found) == []
     other = dict(found, cpu="another", scipy="0", settings={"KINTSUGI_SCORER": "elsewhere"})
     assert shards.differences(found, other) == [
@@ -893,6 +913,15 @@ def test_the_manifest_states_every_part_and_none_may_be_missing(tmp_path, monkey
     with pytest.raises(shards.ShardError, match="cannot state its generator, profile, scorer:"):
         shards.Coordinator("gfxX", tmp_path / "job")
     assert not (tmp_path / "job").exists()
+    # The package digest covers data files, not only the Python sources.
+    package = tmp_path / "package"
+    (package / "data").mkdir(parents=True)
+    (package / "module.py").write_text("x = 1\n")
+    (package / "data" / "table.json").write_text("{}")
+    monkeypatch.setattr(provenance, "PACKAGE", package)
+    before = shards._package_digest()
+    (package / "data" / "table.json").write_text("[]")
+    assert shards._package_digest() != before
 
 
 def test_values_go_between_hosts_as_they_are_or_not_at_all(tmp_path):

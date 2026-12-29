@@ -29,6 +29,8 @@ else can write it), all JSON without duplicate keys::
                        the manifest every host must match (``manifest``)
     owner              the coordinator that began the build: of two that begin at once in
                        one directory, one
+    owner.<r>          the coordinator that resumed it for the r-th time: of two that resume
+                       at once, one
     coordinator.json   the coordinator's heartbeat: a job has one coordinator at a time
     tasks/<n>.json     the arguments of task n; n counts on over the batches of a build
     batches/<b>.json   batch b, complete: the build's scope and the sha256 of each of its
@@ -145,6 +147,10 @@ class _Files:
 
     def journal(self, task, attempt):
         return self.published / f"{task}.{attempt}"
+
+    def takeover(self, number):
+        """The file whose maker is the coordinator of resume ``number`` of the job."""
+        return self.root / f"owner.{number}"
 
     def stage(self, task, attempt):
         return self.work / f"{task}.{attempt}"
@@ -601,7 +607,7 @@ class Host:
         finally:
             self._ended.set()
             for thread in threads:
-                thread.join()
+                thread.join(plan["lease_s"])  # one that waits in a write that never returns
         if not self.local:
             self.say(f"ended: {self._why or 'the job closed'}")
         return self.status
@@ -1053,21 +1059,18 @@ def _heartbeat(path, document, period, state):
     token in the file ends it, and ``state["superseded"]`` says so."""
     from ...schema import atomic_write
 
-    beat = 0
-    while True:
-        if beat:
-            try:
-                token = _document(path).get("token")
-            except (OSError, ShardError):
-                token = document["token"]  # unreadable now: written again below
-            if token != document["token"]:
-                state["superseded"] = True
-                return
+    beat = 1  # written by the coordinator itself when it made the job its own
+    while not state["stop"].wait(period):
+        try:
+            token = _document(path).get("token")
+        except (OSError, ShardError):
+            token = document["token"]  # unreadable now: written again below
+        if token != document["token"]:
+            state["superseded"] = True
+            return
         beat += 1
         with contextlib.suppress(OSError):
             atomic_write(path, _data(dict(document, beat=beat)), overwrite=True)
-        if state["stop"].wait(period):
-            return
 
 
 class _Task:
@@ -1267,14 +1270,25 @@ class Coordinator:
             )
 
     def _own_it(self):
-        """Start this coordinator's heartbeat: the job is its own."""
-        self._state["mine"] = True
+        """Make the job this coordinator's and start its heartbeat. ShardError if another
+        resume of the job did so first, or the heartbeat cannot be written."""
+        from ...schema import atomic_write
+
         document = {
             "schema": SCHEMA,
             "plan": self.digest,
             "token": self.token,
             "host": self._host.token if self._host is not None else None,
         }
+        try:
+            mine = {"schema": SCHEMA, "coordinator": self.token}
+            if self._resume and not _publish(self.files.takeover(self._resumes), mine):
+                raise ShardError(f"{self.files.job} has a coordinator at work")
+            self._state["mine"] = True
+            # Before anything else is done as its coordinator: the file names this one.
+            atomic_write(self.files.coordinator, _data(dict(document, beat=1)), overwrite=True)
+        except OSError as error:
+            raise ShardError(f"{self.files.job} cannot be made this build's: {error}") from None
         self._state["heart"] = threading.Thread(
             target=_heartbeat,
             args=(self.files.coordinator, document, self.plan["lease_s"] / 4, self._state),
@@ -1289,6 +1303,10 @@ class Coordinator:
         """The name of the stopped coordinator's own host, as a set (empty if it had none).
         ShardError if the coordinator this build is resumed from is still at work: it did
         not say it stopped, and its heartbeat changes within half the lease."""
+        # Which resume of the job this one is: the next that no coordinator has made its own.
+        self._resumes = 1
+        while os.path.lexists(self.files.takeover(self._resumes)):
+            self._resumes += 1
         try:
             was = _document(self.files.coordinator)
         except FileNotFoundError:
@@ -1309,30 +1327,39 @@ class Coordinator:
         startable(self.files.job, True)  # it may have written the job record meanwhile
         return own
 
-    def _mine(self):
-        """_Superseded once another coordinator's heartbeat took this one's place."""
+    def _mine(self, read=False):
+        """_Superseded once another coordinator's heartbeat took this one's place: as the
+        heartbeat last found it, or (``read``) as the file says now."""
+        if read and self._state["mine"] and not self._state["superseded"]:
+            with contextlib.suppress(OSError, ShardError):
+                if _document(self.files.coordinator).get("token") != self.token:
+                    self._state["superseded"] = True
         if self._state["superseded"]:
             raise _Superseded(f"another coordinator took {self.files.job} over")
 
     # --- the build's side --------------------------------------------------------------------
 
     def scope(self, scope):
-        """Take the build's scope, which every batch is published with. ShardError if a
-        resumed build's is not the stored one: checked before the build rewrites any file."""
+        """Take the build's scope, which every batch is published with. Whether the job's
+        scope file holds it already and is to stay as it is: that of a resumed build, whose
+        refusal changes no file. ShardError if a resumed build's scope is not the stored
+        one."""
         self._scope = json.loads(json.dumps(scope))
         if not self._resume:
-            return
+            return False
         stored = []
         try:
             # The stopped build wrote its scope before its plan; a complete batch holds it.
             with contextlib.suppress(FileNotFoundError):
                 stored.append(json.loads((self.files.job / "scope.json").read_text()))
+            kept = bool(stored)
             with contextlib.suppress(FileNotFoundError):
                 stored.append(_document(self.files.batch(1), MAX_RECORD).get("scope"))
         except (OSError, ValueError) as error:
             raise ShardError(f"the scope of {self.files.job} cannot be read: {error}") from None
         if any(found != self._scope for found in stored):
             raise ShardError(f"{self.files.job} holds the plan of another build: its scope differs")
+        return kept
 
     @contextlib.contextmanager
     def batch(self):
@@ -1446,6 +1473,8 @@ class Coordinator:
             self._batch += 1
             if not self._state["mine"]:
                 self._own_it()  # a resumed build: its first batch is the stored one
+            if self._resume:
+                self._tidy(mine)
             for task in mine:
                 if self._resume:
                     self._replay(task)
@@ -1458,6 +1487,17 @@ class Coordinator:
                     target=self._watch, name="kintsugi-shards", daemon=True
                 )
                 self._thread.start()
+
+    def _tidy(self, tasks):
+        """Remove the copies a coordinator that stopped while it published left beside
+        their places: only a coordinator makes them, and the job is this one's now."""
+        for directory in {self.files.job / task.slug for task in tasks} | {
+            self.files.job / "audit"
+        }:
+            with contextlib.suppress(OSError):
+                for path in list(directory.glob(".*.part")):
+                    with contextlib.suppress(OSError):
+                        path.unlink()
 
     def _replay(self, task):
         """Take up a task of a resumed build at its latest offered attempt, with what the
@@ -1898,7 +1938,7 @@ class Coordinator:
         """
         from . import coverage
 
-        self._mine()
+        self._mine(True)
         stage = self.files.stage(task.number, attempt)
         claim = _document(self.files.claim(task.number, attempt))
         bound = {
@@ -1974,15 +2014,18 @@ class Coordinator:
                 # Only what this attempt's own publication left, in a job that has its journal.
                 if noted is None or target.is_symlink() or _hash(target) != written[name]:
                     raise _Refused(f"{name} is published already, by another library")
+        # A copy lies beside its place: a link within one directory works on every filesystem.
+        beside = {
+            name: target.with_name(f".{target.name}.part") for name, target in targets.items()
+        }
         parts = []
         try:
             for name, target in targets.items():
                 if os.path.lexists(target):
                     continue
                 target.parent.mkdir(parents=True, exist_ok=True)
-                # Beside its place: a link within one directory works on every filesystem.
-                parts.append((target.with_name(f".{target.name}.part"), target))
-                _copy(tree, name, written[name], parts[-1][0])
+                _copy(tree, name, written[name], beside[name])
+                parts.append((beside[name], target))
             if noted is None:
                 note = {
                     "schema": SCHEMA,
@@ -1993,6 +2036,7 @@ class Coordinator:
                 }
                 if not _publish(journal, note):
                     raise _Refused("another publication of the attempt is recorded")
+            self._mine(True)  # copying takes time: one superseded meanwhile links nothing
             for part, target in parts:
                 try:
                     os.link(part, target)  # never in place of a file
@@ -2001,7 +2045,7 @@ class Coordinator:
                         name = target.relative_to(self.files.job).as_posix()
                         raise _Refused(f"{name} is published already, by another library") from None
         finally:
-            for part, _ in parts:
+            for part in beside.values():  # also what a coordinator that stopped here left
                 with contextlib.suppress(OSError):
                     os.unlink(part)
         os.rename(tree, stage / "published")  # in one step: without its tree it is complete
@@ -2093,6 +2137,7 @@ def _copy(tree, name, sha256, part):
                 view = memoryview(chunk)
                 while view:
                     view = view[os.write(target, view) :]
+            os.fsync(target)  # on its filesystem before the journal says it is published
         finally:
             os.close(target)
     finally:

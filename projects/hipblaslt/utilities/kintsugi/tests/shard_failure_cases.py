@@ -31,17 +31,18 @@ from pathlib import Path
 
 import pytest
 from kintsugi.advisor.jobs import Cancelled
-from kintsugi.advisor.zeroshot import driver, shards
+from kintsugi.advisor.zeroshot import coverage, driver, provenance, shards
 
 from . import budget_wiring_cases as wiring
 from . import parallel_harness as harness
 from . import shard_cases as cases
 
 # JSON, see ``worker`` and ``_inject``: {"notes": directory, "die_first": [library],
-# "die_one": true, "hold": {library: "before" | "after" | "deaf"}, "release": file,
+# "die_one": true, "trespass_first": [library],
+# "hold": {library: "before" | "after" | "deaf"}, "release": file,
 # "cheat_first": {library: how}, "host": {"stale": {directory: "always" | "flaky"},
 # "garble": [file, how], "unreadable": true, "crash": file, "violate": file, "cached": true,
-# "pause": [file, release], "manifest": "real", "reads": {part: value}}}
+# "lookups": "noted", "pause": [file, release], "manifest": "real", "reads": {part: value}}}
 STEER = "SHARD_FAILURE_CASES"
 MODULE = "kintsugi.tests.shard_failure_cases"
 MANIFEST = shards.manifest  # the module's own: ``cases.install`` puts the stub's in its place
@@ -52,6 +53,7 @@ NAMES = [f"{label} {layout}" for label in LABELS for layout in LAYOUTS]
 # quote the name; nothing quotes the bytes.
 MARK = "not-what-the-worker-wrote"
 PLANTED = "planted by a process that must not be believed"
+SIBLING = {"NN": "TT", "NT": "NN", "TN": "NN", "TT": "NN"}  # another layout of a type
 HOLD_S = 600.0  # a held library that no one releases goes on after this long
 # Exit status of ``build``: the job was built, or what the build raised.
 BUILT, CANCELLED, REFUSED, FAILED = 0, 7, 8, 9
@@ -83,16 +85,25 @@ def _first(steer, mark):
 
 def _hold(steer, mark, mine, deaf=False):
     """Wait until the test releases this library (the file ``release``, or that name with
-    ``-label-layout`` for this library alone), its pool stops it, or its host is gone.
-    ``deaf``: it does not listen to its pool, as a library deep in a derivation does not."""
+    ``-label-layout`` for this library alone), its pool stops it, or its host is gone, and
+    note which it was (``unheld``). ``deaf``: it does not listen to its pool, as a library
+    deep in a derivation does not."""
     parent, deadline = os.getppid(), time.monotonic() + HOLD_S
     files = [steer["release"], f"{steer['release']}-{mine['library'].replace(' ', '-')}"]
     _note(steer, f"held-{mark}", mine)
-    while not any(os.path.exists(file) for file in files):
-        stopped = driver._stopped() and not deaf
-        if stopped or os.getppid() != parent or time.monotonic() > deadline:
-            return
-        time.sleep(0.02)
+    why = None
+    while why is None:
+        if any(os.path.exists(file) for file in files):
+            why = "released"
+        elif driver._stopped() and not deaf:
+            why = "stopped"
+        elif os.getppid() != parent:
+            why = "orphaned"
+        elif time.monotonic() > deadline:
+            why = "forgotten"
+        else:
+            time.sleep(0.02)
+    _note(steer, f"unheld-{mark}", dict(mine, why=why))
 
 
 def _marked(tree, awaited):
@@ -104,13 +115,51 @@ def _marked(tree, awaited):
         (tree / ".stub-finished-{}-{}".format(*awaited)).write_text("")
 
 
+def offspring():
+    """The child processes of this process."""
+    found, tasks = set(), list(Path("/proc/self/task").glob("*/children"))
+    for path in tasks:
+        with contextlib.suppress(OSError, ValueError):
+            found.update(int(pid) for pid in path.read_text().split())
+    if not tasks:  # a kernel that does not list them
+        mine = os.getpid()
+        found.update(pid for pid in _processes() if (_stat(pid) or (None, None))[1] == mine)
+    return found
+
+
+def _watched(steer, mark, mine):
+    """Note the child processes of this process as they appear: a library's helpers."""
+    seen = set()
+    while True:
+        found = offspring()
+        if found - seen:
+            seen |= found
+            _note(steer, f"children-{mark}", dict(mine, children=sorted(seen)))
+        time.sleep(0.02)
+
+
+def _trespassing(path):
+    """Make the stub's synthesis in this process write the file ``path`` first: under the
+    guard of its library, as a mistaken path in a real synthesis would be."""
+    plain = harness.synthesize
+
+    def synthesize(*arguments, **options):
+        with contextlib.suppress(OSError):  # a guard that denies it raises
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(PLANTED)
+        return plain(*arguments, **options)
+
+    harness.synthesize = synthesize
+
+
 def _sha(text):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
 def _cheated(record, how, label, layout, options):
     """``record`` as a library process that must not be believed returns it, after planting
-    in its stage what the record then names, or does not name."""
+    in its stage what the record then names, or does not name. Each cheat is one fault: what
+    it does not touch stays as the worker wrote it."""
     tree, slug = Path(options["stage"]), driver.slug(label)
     written = dict(record["written"])
     logic = f"{slug}/{Path(record['logic_file']).name}"
@@ -119,26 +168,35 @@ def _cheated(record, how, label, layout, options):
     if how == "outside its stage":
         (tree.parent / f"{MARK}.txt").write_text(PLANTED)
         written[f"{slug}/../../{MARK}.txt"] = _sha(PLANTED)
-    elif how == "through a linked directory":
-        outside = tree.parent / "outside"
-        outside.mkdir()
-        (outside / f"{MARK}.txt").write_text(PLANTED)
-        (tree / slug / "linked").symlink_to(outside, target_is_directory=True)
-        written[f"{slug}/linked/{MARK}.txt"] = _sha(PLANTED)
+    elif how == "a linked directory":  # the library's own, moved out of the tree
+        os.replace(tree / slug, tree.parent / "moved")
+        (tree / slug).symlink_to(tree.parent / "moved", target_is_directory=True)
     elif how == "another library's name":
         other = "b" if slug != "b" else "a"
         (tree / other).mkdir(exist_ok=True)
         (tree / other / f"record_{layout}.json").write_text(json.dumps({"fake": PLANTED}))
         written[f"{other}/record_{layout}.json"] = _sha(json.dumps({"fake": PLANTED}))
-    elif how == "a sibling's record":  # a name the record of another library has too
-        other = "NN" if layout != "NN" else "TT"
-        (tree / slug / f"record_{other}.json").write_text(json.dumps({"fake": PLANTED}))
-        written[f"{slug}/record_{other}.json"] = _sha(json.dumps({"fake": PLANTED}))
-    elif how in ("other bytes", "no sha256"):
+    elif how == "a sibling's record":  # a name no library may give a file of its own
+        (tree / slug / f"record_{SIBLING[layout]}.json").write_text(json.dumps({"fake": PLANTED}))
+        written[f"{slug}/record_{SIBLING[layout]}.json"] = _sha(json.dumps({"fake": PLANTED}))
+    elif how == "a sibling's logic file":
+        # A record that is in order but for the name of its logic file, which is the one
+        # another library of its type writes: the record file and ``written`` agree with it.
+        name = Path(logic).name.replace(f"_{layout}.", f"_{SIBLING[layout]}.")
+        os.replace(tree / logic, tree / slug / name)
+        record = dict(record, logic_file=str(Path(record["logic_file"]).with_name(name)))
+        stated = {key: value for key, value in record.items() if key != "written"}
+        data = (json.dumps(stated, indent=1, default=str) + "\n").encode()
+        (tree / slug / f"record_{layout}.json").write_bytes(data)
+        written[f"{slug}/{name}"] = written.pop(logic)
+        written[f"{slug}/record_{layout}.json"] = hashlib.sha256(data).hexdigest()
+    elif how == "other bytes":  # than the ones the worker hashed
         with open(tree / logic, "a", encoding="utf-8") as file:
             file.write(f"# {PLANTED}\n")
-        if how == "no sha256":
-            written[logic] = None
+    elif how == "no sha256":
+        written[logic] = None
+    elif how == "a wrong sha256":
+        written[logic] = "0" * 64
     elif how == "an unnamed file":
         (tree / slug / f"{MARK}.txt").write_text(PLANTED)
     elif how == "a link for a file":  # to the same bytes, outside the tree
@@ -147,6 +205,8 @@ def _cheated(record, how, label, layout, options):
         (tree / logic).symlink_to(elsewhere)
     elif how == "an unnamed link":
         (tree / slug / "link.txt").symlink_to(tree / logic)
+    elif how == "a kept link":  # to the staged logic file, beside the tree
+        os.link(tree / logic, tree.parent / "kept.yaml")
     else:
         raise ValueError(how)
     return dict(record, written=written)
@@ -156,14 +216,15 @@ def worker(arch, label, layout, out_dir, deny, options):
     """``harness.worker`` in a library process, steered by the ``STEER`` of its host.
 
     ``notes``: a directory that gets a note per library process started (``starts``), per
-    library held (``held``) and per record returned (``ended``), and the marks of what
-    happens once. ``die_first``: libraries whose first process (over all hosts) dies as the
-    stub's ``die`` failure does, before it publishes; ``die_one``: the first library process
-    that is not held does. ``hold``: libraries that wait, before
-    synthesis (``deaf``: without listening to their pool) or after writing every file, until
-    the test releases them (``_hold``).
-    ``cheat_first``: ``{library: how}``, a record that must not be believed (``_cheated``),
-    once.
+    library held (``held``; ``unheld`` says why it went on), per record returned
+    (``ended``, with the solution UIDs the process wrote) and per cheat, and the marks of
+    what happens once. ``die_first``: libraries whose first process (over all hosts) dies
+    as the stub's ``die`` failure does, before it publishes; ``die_one``: the first library
+    process that is not held does. ``trespass_first``: libraries whose first process writes
+    a file into the job itself, outside its stage, while its guard watches. ``hold``:
+    libraries that wait, before synthesis (``deaf``: without listening to their pool) or
+    after writing every file, until the test releases them (``_hold``). ``cheat_first``:
+    ``{library: how}``, a record that must not be believed (``_cheated``), once.
     """
     steer, name = steering(), f"{label} {layout}"
     stage = options.get("stage")
@@ -174,7 +235,7 @@ def worker(arch, label, layout, out_dir, deny, options):
         "group": os.getpgid(0),
         "session": os.getsid(0),
     }
-    mark = f"{label}-{layout}.{os.getpid()}"
+    mark = f"{label}-{layout}.{os.getpid()}.{os.urandom(3).hex()}"  # of this call alone
     _note(steer, f"start-{mark}", mine)
     how = steer.get("hold", {}).get(name)
     if how in ("before", "deaf"):
@@ -183,9 +244,12 @@ def worker(arch, label, layout, out_dir, deny, options):
         steer.get("die_one") and _first(steer, "died-one")
     ):
         _note(steer, f"dying-{mark}", mine)
+        threading.Thread(target=_watched, args=(steer, mark, mine), daemon=True).start()
         stub = json.loads(os.environ.get(harness.STUB_ENV) or "{}")
         stub["failures"] = dict(stub.get("failures") or {}, **{name: "die"})
         os.environ[harness.STUB_ENV] = json.dumps(stub)  # of this process only
+    if name in steer.get("trespass_first", ()) and _first(steer, f"trespassed-{label}-{layout}"):
+        _trespassing(Path(out_dir, driver.slug(label), f"{MARK}.txt"))
     if stage and (label, layout) in harness.WAITS:
         # The stub waits for another library's mark, which no private stage ever gets.
         awaited = harness.WAITS[label, layout]
@@ -193,12 +257,14 @@ def worker(arch, label, layout, out_dir, deny, options):
     # With helpers, the stub that derives on the pool its worker gives it.
     stub = wiring.worker if options.get("helpers") else harness.worker
     record = stub(arch, label, layout, out_dir, deny, options)
+    uids = [kernel["solution_uid"] for kernel in record.get("kernels") or []]
     cheat = steer.get("cheat_first", {}).get(name)
     if cheat and stage and _first(steer, f"cheated-{label}-{layout}"):
         record = _cheated(record, cheat, label, layout, options)
+        _note(steer, f"cheat-{mark}", dict(mine, how=cheat))  # the record is what it says
     if how == "after":
         _hold(steer, mark, mine)
-    _note(steer, f"ended-{mark}", mine)
+    _note(steer, f"ended-{mark}", dict(mine, uids=uids))
     return record
 
 
@@ -222,14 +288,46 @@ def held(directory, session=None):
     return [note for note in _notes(directory, "held") if session in (None, note["session"])]
 
 
+def unheld(directory):
+    """The notes of the libraries that were held and went on: ``why`` is ``released`` (by
+    the test), ``stopped`` (by its pool), ``orphaned`` (its host is gone) or ``forgotten``."""
+    return _notes(directory, "unheld")
+
+
 def dying(directory):
     """The notes of the library processes that were made to die."""
     return _notes(directory, "dying")
 
 
+def offsprings(directory, pid):
+    """The child processes the dying library process ``pid`` was seen to have."""
+    return {
+        child
+        for note in _notes(directory, "children")
+        if note["pid"] == pid
+        for child in note["children"]
+    }
+
+
 def ended(directory):
-    """The notes of the library processes that returned their record."""
+    """The notes of the library processes that returned their record, each with the
+    solution UIDs (``uids``) of the library it wrote."""
     return _notes(directory, "ended")
+
+
+def cheats(directory):
+    """The notes of the library processes that returned a record not to be believed."""
+    return _notes(directory, "cheat")
+
+
+def produced(directory, attempt):
+    """The solution UIDs the library process of ``attempt`` wrote."""
+    return {uid for note in ended(directory) if note["attempt"] == attempt for uid in note["uids"]}
+
+
+def paused(directory):
+    """The pids of the processes that wait before they write a file (``pause``)."""
+    return [note["pid"] for note in _notes(directory, "paused")]
 
 
 def garbled(directory):
@@ -263,8 +361,32 @@ def install(monkeypatch, labels=LABELS):
 
 def comparable(result):
     """``cases.comparable`` of a job whose result went through JSON, or will be compared with
-    one that did."""
-    return cases.comparable(json.loads(json.dumps(result, default=str)))
+    one that did, and under ``files`` the name of every file of the job outside its shard
+    directory (the stub's marks aside): a file too many, wherever it is, is a difference."""
+    found = cases.comparable(json.loads(json.dumps(result, default=str)))
+    root = Path(result["out_dir"])
+    found["files"] = sorted(
+        path.relative_to(root).as_posix()
+        for path in root.rglob("*")
+        if not path.is_dir()
+        and path.relative_to(root).parts[0] != shards.DIRECTORY
+        and not path.name.startswith(".stub-finished-")
+    )
+    return found
+
+
+def published_uids(job):
+    """The solution UIDs in the logic files of the published tree of ``job``: the job
+    without its shard directory and without what a build withdrew."""
+    from kintsugi.advisor.zeroshot import freeze
+
+    found, job = set(), Path(job)
+    for path in job.rglob("*"):
+        outside = path.relative_to(job).parts[0] in (shards.DIRECTORY, "withdrawn-audit")
+        if not outside and path.suffix in freeze.LOGIC and path.is_file():
+            with contextlib.suppress(Exception):  # not a logic file at all
+                found.update(freeze._solution_uids(path))
+    return found
 
 
 def tainted(job):
@@ -285,7 +407,9 @@ def tainted(job):
 
 
 def snapshot(job):
-    """``{name: what it is}`` of everything under ``job``: a file by its mode and sha256."""
+    """``{name: what it is}`` of everything under ``job``: a file by its mode, its sha256,
+    its inode and when it was last written, so that a file written again with the bytes it
+    had is a change too."""
     found = {}
     for path in sorted(Path(job).rglob("*")):
         name = path.relative_to(job).as_posix()
@@ -294,8 +418,14 @@ def snapshot(job):
         elif path.is_dir():
             found[name] = ("directory", path.stat().st_mode & 0o777)
         else:
-            digest = hashlib.sha256(path.read_bytes()).hexdigest()
-            found[name] = ("file", path.stat().st_mode & 0o777, digest)
+            digest, status = hashlib.sha256(path.read_bytes()).hexdigest(), path.stat()
+            found[name] = (
+                "file",
+                status.st_mode & 0o777,
+                digest,
+                status.st_ino,
+                status.st_mtime_ns,
+            )
     return found
 
 
@@ -303,7 +433,9 @@ def snapshot(job):
 
 
 def _environment(cpus, steer, extra):
-    environment = dict(os.environ)
+    """The environment of a process started here: this one's with ``cpus`` slots, and
+    without the variables of a scheduler, whose allocation must not cap them."""
+    environment = {n: value for n, value in os.environ.items() if not n.startswith("SLURM_")}
     environment["PYTHONPATH"] = os.pathsep.join(path for path in sys.path if path)
     environment["KINTSUGI_CPU_BUDGET"] = str(cpus)
     environment.update(extra or {})
@@ -339,22 +471,25 @@ def coordinate(job, result, cpus=2, steer=None, log=None, environment=None, **se
 
 
 def _stat(pid):
-    """``(state, process group, session)`` of a process, None if it is gone."""
+    """``(state, parent, process group, session)`` of a process, None if it is gone."""
     try:
-        fields = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
-    except (OSError, IndexError):
+        fields = Path(f"/proc/{pid}/stat").read_bytes().rsplit(b")", 1)[1].split()
+        return fields[0].decode(), int(fields[1]), int(fields[2]), int(fields[3])
+    except (OSError, IndexError, ValueError):
         return None
-    return fields[0], int(fields[2]), int(fields[3])
+
+
+def _processes():
+    return [int(name) for name in os.listdir("/proc") if name.isdigit()]
 
 
 def members(session=None, group=None):
     """The live processes of the session ``session``, or of the process group ``group``."""
     found = []
-    for name in os.listdir("/proc"):
-        if name.isdigit():
-            status = _stat(int(name))
-            if status and status[0] != "Z" and (status[2] == session or status[1] == group):
-                found.append(int(name))
+    for pid in _processes():
+        status = _stat(pid)
+        if status and status[0] != "Z" and (status[3] == session or status[2] == group):
+            found.append(pid)
     return sorted(found)
 
 
@@ -369,11 +504,14 @@ def kill(process):
     """End a process started here with everything of its session, as a host that dies does."""
 
     def swept():
-        found = members(process.pid)
+        ended, found = process.poll() is not None, members(process.pid)
+        if ended and process.pid in found:
+            return True  # its number is another session's by now: nothing of this one is left
         for pid in found:
-            with contextlib.suppress(ProcessLookupError, PermissionError):
-                os.kill(pid, signal.SIGKILL)
-        return not found and process.poll() is not None
+            if (_stat(pid) or [None] * 4)[3] == process.pid:  # still of this session
+                with contextlib.suppress(ProcessLookupError, PermissionError):
+                    os.kill(pid, signal.SIGKILL)
+        return not found and ended
 
     until(swept, f"the session of process {process.pid} to end", 60)
 
@@ -447,28 +585,31 @@ GARBLE = {
     "no violation count": _edited(lambda document: document["guard"].pop("violations")),
     "a violation": _edited(lambda document: document["guard"].update(violations=1)),
     "an error": _failing,  # the write fails once, as on a filesystem that is late
+    "errors": _failing,  # every write of that file fails
 }
+PIPE = "a pipe"  # in place of the file: who opens it to read waits for a writer
 
 
 def _inject(patch, host, steer, job=None):
     """Make this process the host ``STEER["host"]`` describes.
 
     ``stale``: ``{name: how}``, shard directories whose listing is empty here, as a stale
-    one is: ``always``, or ``flaky`` (every other time it is listed).
-    ``garble``: ``[file, how]``, the first ``claim`` or ``outcome`` this process writes is not
-    the document it should be, or fails (``GARBLE``). ``unreadable``: the first read of an
-    outcome by this process fails once. ``crash``: this process, the build of ``job``, ends
-    at once after it linked a file into place: the file of that name in the job, or with
-    ``PUBLICATION`` the first file of a library that enters the job from a stage, in the
-    middle of that library's publication. ``violate``: once this file exists, the guard of
-    this process records a violation. ``cached``: a lookup under the shard directory that
-    finds nothing is remembered, and answered from memory, until this process itself changes
-    that directory, as the client of a network filesystem does (``_remember``).
-    ``pause``: ``[file, release]``, this process writes the file of that name in the job
-    only once the file ``release`` exists. ``manifest: "real"``: the manifest is the one
-    ``shards.manifest`` computes, with fixed digests for what the stub does not have, and
-    ``reads`` gives what this host reads instead of its own Python version, NumPy version,
-    CPU model or package file.
+    one is: ``always``, or ``flaky`` (every other time it is listed). ``garble``: ``[file,
+    how]``, the first ``claim`` or ``outcome`` this process writes is not the document it
+    should be, fails (``GARBLE``), or is a named pipe (``PIPE``). ``unreadable``: the first
+    read of an outcome by this process fails once. ``crash``: this process, the build of
+    ``job``, ends at once after it gave a file its name (a link or a rename): the file of
+    that name in the job, or with ``PUBLICATION`` the first file that enters the job outside
+    its shard directory, in the middle of a library's publication. ``violate``: once this
+    file exists, the guard of this process records a violation. ``cached``: a lookup under
+    the shard directory that finds nothing is remembered, and answered from memory, until
+    this process itself changes that directory, as the client of a network filesystem does
+    (``_remember``); ``lookups``: such a lookup is only noted. ``pause``: ``[file,
+    release]``, this process writes the file of that name in the job only once the file
+    ``release`` exists. ``manifest: "real"``: the manifest is the one ``shards.manifest``
+    computes, with fixed digests for what the stub does not have, and ``reads`` gives what
+    this host reads instead of its own Python version, NumPy version, CPU model or package
+    file.
     """
     if host.get("stale"):
         plain_listdir, listed = os.listdir, {}
@@ -491,55 +632,86 @@ def _inject(patch, host, steer, job=None):
         directory = {"claim": "claims", "outcome": "outcome"}[what]
         plain_write = schema.atomic_write
 
+        failing = []  # with "errors": the file whose every write fails
+
         def atomic_write(path, data, *, overwrite):
             found = Path(path)
+            if found in failing:
+                _failing(data)
             if (
-                found.parent.name == directory
-                and found.parent.parent.name == shards.DIRECTORY
-                and re.fullmatch(r"\d+\.\d+", found.name)
-                and _first(steer, f"garbled-{what}")
+                found.parent.name != directory
+                or found.parent.parent.name != shards.DIRECTORY
+                or not re.fullmatch(r"\d+\.\d+", found.name)
+                or Path(steer["notes"], f"garbled-{what}").exists()
             ):
-                _note(steer, f"garble-{found.name}", {"file": what, "attempt": found.name})
-                changed = GARBLE[how](data)
+                return plain_write(path, data, overwrite=overwrite)
+            if how == PIPE:
+                os.mkfifo(found, 0o600)  # FileExistsError: another host has it, as below
+                changed = None
+            else:
+                try:
+                    changed = GARBLE[how](data)
+                finally:  # a write that is made to fail has happened, as far as the test goes
+                    if how in ("an error", "errors") and _first(steer, f"garbled-{what}"):
+                        failing.extend([found] if how == "errors" else [])
+                        _note(steer, f"garble-{found.name}", {"file": what, "attempt": found.name})
                 if changed == data:
                     raise AssertionError(f"{how!r} changes nothing in {data!r}")
-                data = changed
-            return plain_write(path, data, overwrite=overwrite)
+                # Lost to another host's file: nothing was garbled, and the next one is.
+                plain_write(path, changed, overwrite=overwrite)
+            if _first(steer, f"garbled-{what}"):
+                _note(steer, f"garble-{found.name}", {"file": what, "attempt": found.name})
 
         patch.setattr(schema, "atomic_write", atomic_write)
     if host.get("crash"):
-        plain_link, root = os.link, Path(os.path.abspath(job))
+        root = Path(os.path.abspath(job))
 
-        def link(source, target, **options):
-            plain_link(source, target, **options)
-            found = Path(os.path.abspath(target))
-            if root not in found.parents:
-                return
-            name = found.relative_to(root).as_posix()
-            if name == host["crash"] or (
-                host["crash"] == PUBLICATION and not name.startswith(f"{shards.DIRECTORY}/")
-            ):
-                _note(steer, "crashed-build", {"file": name})
-                os._exit(CRASHED)
+        def ending(name):
+            plain_step = getattr(os, name)
 
-        patch.setattr(os, "link", link)
-    if host.get("cached"):
-        _remember(patch, steer, Path(os.path.abspath(job)) / shards.DIRECTORY)
+            def step(source, target, **options):
+                plain_step(source, target, **options)
+                found = Path(os.path.abspath(target))
+                if root not in found.parents:
+                    return
+                placed = found.relative_to(root).as_posix()
+                if placed == host["crash"] or (
+                    host["crash"] == PUBLICATION and not placed.startswith(f"{shards.DIRECTORY}/")
+                ):
+                    _note(steer, "crashed-build", {"file": placed})
+                    os._exit(CRASHED)
+
+            return step
+
+        for name in ("link", "rename", "replace"):  # the ways a file is given its name
+            patch.setattr(os, name, ending(name))
+    if host.get("cached") or host.get("lookups"):
+        root = Path(os.path.abspath(job)) / shards.DIRECTORY
+        _remember(patch, steer, root, remembered=bool(host.get("cached")))
     if host.get("pause"):
         from kintsugi import schema
 
         held, release = host["pause"]
-        late_write, written = schema.atomic_write, Path(os.path.abspath(job)) / held
+        late_write, late_bytes = schema.atomic_write, Path.write_bytes
+        written = Path(os.path.abspath(job)) / held
 
-        def paused_write(path, data, *, overwrite):
+        def wait(path):
             if Path(os.path.abspath(path)) == written:
-                _note(steer, "paused-write", {"file": held})
+                _note(steer, f"paused-{os.getpid()}", {"file": held, "pid": os.getpid()})
                 deadline = time.monotonic() + HOLD_S
                 while not os.path.exists(release) and time.monotonic() < deadline:
                     time.sleep(0.02)
+
+        def paused_write(path, data, *, overwrite):
+            wait(path)
             return late_write(path, data, overwrite=overwrite)
 
+        def paused_bytes(self, data):
+            wait(self)
+            return late_bytes(self, data)
+
         patch.setattr(schema, "atomic_write", paused_write)
+        patch.setattr(Path, "write_bytes", paused_bytes)
     if host.get("violate"):
 
         def violate():
@@ -571,8 +743,6 @@ def _inject(patch, host, steer, job=None):
     if host.get("manifest") == "real":
         from importlib import metadata
 
-        from kintsugi.advisor.zeroshot import coverage, provenance
-
         reads = host.get("reads", {})
         patch.setattr(shards, "manifest", MANIFEST)
         patch.setattr(coverage, "toolchain_digest", lambda arch: "a" * 64)
@@ -600,11 +770,11 @@ def _inject(patch, host, steer, job=None):
             )
 
 
-def _remember(patch, steer, root):
+def _remember(patch, steer, root, remembered=True):
     """Make this process remember the lookups under ``root`` that found nothing: opening or
     examining such a path again fails from memory until the process creates, removes,
     renames or links an entry of its directory. The first miss of a path leaves the mark
-    ``missed-<dir>-<name>``."""
+    ``missed-<dir>-<name>``; without ``remembered`` that mark is all there is."""
     missing, lock = set(), threading.Lock()
     changing = ("unlink", "mkdir", "rmdir", "rename", "replace", "link")  # of a directory
     plain = {name: getattr(os, name) for name in ("open", "stat", "lstat", *changing)}
@@ -632,8 +802,9 @@ def _remember(patch, steer, root):
                 return plain[name](path, *arguments, **options)
             except FileNotFoundError:
                 if found:
-                    with lock:
-                        missing.add(found)
+                    if remembered:
+                        with lock:
+                            missing.add(found)
                     place = Path(found)
                     _first(steer, f"missed-{place.parent.name}-{place.name}")
                 raise
@@ -666,12 +837,17 @@ def _remember(patch, steer, root):
 
 def _build(patch, job, result, settings):
     """One job of the stub built in this process: ``settings`` holds ``workers``, ``labels``
-    (default ``LABELS``), ``helpers``, ``types``, ``options``, ``deny`` (roots, given to the
-    build as paths), ``cancel`` (the build is cancelled once this file exists) and
-    ``shards`` (settings of ``shards.Coordinator``; a build on one host without it). The
-    result, or what the build raised, goes to the file ``result``. With ``cli`` (arguments)
-    the job is built by the driver's command instead (``_command``)."""
+    (default ``LABELS``), ``unserved`` (libraries of those that discovery finds no kernel
+    for), ``helpers``, ``types``, ``options``, ``deny`` (roots, given to the build as
+    paths), ``cancel`` (the build is cancelled once this file exists) and ``shards``
+    (settings of ``shards.Coordinator``; a build on one host without it). The result, or
+    what the build raised, goes to the file ``result``. With ``cli`` (arguments) the job is
+    built by the driver's command instead (``_command``)."""
     install(patch, settings.get("labels", LABELS))
+    for name in settings.get("unserved", ()):
+        label, layout = name.split()
+        row = next(row for row in coverage._MATRIX[harness.ARCH] if row["type"] == label)
+        row["layouts"][layout] = {"status": "gap", "reason": "the test leaves it out"}
     _inject(patch, steering().get("host", {}), steering(), job)
     if "cli" in settings:
         return _command(patch, job, result, settings["cli"])
@@ -710,8 +886,6 @@ def _build(patch, job, result, settings):
 def _command(patch, job, result, arguments):
     """The driver's own command on ``job`` with the stub: ``{"exit": status}`` goes to the
     file ``result``, 2 being a command the driver refused."""
-    from kintsugi.advisor.zeroshot import coverage, provenance
-
     patch.setattr(provenance, "base", lambda **_: {"server": provenance.server_mode(True, [])})
     patch.setattr(coverage, "CACHE_DIR", None)
     patch.setattr(coverage, "_CACHE_DIR_SET", False)
