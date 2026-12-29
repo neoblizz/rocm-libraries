@@ -745,7 +745,8 @@ def test_cancelling_the_build_stops_the_libraries_of_every_host(tmp_path, monkey
     assert len(claims) == 4 and len({claim["host"] for claim in claims.values()}) == 2
     for key in claims:  # each library was stopped by its own host, as the job closed
         outcome = _outcome(job, key)
-        assert (outcome["state"], outcome["by"], outcome["closed"]) == ("dead", "host", True)
+        assert (outcome["state"], outcome["by"]) == ("dead", "host")
+        assert outcome["reason"] == "stopped by its host: the job closed"
 
 
 def test_a_directory_that_holds_a_sharded_build_is_never_continued(tmp_path, monkeypatch):
