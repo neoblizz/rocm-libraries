@@ -1612,9 +1612,18 @@ def main(argv=None):
             part = shares_module.Merge(out, args.merge_shares, mixed_cpus=args.mixed_cpus)
     except shares_module.ShareError as error:
         parser.error(str(error))
-    cache = None  # the coverage cache this command names or reads only, else the process's
+    kept, only_read = coverage._settings()
+    if only_read:  # whatever cache this command names: nothing is written inside that one
+        if _inside_one_another(out, kept.resolve()):
+            parser.error(
+                f"--out {out} and the coverage cache {kept}, which this process only reads, "
+                "lie inside one another: nothing is written there"
+            )
+        _no_scratch_inside(parser, kept.resolve(), "the coverage cache of this process")
+    cache = rules = None  # the coverage cache this command names or reads only, else the process's
     if args.coverage_cache is not None or args.read_only_cache:
-        cache = _use_cache(parser, args, _rules(out, deny, part), out, part)
+        rules = _rules(out, deny, part)
+        cache = _use_cache(parser, args, rules, out, part)
     # before any guard starts
     session = provenance_module.base(library_free=True, deny_roots=deny)
     try:
@@ -1651,6 +1660,10 @@ def main(argv=None):
             # The parent runs under the workers' rules, as an MCP session does under its guard.
             audit = out / "library-free-audit.json"
             guard = _guard(out, deny, audit)
+        if rules is not None:  # what the check of the cache read, under these very rules
+            guard.events += rules.events
+            for path, count in rules.accessed.items():
+                guard.accessed[path] = guard.accessed.get(path, 0) + count
         # An interrupt cancels the build like any caller's flag, and is raised once it has
         # ended.
         with _cache(cache, args.read_only_cache), guard, _interrupts() as interrupted:
@@ -1728,17 +1741,23 @@ def _logic_roots():
 @contextlib.contextmanager
 def _cache(directory, read_only=False):
     """The coverage cache of a command while it runs: ``directory`` in the mode it asked for,
-    or (None) whatever the process has set. Afterwards the process has the settings it had:
-    no command leaves its cache, or its mode, to the next one."""
-    with coverage.cache_settings():
+    or (None) whatever the process has set. A cache that the command only reads is that one,
+    read only, from its first step to its last (``coverage.pinned``). Afterwards the process
+    has the settings it had: no command leaves its cache, or its mode, to the next one."""
+    with coverage.cache_settings(), contextlib.ExitStack() as held:
         if directory is not None:
             coverage.set_cache_dir(directory, read_only=read_only)
+        if directory is not None and read_only:
+            held.enter_context(
+                coverage.pinned(f"this command reads the coverage cache {directory} and no other")
+            )
         yield
 
 
 def _rules(job, deny, part=None):
     """The rules of the session guard of a command that builds ``job``, or a share of it or
-    its merge (``part``), without an audit: for asking what that guard would refuse."""
+    its merge (``part``), without an audit: for asking what that guard would refuse, and for
+    reading under its rules before the session starts."""
     if isinstance(part, shares_module.Share):
         # Its guard allows the attempt it writes, a directory of its own below this one.
         return _guard(job, deny, None, stage=part.place(part.share))
@@ -1747,21 +1766,58 @@ def _rules(job, deny, part=None):
     return _guard(job, deny, None)
 
 
+def _inside_one_another(one, other):
+    """Whether two resolved directories are one, or one lies inside the other."""
+    return one == other or one in other.parents or other in one.parents
+
+
+def _scratch():
+    """``(name, directory)`` of every place ``tempfile`` may put a file for this process or
+    for one it starts: what the process has chosen, the variables it looks at, the
+    directories it falls back to and, last, the working directory. None of them is made or
+    tried here."""
+    found = [("the temporary directory of this process", tempfile.tempdir)]
+    found += [(name, os.environ.get(name)) for name in ("TMPDIR", "TEMP", "TMP")]
+    found += [
+        (f"the temporary directory {name}", name) for name in ("/tmp", "/var/tmp", "/usr/tmp")
+    ]
+    found.append(("the working directory", os.getcwd()))
+    return [(name, Path(os.fsdecode(value)).resolve()) for name, value in found if value]
+
+
+def _no_scratch_inside(parser, cache, what):
+    """A usage error if a directory that ``tempfile`` may use (``_scratch``) lies inside
+    ``cache``, a resolved directory that is only read: files of the build would be written
+    there. ``what`` names the cache in the message."""
+    for name, place in _scratch():
+        if place == cache or cache in place.parents:
+            parser.error(
+                f"{name} ({place}) lies inside {what} ({cache}), which is only read: the "
+                "build's temporary files may be written there"
+            )
+
+
 def _use_cache(parser, args, rules, job=None, part=None):
     """The directory of the coverage cache that the command names, else the one the process
     has set or the environment names, resolved, for a command that names it, reads it only
     or prepares it. Nothing is set here (``_cache``). ``part``: the share or the merge of
     ``job`` that the command builds, which reads a prepared cache or none.
 
-    A usage error without one; if ``rules``, the guard of the command's session, would
-    refuse to read it as it is written or where its links lead (each read would be a
-    violation and a miss); if the process has set it to be read only and this command would
-    write it; if it and the job directory ``job`` lie inside one another, or it lies inside
-    the job's shares; if ``job``, as resolved, exists and is not an empty directory; if a
-    share or a merge is given a cache it would write; and, for a cache that is only read: if
-    it is no directory, if a temporary directory of the process or its environment lies
-    inside it (the build's temporary files would be written there), or if it has no entry
-    for this toolchain and these sources (``coverage.lacking``, asked under ``rules``)."""
+    A usage error:
+
+    - without a directory, or for a share or a merge that is given a cache it would write;
+    - if ``rules``, the guard of the command's session, would refuse to read it as it is
+      written or where its links lead (each read would be a violation and a miss);
+    - if it lies inside what the cache key is computed from (the Kintsugi package, the
+      generator, the rocisa module): its entries would change the key they are kept under;
+    - if this command would write it and it lies inside, or holds, a cache that the process
+      has set to be read only;
+    - if it and the job directory ``job`` lie inside one another, or it lies inside the
+      job's shares; if ``job``, as resolved, exists and is not an empty directory;
+    - for a cache that is only read: if it is no directory; if a directory that ``tempfile``
+      may use lies inside it (``_no_scratch_inside``); if the guard refused a read while the
+      key was computed under ``rules``; or if it has no entry for this toolchain and these
+      sources (``coverage.lacking``)."""
     named = args.coverage_cache is not None
     held = coverage._cache_dir()
     given = Path(args.coverage_cache) if named else held
@@ -1779,17 +1835,25 @@ def _use_cache(parser, args, rules, job=None, part=None):
     why = rules.reason(str(given)) or rules.reason(str(given.resolve()))
     if why:
         parser.error(
-            f"{source} {given}: the library-free guard of this command refuses to read it "
+            f"{source} {given}: the file-read guard of this command refuses to read it "
             f"({why}). A directory that stands beside the job is denied as an earlier job: "
             "keep the cache elsewhere"
         )
     cache = given.resolve()
-    if coverage.CACHE_READ_ONLY and not args.read_only_cache and held.resolve() == cache:
-        parser.error(
-            f"{source} {given} is set to be read only in this process: this command would "
-            "write it"
-        )
-    if job is not None and (job == cache or job in cache.parents or cache in job.parents):
+    for root in shares_module._scanned():
+        root = Path(root).resolve()
+        if root == cache or root in cache.parents:
+            parser.error(
+                f"{source} {given} lies inside {root}, which the cache key is computed from: "
+                "its entries would change the key they are kept under. Keep the cache elsewhere"
+            )
+    if coverage.CACHE_READ_ONLY and not args.read_only_cache:
+        if _inside_one_another(held.resolve(), cache):
+            parser.error(
+                f"{source} {given} lies inside, or holds, the cache that this process only "
+                f"reads ({held}): this command would write there"
+            )
+    if job is not None and _inside_one_another(job, cache):
         parser.error(
             f"{source} {given} and the job {job} lie inside one another: a job holds what "
             "its build wrote, and the cache what was probed"
@@ -1808,22 +1872,18 @@ def _use_cache(parser, args, rules, job=None, part=None):
         return cache
     if not cache.is_dir():
         parser.error(f"--read-only-cache: {given} is no directory, so nothing was prepared there")
-    # Where ``tempfile`` puts a file: what the process has chosen, else these variables.
-    scratch = [("the temporary directory of this process", tempfile.tempdir)]
-    scratch += [(name, os.environ.get(name)) for name in ("TMPDIR", "TEMP", "TMP")]
-    for name, value in scratch:
-        place = Path(os.fsdecode(value)).resolve() if value else None
-        if place is not None and (place == cache or cache in place.parents):
-            parser.error(
-                f"--read-only-cache: {name} ({place}) lies inside the cache {cache}: the "
-                "build's temporary files would be written there"
-            )
+    _no_scratch_inside(parser, cache, "the cache of --read-only-cache")
     try:
         # Under the session's rules: what the key is computed from is read as the build reads it.
         with _cache(cache, True), rules:
             lacking = coverage.lacking(args.arch)
     except coverage.CoverageError as error:
         parser.error(f"--read-only-cache: {error}")
+    if rules.violations:
+        parser.error(
+            "--read-only-cache: the file-read guard of this command refused a read while the "
+            f"cache key was computed ({rules.violations[0].get('path')}): nothing was made"
+        )
     if lacking:
         more = f" and {len(lacking) - 3} more entries" if len(lacking) > 3 else ""
         parser.error(

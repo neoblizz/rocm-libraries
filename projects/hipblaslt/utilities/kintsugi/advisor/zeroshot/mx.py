@@ -1763,19 +1763,11 @@ def base_probe(arch, label, layout):
 _MATRIX = {}
 
 
-def remembered(arch):
-    """Whether this process holds results of probes of ``arch``: its MX cases, or what the
-    stages of a case keep for the process."""
-    kept = (_SCALED, _LIVE, _LIBRARY)  # their keys start with the architecture
-    return (
-        bool(_MATRIX.get(arch)) or arch in _NATIVE or any(key[0] == arch for t in kept for key in t)
-    )
-
-
 def forget(arch):
-    """Drop what this process holds of the probes of ``arch``. After a run in which the
-    library-free guard refused a read: a probe turns the refusal into a verdict, and the
-    stages keep theirs for every later caller."""
+    """Drop what this process keeps of the MX probes of ``arch``: its cases, and what the
+    stages of a case keep for every later caller (their keys start with the architecture).
+    For ``coverage.prepare``, which probes from nothing the process kept, and after a run in
+    which the file-read guard refused a read: a probe turns the refusal into a verdict."""
     _MATRIX.pop(arch, None)
     _NATIVE.pop(arch, None)
     for table in (_SCALED, _LIVE, _LIBRARY):
@@ -1828,12 +1820,20 @@ def _unpack(record):
     return rows, record["api_refused"]
 
 
-def _cache_file(arch, label):
-    """``(path, key)`` of a label's cached rows, or (None, None) without a cache or a key."""
-    directory, key = coverage._cache_dir(), coverage._cache_key(arch)
+def api_key():
+    """What the key of a label's cached rows holds beside the coverage cache's own key: the
+    digest of the API tables the cases are listed from."""
+    return {"api": hashlib.sha256(API_FILE.read_bytes()).hexdigest()}
+
+
+def _cache_file(arch, label, settings=None):
+    """``(path, key)`` of a label's cached rows, or (None, None) without a cache or a key.
+    ``settings``: ``coverage._settings()`` as the caller read them, else as they are now."""
+    directory = (settings or coverage._settings())[0]
+    key = coverage._cache_key(arch)
     if directory is None or key is None:
         return None, None
-    key = dict(key, api=hashlib.sha256(API_FILE.read_bytes()).hexdigest())
+    key = dict(key, **api_key())
     name = hashlib.sha256(label.encode()).hexdigest()[:12]
     return coverage._cache_path(directory, f"mx-{name}", arch, key), key
 
@@ -1845,12 +1845,21 @@ def _digest(rows, refused):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-def _load(arch, label):
+def _load(arch, label, settings=None):
     """A label's cached rows, or None: absent, of another key or label, or not the rows that
     were stored (``rows_sha256``: the digest of the rows as they were probed). A process that
-    only reads the cache, and the cache's prepare step, take only a prepare step's record."""
-    path, key = _cache_file(arch, label)
-    return None if path is None else _read(path, key, label, not coverage.cache_writable())
+    only reads the cache, and every thread while the cache is prepared, take only a prepare
+    step's record; the step holds what it read from then on (``coverage._keep``).
+    ``settings``: as for ``_cache_file``."""
+    settings = settings or coverage._settings()
+    path, key = _cache_file(arch, label, settings)
+    if path is None:
+        return None
+    strict = settings[1] or not coverage.cache_writable()
+    found = _read(path, key, label, strict)
+    if strict and found is not None:
+        coverage._keep(path, _digest(*found))
+    return found
 
 
 def _read(path, key, label, prepared=False):
@@ -1946,14 +1955,19 @@ def matrix(arch, only=None, progress=None, workers=None):
     from . import guard
 
     wanted = _known(only)
-    memo = _MATRIX.setdefault(arch, {})
+    # Read once: the rows are held under what they are read under. Where the cache is only
+    # read that is the cache directory and the full key: such a process plans from the
+    # cache's records, not from what it probed or read under other settings.
+    directory, read_only = settings = coverage._settings()
+    memo = _MATRIX.setdefault(coverage._held_as(arch, api_key, settings), {})
     for label in wanted:
         if label not in memo:
-            cached = _load(arch, label)
+            # Where the cache is only read: under the settings that were read above.
+            cached = _load(arch, label, settings) if read_only else _load(arch, label)
             if cached is not None:
                 memo[label] = cached
     missing = [label for label in wanted if label not in memo]
-    if missing and coverage.CACHE_READ_ONLY:  # such a process plans from the cache or stops
+    if missing and read_only:  # such a process plans from the cache or stops
         more = f" and {len(missing) - 3} more types" if len(missing) > 3 else ""
         raise coverage.unprepared(arch, f"MX cases of {', '.join(missing[:3])}{more}")
     workers = workers or int(os.environ.get(WORKERS_ENV) or (os.cpu_count() or 2) // 3)
@@ -1962,28 +1976,43 @@ def matrix(arch, only=None, progress=None, workers=None):
         rules = {"denied": list(active.denied), "allowed": list(active.allowed)} if active else None
         context = multiprocessing.get_context("spawn")
         # A probe process stores its label's rows and reads none: no cache where none may.
-        cache_dir = coverage._cache_dir() if coverage.cache_writable() else None
+        cache_dir = directory if coverage.cache_writable() else None
         with ProcessPoolExecutor(
             max_workers=min(workers, len(missing)), mp_context=context
         ) as pool:
             jobs = {label: pool.submit(_pooled, arch, label, cache_dir, rules) for label in missing}
+            # A prepare step hears every probe process out before it gives up, so that what
+            # the others refused is in its guard's record; it then raises the first failure.
+            preparing, failure = coverage._pending() is not None, None
             for done, (label, job) in enumerate(jobs.items(), 1):
-                found, audit = job.result()
+                try:
+                    found, audit = job.result()
+                except Exception as error:
+                    if not preparing:
+                        raise
+                    failure = failure or error
+                    continue
                 if audit:
                     active.violations.extend(audit["violations"])
                     for path, count in audit["accessed"].items():
                         active.accessed[path] = active.accessed.get(path, 0) + count
                 if found is None:
-                    raise coverage.CoverageError(
+                    refusal = coverage.CoverageError(
                         f"the MX probe of {label} read a path the file-read guard denies: "
                         f"{audit['violations'][-1]['path']}"
                     )
-                if coverage._pending() is not None:
+                    if not preparing:
+                        raise refusal
+                    failure = failure or refusal
+                    continue
+                if preparing:
                     # The prepare step keeps the record before the rows can be reached.
                     _store(arch, label, *found)
                 memo[label] = found
                 if progress:
                     progress(f"MX cases of {label} on {arch} ({done}/{len(missing)})")
+            if failure is not None:
+                raise failure
     else:
         for label in missing:
             if progress:

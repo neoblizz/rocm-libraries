@@ -262,7 +262,9 @@ python3 -m kintsugi.advisor.zeroshot.driver --arch ARCH --out <out_dir> --merge-
   or the merge given `--coverage-cache <cache_dir> --read-only-cache` plans from it and probes
   nothing in its place. Where the cache has no entry for a host (another checkout, toolchain,
   scorer or device profile) the command says what is missing and makes nothing: prepare again.
-  Keep `<cache_dir>` outside `<out_dir>`, `<out_dir>.shares` and the directory they stand in. The job's audits name the job's own
+  Keep `<cache_dir>` outside `<out_dir>`, `<out_dir>.shares` and the directory they stand in,
+  outside the checkout (the package, the generator), and keep no temporary or working directory
+  inside it: the command refuses each of these. The job's audits name the job's own
   paths, as those of a job built on one host do.
 - `--mixed-cpus` on the merge takes shares built on another CPU model. The job records it; compare
   such a job with one built on a single CPU model before relying on it.

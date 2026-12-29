@@ -12,11 +12,13 @@ fakes; the last two tests build with the stub processes of ``parallel_harness``.
 """
 
 import copy
+import functools
 import json
 import os
 import re
 import tempfile
 import threading
+from concurrent.futures import Future
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -30,6 +32,7 @@ from kintsugi.advisor.zeroshot import (
     guard,
     identity,
     mx,
+    oracle,
     provenance,
     shapes,
     shares,
@@ -67,6 +70,7 @@ MEMOS = (
     (mx, "_LIBRARY"),
     (mx, "_NATIVE"),
 )
+STAGE = (ARCH, LABEL, "NN", "{}", "plain")  # what a stage of an MX case keeps for the process
 
 
 def fresh(monkeypatch):
@@ -140,7 +144,7 @@ def target(tmp_path, monkeypatch):
             "status": "served",
             "served": True,
             "reason": "r",
-            "origami_scoreable": True,
+            "ranked_by_origami": True,
         }
         return dict(answer, **found.verdicts.get(layout, {}))
 
@@ -258,6 +262,13 @@ def test_a_cache_that_is_only_read_is_used_or_stops_and_is_never_written(
 ):
     rows, forms = coverage.matrix(ARCH), coverage.variant_rows(ARCH)  # no cache: the probes
     assert probed(target, 1)
+    # What a process holds of its own probes is not the cache's: once it only reads a cache
+    # it plans from the entries, or stops, and here there is none yet.
+    coverage.set_cache_dir(target.cache, read_only=True)
+    for read, what in ((coverage.matrix, "problem-type matrix"), (coverage.variant_rows, "form")):
+        with pytest.raises(coverage.CoverageError, match=f"holds no {what}"):
+            read(ARCH)
+    assert probed(target, 1) and not target.cache.exists()
     assert prepared(target, monkeypatch)["complete"] is True and probed(target, 2)
     assert kinds(target.cache) == ["matrix", "variants"]
     held = snapshot(target.cache)
@@ -267,26 +278,29 @@ def test_a_cache_that_is_only_read_is_used_or_stops_and_is_never_written(
     assert coverage.matrix(ARCH) == rows and coverage.variant_rows(ARCH) == forms
     assert probed(target, 2) and snapshot(target.cache) == held
     # A miss (the entries are another source tree's) stops the reader: the error names what
-    # the cache lacks, and nothing is probed or written.
+    # the cache lacks, and nothing is probed or written. The rows it read a moment ago are
+    # held under the key it read them with, and are not this key's.
     target.keys["source"] = "another tree"
     for read, what in ((coverage.matrix, "problem-type matrix"), (coverage.variant_rows, "form")):
-        fresh(monkeypatch)
         with pytest.raises(coverage.CoverageError, match=f"holds no {what}.* of {ARCH}") as stop:
             read(ARCH)
         assert str(target.cache) in str(stop.value) and "Prepare the cache again" in str(stop.value)
     assert probed(target, 2) and snapshot(target.cache) == held
     # Where the cache may be written the same miss is probed and kept, as ever. That entry is
-    # a build's, not a prepare step's: a process that only reads the cache does not take it.
+    # a build's, not a prepare step's: a process that only reads the cache does not take it,
+    # nor the rows it probed for it a moment ago, which it still holds.
     coverage.set_cache_dir(target.cache)
     fresh(monkeypatch)
     assert coverage.matrix(ARCH) == rows and coverage.variant_rows(ARCH) == forms
     assert probed(target, 3) and len(kinds(target.cache)) == 4
     held = snapshot(target.cache)
     coverage.set_cache_dir(target.cache, read_only=True)
-    fresh(monkeypatch)
     with pytest.raises(coverage.CoverageError, match="one that no prepare step published"):
         coverage.matrix(ARCH)
+    with pytest.raises(coverage.CoverageError, match="holds no form rows"):
+        coverage.variant_rows(ARCH)
     assert probed(target, 3) and snapshot(target.cache) == held
+    fresh(monkeypatch)
     # A prepared entry is taken as it was published or not at all: not with the keys of its
     # rows in another order, which the digest of a build's entry does not see, and not
     # without the prepare step's mark.
@@ -300,16 +314,21 @@ def test_a_cache_that_is_only_read_is_used_or_stops_and_is_never_written(
     for change in (reordered, lambda record: record.pop("prepared")):
         path.write_bytes(published)
         edited(path, change)
+        left = snapshot(target.cache)
         assert coverage._cache_load(path, "matrix", key) == rows  # a build's hit
         assert coverage._prepared(path, "matrix", key) is None
         fresh(monkeypatch)
         with pytest.raises(coverage.CoverageError, match="holds no problem-type matrix"):
             coverage.matrix(ARCH)
+        assert probed(target, 3) and snapshot(target.cache) == left
+    # An entry that cannot be read at all is left as it is, like everything beside it.
     path.write_text("{not json")
+    left = snapshot(target.cache)
     fresh(monkeypatch)
     with pytest.raises(coverage.CoverageError, match="holds no problem-type matrix"):
         coverage.matrix(ARCH)
-    assert path.read_text() == "{not json"
+    assert path.read_text() == "{not json" and snapshot(target.cache) == left
+    assert probed(target, 3)
     # A FIFO in an entry's place does not hold the reader, as it holds a plain open.
     path.unlink()
     os.mkfifo(path)
@@ -351,6 +370,26 @@ def test_an_entry_is_written_where_and_as_the_settings_say_when_it_is_written(
         coverage.set_cache_dir(None)
         raise RuntimeError("stopped")
     assert settings() == (mine, True, False)
+    # While they are pinned the settings stay as they are: a call that would change them is
+    # refused where it is made, and so is the end of a ``with`` that would put others back.
+    with coverage.pinned("a test holds them"):
+        coverage.set_cache_dir(mine)  # as they are
+        for change in (
+            lambda: coverage.set_cache_dir(target.cache),
+            lambda: coverage.set_cache_dir(mine, read_only=True),
+            lambda: coverage.set_cache_dir(None),
+        ):
+            with pytest.raises(coverage.CoverageError, match="may not change now: a test holds"):
+                change()
+        assert settings() == (mine, True, False)
+    outer = coverage.cache_settings()
+    outer.__enter__()
+    coverage.set_cache_dir(target.cache, read_only=True)
+    with coverage.pinned("a test holds them"):
+        with pytest.raises(coverage.CoverageError, match="may not change now: a test holds"):
+            outer.__exit__(None, None, None)
+        assert settings() == (target.cache, True, True)
+    coverage.set_cache_dir(mine)  # no longer pinned
     # An entry is written under the lock that the settings are set under: no change of the
     # directory or the mode falls between the check and the write.
     waited, write = [], schema.atomic_write
@@ -399,22 +438,32 @@ def test_an_entry_is_written_where_and_as_the_settings_say_when_it_is_written(
 def test_the_operand_memory_setting_is_part_of_the_key(target, monkeypatch):
     """A probe without a usable operand budget answers "gap": rows probed under one setting
     are not another's."""
-    coverage.set_cache_dir(target.cache)
+    assert prepared(target, monkeypatch)["complete"] is True
+    held = snapshot(target.cache)
+    coverage.set_cache_dir(target.cache, read_only=True)
+    fresh(monkeypatch)
     rows = coverage.matrix(ARCH)
-    for count, setting in enumerate((str(8 << 30), None), 2):
+    probes = dict(target.calls)
+    # Under another setting, or none, the entries are no hit: a process that only reads the
+    # cache stops, and the directory is as it was.
+    for setting in (str(8 << 30), None):
         if setting is None:
             monkeypatch.delenv(shapes.MEMORY_SETTING)
         else:
             monkeypatch.setenv(shapes.MEMORY_SETTING, setting)
-        before = target.calls["types"]
-        fresh(monkeypatch)
-        assert coverage.matrix(ARCH) == rows
-        assert target.calls["types"] == before + PROBES["types"], setting  # a miss
-        assert len(kinds(target.cache)) == count  # kept under a key of its own
-    monkeypatch.setenv(shapes.MEMORY_SETTING, str(16 << 30))  # the setting of the first entry
+        with pytest.raises(coverage.CoverageError, match="holds no problem-type matrix"):
+            coverage.matrix(ARCH)
+        assert target.calls == probes and snapshot(target.cache) == held, setting
+    monkeypatch.setenv(shapes.MEMORY_SETTING, str(16 << 30))  # the setting of the entries
+    assert coverage.matrix(ARCH) == rows and target.calls == probes
+    # A build that writes its cache probes under the other setting and keeps the rows under
+    # a key of their own.
+    monkeypatch.setenv(shapes.MEMORY_SETTING, str(8 << 30))
+    coverage.set_cache_dir(target.cache)
     fresh(monkeypatch)
-    before = target.calls["types"]
-    assert coverage.matrix(ARCH) == rows and target.calls["types"] == before
+    assert coverage.matrix(ARCH) == rows
+    assert target.calls["types"] == probes["types"] + PROBES["types"]
+    assert kinds(target.cache) == ["matrix", "matrix", "variants"]
 
 
 @needs_generator
@@ -445,10 +494,10 @@ def test_the_mx_cases_follow_the_switch(target, monkeypatch):
     fresh(monkeypatch)
     assert mx.matrix(ARCH) == found and target.calls["mx"] == 2  # a hit
     held = snapshot(target.cache)
-    coverage.set_cache_dir(target.cache, read_only=True)
-    fresh(monkeypatch)
-    with pytest.raises(coverage.CoverageError, match=f"holds no MX cases of {LABEL} of {ARCH}"):
-        mx.matrix(ARCH)
+    coverage.set_cache_dir(target.cache, read_only=True)  # the rows are still in its memory
+    for read in (mx.matrix, coverage.mx_matrix):
+        with pytest.raises(coverage.CoverageError, match=f"holds no MX cases of {LABEL} of {ARCH}"):
+            read(ARCH)
     assert target.calls["mx"] == 2 and snapshot(target.cache) == held
     # The probe processes of a larger listing store their own label's rows where the cache
     # may be written. A prepare step gives them no cache: it keeps their records itself and
@@ -566,9 +615,13 @@ def test_prepare_fills_the_cache_once_and_checks_what_a_reader_finds(target, mon
     report = prepared(target, monkeypatch)
     assert probed(target, 3) and report["complete"] is True
     assert set(states(report).values()) == {"written"} and len(kinds(target.cache)) == 6
-    for name, (path, _) in places(target).items():
+    marks = {}
+    for name, (path, _) in places(target).items():  # the matrix first
         record = json.loads(path.read_text())
-        assert "prepared" not in stored[name] and record.pop("prepared")
+        marks[name] = record.pop("prepared")
+        assert "prepared" not in stored[name] and marks[name]
+        if name == "variants":  # the form rows also name the matrix they go with
+            assert record.pop("matrix") == marks["matrix"]
         assert record == stored[name], name
 
 
@@ -623,6 +676,65 @@ def test_prepare_publishes_no_rows_that_hold_a_tool_failure(target, monkeypatch)
     fresh(monkeypatch)
     assert coverage.matrix(ARCH)[0]["status"] == "served"
     assert "TT" in coverage.variant_rows(ARCH)[0]["layouts"]
+    # The same where the failed matrix is removed and only its form rows are left: they lack
+    # the layout it did not serve, and are not taken beside the new matrix.
+    target.keys["source"] = "a tree of the same failure"
+    target.verdicts["TT"] = FAILED
+    coverage.set_cache_dir(target.cache)
+    fresh(monkeypatch)
+    failing, lacking = coverage.matrix(ARCH), coverage.variant_rows(ARCH)
+    assert failing[0]["status"] == "error" and "TT" not in lacking[0]["layouts"]
+    places(target)["matrix"][0].unlink()
+    target.verdicts.clear()
+    report = prepared(target, monkeypatch)
+    assert report["complete"] is True and set(states(report).values()) == {"written"}
+    coverage.set_cache_dir(target.cache, read_only=True)
+    fresh(monkeypatch)
+    assert "TT" in coverage.variant_rows(ARCH)[0]["layouts"]
+    # Form rows go with the matrix they were probed from: their record names its mark, and
+    # they are taken beside that matrix only. Here a prepare step published both for a
+    # target that did not serve NN (a fact, no failure); the matrix is lost, a build leaves a
+    # failed one in its place, and the target serves NN when the cache is prepared again.
+    # The form rows of the first matrix are marked, well-formed and of this key, and lack NN.
+    target.keys["source"] = "a tree with a gap"
+    target.verdicts["NN"] = {"status": "gap", "served": False, "reason": "no kernel"}
+    report = prepared(target, monkeypatch)
+    assert report["complete"] is True and set(states(report).values()) == {"written"}
+    spots = places(target)
+    first, old = (json.loads(spots[name][0].read_text()) for name in ("matrix", "variants"))
+    assert old["matrix"] == first["prepared"] and "NN" not in old["rows"][0]["layouts"]
+    spots["matrix"][0].unlink()
+    target.verdicts["NN"] = FAILED
+    coverage.set_cache_dir(target.cache)
+    fresh(monkeypatch)
+    assert coverage.matrix(ARCH)[0]["status"] == "error"  # the build's entry in its place
+    target.verdicts.clear()
+    report = prepared(target, monkeypatch)
+    assert report["complete"] is True
+    assert states(report) == {"matrix": "written", "variants": "written", f"mx {LABEL}": "kept"}
+    second, new = (json.loads(spots[name][0].read_text()) for name in ("matrix", "variants"))
+    assert new["matrix"] == second["prepared"] != first["prepared"]
+    assert sorted(new["rows"][0]["layouts"]) == sorted(fakes.LAYOUTS)
+    # A process that only reads the cache holds the two to the same rule: form rows that
+    # name another matrix than the one it plans from are none it can use.
+    coverage.set_cache_dir(target.cache, read_only=True)
+    fresh(monkeypatch)
+    assert sorted(coverage.variant_rows(ARCH)[0]["layouts"]) == sorted(fakes.LAYOUTS)
+
+    def beside(mark):
+        """The form rows as a reader takes them that plans from the matrix of ``mark``."""
+        return coverage._prepared(spots["variants"][0], "variants", spots["variants"][1], mark)
+
+    published = spots["variants"][0].read_bytes()
+    edited(spots["variants"][0], lambda record: record.update(matrix=first["prepared"]))
+    assert beside(second["prepared"]) is None
+    edited(spots["variants"][0], lambda record: record.pop("matrix"))
+    assert beside(second["prepared"]) is None and beside(None) is None
+    fresh(monkeypatch)
+    with pytest.raises(coverage.CoverageError, match="holds no form rows"):
+        coverage.variant_rows(ARCH)
+    spots["variants"][0].write_bytes(published)
+    assert beside(second["prepared"]) is not None and beside(first["prepared"]) is None
     # A form whose probe the toolchain failed, or whose probe process died, is "unresolved"
     # like a search that found no kernel. Such form rows are not published either, and an
     # entry that holds one is not taken, whatever its digests say.
@@ -642,10 +754,11 @@ def test_prepare_publishes_no_rows_that_hold_a_tool_failure(target, monkeypatch)
         assert states(report) == {"matrix": "kept", "variants": "written", f"mx {LABEL}": "kept"}
         path, key = places(target)["variants"]
         published = path.read_bytes()
-        assert coverage._prepared(path, "variants", key) is not None
+        bound = json.loads(places(target)["matrix"][0].read_text())["prepared"]
+        assert coverage._prepared(path, "variants", key, bound) is not None
         edited(path, lambda record: record["rows"][0]["reasons"].update(NT=reason), sign=True)
         assert coverage._cache_load(path, "variants", key) is not None  # well-formed rows
-        assert coverage._prepared(path, "variants", key) is None
+        assert coverage._prepared(path, "variants", key, bound) is None
         path.write_bytes(published)
     # An entry that was changed since it was published is probed again and replaced.
     probes = dict(target.calls)
@@ -662,7 +775,6 @@ def test_prepare_publishes_nothing_of_a_run_in_which_the_guard_refused_a_read(
     library.parent.mkdir()
     library.write_text("Solutions: []\n")
     target.mx[LABEL] = ([], {})
-    stage = (ARCH, LABEL, "NN", "{}", "plain")  # what a stage of a case keeps for the process
 
     def denied():
         try:  # as a probe does, the stand-in turns the refusal into its answer
@@ -672,7 +784,7 @@ def test_prepare_publishes_nothing_of_a_run_in_which_the_guard_refused_a_read(
 
     def reads(arch, label):
         denied()
-        mx._LIBRARY[stage] = {"generation": {"status": "blocked"}}
+        mx._LIBRARY[STAGE] = {"generation": {"status": "blocked"}}
         return copy.deepcopy(target.mx[label])
 
     monkeypatch.setattr(mx, "_label_rows", reads)
@@ -683,13 +795,13 @@ def test_prepare_publishes_nothing_of_a_run_in_which_the_guard_refused_a_read(
     assert str(library) in str(refused.value) and "nothing is published" in str(refused.value)
     assert [violation["path"] for violation in active.violations] == [str(library)]
     # The types and the forms were probed cleanly before the refusal: nothing was written
-    # all the same, and what the process held of the architecture's probes is forgotten, so
+    # all the same, and what the process kept of the architecture's probes is forgotten, so
     # that no later build of this process plans from a refusal.
     assert target.calls["types"] == PROBES["types"] and not target.cache.exists()
-    assert not mx.remembered(ARCH) and stage not in mx._LIBRARY
+    assert ARCH not in mx._MATRIX and STAGE not in mx._LIBRARY
     assert all(ARCH not in memo for memo in (coverage._MATRIX, coverage._VARIANTS, coverage._MX))
     assert coverage.cache_writable()
-    # Not again in this process, which may hold more of the refused run than those rows.
+    # Not again in this process: what is published is what one process probed.
     monkeypatch.setattr(mx, "_label_rows", lambda arch, label: copy.deepcopy(target.mx[label]))
     with pytest.raises(coverage.CoverageError, match="in a new process"):
         coverage.prepare(ARCH)
@@ -710,9 +822,9 @@ def test_prepare_publishes_nothing_of_a_run_in_which_the_guard_refused_a_read(
             denied()
         return target.keys.get("scorer", "scorer")
 
-    def once_more(arch, labels):
+    def once_more(arch, labels, fresh=False):
         late.append(arch)
-        return again(arch, labels)
+        return again(arch, labels, fresh)
 
     monkeypatch.setattr(coverage, "scorer_digest", scorer)
     monkeypatch.setattr(coverage, "_places", once_more)
@@ -722,16 +834,127 @@ def test_prepare_publishes_nothing_of_a_run_in_which_the_guard_refused_a_read(
             prepared(target, monkeypatch)
     assert late == [ARCH] and str(library) in str(refused.value)
     assert snapshot(target.cache) == held
-    # A process that holds anything of the architecture's probes does not prepare it: what
-    # it holds may be another environment's, or a refused run's.
+    assert ARCH not in coverage._MATRIX and ARCH not in mx._MATRIX  # forgotten here too
+    # That was the last read which decides what is published: from the moment the key was
+    # computed again to the first write the step reads nothing. It compares what it holds in
+    # memory, whether it probed the rows (a new tree) or read them (the entries that are there).
+    monkeypatch.setattr(coverage, "scorer_digest", lambda arch: target.keys.get("scorer", "scorer"))
+    taken, publish = coverage._prepared, coverage._publish
+    counted = []
+
+    def noted(step, function):
+        """``function``, noting how many accesses the guard has checked: once the key is
+        computed, and before an entry is written or read back."""
+
+        def run(*arguments, **options):
+            if step != "key":
+                counted.append((step, guard.active().events))
+            found = function(*arguments, **options)
+            if step == "key":
+                counted.append((step, guard.active().events))
+            return found
+
+        return run
+
+    monkeypatch.setattr(coverage, "_places", noted("key", again))
+    monkeypatch.setattr(coverage, "_publish", noted("write", publish))
+    monkeypatch.setattr(coverage, "_prepared", noted("read back", taken))
+    with fakes.session(tmp_path):
+        report = prepared(target, monkeypatch)
+        assert report["complete"] is True and set(states(report).values()) == {"written"}
+        assert [step for step, _ in counted] == ["key", *["write"] * 3, *["read back"] * 2]
+        assert counted[0][1] == counted[1][1] < counted[2][1]
+        del target.keys["source"]
+        counted.clear()
+        report = prepared(target, monkeypatch)
+        assert report["complete"] is True and set(states(report).values()) == {"kept"}
+        assert [step for step, _ in counted] == ["key", "read back", "read back"]
+        assert counted[0][1] == counted[1][1] < counted[2][1]
+    for name, function in (("_places", again), ("_publish", publish), ("_prepared", taken)):
+        monkeypatch.setattr(coverage, name, function)
+    held = snapshot(target.cache)
+    # A read refused later, while the entries are written and read back, is reported too.
+    # Those entries stay, being as probed; what the process kept of the probes does not.
+
+    def taking(path, kind, key, bound=None):
+        if late and kind == "matrix":
+            denied()
+        return taken(path, kind, key, bound)
+
+    def publishing(path, data):
+        late.append(path)  # from the first entry on, the matrix is read with a refusal
+        return publish(path, data)
+
+    monkeypatch.setattr(coverage, "_prepared", taking)
+    monkeypatch.setattr(coverage, "_publish", publishing)
+    target.keys["source"] = "a third tree"
     late.clear()
-    kept = ((mx, "_LIBRARY", stage), (mx, "_NATIVE", ARCH), (mx, "_SCALED", (ARCH, "S", 32)))
-    for module, name, key in (*kept, (coverage, "_SCORER", ARCH), (coverage, "_MATRIX", ARCH)):
-        fresh(monkeypatch)
+    with fakes.session(tmp_path):
+        with pytest.raises(coverage.CoverageError, match="published and read back") as refused:
+            prepared(target, monkeypatch)
+    assert str(library) in str(refused.value) and len(kinds(target.cache)) == 9
+    assert {name: at for name, at in snapshot(target.cache).items() if name in held} == held
+    assert ARCH not in coverage._MATRIX and ARCH not in mx._MATRIX
+    monkeypatch.setattr(coverage, "_prepared", taken)
+    monkeypatch.setattr(coverage, "_publish", publish)
+    held = snapshot(target.cache)
+
+    # The probe processes of a larger listing: one that fails does not take what the others
+    # refused with it. The step hears each of them out, so that a refusal of another is in
+    # its guard's record, and then fails as the first one did.
+    class Futures(fakes.Pool):
+        def submit(self, function, *args):
+            future = Future()
+            try:
+                future.set_result(Futures.worker(*args))
+            except Exception as error:  # as the future of a process that failed
+                future.set_exception(error)
+            return future
+
+    def pooled(arch, label, cache_dir, rules):
+        if label == LABEL:
+            raise RuntimeError("the probe process of the first type died")
+        refusals = [{"event": "open", "path": str(library), "reason": "denied"}]
+        audit = {"violations": refusals if label == "c" else [], "accessed": {}}
+        return copy.deepcopy(target.mx[label]), audit
+
+    monkeypatch.setattr(mx, "ProcessPoolExecutor", Futures)
+    monkeypatch.setattr(Futures, "worker", pooled)
+    target.mx.update({name: ([], {}) for name in ("c", "d")})
+    target.keys["source"] = "a fourth tree"
+    with fakes.session(tmp_path) as active:
+        with pytest.raises(RuntimeError, match="the first type died"):
+            prepared(target, monkeypatch, mx_workers=2)
+    assert [violation["path"] for violation in active.violations] == [str(library)]
+    assert snapshot(target.cache) == held and ARCH not in mx._MATRIX
+    for name in ("c", "d"):
+        del target.mx[name]
+    # What a process kept of the architecture before is not used: the step drops it, the
+    # toolchain's answers with it, and probes as a new process does.
+    asked = []
+
+    @functools.lru_cache(maxsize=None)
+    def toolchain(arch):
+        asked.append(arch)
+        return {"assembler": "of another installation"}
+
+    monkeypatch.setattr(oracle, "toolchain", toolchain)
+    fresh(monkeypatch)
+    oracle.toolchain(ARCH)
+    stale = ((mx, "_LIBRARY", STAGE), (mx, "_NATIVE", ARCH), (mx, "_SCALED", (ARCH, "S", 32)))
+    for module, name, key in (*stale, (coverage, "_SCORER", ARCH), (coverage, "_MATRIX", ARCH)):
         monkeypatch.setitem(getattr(module, name), key, {"status": "blocked"})
-        with pytest.raises(coverage.CoverageError, match="in a new process"):
-            coverage.prepare(ARCH)
-    assert late == [] and snapshot(target.cache) == held
+    target.keys["source"] = "a fifth tree"
+    probes = dict(target.calls)
+    coverage.set_cache_dir(target.cache)
+    report = coverage.prepare(ARCH)
+    assert report["complete"] is True and set(states(report).values()) == {"written"}
+    assert target.calls == {  # the types and the forms; the MX stand-in of this test counts none
+        name: count + PROBES.get(name, 0) for name, count in probes.items()
+    }
+    assert oracle.toolchain.cache_info().currsize == 0 and asked == [ARCH]
+    assert STAGE not in mx._LIBRARY and ARCH not in mx._NATIVE and ARCH not in coverage._SCORER
+    assert coverage.matrix(ARCH)[0]["status"] == "served"  # the rows it probed, not the stale ones
 
 
 @needs_generator
@@ -795,6 +1018,103 @@ def test_prepare_publishes_the_rows_it_probed_under_the_key_it_started_with(
         with pytest.raises(coverage.CoverageError, match="were changed in this process") as stopped:
             prepared(target, monkeypatch, progress=spoils)
         assert "(matrix)" in str(stopped.value) and snapshot(target.cache) == held
+    # Changed and put back before the step looks, the same change reaches nothing: the forms
+    # are probed from the step's own copy of the matrix record, as it was probed or read, not
+    # from the rows another caller can reach meanwhile.
+    borrowed, probe_forms = {}, coverage.variants
+
+    def borrows(line):
+        if line == f"probing the forms of every served type on {ARCH}":
+            borrowed["TT"] = coverage.matrix(ARCH)[0]["layouts"].pop("TT")
+
+    def returning(arch, rows, workers=1, progress=None):
+        found = probe_forms(arch, rows, workers, progress)
+        if borrowed:  # as it was, once the forms are probed
+            coverage.matrix(arch)[0]["layouts"]["TT"] = borrowed.pop("TT")
+        return found
+
+    monkeypatch.setattr(coverage, "variants", returning)
+    for read in (False, True):
+        target.keys["source"] = f"borrowed tree {read}"
+        if read:
+            assert prepared(target, monkeypatch)["complete"] is True
+            places(target)["variants"][0].unlink()
+        report = prepared(target, monkeypatch, progress=borrows)
+        assert report["complete"] is True and not borrowed
+        assert (states(report)["matrix"], states(report)["variants"]) == (
+            "kept" if read else "written",
+            "written",
+        )
+        spots = places(target)
+        matrix, forms = (json.loads(spots[name][0].read_text()) for name in ("matrix", "variants"))
+        assert sorted(forms["rows"][0]["layouts"]) == sorted(fakes.LAYOUTS)
+        assert forms["matrix"] == matrix["prepared"]  # the record names the matrix it goes with
+    monkeypatch.setattr(coverage, "variants", probe_forms)
+    held = snapshot(target.cache)
+    # No other thread of the process writes the cache while the step probes. One that asks
+    # for a type's MX cases meanwhile probes them for itself and stores nothing. Those are
+    # not the step's rows: it publishes none of them and says that the entry is missing.
+    target.keys["source"] = "a tree of two threads"
+    seen, probes = [], dict(target.calls)
+
+    def asks(line):
+        if line == f"probing the forms of every served type on {ARCH}":
+
+            def other():
+                mx.matrix(ARCH, only=["c"])
+                seen.append((coverage.cache_writable(), snapshot(target.cache) == held))
+
+            thread = threading.Thread(target=other)
+            thread.start()
+            thread.join()
+
+    report = prepared(target, monkeypatch, progress=asks)
+    assert seen == [(False, True)] and report["complete"] is False
+    assert states(report) == {
+        "matrix": "written",
+        "variants": "written",
+        f"mx {LABEL}": "written",
+        "mx c": "missing",
+        "mx d": "written",
+    }
+    assert target.calls["mx"] == probes["mx"] + 3  # each type once: c by the other thread
+    report = prepared(target, monkeypatch)  # a new process: its step probes c and publishes it
+    assert report["complete"] is True and states(report)["mx c"] == "written"
+    assert all(json.loads(spot.read_text())["prepared"] for spot, _ in places(target).values())
+    held = snapshot(target.cache)
+    # The key is computed again from the files once the probes have ended, not taken from
+    # what the process kept of them: a tree that changed meanwhile stops the publication.
+    tree, plain = ["a tree"], coverage.source_digest
+
+    @functools.lru_cache(maxsize=None)
+    def kept_digest():
+        return tree[0]
+
+    def edits(line):
+        if line == f"probing the MX cases of c on {ARCH}":
+            tree[0] = "the tree, edited"
+            assert coverage.source_digest() == "a tree"  # what the process kept of it
+
+    monkeypatch.setattr(coverage, "source_digest", kept_digest)
+    with pytest.raises(coverage.CoverageError, match="cache key .* changed while it was probed"):
+        prepared(target, monkeypatch, progress=edits)
+    assert tree == ["the tree, edited"] and snapshot(target.cache) == held
+    monkeypatch.setattr(coverage, "source_digest", plain)
+    # A cache that lies inside what its key is computed from changes that key once its
+    # entries are there: no reader would find them, and the step says so.
+    inside, plain = tmp_path / "generator" / "cache", coverage.generator_digest
+
+    def listing():  # as the digest of a tree that holds the cache directory
+        return ",".join(sorted(entry.name for entry in inside.glob("*.json"))) or "no file yet"
+
+    monkeypatch.setattr(coverage, "generator_digest", listing)
+    coverage.set_cache_dir(inside)
+    fresh(monkeypatch)
+    with pytest.raises(coverage.CoverageError, match="is another one now that its") as moved:
+        coverage.prepare(ARCH)
+    assert str(inside) in str(moved.value) and len(kinds(inside)) == 5
+    monkeypatch.setattr(coverage, "generator_digest", plain)
+    assert snapshot(target.cache) == held
     # The form owners are part of the form rows' key. Registered while the MX cases are
     # probed, an owner stops the publication: the form rows were listed without it.
     target.keys["source"] = "a third tree"
@@ -807,7 +1127,8 @@ def test_prepare_publishes_the_rows_it_probed_under_the_key_it_started_with(
         prepared(target, monkeypatch, progress=registers)
     monkeypatch.delitem(axes.OWNERS, "late")
     assert snapshot(target.cache) == held
-    # So does a change of the cache settings meanwhile: to read only, or to another directory.
+    # The cache settings are held while the step runs: a call that would change them, to
+    # read only or to another directory, is refused where it is made, and nothing is published.
     elsewhere = tmp_path / "elsewhere"
     for change in (
         lambda: coverage.set_cache_dir(target.cache, read_only=True),
@@ -818,9 +1139,25 @@ def test_prepare_publishes_the_rows_it_probed_under_the_key_it_started_with(
             if line == f"probing the MX cases of d on {ARCH}":
                 change()
 
-        with pytest.raises(coverage.CoverageError, match="the cache settings changed"):
+        with pytest.raises(coverage.CoverageError, match="may not change now: a prepare step"):
             prepared(target, monkeypatch, progress=switches)
         assert snapshot(target.cache) == held and not elsewhere.exists()
+        assert settings() == (target.cache, True, False)
+    # A cache that the environment names is still the one it names once the probes have
+    # ended, or nothing is published.
+    monkeypatch.setattr(coverage, "CACHE_DIR", None)
+    monkeypatch.setattr(coverage, "_CACHE_DIR_SET", False)
+    monkeypatch.setenv(coverage.CACHE_ENV, str(target.cache))
+    fresh(monkeypatch)
+
+    def renames(line):
+        if line == f"probing the MX cases of d on {ARCH}":
+            monkeypatch.setenv(coverage.CACHE_ENV, str(elsewhere))
+
+    with pytest.raises(coverage.CoverageError, match="the cache settings changed"):
+        coverage.prepare(ARCH, progress=renames)
+    assert snapshot(target.cache) == held and not elsewhere.exists()
+    monkeypatch.delenv(coverage.CACHE_ENV)
     # An entry that cannot be written is missing, and the form rows are not published
     # without the matrix they were probed from.
     publish = coverage._publish
@@ -963,7 +1300,7 @@ def test_the_cache_options_are_refused_where_they_cannot_hold(
     beside = tmp_path / "jobs" / "cache"
     beside.mkdir(parents=True)
     said = refused("--out", job, "--coverage-cache", beside)
-    assert f"--coverage-cache {beside}: the library-free guard of this command refuses" in said
+    assert f"--coverage-cache {beside}: the file-read guard of this command refuses" in said
     assert f"inside the denied library root {beside}" in said
     # A directory the guard denies as it is written, wherever its link leads.
     logic, elsewhere = tmp_path / "logic", tmp_path / "elsewhere"
@@ -973,7 +1310,7 @@ def test_the_cache_options_are_refused_where_they_cannot_hold(
     monkeypatch.setenv("KINTSUGI_LOGIC_ROOT", str(logic))
     for command in (["--out", job], ["--prepare"]):
         said = refused(*command, "--coverage-cache", logic / "link")
-        assert f"--coverage-cache {logic / 'link'}: the library-free guard" in said
+        assert f"--coverage-cache {logic / 'link'}: the file-read guard" in said
         assert f"inside the denied library root {logic}" in said
     (logic / "sub").mkdir()
     (tmp_path / "way").symlink_to(logic / "sub")
@@ -984,7 +1321,7 @@ def test_the_cache_options_are_refused_where_they_cannot_hold(
     monkeypatch.setattr(coverage, "_CACHE_DIR_SET", False)
     monkeypatch.setenv(coverage.CACHE_ENV, str(beside))
     said = refused("--out", job, "--read-only-cache")
-    assert f"{coverage.CACHE_ENV} {beside}: the library-free guard" in said
+    assert f"{coverage.CACHE_ENV} {beside}: the file-read guard" in said
     monkeypatch.delenv(coverage.CACHE_ENV)
     assert not job.exists() and not target.cache.exists() and not list(beside.iterdir())
     assert not list(elsewhere.iterdir())
@@ -997,27 +1334,81 @@ def test_the_cache_options_are_refused_where_they_cannot_hold(
     assert not written.exists()
     said = refused("--out", written, "--coverage-cache", target.cache)
     assert f"is {old}, which exists and is not an empty directory" in said
+    # No cache lies inside what its key is computed from (the package, the generator, the
+    # rocisa module): its entries would change the key they are kept under.
+    hashed, scanned = tmp_path / "generator", shares._scanned
+    monkeypatch.setattr(shares, "_scanned", lambda: [hashed])
+    for command in (["--out", job], ["--prepare"]):
+        said = refused(*command, "--coverage-cache", hashed / "Kintsugi" / "cache")
+        assert f"lies inside {hashed}, which the cache key is computed from" in said
+    monkeypatch.setattr(shares, "_scanned", scanned)
+    assert not hashed.exists()
     # A cache that is only read must be one: a temporary directory inside it would take the
-    # build's temporary files.
+    # build's temporary files. That holds for every place ``tempfile`` may choose: what the
+    # process has set, the variables, the directories it falls back to and, last, the
+    # working directory.
     target.cache.mkdir(parents=True)
+    only_read = f"lies inside the cache of --read-only-cache ({target.cache}), which is only read"
     monkeypatch.setenv("TMPDIR", str(target.cache / "scratch"))
     said = refused("--out", job, "--coverage-cache", target.cache, "--read-only-cache")
-    assert f"TMPDIR ({target.cache / 'scratch'}) lies inside the cache {target.cache}" in said
+    assert f"TMPDIR ({target.cache / 'scratch'}) {only_read}" in said
     monkeypatch.delenv("TMPDIR")
     chosen = tempfile.tempdir
     monkeypatch.setattr(tempfile, "tempdir", str(target.cache))
     said = refused("--out", job, "--coverage-cache", target.cache, "--read-only-cache")
-    assert f"the temporary directory of this process ({target.cache}) lies inside" in said
+    assert f"the temporary directory of this process ({target.cache}) {only_read}" in said
     monkeypatch.setattr(tempfile, "tempdir", chosen)
+    assert [name for name, _ in driver._scratch()][-4:] == [
+        *(f"the temporary directory {name}" for name in ("/tmp", "/var/tmp", "/usr/tmp")),
+        "the working directory",
+    ]
+    (target.cache / "work").mkdir()
+    monkeypatch.chdir(target.cache / "work")
+    said = refused("--out", job, "--coverage-cache", target.cache, "--read-only-cache")
+    assert f"the working directory ({target.cache / 'work'}) {only_read}" in said
+    monkeypatch.chdir(tmp_path)
+    (target.cache / "work").rmdir()
     # And it must hold the entries of this toolchain and these sources: the command names
     # what it lacks, probes nothing and makes nothing.
     said = refused("--out", job, "--coverage-cache", target.cache, "--read-only-cache")
     assert f"{target.cache} lacks the problem-type matrix, the form rows of {ARCH}" in said
     assert "prepare the cache again here (--prepare), then build" in said
-    # No command writes a cache that the process has set to be read only.
+    # What the command reads while it computes the key for that check, it reads under the
+    # rules of its session. A read they refuse stops it, however the reader took the refusal.
+    earlier = tmp_path / "jobs" / "earlier" / "library.yaml"  # beside the job: an earlier job's
+    earlier.parent.mkdir()
+    earlier.write_text("Solutions: []\n")
+    plain = coverage.scorer_digest
+
+    def scorer(arch):
+        try:
+            open(earlier).close()
+        except PermissionError:  # as a scan that goes on without what it may not read
+            pass
+        return plain(arch)
+
+    monkeypatch.setattr(coverage, "scorer_digest", scorer)
+    said = refused("--out", job, "--coverage-cache", target.cache, "--read-only-cache")
+    assert f"refused a read while the cache key was computed ({earlier})" in said
+    monkeypatch.setattr(coverage, "scorer_digest", plain)
+    # No command writes into a cache that the process has set to be read only: not as the
+    # cache it prepares or keeps its probes in (that directory, one inside it or one around
+    # it), not as its job, and not through its temporary files.
     coverage.set_cache_dir(target.cache, read_only=True)
-    for command in (["--prepare"], ["--out", job, "--coverage-cache", target.cache]):
-        assert "is set to be read only in this process" in refused(*command)
+    for command in (
+        ["--prepare"],
+        ["--prepare", "--coverage-cache", target.cache / "sub"],
+        ["--out", job, "--coverage-cache", target.cache],
+        ["--out", job, "--coverage-cache", target.cache.parent],
+    ):
+        assert "the cache that this process only reads" in refused(*command)
+    for out in (target.cache / "job", target.cache):
+        said = refused("--out", out)
+        assert f"the coverage cache {target.cache}, which this process only reads, lie" in said
+    monkeypatch.setenv("TMPDIR", str(target.cache / "scratch"))
+    said = refused("--out", job)
+    assert f"TMPDIR ({target.cache / 'scratch'}) lies inside the coverage cache of this" in said
+    monkeypatch.delenv("TMPDIR")
     coverage.set_cache_dir(None)
     # A command that is refused for another reason leaves no cache behind either.
     said = refused("--out", job, "--coverage-cache", target.cache, "--helpers", -1)
@@ -1086,8 +1477,23 @@ def test_a_build_reads_a_prepared_cache_without_probing_or_writing(
     assert run("--coverage-cache", target.cache, "--prepare", "--workers", 1) == 0
     held = snapshot(target.cache)
     assert probed(target, 2) and probes_said(capsys.readouterr().out)
+    # What the command reads while it checks the cache, before its session starts, is read
+    # under the session's rules and is in the session's audit: here a file that only that
+    # check opens.
+    witness, opened, digest = tmp_path / "witness.txt", [], coverage.scorer_digest
+    witness.write_text("read once, by the check of the cache\n")
+
+    def scorer(arch):
+        if not opened:
+            opened.append(witness.read_text())
+        return digest(arch)
+
+    monkeypatch.setattr(coverage, "scorer_digest", scorer)
     for name, options in (("read", ["--read-only-cache"]), ("kept", [])):
-        fresh(monkeypatch)
+        if name == "kept":
+            # The first of the two runs in the process that probed and prepared: what that
+            # process holds of its own probes is not what it plans from.
+            fresh(monkeypatch)
         handed.clear()
         out = tmp_path / name / "job"
         assert run("--out", out, "--coverage-cache", target.cache, *options) == 0
@@ -1101,13 +1507,14 @@ def test_a_build_reads_a_prepared_cache_without_probing_or_writing(
         job = json.loads((out / "zero-shot-job.json").read_text())
         produced = job["timing"]["discovery"]
         assert [produced[kind]["computed"] for kind in ("matrix", "variants")] == [False, False]
-        session = job["library_free"]["session"]
+        session = job["file_read_audit"]["session"]
         assert session["status"] == "guarded" and session["violations"] == 0
         assert str(target.cache) not in session["deny_roots"] + session["allowed_roots"]
         audit = json.loads((out / "library-free-audit.json").read_text())
         assert sorted(p for p in audit["paths"] if p.startswith(str(target.cache))) == sorted(
             str(path) for path in target.cache.iterdir()
         )
+        assert (str(witness) in audit["paths"]) is (name == "read") and len(opened) == 1
         # And the job is the probing build's: its record, every library record and logic
         # file, the scope and the freeze.
         reading = job_of(out)
@@ -1137,6 +1544,19 @@ def test_a_build_reads_a_prepared_cache_without_probing_or_writing(
     with pytest.raises(coverage.CoverageError, match=f"holds no form rows of {ARCH}"):
         run("--out", out, "--coverage-cache", target.cache, "--read-only-cache")
     assert probed(target, 2) and handed == [] and not list(out.glob("*/*.yaml"))
+    assert guard.active() is None and settings() == (None, True, False)
+    # The entries a build of this process stored, and the rows it still holds of its probes,
+    # are no prepared cache: a command of the same process that only reads that directory
+    # finds every file there, and stops where it reads the first.
+    own = tmp_path / "own" / "cache"
+    fresh(monkeypatch)
+    assert run("--out", tmp_path / "writing" / "job", "--coverage-cache", own) == 0
+    capsys.readouterr()
+    left, probes = snapshot(own), dict(target.calls)
+    handed.clear()
+    with pytest.raises(coverage.CoverageError, match=f"holds no problem-type matrix of {ARCH}"):
+        run("--out", tmp_path / "strict" / "job", "--coverage-cache", own, "--read-only-cache")
+    assert target.calls == probes and snapshot(own) == left and handed == []
     assert guard.active() is None and settings() == (None, True, False)
 
 
@@ -1233,12 +1653,19 @@ def test_the_shares_of_a_job_and_their_merge_read_a_prepared_cache_or_none(
     assert probed(target, 2) and not (other.root / shares.OUTCOME).exists()
     assert settings() == (target.cache, True, True) and not other.building
     del target.keys["source"]
-    # The cache a share reads is the prepared one from its first step to its last. Another
-    # directory, or the same one to be written, set while it is built: nothing is taken.
+    # The cache a share reads is the prepared one from its first step to its last: its
+    # settings are pinned while it is built. A call that would set another directory, or the
+    # same one to be written, is refused where it is made, and so is the end of a ``with``
+    # that began before the build and would put other settings back. Nothing is taken.
+    outer = coverage.cache_settings()
+    coverage.set_cache_dir(None)
+    outer.__enter__()
+    coverage.set_cache_dir(target.cache, read_only=True)
     for number, change in enumerate(
         (
             lambda: coverage.set_cache_dir(tmp_path / "another"),
             lambda: coverage.set_cache_dir(target.cache),
+            lambda: outer.__exit__(None, None, None),
         )
     ):
         fresh(monkeypatch)
@@ -1249,10 +1676,24 @@ def test_the_shares_of_a_job_and_their_merge_read_a_prepared_cache_or_none(
             if " libraries " in note:  # the plan is made: the rows were read
                 change()
 
-        with pytest.raises(shares.ShareError, match="the coverage cache was changed"):
+        with pytest.raises(coverage.CoverageError, match="may not change now: a share or a"):
             driver.build_all(ARCH, late.job, workers=2, progress=changes, shares=late)
         assert not (late.root / shares.OUTCOME).exists() and not late.building
         assert settings() == (target.cache, True, True)
+    # Settings that were changed past that, without the call, are found where the share next
+    # looks: it takes nothing then either.
+    fresh(monkeypatch)
+    late = shares.Share(tmp_path / "late-3" / "job", 1, 1)
+    late.reserve()
+
+    def bypasses(note):
+        if " libraries " in note:
+            monkeypatch.setattr(coverage, "CACHE_READ_ONLY", False)
+
+    with pytest.raises(shares.ShareError, match="the coverage cache was changed"):
+        driver.build_all(ARCH, late.job, workers=2, progress=bypasses, shares=late)
+    assert not (late.root / shares.OUTCOME).exists() and not late.building
+    assert settings() == (target.cache, True, True)
     assert probed(target, 2) and snapshot(target.cache) == held
     assert not (tmp_path / "another").exists()
     # A cache that the process may write is no prepared one: it is switched off while a share

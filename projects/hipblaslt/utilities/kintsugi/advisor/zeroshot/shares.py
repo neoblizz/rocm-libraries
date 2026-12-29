@@ -899,15 +899,25 @@ class _Plan:
         when the build ends. One cache is not switched off: a prepared one, which the process
         only reads (``coverage.set_cache_dir(path, read_only=True)``; ``prepared`` says
         which). It plans from that cache or stops, and writes none; the processes it starts
-        are given none either way. ShareError as ``_refuse``."""
+        are given none either way. The settings are pinned for the build: a call that would
+        change them meanwhile is refused where it is made (``coverage.pinned``). ShareError
+        as ``_refuse``."""
         from . import coverage
 
         self._refuse()
-        cache = coverage._cache_dir()
-        where = None if cache is None else str(Path(cache).resolve())
-        reads = cache is not None and coverage.CACHE_READ_ONLY
         named = os.environ.get(coverage.CACHE_ENV)
-        with coverage.cache_settings():  # the directory and its mode are put back
+        with coverage.cache_settings(), contextlib.ExitStack() as held:
+            # The directory and its mode are put back when the build ends.
+            with coverage._CACHE_LOCK:  # read and pinned in one step
+                cache, reads = coverage._settings()
+                where = None if cache is None else str(Path(cache).resolve())
+                if reads:
+                    held.enter_context(
+                        coverage.pinned(
+                            f"a share or a merge reads the prepared coverage cache {where}, "
+                            "and no other, until its build ends"
+                        )
+                    )
             self.prepared, self.uncached = (where, None) if reads else (None, where)
             if not reads:
                 coverage.set_cache_dir(None)
@@ -926,18 +936,14 @@ class _Plan:
         that one, still read only, and no other."""
         from . import coverage
 
-        cache = coverage._cache_dir()
+        cache, only_read = coverage._settings()
         if self.prepared is None:
             if cache is not None:
                 raise ShareError(
                     "a coverage cache was switched on while the job was built: a share and a "
                     "merge use none"
                 )
-        elif (
-            cache is None
-            or str(Path(cache).resolve()) != self.prepared
-            or not coverage.CACHE_READ_ONLY
-        ):
+        elif cache is None or str(Path(cache).resolve()) != self.prepared or not only_read:
             raise ShareError(
                 "the coverage cache was changed while the job was built: a share and a merge "
                 f"read the prepared one ({self.prepared}) and no other, and write none"

@@ -265,40 +265,50 @@ hand.
   the directory as `--coverage-cache DIR` (default `KINTSUGI_COVERAGE_CACHE`) for the length of the
   command, and
   `python3 -m kintsugi.advisor.zeroshot.driver --arch A --coverage-cache DIR --prepare [--workers N]`
-  fills it and builds nothing (`coverage.prepare`). It probes what the directory does not hold as a
-  prepare step publishes it, under a guard with the rules of a build's session, and writes nothing while
-  it probes: each record is kept in memory at the point where a build would have stored it. It publishes
-  the records once the probes have ended, the guard has refused no read, the key, the form owners and the
-  cache settings are those the probes started under, and the rows the process holds are still the ones it
-  kept or read (the forms are probed from the matrix it holds): each entry whole, with a mark
-  (`prepared`, the digest of its rows in the order they were probed), the form rows only with their
-  matrix. It removes nothing. It then reads each entry back as a reader takes it and exits 0 only if
-  every entry is there and equal to what was probed. Rows with a tool failure are not published: a matrix
-  with one, the form rows probed from it (they are probed in the layouts it serves), form rows whose own
-  probe the toolchain failed or whose probe process died, and a type's MX cases with one. An entry that a
-  build stored has no mark: the step probes it again and replaces it. After a refused read nothing is
-  published and what the process holds of the probes is forgotten. The step runs once in a process, and
-  only in one that holds nothing of the architecture's probes, so that what it publishes is what one
-  process probed under one key; the MX cases are probed in no more processes than a build starts for
-  them. Run it with the toolchain and the sources of the builds.
+  fills it and builds nothing (`coverage.prepare`). The step starts from nothing the process kept of
+  the architecture (its rows, what the toolchain answered, the digests of the sources) and runs once in a
+  process, so that what it publishes is what one process probed under one key. It probes what the
+  directory does not hold as a prepare step publishes it, under a guard with the rules of a build's
+  session, and no thread of the process writes the cache while it probes: the step holds each record in
+  memory, taken at the point where a build would have stored the rows or where they were read. The cache
+  settings are held meanwhile: a call that would change them is refused. The forms are probed from the
+  step's own copy of the matrix record, and their record names that matrix by its mark. It publishes the
+  records once the probes have ended, the cache settings, the key (computed again from the files) and the
+  form owners are those the probes started under, the rows the process holds are still the ones of the
+  step's records, and the guard has refused no read; it reads nothing between the key's computation and
+  the first write. Each entry is written whole, with a mark (`prepared`, the digest of its rows in the
+  order they were probed), the form rows only with their matrix. It removes nothing. It then reads each
+  entry back as a reader takes it and exits 0 only if every entry is there and equal to what was probed.
+  Rows with a tool failure are not published: a matrix with one, the form rows probed from it (they are
+  probed in the layouts it serves), form rows whose own probe the toolchain failed or whose probe process
+  died, and a type's MX cases with one. An entry that a build stored has no mark: the step probes it
+  again and replaces it. After a refused read nothing is published and what the process holds of the
+  probes is forgotten. The MX cases are probed in no more processes than a build starts for them. Run it
+  with the toolchain and the sources of the builds.
 - **A cache that is only read.** With `--read-only-cache`
   (`coverage.set_cache_dir(path, read_only=True)`) a build plans from a prepared cache or stops. It takes
-  an entry only with the prepare step's mark and with its rows in the order they were probed, reads it
-  from a regular file without waiting, creates or replaces nothing in the directory, not even the
-  directory, and probes nothing in its place. Where the cache has no entry for its toolchain and sources,
-  the driver names what is missing (the matrix, the form rows, the MX cases of a type) before it makes
+  an entry only with the prepare step's mark and with its rows in the order they were probed, the form
+  rows only beside the matrix their record names, reads it from a regular file without waiting, creates
+  or replaces nothing in the directory, not even the directory, and probes nothing in its place. What it
+  holds in memory it holds under the directory and the key it read it with: rows the process probed
+  itself, or read under other settings, are not used. Where the cache has no entry for its toolchain
+  and sources, the driver names what is missing (the matrix, the form rows, the MX cases of a type)
+  before it makes
   anything, and an entry that is refused when it is read stops the build there (`CoverageError`). So the
   builds of one job, on any hosts, plan from the same rows, those one prepare step probed, or none of
   them plans: the job is the same as a probing build's (`tests/test_prepared_cache.py`). What a build
   derives beside these three it still derives itself: the kernel plan of a base library with a 4- or
   6-bit input. The cache and the job must not lie inside one another, and the cache must lie apart from
   the job's parent directory: what stands beside a job is an earlier job to the build's guard, so every
-  read of it would be refused. A temporary directory (`TMPDIR`) must not lie inside a cache that is only
-  read. The driver refuses each of these, when the command names the cache or reads it only, before it
-  makes anything, and it then judges the job directory where its path leads. A build that gives none of
-  these options uses the environment's cache as before: it probes what the cache lacks and keeps it. A
-  share and a merge of a job built as shares (§3.12) are such builds when they are given
-  `--read-only-cache`, and use no cache at all otherwise.
+  read of it would be refused. No cache lies inside what its key is computed from (the package, the
+  generator, the rocisa module): its entries would change the key. No directory that `tempfile` may use
+  (the process's own choice, `TMPDIR`, `TEMP`, `TMP`, `/tmp`, `/var/tmp`, `/usr/tmp`, the working
+  directory) may lie inside a cache that is only read, and no command writes inside a cache that its
+  process has set to be read only. The driver refuses each of these before it makes anything, and it
+  then judges the job directory where its path leads. A command that only reads its cache holds that
+  setting until it ends. A build that gives none of these options uses the environment's cache as
+  before: it probes what the cache lacks and keeps it. A share and a merge of a job built as shares
+  (§3.12) are such builds when they are given `--read-only-cache`, and use no cache at all otherwise.
 - A build probes the forms before it synthesizes any library, so a failure there leaves no library
   without a job record. Each type's forms still run in a process of their own, and one that dies is
   still isolated down to the form that killed it; that process is now a probe process like the
@@ -2716,7 +2726,8 @@ gate, the job record, the freeze and its verification.
   (`--coverage-cache DIR --read-only-cache`, §3.1). The share or the merge then plans from the
   rows one prepare step probed, or stops, and writes none; the processes it starts are still
   given no cache, and the cache must be that one, read only, from the first step of the build to
-  its last. The command refuses a cache that a share or a merge would write.
+  its last: its settings are held for the build, and a call that would change them is refused
+  where it is made. The command refuses a cache that a share or a merge would write.
   Its discovery probes within the CPU budget of the build. Refused before anything is made: a
   compiler launcher (`Tensile_ASM_COMPILER_LAUNCHER`, `Tensile_CXX_COMPILER_LAUNCHER`: a program of
   the host that runs in front of the compiler, which no fingerprint states); the generator's debug
