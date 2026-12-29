@@ -211,10 +211,12 @@ def _relabelled(value, old, new):
 def comparable(result):
     """``harness.comparable`` of a job without what only a sharded build has: its ``shards``
     directory (the transport, outside the frozen set) and the ``shards`` section of its
-    record. The job is compared through links beside it, so the transport is not touched."""
+    record. The job is compared through links beside it, so the transport is not touched.
+    The worker count and the CPU budget of a record are those of the process that wrote it,
+    one host of several: they are left out as between runs of different worker counts."""
     root = Path(result["out_dir"])
     if not (root / shards.DIRECTORY).is_dir():
-        found = harness.comparable(result)
+        found = harness.comparable(result, across_workers=True)
     else:
         mirror = root.with_name(root.name + ".compared")
         shutil.rmtree(mirror, ignore_errors=True)
@@ -228,7 +230,7 @@ def comparable(result):
                 else:
                     (mirror / relative).parent.mkdir(parents=True, exist_ok=True)
                     os.link(path, mirror / relative)
-            found = harness.comparable(dict(result, out_dir=str(mirror)))
+            found = harness.comparable(dict(result, out_dir=str(mirror)), across_workers=True)
             # The records name the job itself: what the harness writes for its root.
             found = _relabelled(found, str(root), "<out>")
         finally:

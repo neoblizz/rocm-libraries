@@ -131,6 +131,8 @@ def test_a_job_built_by_any_number_of_hosts_is_the_job_of_one(
     assert [process.wait(timeout=120) for process in started] == [0] * workers
     assert json.loads((job / "shards" / "closed").read_text())["reason"] == "built"
     assert cases.comparable(result) == cases.comparable(single)
+    # Left out of that comparison: the worker count and CPU budget of the coordinator alone.
+    assert (result["workers"], result["cpu_budget"]["cpus"], single["workers"]) == (2, 2, 12)
     assert result["verdict"]["status"] == "incomplete"  # the failed libraries, as on one host
     assert result["verdict"]["reasons"] == single["verdict"]["reasons"]
     assert freeze.verify(job)["status"] == "verified"
