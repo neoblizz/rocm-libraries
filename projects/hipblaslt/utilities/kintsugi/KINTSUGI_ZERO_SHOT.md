@@ -1951,18 +1951,30 @@ Each one imports fresh, installs its own guard and exits when its library is don
 outnumber the slots and a worker that dies fails its own library only. A slot is one live process of
 any kind: a library's worker, a helper it runs (a helper of an exact count, or one on a lent slot) or a
 discovery probe (§3.1). The tools a worker runs and waits for (the assembler, a build check) hold no
-slot of their own: the worker waits meanwhile, and the build checks take turns (below). A worker leads a process group of its own, which it reports as it starts, and
-a helper watches its worker: it ends within half a second of it, unless it is stopped or held in
+slot of their own: the worker waits meanwhile, and the build checks take turns (below).
+
+A worker leads a process group of its own, which it reports as it starts; one that cannot (not
+allowed, no process groups on the platform) fails there, before anything of its library has run. A
+helper watches its worker: it ends within half a second of it, unless it is stopped or held in
 native code. When a worker has exited, its slots are free once that group is empty. If something is
 still in it after ten seconds (a tool the worker had started, a helper that could not end itself), the
-library's outcome is handed to the build and its slots stay charged to the budget, quarantined, until
-the group is seen empty: no other library, helper or probe is started on them, and the build does
-not wait for them. Nothing is signalled by number. A worker that could not report a group (none on
-the platform, not allowed) cannot be watched: its executor's confirmation that the worker has exited
-frees its slots. If an executor fails to close, nothing confirms the worker's exit: the library fails
-with that error, and its slots are not given out again in this process; a request they leave no room
-for fails instead of waiting. Otherwise a library's slots are free, or quarantined, before its
-outcome is handed to the build.
+library's outcome is handed to the build and its slots stay charged to the budget, quarantined: no
+other library, helper or probe is started on them, the build does not wait for them, and they are
+free when the group is seen empty. Nothing in the group is signalled, since its number may be
+another's by then; a process that has the worker's number, or one in the group that is not the
+build's to ask about, shows that it is. After 1,000 s, longer than any tool a worker waits for,
+quarantined slots count as lost: they are not given out again in this process, and a request they
+leave no room for fails instead of waiting. A cancelled build withdraws the libraries it has not
+started, so it does not wait for such slots.
+
+The executor's close confirms that a worker has exited. If the close fails, or a worker was spawned
+and never given its library (the executor's own thread could not start), the build ends that worker
+through its own handle and waits for it, and the library fails, with its own error if it had one.
+Only if that fails too is the exit unconfirmed and are the slots lost at once. Every library has a
+thread of its own in the build's process from the moment it is submitted, which closes the
+library's executor, settles its slots and then hands its outcome to the build: a library's slots are
+free, or quarantined, before its outcome is handed over, and the end of one library waits neither
+for a thread nor for another library.
 
 - **Budget.** The CPUs the process may use (affinity mask, cgroup quota), capped by the Slurm allocation
   of its task (`SLURM_CPUS_PER_TASK`, else `SLURM_CPUS_ON_NODE`), by the operator (`--cpu-budget` on the
