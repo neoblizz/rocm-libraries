@@ -5,8 +5,11 @@
 
 import base64
 import json
+import re
+from collections import Counter
 from copy import deepcopy
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from tensilelite.Kintsugi.space import evidence as records
@@ -21,9 +24,13 @@ from tensilelite.Kintsugi.space.schema import (
 )
 
 from .. import bench_runner
+from .. import structure as plans
+from ..queue import prioritize
 from ..schema import SchemaError, edit_id, encode, report_digest, sha256
 from ..space import collect, imports, reader
+from ..space_html import DESCRIPTION, page_payload
 from ..structure import candidate_id
+from . import cases
 from .space_cases import FIXTURE, FIXTURES, activated, kintsugi, requires_generator
 
 EXAMPLE = Path(__file__).with_name("fixtures") / "viz" / "example.json"
@@ -187,7 +194,7 @@ def test_legacy_identifiers_resolve_both_ways(document, report):
 def test_a_changed_report_is_refused(document, report):
     shifted = deepcopy(report)
     shifted["candidates"][0]["edit"]["exact_index"] = 1
-    with pytest.raises(SchemaError):
+    with pytest.raises(SchemaError, match="edit ID does not match canonical edit"):
         imports.import_report(matching(document, report), resealed(shifted))
     with pytest.raises(SchemaError, match="checksum"):
         imports.import_report(matching(document, report), dict(report, compute_units=304))
@@ -218,6 +225,16 @@ def test_a_report_of_another_logic_file_is_kept_unbound(document, report, unchec
         "exact row 1 does not select slot 0",
         "the measured edit is not bound to a stored witness",
     }
+    # Nor does a slot or an exact row the file does not hold.
+    for name, reason in (
+        ("solution_index", "the logic file has no slot 7"),
+        ("exact_index", "the logic file has no exact row 7"),
+    ):
+        shifted = deepcopy(report)
+        shifted["candidates"][0]["edit"][name] = 7
+        found = imports.import_report(matching(document, report), resealed(shifted))
+        reasons = {item["payload"]["reason"] for item in found if item["kind"] == "unbound"}
+        assert reasons == {reason, "the measured edit is not bound to a stored witness"}
 
 
 @pytest.mark.parametrize(
@@ -235,6 +252,11 @@ def test_a_report_of_another_logic_file_is_kept_unbound(document, report, unchec
             ),
             "is not the problem 256x512x1x4096",
         ),
+        # A row index the reader could not decide selects no kernel.
+        (
+            lambda section: section["rows"].update(state="indeterminate", cause="IndexOrder"),
+            "the row index of the logic file is indeterminate",
+        ),
     ],
 )
 def test_every_part_of_a_facts_identity_must_agree(document, report, change, reason, unchecked):
@@ -248,6 +270,41 @@ def test_every_part_of_a_facts_identity_must_agree(document, report, change, rea
     assert not [item for item in found if item["kind"] in ("move", "measurement")][:1] or (
         reason == "is not the problem 256x512x1x4096"
     )
+    # Nothing at all binds: the four edits and the three measurements are kept unbound.
+    assert Counter(item["kind"] for item in found) == {"unbound": 7}
+
+
+@pytest.mark.parametrize(
+    "change, reason",
+    [
+        # An unchecked kernel (state 3, indeterminate) is a declaration, never a witness.
+        (
+            lambda space: space["witnesses"][0].update(states=[0, 3], unchecked={"1": "NoReject"}),
+            "slot 1 is indeterminate: a declaration, not a witness",
+        ),
+        # A parameter the catalog of this file has no launch field for.
+        (
+            lambda space: space["catalog"].update(
+                fields=[
+                    field
+                    for field in space["catalog"]["fields"]
+                    if field["id"] != "launch/WorkGroupMapping"
+                ]
+            ),
+            "the catalog has no launch field WorkGroupMapping",
+        ),
+    ],
+)
+def test_a_fact_that_names_no_witness_leaves_the_others_bound(document, report, change, reason):
+    """Either way two of the report's four edits still bind, each with its measurement."""
+    space = matching(document, report)
+    change(space)
+    validate(space)
+    found = imports.import_report(space, report)
+    reasons = {item["payload"]["reason"] for item in found if item["kind"] == "unbound"}
+    assert reasons == {reason, "the measured edit is not bound to a stored witness"}
+    kinds = dict(alias=2, forecast=2, measurement=2, move=2, unbound=3)
+    assert Counter(item["kind"] for item in found) == kinds
 
 
 def test_reports_rebuild_one_by_one_and_keep_unresolved_rows(document, report, unchecked):
@@ -272,6 +329,65 @@ def test_reports_rebuild_one_by_one_and_keep_unresolved_rows(document, report, u
         "measurements": [],
         "unresolved": other["unresolved"],
     }
+
+
+def test_a_bench_run_that_timed_nothing_says_what_each_launch_met(document):
+    """A skipped edit was refused before it was timed; an error decided nothing. A legal
+    edit no override can express has no recipe, and a blind prediction stays blind."""
+    refused, crashed = cases.edit(0), cases.edit(1, rows=32)
+    fixed = cases.edit(
+        1, rows=32, parameter=cases.NON_DIRECTIONAL, before=8, after=1, runtime_expressible=False
+    )
+    plan = cases.candidates(refused, crashed, fixed)
+    forecast = cases.predictions(plan)
+    blind = dict(status="unsupported", detail="The model reads no field that this edit changes.")
+    forecast["predictions"][2].update(blind, base_us=None, edit_us=None, predicted_delta_pct=None)
+    report = prioritize(plan, forecast)
+    space = matching(document, resealed(report))
+    # Planned and not yet measured, a report imports its edits and their forecasts alone.
+    planned = imports.import_all(space, reports=[(report, None)])
+    assert records.summary(planned)["kinds"] == dict(alias=3, forecast=3, move=3)
+    # The records of a run that timed neither edit, as the runner writes them.
+    device = {"id": "0", "name": "test device"}
+    untimed = dict(schema="kintsugi.measurement/1", verifier="bench", bitwise_ok=None)
+    untimed.update(noise_floor_pct=1.0, max_spread_pct=5.0, repeats=5, relaunches=0)
+    untimed.update(timing_status=dict(converged=0, stable=0, noisy=0))
+    untimed.update(device=device, incumbent=None, commands={})
+    refusal = "HIPBLAS_STATUS_INVALID_VALUE"
+    report["measurements"] = [
+        dict(untimed, edit_id=refused["id"], decision="skipped", detail=refusal),
+        dict(untimed, edit_id=crashed["id"], decision="error", detail="baseline exited 1"),
+    ]
+    environment = dict(bench_sha256="c" * 64, hipblaslt_build="build 1", gcn_arch_name="gfx1201")
+    environment.update(compute_units=None, devices=[device])
+    report.update(verifier="bench", noise_floor_pct=1.0, environment=environment)
+    attached = imports.import_all(space, reports=[(resealed(report), None)])
+    validate(attached)
+    kinds = dict(alias=3, forecast=3, measurement=2, move=3, runtime=3)
+    assert records.summary(attached)["kinds"] == kinds
+    facts = dict(candidates=report["candidates"], measurements=report["measurements"])
+    assert imports.report_facts(attached) == dict(facts, unresolved=[])
+    measured = {item["payload"]["decision"]: item for item in by_kind(attached, "measurement")}
+    skipped, failed = measured["skipped"]["subject"], measured["error"]["subject"]
+    # A measurement of a run names the device and the build that ran it, and is no preview.
+    assert (skipped["base"]["device"], skipped["base"]["build"]) == ("gfx1201:0", "build 1")
+    assert measured["skipped"]["payload"]["preview"] is False
+    assert measured["skipped"]["payload"]["base_us"] is None
+    runs = {item["subject"]["id"]: item["payload"] for item in by_kind(attached, "runtime")}
+    assert set(runs) == {skipped["trial"]["id"], failed["base"]["id"], failed["trial"]["id"]}
+    # The refused edit was not accepted; nothing is said of the stored launch it never timed.
+    assert runs[skipped["trial"]["id"]]["accepted"] is False
+    assert runs[skipped["trial"]["id"]]["detail"] == refusal
+    # The failed run kept both launches, neither as accepted nor as refused.
+    assert [runs[failed[part]["id"]]["accepted"] for part in ("base", "trial")] == [None, None]
+    moves = {item["payload"]["change"]["id"]: item["payload"] for item in by_kind(attached, "move")}
+    assert moves[refused["id"]]["realization"] == ["launch_override"]
+    assert moves[refused["id"]]["recipe"]["realization"] == ["launch_override"]
+    assert moves[fixed["id"]]["realization"] == [] and moves[fixed["id"]]["recipe"] is None
+    texts = Counter(
+        records.forecast_text(item["payload"]) for item in by_kind(attached, "forecast")
+    )
+    assert texts == {"+10.00%": 2, records.BLIND: 1}
 
 
 def receipt(measurement, edit, *, status="complete"):
@@ -444,6 +560,7 @@ def test_structural_moves_keep_changes_closure_and_quantities(document, plan):
             assert len(recipe["arguments"]) - 1 == len(names - set(candidate["removed"]))
             shells = [command["shell"] for command in recipe["commands"]]
             assert "--diff" in shells[0] and shells[1].startswith("git apply --check")
+            assert len(shells) == 2  # the fixture sits in no library tree: nothing to rebuild
     assert moves and refusals and released
     # MIWaveTile [2, 8] of slot 0 is the oracle's own released example.
     miwt = [
@@ -455,6 +572,53 @@ def test_structural_moves_keep_changes_closure_and_quantities(document, plan):
     (miwt,) = miwt
     assert miwt["subject"]["mode"] == "released"
     assert miwt["payload"]["closure"] == {"StoreVectorWidth": [4, 2], "VectorWidthA": [4, 2]}
+    # The plan of a logic file in a library tree ends every recipe in the scoped rebuild.
+    shipped = deepcopy(structure)
+    shipped["source"]["logic_file"] = (
+        "projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/"
+        "aquavanjaram/gfx942/Equality/gfx942.yaml"
+    )
+    rebuilt = by_kind(imports.import_all(document, structures=[(shipped, None)]), "move")
+    assert len(rebuilt) == moves + released
+    build = "invoke build -ca gfx942 -f gfx942/Equality/*".split()
+    for item in rebuilt:
+        commands = item["payload"]["recipe"]["commands"]
+        assert len(commands) == 3 and commands[2]["argv"] == build
+
+
+def test_a_scored_plan_keeps_one_forecast_per_legal_value_and_exact_row(document, plan):
+    structure, _ = plan
+
+    def answer(proposal):
+        """A scorer that reads the wave tile and no other field."""
+        if proposal["param"] == "MIWaveTile":
+            return (100.0, 80.0)
+        return "The model reads no field that this edit changes."
+
+    scorer = SimpleNamespace(predict=lambda asked: cases.structural_predictions(asked, answer))
+    scored = plans.score(deepcopy(structure), scorer)
+    expected = {
+        (candidate["id"], row): "-20.00%" if parameter["name"] == "MIWaveTile" else records.BLIND
+        for solution, parameter, candidate in plans.candidates(scored)
+        if candidate["legal"]
+        for row in solution["rows"]
+    }
+    assert set(expected.values()) == {"-20.00%", records.BLIND}
+    # Without forecasts the same comparisons say that no scorer was asked.
+    for held, texts in ((scored, expected), (structure, dict.fromkeys(expected, "not asked"))):
+        attached = imports.import_all(document, structures=[(held, None)])
+        forecasts = by_kind(attached, "forecast")
+        assert len(forecasts) == len(expected)
+        assert texts == {
+            (item["payload"]["candidate"], item["payload"]["row"]): records.forecast_text(
+                item["payload"]
+            )
+            for item in forecasts
+        }
+        # Each compares the stored kernel with the result of the move, which is no witness.
+        assert all(item["subject"]["trial"]["witness"] is None for item in forecasts)
+        assert all(item["subject"]["trial"]["move"] for item in forecasts)
+    assert {item["payload"]["detail"] for item in forecasts} == {"The plan asked no scorer."}
 
 
 def test_without_evidence_the_space_still_builds_and_lights(document, report, plan):
@@ -466,6 +630,51 @@ def test_without_evidence_the_space_still_builds_and_lights(document, report, pl
     reader.validate(stripped)
     assert reader.light(stripped, 0, 0) == reader.light(matching(document, report), 0, 0)
     assert reader.load(json.dumps(attached).encode())["evidence"] == attached["evidence"]
+
+
+def test_the_page_carries_the_oracle_requests_whole(document):
+    asked = dict(document, queries=json.loads(QUERIES.read_bytes()))
+    payload = page_payload(asked)
+    (space,) = payload["spaces"]
+    assert "moves" not in space
+    assert space["requests"] == records.query_requests(asked, 0)
+    # A released answer is kept beside its refused request, never in place of it.
+    for entry in space["requests"]:
+        if (entry["move"] or {}).get("mode") == "released":
+            assert entry["state"] == "refused" and entry["released"]["state"] == "accepted"
+
+
+def test_the_page_explains_a_refusal_by_its_call_site_or_by_its_words(document):
+    """A refusal that names its rule is explained by it. One that kept only the generator's
+    words is matched against the rule inventory, and labelled as a match of the message."""
+    why = json.loads(QUERIES.read_bytes())[3]  # PrefetchGlobalRead = 3: the kernel's LDS use
+    (rule,) = records.recorded_rules(why["rules"])
+    section = document["witnesses"][0]
+    subject = records.request(section["ids"][0], 0, why["request"])
+    made = {"producer": {"name": "test"}, "source_digest": None}
+    said = records.record(subject, "refusal", {"reasons": why["reasons"]}, **made)
+    named = records.record(subject, "refusal", {"reasons": why["reasons"], "rules": [rule]}, **made)
+    loose = records.record(
+        {"kind": "unbound"}, "unbound", {"reason": "no witness", "fact": {}}, **made
+    )
+    attached = records.attach(document, [said, named, loose])
+    (space,) = page_payload(attached)["spaces"]
+    assert space["explain"] == {
+        named["id"]: {"rules": [rule], "how": "call-site"},
+        said["id"]: {"rules": [rule], "how": "message"},
+    }
+    # Every record goes to its section, and one bound to no section to the first.
+    assert space["evidence"] == attached["evidence"] and loose in space["evidence"]
+
+
+def test_the_page_cuts_a_field_description_at_its_limit(document):
+    first, second, *rest = document["catalog"]["fields"]
+    whole, long = "x" * DESCRIPTION, "y" * (DESCRIPTION + 1)
+    fields = [dict(first, description=whole), dict(second, description=long), *rest]
+    shown = dict(document, catalog=dict(document["catalog"], fields=fields))
+    (catalog,) = page_payload(shown)["catalogs"].values()
+    assert catalog["fields"][0]["description"] == whole
+    assert catalog["fields"][1]["description"] == "y" * (DESCRIPTION - 1) + "…"
 
 
 def test_the_command_line_attaches_evidence(tmp_path, plan):
@@ -522,6 +731,8 @@ def test_the_command_line_attaches_phase3_queries_and_report_arrays(tmp_path):
     saved.write_text(json.dumps(broken))
     refused = kintsugi("space", "evidence", "--logic", FIXTURE, "--query", saved)
     assert refused.returncode != 0 and b"Traceback" not in refused.stderr
+    assert refused.returncode == 5
+    assert b"no loaded logic file holds the base witness " + b"0" * 32 in refused.stderr
     # A saved array of reports reads like the reports one by one.
     many = tmp_path / "reports.json"
     many.write_text(json.dumps([json.loads(EXAMPLE.read_bytes())]))
@@ -530,11 +741,53 @@ def test_the_command_line_attaches_phase3_queries_and_report_arrays(tmp_path):
     assert records.summary(json.loads(output.read_bytes()))["kinds"] == {"unbound": 7}
 
 
+def test_each_file_joins_the_document_that_holds_its_witnesses(document, report, tmp_path):
+    """Two loaded files: a query, a report and a receipt each go to the one they name, and a
+    receipt that names neither is kept on the first, unbound."""
+    twin = matching(document, report)
+    queries = json.loads(QUERIES.read_bytes())
+    measured = report["measurements"][0]
+    pending, stray = tmp_path / "pending.json", tmp_path / "stray.json"
+    pending.write_bytes(encode(receipt(measured, measured["edit_id"], status="in_progress")))
+    stray.write_bytes(encode(receipt(dict(measured, edit_id="9" * 64), "9" * 64)))
+    wanted = collect.Requests(
+        queries=[QUERIES, QUERIES], reports=[EXAMPLE], receipts=[pending, stray]
+    )
+    first, second = collect.attach_all([document, twin], [], wanted)
+    # The queries were asked of the fixture's own witnesses; a file named twice is read once.
+    assert first["queries"] == queries and second["queries"] == []
+    # The report names the twin's logic file, and so does the receipt of one of its edits.
+    bound = dict(alias=4, forecast=4, measurement=3, move=3, refusal=1, unbound=1)
+    assert collect.counts([first, second]) == [
+        dict(records=1, kinds=dict(unbound=1), forecasts={}),
+        dict(records=16, kinds=bound, forecasts=dict(ok=3, unsupported=1)),
+    ]
+    assert [item["payload"]["reason"] for item in imports.unbound(first)] == [
+        "no imported report names this edit"
+    ]
+    assert [item["payload"]["reason"] for item in imports.unbound(second)] == [
+        "the receipt holds no finished measurement"
+    ]
+    # A query of a witness neither file holds is an error, never dropped; so is one this
+    # catalog cannot have asked.
+    lost = dict(queries[0], base=dict(queries[0]["base"], witness="0" * 32))
+    with pytest.raises(SchemaError, match="no loaded logic file holds the base witness 0{32}"):
+        collect.attach_queries([document, twin], [lost])
+    foreign = dict(queries[0], catalog="0" * 32)
+    with pytest.raises(SchemaError, match=f"query {queries[0]['id']}: query 0: another catalog"):
+        collect.attach_queries([document, twin], [foreign])
+
+
 def test_requests_name_the_kinds_they_load():
     assert collect.parse_compare("0:1") == (0, 1, None)
     assert collect.parse_compare("3:2:7") == (3, 2, 7)
-    for text in ("0", "a:b", "0:1:2:3", "1:1"):
-        with pytest.raises(ValueError):
+    for text, message in (
+        ("0", "BASE:TRIAL[:ROW]"),
+        ("a:b", "BASE:TRIAL[:ROW]"),
+        ("0:1:2:3", "BASE:TRIAL[:ROW]"),
+        ("1:1", "--compare 1:1: compare two different kernels"),
+    ):
+        with pytest.raises(ValueError, match=re.escape(message)):
             collect.parse_compare(text)
 
 
