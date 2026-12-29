@@ -836,7 +836,8 @@ def test_a_toolchain_that_cannot_answer_stops_the_enumeration_with_its_reason(mo
     from kintsugi.advisor.zeroshot import oracle, synth
 
     shape, ptype = [16, 16, 16, 1], oracle.problem_type(BF16, "NN", False)
-    plain = oracle.Oracle("gfx942", ptype)
+    assembler, capabilities = oracle.toolchain("gfx942")  # probed first, as the callers do
+    plain = oracle.Oracle("gfx942", ptype, toolchain=(assembler, capabilities))
 
     def asked(answer):
         def run(command, *arguments, **options):
@@ -864,7 +865,7 @@ def test_a_toolchain_that_cannot_answer_stops_the_enumeration_with_its_reason(mo
     def cannot_run(*_arguments):
         raise OSError("no such assembler")
 
-    broken = oracle.Oracle("gfx942", ptype, toolchain=(cannot_run, oracle.toolchain("gfx942")[1]))
+    broken = oracle.Oracle("gfx942", ptype, toolchain=(cannot_run, capabilities))
     certificate = broken.derive(synth.mi_probe(shape))
     assert certificate.legal
     with pytest.raises(oracle.ToolError, match="the assembler could not run: no such assembler"):
