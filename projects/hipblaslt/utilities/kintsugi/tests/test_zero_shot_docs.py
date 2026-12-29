@@ -236,7 +236,7 @@ def test_the_runbook_uses_only_options_its_commands_define(capsys, tmp_path):
         "freeze",
         "challenge",
         "evaluation",
-        "promotion",
+        "acceptance",
     }
     defined, by_module = set(), {}
     for module, arguments in found:
@@ -325,7 +325,7 @@ def _finished_job(tmp_path, monkeypatch, bench_help):
     (bar,) = re.findall(r"```json\n(.*?)\n```", runbook(), re.DOTALL)
     files = {
         "methodology.json": json.dumps(methodology()),
-        "bar.json": bar,
+        "criteria.json": bar,
         "bench-help.txt": bench_help,
     }
     for name, content in files.items():
@@ -391,12 +391,14 @@ def test_the_runbook_plans_with_the_default_methodology_as_written(tmp_path, mon
     assert record["source"] == "built-in default" and record["overridden"] == []
     assert record["document"] == methodology_module.default() == shown["document"]
     assert plan["flags_validated"] is True
-    assert plan["dataset"]["isolation"] == "proven" and plan["gates"]["document"] == json.loads(bar)
+    assert plan["dataset"]["withheld_from_build"] == "proven" and plan["acceptance_criteria"][
+        "document"
+    ] == json.loads(bar)
     # The default states every run-time condition of the job, as the step says: the plan is
     # a promotion plan, and the command prints no reason. The host alpha and the paddings
     # hold the values the default records a source for; the base cases time them, so each
     # condition is excluded with its value.
-    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    assert plan["label"] == "acceptance" and plan["diagnostic_reasons"] == []
     kept = {
         "alpha_host_scalar": {"alpha": 1},
         "padded_leading_dimensions": {"padding": 0},
@@ -416,7 +418,9 @@ def test_the_runbook_plans_with_the_default_methodology_as_written(tmp_path, mon
         left = {}
         for row in library["conditions"]:
             # no condition a library admits is left without a case or a reason
-            timed = row["status"] == "planned" and row["cases"] >= 1 and "unstated" not in row
+            timed = (
+                row["status"] == "planned" and row["cases"] >= 1 and "not_timed_because" not in row
+            )
             assert timed or (row["status"] == "excluded" and row["reason"]), row
             if row["condition"] in kept:
                 left[row["condition"]] = (row["status"], row["evidence"])
@@ -426,7 +430,7 @@ def test_the_runbook_plans_with_the_default_methodology_as_written(tmp_path, mon
         }, library["layout"]
     assert not [entry for entry in plan["steps"]["timing"] if entry.get("condition") in kept]
     lines = printed["evaluation plan"].splitlines()
-    assert lines[0] == f"promotion plan: {len(plan['steps']['timing'])} timing entries"
+    assert lines[0] == f"acceptance plan: {len(plan['steps']['timing'])} timing commands"
     assert lines[1] == "methodology: built-in default"
     assert lines[2:-1] == []
     assert re.fullmatch(r"plan_sha256 [0-9a-f]{64}", lines[-1])
@@ -452,7 +456,7 @@ def test_the_runbook_plans_with_the_default_methodology_as_written(tmp_path, mon
     always = {"alpha_host_scalar", "padded_leading_dimensions", "padded_batch_strides"}
     assert always <= named <= UNSTATED, reasons
     lines = printed["evaluation plan"].splitlines()
-    assert lines[0] == f"diagnostic plan: {len(plan['steps']['timing'])} timing entries"
+    assert lines[0] == f"diagnostic plan: {len(plan['steps']['timing'])} timing commands"
     assert lines[1] == "methodology: built-in default with overrides"
     assert lines[2:-1] == [f"diagnostic: {reason}" for reason in reasons]
     assert re.fullmatch(r"plan_sha256 [0-9a-f]{64}", lines[-1])
@@ -462,15 +466,15 @@ def test_the_runbook_plans_with_the_default_methodology_as_written(tmp_path, mon
 def test_the_runbook_finishes_as_written(tmp_path, monkeypatch, capsys):
     """Every command of steps 6 to 11 as the runbook gives it, after the server has exited:
     the offline gate, the trace review, the freeze check, one plan with the bar the runbook
-    shows and a dataset the session was denied, the record and the promotion check."""
+    shows and a dataset the session was denied, the record and the acceptance check."""
     out, values, bar = _finished_job(tmp_path, monkeypatch, HELP)
     ran = []
     for module, written in commands("Step 6."):
         name = _named(module, written)
-        if name in ("evaluation record", "promotion"):
+        if name in ("evaluation record", "acceptance"):
             assert "--plan-sha256 <plan_sha256>" in written, written
-        if name == "promotion":
-            assert "--ingest-sha256 <ingest_sha256>" in written, written
+        if name == "acceptance":
+            assert "--result-set-sha256 <result_set_sha256>" in written, written
         if "<results dir>" in written and "<results dir>" not in values:
             # Step 10, the GPU run: one result row per planned step, as arrays in three files.
             values["<results dir>"] = _write(out, _rows(out, values["<plan_sha256>"]), files=3)
@@ -495,8 +499,8 @@ def test_the_runbook_finishes_as_written(tmp_path, monkeypatch, capsys):
             assert entry(module)(shlex.split(arguments)) == 1
             assert "a plan exists for this freeze" in capsys.readouterr().err
         if name == "evaluation record":
-            values["<ingest_sha256>"] = re.search(
-                r"ingest_sha256 ([0-9a-f]{64})$", printed.out, re.M
+            values["<result_set_sha256>"] = re.search(
+                r"result_set_sha256 ([0-9a-f]{64})$", printed.out, re.M
             )[1]
             # With results recorded, the plan command is refused for that reason.
             assert entry(planned[0])(shlex.split(planned[1])) == 1
@@ -510,10 +514,12 @@ def test_the_runbook_finishes_as_written(tmp_path, monkeypatch, capsys):
         "challenge",
         "evaluation plan",
         "evaluation record",
-        "promotion",
+        "acceptance",
     ]
     plan = fakes.load(out / "evaluation/plan.json")
-    assert plan["label"] == "promotion" and plan["flags_validated"] is True
-    assert plan["dataset"]["isolation"] == "proven" and plan["gates"]["document"] == json.loads(bar)
+    assert plan["label"] == "acceptance" and plan["flags_validated"] is True
+    assert plan["dataset"]["withheld_from_build"] == "proven" and plan["acceptance_criteria"][
+        "document"
+    ] == json.loads(bar)
     results = fakes.load(out / "evaluation/results.json")
-    assert results["status"] == "complete" and results["bar"]["passes"] is True
+    assert results["status"] == "checks_passed" and results["speedup"]["passes"] is True

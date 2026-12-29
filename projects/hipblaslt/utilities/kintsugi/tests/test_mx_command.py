@@ -131,14 +131,19 @@ def test_the_command_prints_the_counts_and_failures_of_the_report_it_writes(
         )
     probes.answers[custom] = verdict(custom, "excluded", "assembly", by_hand, kind="custom")
     cases = len(list(mx.cases(only=(F8,))))
-    groups = [f"  excluded x2 at generation: {no_kernel}", f"  excluded x1 at assembly: {by_hand}"]
+    groups = [
+        f"  not supported (2 cases, at generation): {no_kernel}",
+        f"  not supported (1 case, at assembly): {by_hand}",
+    ]
     # Every case the API accepts is served or ruled out with its evidence: complete. The
     # larger group of excluded cases comes first.
     out = tmp_path / "mx.json"
     assert mx.main(["--arch", ARCH, "--type", F8, "--output", str(out)]) == 0
     assert capsys.readouterr().out.splitlines() == [
-        f"gfxX MX: {cases} cases of 1 types, api_refused {cases - 4}, served 1, gap 0, "
-        "inconclusive 0, error 0, excluded 3, conditional 0, custom_kernel 1",
+        f"gfxX MX support check: {cases} cases of 1 data type: 1 supported, 0 not buildable, "
+        "0 undetermined, 3 not supported (1 of them left to a hand-written kernel), 0 check "
+        f"error, {cases - 4} refused by the hipBLASLt API; 0 accepted by the API only under a "
+        "condition",
         *groups,
     ]
     report = json.loads(out.read_text())
@@ -178,13 +183,15 @@ def test_the_command_prints_the_counts_and_failures_of_the_report_it_writes(
     scaled = "BLK32_UE8M0_32_8_EXT+BLK32_UE8M0_32_8_EXT column/column"
     lines = capsys.readouterr().out.splitlines()
     assert lines[:5] == [
-        f"gfxY MX: {cases} cases of 1 types, api_refused {cases - 7}, served 1, gap 1, "
-        "inconclusive 1, error 1, excluded 3, conditional 1, custom_kernel 1",
+        f"gfxY MX support check: {cases} cases of 1 data type: 1 supported, 1 not buildable, "
+        "1 undetermined, 3 not supported (1 of them left to a hand-written kernel), 1 check "
+        f"error, {cases - 7} refused by the hipBLASLt API; 1 accepted by the API only under a "
+        "condition",
         *groups,
-        f"  gaps: f8->bf16/f32 NN {scaled}: scoring: the scorer ranks no MX block",
-        f"  inconclusive: f8->bf16/f32 NT {scaled}: generation: no kernel and no refusal",
+        f"  not buildable: f8->bf16/f32 NN {scaled}: scoring: the scorer ranks no MX block",
+        f"  undetermined: f8->bf16/f32 NT {scaled}: generation: no kernel and no refusal",
     ]
-    cut = f"  errors: f8->bf16/f32 TT {scaled}: generation: toolchain: "
+    cut = f"  check error: f8->bf16/f32 TT {scaled}: generation: toolchain: "
     assert lines[5:] == [cut + "x" * (240 - len(cut))] and len(lines[5]) == 240
     assert [path.name for path in tmp_path.iterdir()] == ["mx.json"]  # no --output, no file
 
@@ -233,8 +240,11 @@ def test_verdicts_are_probed_once_and_read_back_equal_from_the_cache(
     assert mx.main([*command, "--output", str(tmp_path / "second.json")]) == 1
     assert capsys.readouterr().out == first and probes.probed == [gap, served, plain]
     assert (tmp_path / "second.json").read_text() == (tmp_path / "first.json").read_text()
-    assert first.splitlines()[0].endswith(
-        ", served 2, gap 1, inconclusive 0, error 0, excluded 0, conditional 0, custom_kernel 0"
+    head = first.splitlines()[0]
+    statuses = ": 2 supported, 1 not buildable, 0 undetermined, 0 not supported (0 of them left "
+    assert statuses + "to a hand-written kernel), 0 check error, " in head
+    assert head.endswith(
+        " refused by the hipBLASLt API; 0 accepted by the API only under a condition"
     )
     # The rows that were read back are the rows that were probed, case by case.
     said = []
@@ -252,8 +262,8 @@ def test_verdicts_are_probed_once_and_read_back_equal_from_the_cache(
     monkeypatch.setattr(mx, "_MATRIX", {})
     assert mx.matrix(ARCH, only=[F8, FP4], progress=said.append, workers=1) == found
     assert said == [
-        "probing the MX cases of f8->bf16/f32 on gfxX",
-        "probing the MX cases of fp4->f32/f32 on gfxX",
+        "checking TensileLite support for the MX cases of f8->bf16/f32 on gfxX",
+        "checking TensileLite support for the MX cases of fp4->f32/f32 on gfxX",
     ]
     assert probes.probed == [gap, served, plain] * 2 and len(list(cache.iterdir())) == 4
 

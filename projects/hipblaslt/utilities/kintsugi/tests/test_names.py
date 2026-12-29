@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 
 import pytest
-from kintsugi.advisor.zeroshot import coverage, driver, freeze, names, provenance
+from kintsugi.advisor.zeroshot import coverage, driver, freeze, guard, names, provenance
 
 from . import zeroshot_fakes as fakes
 
@@ -568,3 +568,588 @@ def test_an_earlier_result_of_a_build_from_the_logic_tree_reads_with_todays_name
         "outcome": "failed",
         "loader_check": {"reason": "failed"},
     }
+
+
+# --- how Origami ranks, the request a job seals and the file-read audit (table ``SERVER``) ---
+# The fixtures hold the keys of this table and none that another table renames. A record of
+# the fake build is taken back to the earlier names by ``fakes.earlier_names``, which undoes
+# the rules of this table alone.
+
+
+def _probe(key, status):
+    """A scorer probe as a job records it, with its profile under ``key``."""
+    profile = {"status": status, "source": "a device record", "device": {"kind": "properties"}}
+    return {"available": True, "module": "/scorer.so", "detail": "", key: profile}
+
+
+def _ranking(flag, profile, probed, status):
+    """What a job record holds of how Origami ranks, under the given names: the flag of a
+    row, of a type and of a layout, and the scorer probe in the provenance and at the top."""
+    return {
+        "schema": "kintsugi.zero-shot-job/3",
+        "libraries": [{"type": "a", "layout": "NN", flag: True}],
+        "mx_libraries": [{"type": "a", "layout": "NN", "mx": "a NN scaled", flag: None}],
+        "per_type": {"a": {"kernels": 13, flag: True}, "b": {"kernels": 0}},
+        "served_types": [
+            {
+                "type": "a",
+                flag: True,
+                "layouts": {
+                    "NN": {"status": "served", "reason": "", flag: True},
+                    "NT": {"status": "gap", "reason": "no kernel"},
+                },
+            }
+        ],
+        "not_served": [
+            {"type": "b", flag: False, "layouts": {"NN": {"status": "gap", flag: False}}}
+        ],
+        "provenance": {"scorer": {"status": "ok", "probe": _probe(profile, status)}},
+        probed: _probe(profile, status),
+    }
+
+
+@pytest.mark.parametrize(
+    "earlier, today",
+    [("reported", "matches_runtime"), ("nominal", "nominal"), ("unknown", "unknown"), (None, None)],
+)
+def test_an_earlier_job_record_reads_how_origami_ranks_with_todays_names(earlier, today):
+    written = _ranking("origami_scoreable", "runtime_profile", "zero_shot_native", earlier)
+    kept = copy.deepcopy(written)
+    expected = _ranking("ranked_by_origami", "device_profile", "origami_ranking", today)
+    found = names.current("job", written)
+    assert found == expected and written == kept
+    assert json.dumps(found) == json.dumps(expected)  # each key where the earlier one stood
+    assert names.current("job", found) == found  # a record with today's names is unchanged
+    assert fakes.earlier_names("job", expected) == written
+
+
+def test_the_freeze_of_an_earlier_job_reads_its_provenance_and_scope_with_todays_names():
+    settings = {"in_process": {"StreamK": 3}, "post_selection": ["bias"]}
+    frozen = {
+        "schema": freeze.SCHEMA,
+        "provenance": {
+            "scorer": {"probe": _probe("runtime_profile", "reported")},
+            "server": {"library_free": True, "deny_roots": 1},
+        },
+        "scope": {"types": ["a"], "constraints": {"arch": ARCH, "always_on": settings}},
+    }
+    kept = copy.deepcopy(frozen)
+    found = names.current("freeze", frozen)
+    assert found == {
+        "schema": freeze.SCHEMA,
+        "provenance": {
+            "scorer": {"probe": _probe("device_profile", "matches_runtime")},
+            "server": {"no_existing_logic": True, "deny_roots": 1},
+        },
+        "scope": {
+            "types": ["a"],
+            "constraints": {
+                "arch": ARCH,
+                "required_settings": {"kernel_parameters": {"StreamK": 3}, "epilogue": ["bias"]},
+            },
+        },
+    }
+    assert frozen == kept and names.current("freeze", found) == found
+    assert fakes.earlier_names("freeze", found) == frozen
+    # The scope of the job record reads alike, so the three copies of a scope still agree.
+    assert names.current("job", {"scope": frozen["scope"]})["scope"] == found["scope"]
+
+
+def test_an_earlier_job_record_reads_the_request_it_sealed_with_todays_names():
+    """The effective request and the stated constraints, which the scope holds too, as the
+    MCP server wrote them into a job before it named the required settings and the limits."""
+    settings = {"in_process": {"StreamK": 3}, "post_selection": ["bias", "activation"]}
+    stated = {"arch": ARCH, "all_types": True, "always_on": settings}
+    limits = {"first": 0.05, "second": 0.03}  # what each limit is called is not this table's
+    written = {
+        "scope": {"all_types": True, "types": ["a"], "constraints": dict(stated)},
+        "effective_request": {
+            "source": "zero-shot",
+            "types": ["a"],
+            "constraints": dict(stated),
+            "layouts": "all served",
+            "certificate_targets": dict(limits),
+            "seed": 0,
+            "always_on": dict(settings),
+        },
+    }
+    kept = copy.deepcopy(written)
+    required = {"kernel_parameters": {"StreamK": 3}, "epilogue": ["bias", "activation"]}
+    today = {"arch": ARCH, "all_types": True, "required_settings": required}
+    found = names.current("job", written)
+    assert found == {
+        "scope": {"all_types": True, "types": ["a"], "constraints": today},
+        "effective_request": {
+            "source": "zero-shot",
+            "types": ["a"],
+            "constraints": today,
+            "layouts": "all served",  # a value: it keeps its words
+            "limits": limits,
+            "seed": 0,
+            "required_settings": required,
+        },
+    }
+    assert written == kept and names.current("job", found) == found
+    assert fakes.earlier_names("job", found) == written
+    # A request without settings sealed an empty mapping, and one that stated none has no key.
+    plain = {"scope": {"constraints": {"arch": ARCH}}, "effective_request": {"always_on": {}}}
+    assert names.current("job", plain) == {
+        "scope": {"constraints": {"arch": ARCH}},
+        "effective_request": {"required_settings": {}},
+    }
+
+
+def test_an_earlier_record_of_a_vector_library_reads_with_todays_name():
+    said = {"reason": "no matrix instruction", "selection_model": "advisor roofline"}
+    earlier = {"type": "a", "layout": "NN", "origami_unscoreable": dict(said)}
+    today = {"type": "a", "layout": "NN", "not_ranked_by_origami": dict(said)}
+    assert names.current("library", earlier) == today
+    assert (
+        names.current("library", today) == today
+        and fakes.earlier_names("library", today) == earlier
+    )
+
+
+def test_a_vector_library_is_recorded_as_not_ranked_by_origami(monkeypatch, tmp_path):
+    """The writer: the record of a library of vector (MAC) kernels says so in
+    ``not_ranked_by_origami``, and its row of the job in ``ranked_by_origami``."""
+    from .test_certificate_stats import _synthesize  # a synthesis of MAC kernels, faked
+
+    record, _ = _synthesize(monkeypatch, tmp_path, final_loss=0.0)
+    assert sorted(record["not_ranked_by_origami"]) == ["reason", "selection_model"]
+    assert "origami_unscoreable" not in record
+    assert driver._summary(record)["ranked_by_origami"] is False
+
+
+def _audited(section, complete, row, mode):
+    """What a job record holds of its file-read audit, under the given names: the section
+    with the audit of the session, the flag of a row and the mode of the server."""
+    session = {
+        "status": "guarded",
+        "violations": 0,
+        "pid": 7,
+        "audit_file": "/job/library-free-audit.json",
+        "deny_roots": ["/shipped"],
+    }
+    return {
+        "libraries": [{"type": "a", "layout": "NN", row: True}],
+        "mx_libraries": [{"type": "a", "layout": "NN", "mx": "a NN scaled", row: None}],
+        section: {
+            "worker_audits": 2,
+            "violations": 0,
+            complete: True,
+            "audit_dir": "/job/audit",  # the directory and the files keep their names
+            "session": session,
+        },
+        "provenance": {"server": {mode: True, "deny_roots": 1}},
+    }
+
+
+def test_an_earlier_job_record_reads_its_file_read_audit_with_todays_names():
+    written = _audited("library_free", "all_library_free", "library_free", "library_free")
+    kept = copy.deepcopy(written)
+    expected = _audited(
+        "file_read_audit", "all_clean", "file_read_audit_clean", "no_existing_logic"
+    )
+    found = names.current("job", written)
+    assert found == expected and written == kept
+    assert json.dumps(found) == json.dumps(expected)  # each key where the earlier one stood
+    assert names.current("job", found) == found
+    assert fakes.earlier_names("job", expected) == written
+    # A job of schema 1 states where it was built only there: the coverage check reads it.
+    first = {
+        "schema": coverage.JOB_SCHEMAS[0],
+        "source": "zero-shot",
+        "libraries": [],
+        "library_free": {"audit_dir": "/job/audit"},
+    }
+    assert str(coverage.load_job(first)[2]) == "/job"
+
+
+def _recorded(section, clean):
+    """What a library record holds of its file-read audit, under the given names: the audit
+    of its worker and what each helper sent of its own."""
+    sent = {"file": "/job/audit/a_NN.helper-1.json", "violations": 0, clean: True, "sha256": "0"}
+    return {
+        "type": "a",
+        "layout": "NN",
+        section: {
+            "file": "/job/audit/a_NN.json",
+            "violations": 0,
+            "distinct_paths": 9,
+            clean: True,
+            "pid": 10,
+            "helpers_expected": 2,
+            "helpers": [
+                {"helper": 1, "pid": 11, "exit": 0, "audit": sent},
+                {"helper": 2, "pid": 12, "exit": 3, "audit": None},  # it died: no audit
+            ],
+            "helpers_failed": "helper 2 (pid 12) died while computing",
+        },
+    }
+
+
+def test_an_earlier_library_record_reads_its_file_read_audit_with_todays_names():
+    written = _recorded("library_free_audit", "library_free")
+    kept = copy.deepcopy(written)
+    expected = _recorded("file_read_audit", "clean")
+    found = names.current("library", written)
+    assert found == expected and written == kept
+    assert json.dumps(found) == json.dumps(expected)
+    assert names.current("library", found) == found
+    assert fakes.earlier_names("library", expected) == written
+    # Without helpers the section has no rows, and a record without the section stays as it is.
+    plain = {"library_free_audit": {"file": "x", "library_free": False}}
+    assert names.current("library", plain) == {"file_read_audit": {"file": "x", "clean": False}}
+    assert names.current("library", {"type": "a"}) == {"type": "a"}
+
+
+def test_an_earlier_audit_reads_with_todays_names_and_a_guard_writes_them():
+    written = {
+        "schema": "kintsugi.library-free-audit/1",
+        "pid": 10,
+        "violations": [],
+        "library_free": True,
+        "paths": ["/job/a/record_NN.json"],
+    }
+    expected = {
+        "schema": "kintsugi.file-read-audit/1",
+        "pid": 10,
+        "violations": [],
+        "clean": True,
+        "paths": ["/job/a/record_NN.json"],
+    }
+    assert names.current("audit", written) == expected
+    assert names.current("audit", expected) == expected
+    assert fakes.earlier_names("audit", expected) == written
+    # Another schema is no earlier name of this one, and an audit may state none.
+    assert names.current("audit", {"schema": "another/1", "library_free": False}) == {
+        "schema": "another/1",
+        "clean": False,
+    }
+    report = guard.LibraryFree().report()
+    assert report["schema"] == "kintsugi.file-read-audit/1" and report["clean"] is True
+    assert "library_free" not in report and names.current("audit", report) == report
+
+
+def _frozen_job(tmp_path, monkeypatch):
+    """A frozen job of the fake build by the driver's command line, with today's names."""
+    fakes.install(monkeypatch)
+    monkeypatch.setattr(
+        provenance, "base", lambda **_: {"server": provenance.server_mode(True, [])}
+    )
+    out = tmp_path / "job"
+    assert driver.main(["--arch", ARCH, "--out", str(out)]) == 0
+    return out.resolve()
+
+
+def test_a_build_writes_its_file_read_audit_under_todays_names(tmp_path, monkeypatch):
+    out = _frozen_job(tmp_path, monkeypatch)
+    job = fakes.load(out / freeze.JOB)
+    audit = job["file_read_audit"]
+    assert audit["all_clean"] is True and audit["worker_audits"] == 4
+    assert audit["audit_dir"] == str(out / "audit")
+    assert audit["session"]["audit_file"] == str(out / "library-free-audit.json")
+    assert [row["file_read_audit_clean"] for row in job["libraries"]] == [True] * 4
+    assert job["provenance"]["server"]["no_existing_logic"] is True
+    record = fakes.load(out / "a" / "record_NN.json")
+    assert record["file_read_audit"]["clean"] is True
+    assert record["file_read_audit"]["file"] == str(out / "audit" / "a_NN.json")
+    session = fakes.load(out / "library-free-audit.json")
+    assert session["schema"] == "kintsugi.file-read-audit/1" and session["clean"] is True
+    earlier = ("library_free", "all_library_free", "library_free_audit")
+    for document in (job, job["libraries"][0], audit, job["provenance"]["server"], record, session):
+        assert not set(earlier) & set(document)
+        assert not set(earlier) & set(document.get("file_read_audit") or ())
+    assert fakes.load(out / freeze.RECORD)["provenance"]["server"] == job["provenance"]["server"]
+
+
+def test_todays_verdict_of_a_job_with_the_earlier_audit_names_is_that_of_todays_record(
+    tmp_path, monkeypatch
+):
+    out = _frozen_job(tmp_path, monkeypatch)
+    today = fakes.load(out / freeze.JOB)
+    earlier = fakes.earlier_names("job", today)
+    assert earlier["library_free"]["all_library_free"] is True
+    assert [row["library_free"] for row in earlier["libraries"]] == [True] * 4
+    assert earlier["provenance"]["server"]["library_free"] is True
+    assert not {"file_read_audit", "file_read_audit_clean"} & (
+        set(earlier) | set(earlier["libraries"][0])
+    )
+    assert names.current("job", earlier) == today
+    passed = {"status": "checks_passed", "reasons": []}
+    assert driver.verdict(names.current("job", earlier)) == driver.verdict(today) == passed
+    # Unread, the earlier record has no audit that today's verdict looks for.
+    assert driver.verdict(earlier) == {
+        "status": "checks_failed",
+        "reasons": [
+            "file-read audit: missing or failed for the build of a library",
+            "file-read audit: the session has none (not recorded)",
+        ],
+    }
+    # What fails today's record fails the earlier one alike, for the same reason.
+    failing = (
+        ({"all_clean": False}, "missing or failed for the build of a library"),
+        (
+            {"session": {"status": "guarded", "violations": 2}},
+            "the session's audit recorded 2 violations",
+        ),
+        ({"session": {"status": "no session guard"}}, "the session has none (no session guard)"),
+    )
+    for change, reason in failing:
+        changed = dict(today, file_read_audit=dict(today["file_read_audit"], **change))
+        failed = {"status": "checks_failed", "reasons": [f"file-read audit: {reason}"]}
+        assert driver.verdict(changed) == failed
+        assert driver.verdict(names.current("job", fakes.earlier_names("job", changed))) == failed
+
+
+def test_an_earlier_merged_job_reads_what_each_share_said_of_its_session():
+    """A job merged from shares lists, for each, what its session audit holds; one merged
+    before the audit's key was renamed says ``library_free`` there."""
+    said = {"sha256": "ab" * 32, "violations": 0}
+    parts = [{"share": 1, "session": dict(said, library_free=True)}, {"share": 2, "session": None}]
+    written = {"schema": "kintsugi.zero-shot-job/4", "shards": {"shares": 2, "parts": parts}}
+    kept = copy.deepcopy(written)
+    found = names.current("job", written)
+    assert found["shards"]["parts"] == [
+        {"share": 1, "session": dict(said, clean=True)},
+        {"share": 2, "session": None},
+    ]
+    assert {key: value for key, value in found.items() if key != "shards"} == {
+        "schema": "kintsugi.zero-shot-job/4"
+    }
+    assert found["shards"]["shares"] == 2 and written == kept
+    assert names.current("job", found) == found
+
+
+# --- the candidate kernels and the efficiency reference of a build from the logic tree --------
+# Whole results as they were returned when the candidate kernels were "the pool" and the
+# efficiency reference "the basis", read with every rule of the kind (``names.current``): the
+# earlier outcome words stand beside them. Free text (notes, reasons) keeps its words.
+
+_SIZE = {"m": 1, "n": 2, "k": 53, "batch": 1}
+_LEFT_OUT = "1 small or irregular sizes left out: no kernel of the pool admits them"
+_UNSCORED = "no kernel of the pool has a score for this size"
+_HOW_MANY = "4 kernels, chosen greedily by the sizes each brings to 80% of the pool reference"
+
+
+def _earlier_library():
+    return {
+        "schema": "kintsugi.advisor/1",
+        "kind": "library",
+        "outcome": "accepted",
+        "context": {
+            "arch": "gfx942",
+            "primary_logic": {"logic_file": "one.yaml"},
+            "pool_sources": ["one.yaml", "two.yaml"],
+            "pool_kernels": 12,
+            "pool_stream_k_kernels": 2,
+            "pool_notes": ["two.yaml: 1 handwritten or unchecked kernels left out"],
+            "unrequested_features": [],
+        },
+        "coverage_sizes": {
+            "count": 760,
+            "notes": [_LEFT_OUT],
+            "small_or_irregular_outside_pool": [dict(_SIZE)],
+            "small_or_irregular_outside_pool_count": 1,
+        },
+        "coverage": {
+            "kernels": 4,
+            "target_efficiency": 0.8,
+            "basis": "pool",
+            "reference": "whole pool",
+            "sizes": 760,
+            "sizes_unreachable_by_pool": 0,
+            "unserved": [{"problem": dict(_SIZE), "reason": _UNSCORED}],
+            "after_derivation": {"checked": True, "unserved": 1, "unserved_by_pool": 1},
+        },
+        "how_many_kernels": _HOW_MANY,
+        "logic_file": "library.yaml",
+        "validation": {"status": "accepted"},
+    }
+
+
+def _todays_library():
+    return {
+        "schema": "kintsugi.advisor/1",
+        "kind": "library",
+        "outcome": "built",
+        "context": {
+            "arch": "gfx942",
+            "primary_logic": {"logic_file": "one.yaml"},
+            "candidate_logic_files": ["one.yaml", "two.yaml"],
+            "candidate_kernels": 12,
+            "candidate_stream_k_kernels": 2,
+            "candidate_notes": ["two.yaml: 1 handwritten or unchecked kernels left out"],
+            "unrequested_features": [],
+        },
+        "coverage_sizes": {
+            "count": 760,
+            "notes": [_LEFT_OUT],
+            "small_or_irregular_outside_candidates": [dict(_SIZE)],
+            "small_or_irregular_outside_candidates_count": 1,
+        },
+        "coverage": {
+            "kernels": 4,
+            "target_efficiency": 0.8,
+            "efficiency_reference": "best_kernel",
+            "reference": "all candidate kernels",
+            "sizes": 760,
+            "sizes_unreachable_by_candidates": 0,
+            "unserved": [{"problem": dict(_SIZE), "reason": _UNSCORED}],
+            "after_derivation": {"checked": True, "unserved": 1, "unserved_by_candidates": 1},
+        },
+        "how_many_kernels": _HOW_MANY,
+        "logic_file": "library.yaml",
+        "loader_check": {"status": "accepted"},
+    }
+
+
+def test_an_earlier_library_from_the_logic_tree_names_its_candidates_as_today():
+    earlier, today = _earlier_library(), _todays_library()
+    kept = copy.deepcopy(earlier)
+    found = names.current("build", earlier)
+    assert found == today
+    assert earlier == kept  # the earlier document is not modified
+    assert names.current("build", today) == today == _todays_library()
+    # A renamed key keeps its place among the others.
+    for section in ("context", "coverage_sizes", "coverage"):
+        assert list(found[section]) == list(today[section]), section
+    # The roofline as the reference had no other name; only the key is renamed.
+    earlier["coverage"].update(basis="roofline", reference="scored shortlist")
+    today["coverage"].update(efficiency_reference="roofline", reference="scored shortlist")
+    assert names.current("build", earlier) == today
+
+
+def test_an_earlier_set_from_the_logic_tree_names_its_candidates_as_today():
+    note = "Each row's efficiency is a forecast relative to its basis: 'pool' is the best kernel"
+    failed = {"schema": "kintsugi.advisor/1", "kind": "library", "outcome": "failed", "error": "x"}
+    row = {
+        "type": "fp16",
+        "outcome": "accepted",
+        "kernels": 4,
+        "pool_kernels": 12,
+        "pool_sources": ["one.yaml", "two.yaml"],
+        "basis": "pool",
+        "reference": "whole pool",
+        "target_efficiency": 0.8,
+        "validation": "accepted",
+        "attempts": [{"backend": "roofline", "outcome": "accepted", "validation": "accepted"}],
+    }
+    earlier = {
+        "schema": "kintsugi.advisor/1",
+        "kind": "library-set",
+        "outcome": "partial",
+        "data_types": [
+            copy.deepcopy(row),
+            dict(copy.deepcopy(row), type="bf16", basis="roofline", reference="scored shortlist"),
+        ],
+        "libraries": [_earlier_library(), dict(failed)],
+        "efficiency_note": note,
+    }
+    todays_row = {
+        "type": "fp16",
+        "outcome": "built",
+        "kernels": 4,
+        "candidate_kernels": 12,
+        "candidate_logic_files": ["one.yaml", "two.yaml"],
+        "efficiency_reference": "best_kernel",
+        "reference": "all candidate kernels",
+        "target_efficiency": 0.8,
+        "loader_check": "accepted",
+        "attempts": [{"backend": "roofline", "outcome": "built", "loader_check": "accepted"}],
+    }
+    today = {
+        "schema": "kintsugi.advisor/1",
+        "kind": "library-set",
+        "outcome": "partial",
+        "data_types": [
+            copy.deepcopy(todays_row),
+            dict(
+                copy.deepcopy(todays_row),
+                type="bf16",
+                efficiency_reference="roofline",
+                reference="scored shortlist",
+            ),
+        ],
+        "libraries": [_todays_library(), dict(failed)],
+        "efficiency_note": note,
+    }
+    kept = copy.deepcopy(earlier)
+    found = names.current("build", earlier)
+    assert found == today
+    assert earlier == kept  # the earlier document is not modified
+    assert names.current("build", today) == today
+    assert names.current("build", found) == found
+    assert list(found["data_types"][0]) == list(todays_row)
+
+
+def test_an_earlier_ranking_and_the_replies_that_name_the_pool_read_as_today():
+    problem = {"m": 64, "n": 64, "k": 64, "batch": 1}
+    ranked = {
+        "schema": "kintsugi.advisor/1",
+        "kind": "rank",
+        "context": {
+            "arch": "gfx942",
+            "pool_sources": ["one.yaml"],
+            "pool_kernels": 2,
+            "pool_stream_k_kernels": 0,
+            "pool_notes": [],
+        },
+        "ranking": [
+            {
+                "problem": dict(problem),
+                "candidates": [
+                    {"kernel": "k0", "pool_efficiency": 1.0, "roofline_efficiency": 0.5},
+                    {"kernel": "k1", "pool_efficiency": 0.5, "roofline_efficiency": 0.25},
+                ],
+            }
+        ],
+    }
+    today = {
+        "schema": "kintsugi.advisor/1",
+        "kind": "rank",
+        "context": {
+            "arch": "gfx942",
+            "candidate_logic_files": ["one.yaml"],
+            "candidate_kernels": 2,
+            "candidate_stream_k_kernels": 0,
+            "candidate_notes": [],
+        },
+        "ranking": [
+            {
+                "problem": dict(problem),
+                "candidates": [
+                    {"kernel": "k0", "efficiency_vs_best_kernel": 1.0, "roofline_efficiency": 0.5},
+                    {"kernel": "k1", "efficiency_vs_best_kernel": 0.5, "roofline_efficiency": 0.25},
+                ],
+            }
+        ],
+    }
+    kept = copy.deepcopy(ranked)
+    assert names.current("build", ranked) == today and ranked == kept
+    assert names.current("build", today) == today
+    # The reply of kintsugi_find_logic, and a build that asked instead: it holds the request.
+    logic = {"arch": "gfx942", "exact": 1, "matches": [], "pool_family": ["one.yaml"]}
+    assert names.current("build", logic) == {
+        "arch": "gfx942",
+        "exact": 1,
+        "matches": [],
+        "candidate_logic_files": ["one.yaml"],
+    }
+    for earlier, reference in (("pool", "best_kernel"), ("roofline", "roofline")):
+        asked = {
+            "needs_input": ["Which input data type?"],
+            "request": {"arch": "gfx942", "target_efficiency": 0.8, "basis": earlier},
+        }
+        kept = copy.deepcopy(asked)
+        expected = {
+            "needs_input": ["Which input data type?"],
+            "request": {
+                "arch": "gfx942",
+                "target_efficiency": 0.8,
+                "efficiency_reference": reference,
+            },
+        }
+        assert names.current("build", asked) == expected and asked == kept
+        assert names.current("build", expected) == expected

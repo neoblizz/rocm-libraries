@@ -360,8 +360,8 @@ def build(directory, workers, completions=None):
 # solution UIDs with the hashes computed over bytes that hold them. "*" is any key or index.
 VOLATILE = (
     ("*", "elapsed_s"),
-    ("*", "library_free_audit", "pid"),
-    ("*", "library_free_audit", "distinct_paths"),
+    ("*", "file_read_audit", "pid"),
+    ("*", "file_read_audit", "distinct_paths"),
     ("*", "kernels", "*", "solution_uid"),
     ("*", "loader_check", "sha256"),  # of the logic file, which holds the UIDs
     ("result", "written", "*"),  # of records, audits and logic files: UIDs, times, pids

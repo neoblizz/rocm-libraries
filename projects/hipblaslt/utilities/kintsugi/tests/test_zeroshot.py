@@ -72,7 +72,7 @@ def test_guard_refuses_library_paths_and_records_every_access(tmp_path):
         with pytest.raises(PermissionError):
             os.listdir(logic)
     report = json.loads(audit.read_text())
-    assert report["library_free"] is False
+    assert report["clean"] is False
     assert len(active.violations) == 4
     assert {v["event"] for v in report["violations"]} == {"open", "os.listdir"}
     assert str(plain) in report["paths"]
@@ -80,7 +80,7 @@ def test_guard_refuses_library_paths_and_records_every_access(tmp_path):
     assert (logic / "a.yaml").read_text() == "x: 1\n"
     with guard.LibraryFree() as clean:
         plain.read_text()
-    assert clean.report()["library_free"] is True
+    assert clean.report()["clean"] is True
 
 
 def test_guard_allows_one_active_guard_per_process():
