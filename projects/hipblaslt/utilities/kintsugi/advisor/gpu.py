@@ -698,7 +698,7 @@ def optimize(
         "sizes": sizes,
         "stopped_by": stopped,
         "logic_file": str(target) if written else None,
-        "validation": verdict,
+        "loader_check": verdict,
         "kernels": (
             [
                 dict(ctx.kernels[row].describe(ctx.root), new_solution_uid=uid)

@@ -4,11 +4,11 @@
 #
 # Usage: mcp-server.sh [--trace FILE] [--hide-device PATH]... [SERVER OPTIONS]
 #
-# Start the Kintsugi MCP server library-free on stdin and stdout, in the CPU-only
-# environment of test-env.sh (this checkout on PYTHONPATH, no GPU shown to the runtimes).
-# The server keeps the caller's working directory. SERVER OPTIONS go to
-# `python3 -m kintsugi.mcp --library-free` unchanged, such as --work-dir DIR,
-# --always-on JSON and --coverage-cache DIR (see its --help).
+# Start the Kintsugi MCP server on stdin and stdout so that it reads no existing logic
+# (--no-existing-logic), in the CPU-only environment of test-env.sh (this checkout on
+# PYTHONPATH, no GPU shown to the runtimes). The server keeps the caller's working
+# directory. SERVER OPTIONS go to `python3 -m kintsugi.mcp --no-existing-logic` unchanged,
+# such as --work-dir DIR, --required-settings JSON and --coverage-cache DIR (see its --help).
 #
 #   --trace FILE        run the server under strace and write to FILE the trace that
 #                       `python3 -m kintsugi.advisor.zeroshot.attest` reviews
@@ -58,7 +58,7 @@ export OMP_NUM_THREADS="${OMP_NUM_THREADS:-1}"
 command=(python3)
 # -P (Python 3.11) keeps a file in the working directory from shadowing a module.
 python3 -P -c '' 2>/dev/null && command+=(-P)
-command+=(-m kintsugi.mcp --library-free "$@")
+command+=(-m kintsugi.mcp --no-existing-logic "$@")
 
 if [ -n "$trace" ]; then
     # attest ties each worker to the server by the process events and resolves paths by
