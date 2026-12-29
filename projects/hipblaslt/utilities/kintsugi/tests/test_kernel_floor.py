@@ -148,6 +148,10 @@ def test_sizes_beyond_the_offsets_of_the_floor_have_no_kernel():
     # The box is the projection of what is left: with N at its least value of 2, M ends at
     # the store offset of D (M * 2 * 4 bytes).
     assert plain["box"]["m"][1] > domain["box"]["m"][1] == (0xFFFFF000 - 1) // 8
+    # The domain is of packed sizes: a field of a request in the dict changes no answer.
+    inside = {"m": 64, "n": 32, "k": 64, "batch": 1}
+    assert shapes.outside_reason(dict(inside, lda=1 << 26, stratum="x"), domain) is None
+    assert shapes.no_kernel_reason(dict(inside, lda=1 << 26), domain[shapes.FLOOR]) is None
     for axis in shapes.AXES:
         low, high = domain["box"][axis]
         corner = {a: domain["box"][a][0] for a in shapes.AXES}

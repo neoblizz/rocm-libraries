@@ -102,8 +102,9 @@ def no_kernel_reason(shape, floor):
     one of them takes it: each kernel of the library asserts at least as much as some floor
     kernel, so none serves a size all of them refuse."""
     types, reasons = models.Types(**floor["types"]), []
+    packed = {axis: shape[axis] for axis in AXES}  # the domain is of packed sizes
     for kernel in floor["kernels"]:
-        reason = models.runtime_predicates(kernel, shape, floor["problem_type"], types)
+        reason = models.runtime_predicates(kernel, packed, floor["problem_type"], types)
         if reason is None:
             return None
         if reason not in reasons:
