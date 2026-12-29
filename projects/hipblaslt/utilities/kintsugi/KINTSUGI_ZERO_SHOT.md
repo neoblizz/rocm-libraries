@@ -2088,7 +2088,7 @@ For round r = 0 … `hole_rounds` (default 4, so at most 5 rounds):
    stopped on `round check passed` and the final test meets the same limits with no unserved,
    uncovered or unscored size.
 
-**Targets:** `DEFAULT_TARGETS = {worst: 0.05, p95: 0.03, flat: 1e-3, hole_rounds: 4}`. They are not
+**Limits:** `DEFAULT_TARGETS = {worst: 0.05, p95: 0.03, flat: 1e-3, hole_rounds: 4}`. They are not
 exposed through the MCP and are recorded in the job as `provenance.certificate_targets` with
 `overridable: false`; a `targets` argument is rejected by the schema, and `driver.build_all` refuses
 one from a Python caller. A Python caller may set the seed, generations and offspring; the job records
