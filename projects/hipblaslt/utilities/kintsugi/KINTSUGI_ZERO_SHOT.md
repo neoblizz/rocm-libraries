@@ -1550,12 +1550,14 @@ Only what the table `identity.RUN_DEPENDENT` lists, each entry with its reason, 
   against the sealed bytes first);
 - the helper rows of a library's audit and the time prefix of log lines (a signed time: the wall clock
   can be set back between its two readings);
-- the output lines kept of the build check: of the build check's retained output only its counts are
-  compared (`Total`, `Keep`, `Reject`; a count that the six kept lines no longer hold is the one the check
-  recorded). Progress output in any format, warnings and every other line are left out: which of them
-  are among the kept lines follows the load of the machine, so a warning or a diagnostic line alone
-  cannot change the result. The check's other fields (exit status, counts, chip-id failures, status,
-  command) are compared one by one;
+- the last output lines kept of the build check (`tail`): of them only the counts are compared (`Total`,
+  `Keep`, `Reject`; a count that the six kept lines no longer hold is the one the check recorded).
+  Progress output in any format, warnings and every other line of the tail are left out: which of them
+  are among the six kept lines follows the load of the machine, so such a line there alone cannot
+  change the result. The check's other fields are compared one by one: exit status, counts, chip-id
+  failures, status, command, and the lines in which the checker names what it rejects (`rejections`,
+  with the number of lines left out). Those lines are kept so that they do not follow the run: without
+  progress output, with `FILE` for the checked file and `UID` for a Solution UID;
 - the hosts of a multi-host build;
 - the job directory's path in the fields a build writes the paths of its own files to (`out_dir`, a
   library's `logic_file`, the audit directory and a worker's audit file): the directory itself or a path
