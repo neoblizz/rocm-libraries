@@ -489,6 +489,8 @@ class Spare:
                 if self._held < below:
                     return True
                 self.give()
+                if self._held is not None:  # not given back, and spare no longer
+                    return False
             for slot in range(below):
                 if cells.lock(slot):
                     self._held = slot
@@ -501,11 +503,14 @@ class Spare:
         return False
 
     def give(self):
-        """Give back the slot this process holds, if it holds one."""
-        slot, self._held = self._held, None
-        if slot is not None:
-            with contextlib.suppress(OSError, ValueError):
-                self._cells.unlock(slot)
+        """Give back the slot this process holds, if it holds one. A slot that cannot be
+        given back stays this process's."""
+        if self._held is not None:
+            try:
+                self._cells.unlock(self._held)
+            except (OSError, ValueError):
+                return
+            self._held = None
 
 
 def spare_slots():
@@ -579,7 +584,7 @@ class Budget:
         self._borrowers = []  # grants that may be lent processes, in the order they started
         self._processes = None  # worker processes memory has room for (``processes``)
         self._helpers = 0  # helper processes lent to running calls: memory, never a CPU slot
-        self._told = 0  # the spare slots published in ``_lent``
+        self._told = 0  # the spare slots published in ``_lent``; None once a write failed
         self._quarantined = 0  # slots of ended calls not known to have left nothing running
         self._lost = 0  # those of them that nothing confirmed in time: never given out again
 
@@ -923,7 +928,8 @@ class Budget:
         its calls hold themselves, the quarantined ones among them. Helper processes take
         the slots below that number (``Spare``). A number that cannot be raised stays:
         fewer slots are spare than could be. OSError if it cannot be lowered: helpers would
-        go on taking slots that are spare no longer."""
+        go on taking slots that are spare no longer. After a write that failed the number is
+        written again at the next change, and until then counts as one to be lowered."""
         if self._lent is None:  # no call could be lent anything yet: no helper reads it
             return
         spare = max(0, self._record["cpus"] - self._used)
@@ -932,7 +938,9 @@ class Budget:
         try:
             self._lent.write(_Lent.SPARE, spare)
         except (OSError, ValueError):
-            if spare < self._told:
+            lowered = self._told is None or spare < self._told
+            self._told = None  # what the cell holds now is not known
+            if lowered:
                 raise
             return
         self._told = spare

@@ -91,10 +91,13 @@ def _serve(channel, rules, audit_path, slots=None):
     functions = {}
     kept, built = {}, {}  # installs no call has needed yet; name -> the install it was built from
     with guard or contextlib.nullcontext():
+        up = True
         if slots is not None:
-            with contextlib.suppress(OSError, ValueError):
+            try:
                 channel.send(("ready",))
-        while True:
+            except (OSError, ValueError):  # the owner is not told: it sees this helper end
+                up = False
+        while up:
             try:
                 if slots is not None and not channel.poll():
                     slots.give()  # nothing to compute: its slot goes back before it waits
@@ -116,8 +119,10 @@ def _serve(channel, rules, audit_path, slots=None):
                 try:
                     if slots is not None:
                         if name in kept:
-                            payload, built[name] = kept.pop(name)
+                            payload, count = kept.pop(name)
+                            built.pop(name, None)  # no call of it is computed until it is set up
                             functions[name] = _set_up(payload)
+                            built[name] = count
                         if built.get(name) != message[4]:  # never another install's function
                             raise RuntimeError(
                                 f"the helper has install {built.get(name)} of {name!r}, "
@@ -199,6 +204,8 @@ class _Helper:
         self.load = 0  # calls sent and not yet answered
         self.ready = ready  # False until one started for work has said that it is up
         self.given = {}  # name -> the install it was sent last, where installs follow calls
+        self.refused = False  # it had no CPU slot for a call: it is offered none for now
+        self.slotted = False  # it computed the last call it answered: it had a slot
         self.audit = None
         self.exit = None
 
@@ -215,8 +222,8 @@ class HelperPool:
 
     ``allowed`` makes the pool one that starts its helpers for work: a callable that says how
     many helper processes may run now (a CPU budget's ``lent``). ``map`` starts more, ``count``
-    at most, when fewer run than may, it has work the running ones do not take, and the last
-    of them to answer had a CPU slot: one at first, then as many again as run. None stops
+    at most, when fewer run than may, it has work the running ones do not take, and each of
+    them has computed on a CPU slot: one at first, then as many again as run. None stops
     before ``close``. A helper is sent an install with the first call that needs it. Having
     no helper is the pool's normal state, so its ``map`` needs ``local``.
 
@@ -248,8 +255,6 @@ class HelperPool:
         self._incomplete = False  # a helper did not start, or was not given what is installed
         self._installed = {}  # name -> its latest install, for the helpers that start later
         self._installs = {}  # name -> how often it was installed, where installs follow calls
-        self._refused = False  # a helper had no CPU slot for a call: none is offered for now
-        self._slotted = False  # a helper computed a call since one started or had no slot
         self._ticket = 0
         self._stopped = None  # why the pool takes no more work
         self._failed = None  # the helper failure that stopped it, if one did
@@ -329,9 +334,9 @@ class HelperPool:
         again for it.
 
         In a pool that starts its helpers for work, a helper that has no CPU slot for a call
-        hands it back: the owner computes it, or offers it again once it has finished a call
-        of its own or another answer has come. Without ``local`` it is offered again after
-        ``OFFER_SECONDS``: such a ``map`` waits for slots.
+        hands it back: the owner computes it or gives it to another helper, and offers that
+        helper calls again once it has finished a call of its own. Without ``local`` it does
+        so after ``OFFER_SECONDS`` with no call out: such a ``map`` waits for slots.
         """
         self._usable()
         replay = getattr(local, "replay", None)
@@ -346,7 +351,8 @@ class HelperPool:
         todo = collections.deque(range(len(arguments)))
         flying = {}  # ticket -> (helper, position)
         ahead = True
-        self._refused = False
+        for helper in self._helpers:
+            helper.refused = False
         try:
             while todo or flying:
                 if self._cancelled is not None and self._cancelled():
@@ -356,8 +362,13 @@ class HelperPool:
                 # that is up.
                 workers = sum(helper.ready for helper in self._helpers) + (local is not None)
                 depth = 2 if ahead and len(todo) >= 2 * workers else 1
-                for helper in () if self._refused else self._helpers:
-                    while helper.ready and len(todo) > (local is not None) and helper.load < depth:
+                for helper in self._helpers:
+                    while (
+                        helper.ready
+                        and not helper.refused
+                        and len(todo) > (local is not None)
+                        and helper.load < depth
+                    ):
                         call = ("call", self._ticket + 1, name, arguments[todo[0]])
                         if lazy:  # of this install: a helper computes it with no other
                             call += (self._installs[name],)
@@ -373,20 +384,17 @@ class HelperPool:
                         helper.load += 1
                 if (
                     lazy
-                    and not self._refused
                     and len(todo) > (local is not None)
                     and len(self._helpers) < may
-                    and all(helper.ready and helper.load for helper in self._helpers)
-                    and (self._slotted or not self._helpers)
+                    and all(helper.load and helper.slotted for helper in self._helpers)
                 ):
-                    # Work is left, every helper is occupied, more may run and slots are to
-                    # be had: as many again, one for each call left at most. Each is given
-                    # calls once it has said that it is up.
+                    # Work is left, more may run, and every helper holds a call and had a
+                    # slot for its last: as many again, one for each call left at most.
+                    # Each is given calls once it has said that it is up.
                     running = len(self._helpers)
                     more = min(max(1, running), len(todo) - (local is not None))
                     self._wanted = min(may, running + more)
                     self._start()
-                    self._slotted = False
                 if todo and local is not None:
                     position = todo.pop()
                     try:
@@ -398,13 +406,15 @@ class HelperPool:
                         # An earlier one, or the request's own failure as one process has it.
                         self._again(replay, local, arguments, results, position)
                         raise
-                    self._refused = False  # the owner has finished a call: offer again
+                    for helper in self._helpers:  # the owner has finished a call
+                        helper.refused = False
                     self._collect(flying, results, todo, 0)
                 elif flying or not all(helper.ready for helper in self._helpers):
                     self._collect(flying, results, todo, POLL_SECONDS)
                 else:  # no helper had a slot for what is left, and only helpers compute it
                     time.sleep(OFFER_SECONDS)
-                    self._refused = False
+                    for helper in self._helpers:
+                        helper.refused = False
         except _CallFailed as failure:
             reported = f"{self._name(failure.helper)} failed: {failure.why}"
             self._failed = self._stopped = reported
@@ -547,8 +557,8 @@ class HelperPool:
 
     def _collect(self, flying, results, todo, timeout):
         """Place the results that have arrived, waiting up to ``timeout`` for the first. A
-        call its helper had no CPU slot for goes back to ``todo``, and no call is offered
-        until ``map`` says so. A helper that says it is up can be given calls."""
+        call its helper had no CPU slot for goes back to ``todo``, and that helper is offered
+        none until ``map`` says so. A helper that says it is up can be given calls."""
         busy = {helper.channel: helper for helper, _ in flying.values()}
         busy.update((helper.channel, helper) for helper in self._helpers if not helper.ready)
         if not busy:
@@ -582,13 +592,13 @@ class HelperPool:
                 if ok is None:  # it had no CPU slot: not computed
                     helper.load -= 1
                     todo.appendleft(sent[1])
-                    self._refused, self._slotted = True, False
+                    helper.refused, helper.slotted = True, False
                     continue
                 if not ok:
                     raise _CallFailed(helper, sent[1], value)
                 helper.load -= 1
                 results[sent[1]] = value
-                self._refused, self._slotted = False, True
+                helper.slotted = True
 
     def _finish(self, helper, deadline):
         """Read the helper's audit summary, then wait for its exit; kill it at the deadline."""

@@ -10,7 +10,9 @@ process's), the helper pool on real helpers with slot sources a test steers or t
 own, and a job on real library workers (``spare_slot_cases``, ``budget_wiring_cases``). No
 generator, scorer or GPU."""
 
+import fcntl
 import functools
+import json
 import multiprocessing
 import os
 import threading
@@ -24,12 +26,14 @@ from kintsugi.advisor.jobs import Cancelled
 from kintsugi.advisor.zeroshot import budget as budget_module
 from kintsugi.advisor.zeroshot import driver, helpers, score_helpers
 
+from . import budget_wiring_cases as wiring
 from . import helper_cases
 from . import parallel_harness as harness
 from . import score_cases
 from . import spare_slot_cases as cases
 from .test_budget import WAIT, Calls
 from .test_budget_wiring import (
+    GUARDED,
     counted,
     fallback,
     job,
@@ -67,6 +71,25 @@ def what_a_worker_is_lent_stays_in_its_test(monkeypatch):
 def published(shared):
     """The spare slots ``shared`` tells the helpers of."""
     return shared._lent.read(SPARE)
+
+
+def ended(pid):
+    """Whether process ``pid`` has exited: it is gone, or waits to be reaped."""
+    try:
+        return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0] in "ZX"
+    except (OSError, IndexError):
+        return gone([pid])
+
+
+def unheld(cells, slots):
+    """Whether no other process holds any of the first ``slots`` slots of ``cells``: this
+    process, which holds none, locks them all at once and lets them go."""
+    try:
+        fcntl.lockf(cells._file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB, slots, cells.SLOTS)
+    except OSError:
+        return False
+    fcntl.lockf(cells._file.fileno(), fcntl.LOCK_UN, slots, cells.SLOTS)
+    return True
 
 
 # --- the budget: helper processes by memory, spare slots by what calls hold themselves --------
@@ -163,8 +186,18 @@ def test_helper_processes_are_lent_as_far_as_memory_has_room(machine, monkeypatc
         assert [lent() for lent in made] == [2, 2] and counted(shared) == 6
         # A call that arrives now has a slot and no memory for its worker: it waits for a
         # call to end, as every later call did when a lent slot was a held slot.
+        looked, look = [], shared._next
+
+        def looks():  # the thread that starts requests looks at the line
+            found = look()
+            looked.append(found is None)
+            return found
+
+        shared._next = looks
         late = pool.submit(calls.run, "c", most=3)
+        until(lambda: looked and looked[-1])  # it was looked at, and stays in the line
         assert not late.running() and sorted(calls.started) == ["a", "b"]
+        assert len(pool._claim.waiting) == 1 and (shared._used, shared._helpers) == (2, 4)
         calls.release("a")
         assert futures[0].result(WAIT) == "a"
         assert calls.wait_started(3)[2] == "c"
@@ -451,8 +484,77 @@ def test_a_helper_computes_a_call_with_the_install_it_was_made_for(tmp_path):
     assert {line[1] for line in lines} == {str(helper)}
 
 
+@pytest.mark.parametrize("script", ["YY", "NY"])
+def test_a_batch_that_a_lost_helper_fails_counts_nothing_of_what_the_owner_derived(
+    tmp_path, script
+):
+    switch = tmp_path / "slots"
+    switch.touch()
+    pool = helpers.HelperPool(1, allowed=lambda: 1, slots=cases.Scripted(script, str(switch)))
+    try:
+        up(pool, 1)
+        shared = helper_cases.stub_oracle()
+        shared.use_helpers(pool)
+        shared.derive_many([{"x": x} for x in range(1, 9)])  # a batch that is kept
+        before = shared.derived, shared.codegens, list(shared.cache)
+        switch.unlink()
+        # The helper is given the first two genomes and dies of the second: after it has
+        # derived the first ("YY"), or handed it back for this process to derive ("NY").
+        # This process has derived some of the others by then, more or fewer.
+        batch = [{"x": 100}, {"x": 101, "die": True}]
+        batch += [{"x": x, "sleep": 0.005} for x in range(102, 131)]
+        with pytest.raises(helpers.HelperError, match="died while computing|is gone"):
+            shared.derive_many(batch)
+        # Nothing of the batch is kept or counted, whichever way it went.
+        assert (shared.derived, shared.codegens, list(shared.cache)) == before
+    finally:
+        report = pool.close()
+    assert report["failed"] is not None and not report["clean"]
+
+
+def test_a_librarys_helpers_compute_only_on_spare_slots_of_its_budget(tmp_path, monkeypatch):
+    from kintsugi.advisor.zeroshot import synth
+
+    cells, log, out = budget_module._Lent(), str(tmp_path / "log"), tmp_path / "job"
+    cells.write(0, 2)  # what the budget lends the library: two helper processes
+    monkeypatch.setitem(budget_module._WORKER, "lent", functools.partial(cells.read, 0))
+
+    def slow(value):
+        time.sleep(0.002)
+        return 3 * value, os.getpid()
+
+    def synthesize(arch, label, layout, out_dir, *, progress, **options):
+        """Maps on the library's pool, five of them once its helpers are up."""
+        pool, deadline, rounds = options["helpers"], time.monotonic() + WAIT, 0
+        pool.install("scale", cases.scaled, 3, log, 0.002)
+        while rounds < 5:
+            found = pool.map("scale", range(40), local=slow)
+            assert [value for value, _ in found] == [3 * value for value in range(40)]
+            rounds += bool(pool._helpers) and all(helper.ready for helper in pool._helpers)
+            assert time.monotonic() < deadline, "timed out"
+        return {"type": label, "layout": layout, "outcome": "accepted"}
+
+    monkeypatch.setattr(synth, "synthesize", synthesize)
+    # No slot of the budget is spare: the library's helper is offered calls and computes
+    # none, and no second one starts. The worker handed its pool the budget's slots.
+    cells.write(SPARE, 0)
+    record = driver._worker("stub", "a->a/a", "NN", str(out), [], {"helpers": driver.SPARE})
+    assert record["outcome"] == "accepted" and cases.traced(log) == []
+    assert record["library_free_audit"]["helpers_expected"] == 1
+    assert record["library_free_audit"]["library_free"] is True
+    # One slot is spare: its helpers compute, one at a time.
+    cells.write(SPARE, 1)
+    record = driver._worker("stub", "a->a/a", "NT", str(out), [], {"helpers": driver.SPARE})
+    lines = cases.traced(log)
+    assert record["outcome"] == "accepted" and cases.most_at_once(lines) == 1
+    assert 1 <= record["library_free_audit"]["helpers_expected"] <= 2
+    assert {line[1] for line in lines} <= {
+        str(row["pid"]) for row in record["library_free_audit"]["helpers"]
+    }
+
+
 def test_the_helpers_of_two_pools_never_compute_on_more_slots_than_are_spare(tmp_path):
-    cells, log = budget_module._Lent(), str(tmp_path / "log")
+    cells, log, both = budget_module._Lent(), str(tmp_path / "log"), threading.Barrier(2)
     cells.write(SPARE, 2)
 
     def slow(value):
@@ -466,6 +568,10 @@ def test_the_helpers_of_two_pools_never_compute_on_more_slots_than_are_spare(tmp
             for _ in range(8):
                 found = pool.map("scale", range(60), local=slow)
                 assert [value for value, _ in found] == [3 * value for value in range(60)]
+            both.wait(WAIT)
+            # Both pools have computed everything and their helpers still run: each has
+            # given its slot back.
+            until(lambda: unheld(cells, 2))
         return pool.report()
 
     running, reports, errors = threads(2, run)
@@ -477,7 +583,6 @@ def test_the_helpers_of_two_pools_never_compute_on_more_slots_than_are_spare(tmp
     # Six helper processes, two slots: they computed, and never more than two at once.
     assert 1 <= cases.most_at_once(lines) <= 2
     assert [line[0] for line in lines].count("B") == [line[0] for line in lines].count("E") > 0
-    assert budget_module.Spare(cells).take()  # every slot was given back
 
 
 def test_a_slot_one_pools_helper_leaves_idle_is_taken_by_anothers(tmp_path):
@@ -569,11 +674,17 @@ def test_the_helpers_of_an_owner_that_is_killed_keep_their_slots_until_they_stop
         assert not other.take()  # the helper computes on the one slot
         process.kill()
         process.join(WAIT)
-        # The slot is the helper's, not its owner's: it is taken for as long as the helper
-        # runs, and the helper ends by itself once its owner is gone.
+        # The slot is the helper's, not its owner's. The helper goes on until it sees that
+        # its owner is gone (it looks every ten seconds here), and the slot is taken for as
+        # long: one that is free means a helper that has exited.
         took = other.take()
-        assert not (took and not gone([helper]))
-        until(lambda: gone([helper]))
+        if took:
+            other.give()
+            deadline = time.monotonic() + 1.0
+            while not ended(helper) and time.monotonic() < deadline:
+                time.sleep(0.01)
+        assert not took or ended(helper)
+        until(lambda: ended(helper))
         until(other.take)
     finally:
         process.kill()
@@ -608,3 +719,37 @@ def test_a_job_whose_helpers_share_the_spare_slots_is_the_job_without_helpers(
     with shared.slots() as free:  # every slot is back, and no helper process is counted
         assert free == 8
     assert counted(shared) == 0
+
+
+def test_the_processes_of_a_job_that_compute_never_outnumber_its_slots(
+    tmp_path, monkeypatch, machine
+):
+    log, shared = str(tmp_path / "log"), budget_module.Budget(8)
+    # Four libraries on eight slots, each lent helper processes, two for each spare slot.
+    # Every library and every helper computes traced calls for a while, side by side.
+    harness.install(monkeypatch, ("b",))
+    monkeypatch.setattr(driver, "_worker", cases.worker)
+    monkeypatch.setenv(wiring.STUB, "{}")
+    monkeypatch.setenv(cases.TRACE, json.dumps([log, 150, 0.005]))
+    result = driver.build_all(
+        harness.ARCH,
+        tmp_path / "traced" / "job",
+        helpers=driver.SPARE,
+        budget=shared,
+        progress=lambda _message: None,
+        attestation=lambda: GUARDED,
+    )
+    root = Path(result["out_dir"])
+    assert result["verdict"]["status"] == "complete" and len(result["libraries"]) == 4
+    records = [json.loads(path.read_text()) for path in sorted(root.glob("*/record_*.json"))]
+    workers = {str(record["library_free_audit"]["pid"]) for record in records}
+    lines = cases.traced(log)
+    # The four workers computed and helpers computed beside them, the helpers on the slots
+    # no library held: never more than eight processes at once.
+    assert len(workers) == 4 and workers < {line[1] for line in lines if line[0] == "B"}
+    assert cases.most_at_once(lines) <= 8
+    alone = job(tmp_path, monkeypatch, "alone", budget_module.Budget(4), 0, labels=("b",))
+    found, _ = without_helpers(harness.comparable(result, across_workers=True))
+    assert found == harness.comparable(alone, across_workers=True)
+    with shared.slots() as free:
+        assert free == 8

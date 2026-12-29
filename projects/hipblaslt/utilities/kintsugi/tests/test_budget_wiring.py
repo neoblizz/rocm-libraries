@@ -1665,11 +1665,17 @@ def test_the_stub_harness_derives_the_same_record_on_a_pool_that_grows():
     try:
         shared = cases.Oracle("stub", {"x": 1})
         shared.use_helpers(pool)
+        derive = shared.derive_many
+
+        def derive_many(batch):  # a helper starts for work: those that may run by now do
+            brought_up(pool, pool.grow())
+            return derive(batch)
+
+        shared.derive_many = derive_many
         assert harness.derivation_record(shared, batches) == expected
     finally:
         report = pool.close()
-    # A helper starts when a batch has work the running ones do not take: one at least.
-    assert report["clean"] and 1 <= report["expected"] == len(report["helpers"]) <= 3
+    assert report["clean"] and report["expected"] == len(report["helpers"]) == 3
 
 
 def test_a_late_helper_is_given_the_latest_install_of_each_name():
@@ -2002,14 +2008,23 @@ def test_the_fallback_selection_is_the_same_on_a_pool_that_grows_between_steps(e
     # have a helper, and a helper is sent it with its first trial.
     grows = iter([0, 1])
     pool = helpers.HelperPool(3, allowed=lambda: next(grows, 3))
+    grow = pool.grow
+
+    def grown():  # a helper starts for work: those a step may have are up before its trials
+        count = grow()
+        brought_up(pool, count)
+        return count
+
+    pool.grow = grown
     try:
         found = fallback(pool)
+        sent = [sorted(helper.given) for helper in pool._helpers]
     finally:
         report = pool.close()
     assert found[0] == chosen and found[1] == trace and np.array_equal(found[2], served)
-    # A helper starts when a step has trials the running ones do not take: one at least.
-    assert report["clean"] and report["failed"] is None
-    assert 1 <= report["expected"] == len(report["helpers"]) <= 3
+    assert report["clean"] and report["expected"] == 3 and report["failed"] is None
+    # The two that started after the trial function was installed were sent it, with trials.
+    assert len(sent) == 3 and all("trial" in names for names in sent)
 
 
 # --- a library's worker ----------------------------------------------------------------------
