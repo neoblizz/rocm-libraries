@@ -1368,6 +1368,29 @@ def test_a_link_an_attempt_kept_to_its_file_cannot_change_the_published_library(
     _same(result, plain)
 
 
+def test_a_coordinator_killed_after_it_withdrew_the_libraries_is_resumed_to_the_same_job(
+    tmp_path, monkeypatch, run, notes
+):
+    """A library dies in every attempt, so the build withdraws every library for the audit
+    that is missing; it is killed before it writes the job record. The build that resumes
+    it starts nothing and ends with the job a build on one host makes of that failure."""
+    harness.steer(monkeypatch, failures={"a TN": "die"})
+    single = failures.comparable(_built(run.build(tmp_path / "single" / "job")))
+    steer = {"notes": str(notes)}
+    held = dict(steer, host={"pause": ["zero-shot-job.json", str(tmp_path / "never")]})
+    job = tmp_path / "shards" / "job"
+    worker = run.host(job, steer=steer)
+    first = run.coordinate(job, steer=held, shards={"lease_s": LEASE_S})
+    failures.until(lambda: failures.paused(notes), "the build to come to its job record")
+    assert any((job / "withdrawn-audit").iterdir())
+    failures.kill(first)
+    assert worker.wait(timeout=120) == 0  # the job had closed for it
+    before = failures.ran(notes)
+    result = _resume(run, job, steer)
+    assert failures.ran(notes) == before  # every library had its outcome
+    _same(result, single)
+
+
 def test_a_resume_does_not_hide_what_the_guard_of_the_stopped_coordinator_recorded(
     tmp_path, run, notes, plain
 ):
