@@ -191,11 +191,6 @@ def adopt_preflight(arch, scorer):
         coverage._SCORER[arch] = scorer
 
 
-def _layout(same_kernel, probe, arch, label, layout, nn):
-    """One non-NN layout of a type, as the serial enumeration decides it."""
-    return same_kernel(arch, label, layout, nn) or probe(arch, label, layout)
-
-
 class Probes:
     """Up to ``workers`` spawned processes that run probes for one enumeration.
 
@@ -369,8 +364,15 @@ def matrix_rows(arch, workers, scorer, progress=None):
                         progress(f"probing {label} on {arch}")
                     future = pool.submit(coverage.probe, arch, label, layout)
                 else:
+                    # The serial enumeration's rule, with what it would call here.
                     future = pool.submit(
-                        _layout, coverage._same_kernel, coverage.probe, arch, label, layout, nn
+                        coverage._other_layout,
+                        coverage._inherited(label),
+                        coverage.probe,
+                        arch,
+                        label,
+                        layout,
+                        nn,
                     )
                 running[future] = (label, layout)
             done = wait(running, WAIT_NOTICE_S, return_when=FIRST_COMPLETED).done

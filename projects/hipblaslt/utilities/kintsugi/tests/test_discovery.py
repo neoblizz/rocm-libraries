@@ -313,6 +313,33 @@ def test_rows_are_the_serial_rows_for_any_worker_count(stubbed, monkeypatch, wor
     assert multiprocessing.active_children() == []
 
 
+@pytest.mark.parametrize("workers", [2, 4])
+def test_a_narrow_input_is_probed_per_layout_for_any_worker_count(stubbed, monkeypatch, workers):
+    """A type with a 4- or 6-bit input never takes NN's verdict for another layout: each one
+    gets its own probe (its staged MX verdict), in worker processes as in this one."""
+    table = {name: stubs.KEYS[name] for name in ("served", stubs.NARROW)}
+    monkeypatch.setattr(coverage, "candidates", lambda: table)
+    assert coverage.mx_module().narrow(table[stubs.NARROW]["key"])
+
+    def calls(label):
+        return sorted(e["layout"] for e in entries(stubbed) if e["label"] == label)
+
+    found = {}
+    for count in (1, workers):
+        fresh(monkeypatch)
+        stubbed.unlink(missing_ok=True)
+        found[count] = coverage.matrix(ARCH, workers=count)
+        assert calls(stubs.NARROW) == sorted(stubs.LAYOUTS)  # no same-kernel call
+        # a type without one still takes NN's verdict where NN's kernel assembles
+        assert calls("served") == ["NN", "NT:same-kernel", "TN:same-kernel", "TT", "TT:same-kernel"]
+    assert found[workers] == found[1] and repr(found[workers]) == repr(found[1])
+    layouts = found[workers][1]["layouts"]
+    assert {layout: v["status"] for layout, v in layouts.items()} == dict(
+        NN="served", NT="gap", TN="gap", TT="gap"
+    )
+    assert layouts["NT"]["reason"] == "probed in NT"
+
+
 def test_probes_run_in_several_processes_at_once(tmp_path):
     meeting = tmp_path / "meeting"
     pids = discovery.each(2, stubs.meet, [(str(meeting), 2)] * 2)
