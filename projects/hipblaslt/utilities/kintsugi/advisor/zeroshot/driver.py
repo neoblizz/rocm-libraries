@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import functools
 import hashlib
 import json
 import multiprocessing
@@ -71,7 +72,7 @@ def search_configuration(options=None):
     return configuration
 
 
-def served_types(arch, progress=None, workers=1):
+def served_types(arch, progress=None, workers=None):
     """Split ``coverage.matrix`` rows into types with a supported layout and types with none."""
     rows = coverage.matrix(arch, progress, workers)
     return [r for r in rows if r["served"]], [r for r in rows if not r["served"]]
@@ -452,7 +453,7 @@ def build_all(
     request=None,
     variants=None,
     mx_cases=None,
-    discovery_workers=1,
+    discovery_workers=None,
 ):
     """Synthesize every served (type, layout) of ``arch`` into ``out_dir``; return the job record.
 
@@ -480,9 +481,10 @@ def build_all(
     The scope records the restriction and the gate follows it. ``stages``: a ``stages.Stages`` the
     caller started when the request arrived, so the job's ``timing`` counts from there (a new
     one if omitted).
-    ``discovery_workers``: processes probing the types when they are not known yet (1: in
-    this process; see ``coverage.matrix``), and the forms if above 1 (else the job's worker
-    count probes them); the job is the same for any count.
+    ``discovery_workers``: the most processes that probe the types, the forms and the MX
+    cases when they are not known yet (1: in this process; see ``coverage.matrix``). They run
+    on free slots of ``budget``, every one of them by default, held only while probes run; the
+    job is the same for any count.
     """
     started = time.monotonic()
     stages = stages or stages_module.Stages()
@@ -498,7 +500,9 @@ def build_all(
     options = {name: search[name] for name in SEARCH_OPTIONS}
     if settings:
         options["always_on"] = settings.as_dict()
-    served, not_served = served_types(arch, progress, discovery_workers)
+    # Probes run on the budget's slots, claimed only if they run; a count is a cap on them.
+    probes = functools.partial(budget.slots, discovery_workers)
+    served, not_served = served_types(arch, progress, probes)
     # The scope is fixed before synthesis: the gate, MCP and the CLI all read it back.
     scope = {"all_types": not types, "types": sorted(types or [v["type"] for v in served])}
     if request and "constraints" in request:
@@ -511,14 +515,11 @@ def build_all(
     if mx_cases is not None:
         # ValueError before scope.json is written, against the cases the job is about to plan.
         scope["mx_cases"] = mx_module.scope_cases(
-            coverage.mx_matrix(arch, progress, workers), mx_scope, mx_cases
+            coverage.mx_matrix(arch, progress, probes), mx_scope, mx_cases
         )
-    # The forms are probed with the job's worker count unless discovery was given its own,
-    # and before any library is written: if they cannot be probed, nothing is left behind.
-    form_workers = discovery_workers
-    if not callable(form_workers) and form_workers <= 1:
-        form_workers = workers or max(1, (os.cpu_count() or 2) // 3)
-    variant_list = coverage.variant_rows(arch, progress, form_workers)
+    # The forms are probed before any library is written: if they cannot be probed, nothing
+    # is left behind.
+    variant_list = coverage.variant_rows(arch, progress, probes)
     (out_dir / "scope.json").write_text(json.dumps(scope, indent=1) + "\n")
     stages.lap("provenance")
     provenance = provenance_module.collect(
@@ -552,7 +553,7 @@ def build_all(
         for layout, v in verdict["layouts"].items()
         if v["status"] == "served"
     }
-    cases = coverage.mx_matrix(arch, progress, workers)
+    cases = coverage.mx_matrix(arch, progress, probes)
     mx_tasks = [
         (plan["case"].split(" ")[0], plan["case"].split(" ")[1], plan)
         for plan in mx_module.plans(
@@ -802,8 +803,8 @@ def main(argv=None):
     parser.add_argument(
         "--workers",
         type=int,
-        help="processes: for the libraries (default: a third of the CPUs) and, when given, "
-        "for probing the types too",
+        help="the most processes the build runs at once, probes, libraries and their helpers "
+        "together (default: every CPU the process may use, see KINTSUGI_CPU_BUDGET)",
     )
     parser.add_argument(
         "--helpers",
@@ -857,7 +858,6 @@ def main(argv=None):
             out,
             deny=deny,
             workers=args.workers,
-            discovery_workers=args.workers or 1,
             helpers=args.helpers,
             types=args.types,
             always_on=settings,

@@ -26,6 +26,7 @@ from multiprocessing import connection as mp_connection
 from pathlib import Path
 
 from ..jobs import Cancelled
+from . import budget as budget_module
 from . import guard as guard_module
 
 POLL_SECONDS = 0.5  # how often a waiting owner looks at its cancellation flag
@@ -43,6 +44,7 @@ class HelperError(RuntimeError):
 def _serve(channel, rules, audit_path):
     """A helper's life: install functions, answer calls in the order received, stop when told
     or when the owner's end of ``channel`` closes."""
+    budget_module.limit_threads()  # a helper is one CPU: before any math library is loaded
     os.environ.setdefault("HIP_VISIBLE_DEVICES", "-1")
     signal.signal(signal.SIGINT, signal.SIG_IGN)  # the owner decides when a helper stops
     guard = None
