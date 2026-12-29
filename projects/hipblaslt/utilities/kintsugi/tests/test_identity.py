@@ -37,7 +37,7 @@ FAILED = f"{harness.REFUSE_ALL}/record_NN.json"
 LOGIC = f"b/{harness.ARCH}_Stub_b_NT.yaml"  # the logic file of SECOND
 HELPER_KEYS = ("helpers", "helpers_expected", "helpers_failed")
 WHOLE = (identity.TAIL,)  # rules that rewrite a whole list
-GATE_S = 120.0  # a library that waited this long in vain says so, and its build's test fails
+GATE_S = 60.0  # a library that waited this long in vain says so, and its build's test fails
 SHIPPED = "/opt/shipped/Logic"  # a root a session denies wherever its job is
 MX_CASE = "b TT e8 row"  # a made-up MX case: of the last accepted library
 FORM_ROWS = [{"type": "b", "form": "plain", "served": True}, {"type": "b", "form": "scaled"}]
@@ -94,7 +94,10 @@ def built(tmp_path_factory, monkeypatch):
     A build is given a CPU slot for every process it starts, before it starts: ``workers``
     libraries, each with its ``pool`` and its ``stub_helpers`` helpers, so ``workers * (1 +
     pool + stub_helpers)`` slots, declared whatever the machine has. And it proves its
-    width: its libraries are held until ``workers`` of them are in flight (``gated``)."""
+    width: its libraries are held until ``workers`` of them are in flight (``gated``).
+    Where the driver counts a library's helpers among the workers it is asked for
+    (``driver.helper_slots``), it is asked for that many more, so that ``workers`` libraries
+    run at once there too."""
 
     def job(workers, stub_helpers=0, pool=0):
         key = (workers, stub_helpers, pool)
@@ -103,6 +106,7 @@ def built(tmp_path_factory, monkeypatch):
             harness.steer(monkeypatch, stub_helpers)
             monkeypatch.setattr(driver, "_worker", helped_worker if pool else gated_worker)
             needed, detect = workers * (1 + pool + stub_helpers), budget.detect
+            asked = workers * getattr(driver, "helper_slots", lambda helpers: 1)(pool)
             monkeypatch.setattr(
                 budget,
                 "detect",
@@ -117,26 +121,25 @@ def built(tmp_path_factory, monkeypatch):
             result = driver.build_all(
                 harness.ARCH,
                 place / "run" / "job",
-                workers=workers,
+                workers=asked,
                 helpers=pool,
                 budget=capacity,
                 progress=lambda message: None,
                 attestation=lambda: {"status": "guarded", "violations": 0},
             )
-            root = Path(result["out_dir"])
+            root = _BUILT[key] = Path(result["out_dir"])  # built once, whatever is found next
             assert freeze.verify(root)["status"] == "verified"
             outcomes = [row["outcome"] for row in result["libraries"]]
             assert outcomes == ["accepted"] * 4 + ["failed"] * 4
             # The build was as wide as asked, in its record and in fact: every library passed
             # the gate, which opens only when ``workers`` libraries are in flight at once.
             recorded = json.loads((root / JOB).read_text())
-            assert recorded["workers"] == workers, recorded["cpu_budget"]
+            assert recorded["workers"] == min(asked, len(outcomes)), recorded["cpu_budget"]
             assert recorded["cpu_budget"]["cpus"] == needed, recorded["cpu_budget"]
             assert len(list(gate.glob("started *"))) == 8 and not list(gate.glob("alone *"))
             for path in root.glob("*/record_*.json"):
                 audit = json.loads(path.read_text())["library_free_audit"]
                 assert audit.get("helpers_expected", 0) == len(audit.get("helpers", [])) == pool
-            _BUILT[key] = root
         return _BUILT[key]
 
     return job
