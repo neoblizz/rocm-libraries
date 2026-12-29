@@ -36,6 +36,7 @@ from kintsugi.advisor.zeroshot import (
 )
 from kintsugi.mcp.server import Server
 
+from . import budget_probe_cases as probe_cases
 from . import budget_wiring_cases as cases
 from . import discovery_stubs as stubs
 from . import helper_cases
@@ -432,11 +433,18 @@ def test_a_calls_slots_are_free_when_its_future_is_done(machine):
 # --- what a call leaves behind, and threads or a line that fail ------------------------------
 
 
+@pytest.mark.parametrize("report", ["read", "unreadable"])
 def test_what_a_dead_worker_left_running_keeps_its_slots_until_it_is_gone(
-    tmp_path, monkeypatch, machine
+    tmp_path, monkeypatch, machine, report
 ):
     if not hasattr(os, "killpg"):
         pytest.skip("no process groups here")
+    if report == "unreadable":  # the group is the worker's own number: known from its handle
+
+        def unreadable(self, cell):
+            raise OSError("input/output error")
+
+        monkeypatch.setattr(budget_module._Lent, "read", unreadable)
     monkeypatch.setattr(driver, "GROUP_WAIT_S", 0.2)
     monkeypatch.setattr(budget_module, "QUARANTINE_POLL_S", 0.05)
     monkeypatch.setattr(driver, "_worker", cases.leave_a_tool)
@@ -464,7 +472,8 @@ def test_what_a_dead_worker_left_running_keeps_its_slots_until_it_is_gone(
             assert not gone([tool]) and shared.quarantined == 1
             (tmp_path / "end").touch()  # the tool ends: the slot is free, the library starts
             assert waiting.result(WAIT) == "next"
-        assert gone([tool]) and shared.quarantined == 0
+        assert shared.quarantined == 0
+        until(lambda: gone([tool]))
     finally:
         (tmp_path / "end").touch()
     with shared.slots() as free:
@@ -500,6 +509,138 @@ def test_a_worker_its_executor_left_behind_is_ended_and_its_slot_comes_back(
     assert set(multiprocessing.active_children()) <= before
     with shared.slots() as free:
         assert free == 1
+
+
+def test_a_refused_group_query_confirms_nothing(monkeypatch):
+    group = (1 << 22) + 1  # no process has this number
+
+    def refuse(_group, _signal):
+        raise PermissionError("not permitted")
+
+    def none(_group, _signal):
+        raise ProcessLookupError("no such process")
+
+    monkeypatch.setattr(os, "killpg", refuse, raising=False)
+    monkeypatch.setattr(driver, "_listed", lambda: False)
+    assert driver._occupied(group)  # nowhere to look: not confirmed empty
+    monkeypatch.setattr(driver, "_listed", lambda: True)
+    monkeypatch.setattr(driver, "_running", lambda _group: True)
+    assert driver._occupied(group)
+    monkeypatch.setattr(driver, "_running", lambda _group: False)
+    assert not driver._occupied(group)  # /proc lists no process of the group that runs
+    monkeypatch.setattr(driver, "_running", lambda _group: True)
+    monkeypatch.setattr(os, "killpg", none)
+    assert not driver._occupied(group)  # the kernel's word needs nothing else
+    monkeypatch.undo()
+    # A process that has ended and waits to be collected runs nothing; this one runs.
+    assert driver._listed() is os.path.exists("/proc/self")
+    if driver._listed():
+        assert driver._running(os.getpgid(0)) and not driver._running(group)
+
+
+@pytest.mark.parametrize("fate", ["gone", "lost"])
+def test_a_callback_that_waits_for_slots_cannot_hold_a_quarantined_slot(machine, monkeypatch, fate):
+    monkeypatch.setattr(budget_module, "QUARANTINE_POLL_S", 0.01)
+    monkeypatch.setattr(budget_module, "QUARANTINE_S", 1000.0 if fate == "gone" else 1.0)
+    calls, shared, ended, seen = Calls(), budget_module.Budget(1), threading.Event(), []
+
+    class Leaves(ThreadPoolExecutor):
+        """An executor whose call leaves something running until ``ended`` is set."""
+
+        def __init__(self):
+            super().__init__(1)
+
+        def left(self):
+            return ended.is_set
+
+    def then(_future):  # on the call's thread, as its outcome is published
+        try:
+            with shared.slots() as free:  # the one slot, which is quarantined
+                seen.append(free)
+        except RuntimeError as error:
+            seen.append(str(error))
+
+    with shared.gate(Leaves) as pool:
+        future = pool.submit(calls.run, "a")
+        future.add_done_callback(then)
+        calls.wait_started(1)
+        calls.release("a")
+        assert future.result(WAIT) == "a"
+    if fate == "gone":
+        until(lambda: len(shared._claims) == 1)  # the callback waits for the slot
+        assert seen == [] and shared.quarantined == 1
+        ended.set()  # what the call left is gone: the slot is free, the callback has it
+        until(lambda: seen == [1])
+        assert shared.quarantined == 0
+    else:  # nothing confirms it: the slot is lost, and the callback's request fails
+        until(lambda: seen)
+        assert "could not be confirmed" in seen[0] and shared.quarantined == 1
+
+
+def test_a_callback_of_one_withdrawn_call_cannot_keep_another_from_being_cancelled(machine):
+    calls, shared, seen = Calls(), budget_module.Budget(1), []
+    with shared.gate(lambda: ThreadPoolExecutor(1)) as pool:
+        running = pool.submit(calls.run, "running")
+        calls.wait_started(1)
+        first = pool.submit(calls.run, "first")
+        second = pool.submit(calls.run, "second")
+        # Once the first is cancelled its callback waits for the second, withdrawn with it.
+        first.add_done_callback(lambda _future: seen.append(wait_for([second], WAIT).done))
+        pool.withdraw()
+        assert first.cancelled() and second.cancelled() and seen == [{second}]
+        # The gate takes no more: a call submitted after that is cancelled too.
+        late = pool.submit(calls.run, "late")
+        assert wait_for([late], WAIT).done and late.cancelled()
+        calls.release("running")
+        assert running.result(WAIT) == "running"
+    assert calls.started == ["running"]
+    with shared.slots() as free:
+        assert free == 1
+
+
+def test_a_probe_answers_through_a_file_and_leaves_no_half_message(machine):
+    size = 1 << 20
+    with pytest.raises(coverage.ProbeDied), discovery.Probes(2) as pool:
+        # Its process would end between the two parts of a large message: the answer goes
+        # through the pool's journal directory, and what the executor carries is small.
+        assert pool.result(pool.submit(probe_cases.answers, size)) == "x" * size
+        assert sorted(name.rpartition(".")[2] for name in os.listdir(pool.journals)) == [
+            "jsonl",
+            "results",
+        ]
+        # A process that ends while it writes its answer: the pool stops, and returns.
+        pool.result(pool.submit(probe_cases.dies_answering, size))
+    assert not os.path.exists(pool.journals)
+
+
+def test_a_server_that_stops_refuses_the_enumerations_that_wait_for_a_slot(
+    tmp_path, monkeypatch, machine
+):
+    import io
+
+    fakes.install(monkeypatch)
+    with fakes.session(tmp_path):
+        server = fakes.server(tmp_path, cpu_budget=1)
+        outcome = []
+
+        def enumerate_():
+            try:
+                with server.handlers._probing(), discovery.held(None) as count:
+                    outcome.append(count)
+            except Cancelled as error:
+                outcome.append(error)
+
+        with server.budget.slots():  # a build holds the one slot
+            waiting = threading.Thread(target=enumerate_)
+            waiting.start()
+            until(lambda: len(server.budget._claims) == 1)  # the call waits for a slot
+            server.serve(io.BytesIO(b""), io.BytesIO())  # the end of input: the server stops
+            waiting.join(WAIT)
+            assert not waiting.is_alive() and isinstance(outcome[0], Cancelled)
+        # A call that arrives after that is refused at once, though a slot is free.
+        assert server.stopping.is_set()
+        with pytest.raises(Cancelled), server.handlers._probing(), discovery.held(None):
+            pass
 
 
 def test_a_library_worker_that_cannot_lead_or_report_its_group_fails_at_start(monkeypatch):
@@ -1050,13 +1191,16 @@ def test_a_call_that_fails_everywhere_fails_with_the_owners_own_error():
 
 def test_a_derivation_batch_that_fails_leaves_what_it_leaves_without_helpers():
     good = [{"a": 1, "b": b, "pad": 0} for b in range(1, 7)]
-    for poison, error in ((harness.RAISE, RuntimeError), (cases.EXIT, SystemExit)):
+    poisons = ((harness.RAISE, RuntimeError), (cases.EXIT, SystemExit))
+    # Two helpers, and a pool that may start two and has been lent none.
+    for (poison, error), lent in ((p, n) for p in poisons for n in (None, 0)):
         bad = {"a": poison, "b": 1, "pad": 0}
         for batch in ([bad] + good, good + [bad], good[:3] + [bad] + good[3:]):
             alone = cases.Oracle(ARCH, {"label": "a", "layout": "NN"})
             with pytest.raises(error) as serial:
                 alone.derive_many(batch)
-            with helpers.HelperPool(2) as pool:
+            allowed = None if lent is None else (lambda: lent)
+            with helpers.HelperPool(2, allowed=allowed) as pool:
                 shared = cases.Oracle(ARCH, {"label": "a", "layout": "NN"})
                 shared.use_helpers(pool)
                 with pytest.raises(error) as failure:
@@ -1464,10 +1608,12 @@ def test_a_worker_that_dies_takes_its_helpers_with_it_before_its_slots_are_free(
         # The worker ended itself while its helpers were computing something that never
         # ends. They are gone by the time the build has the library's outcome.
         pids = [int(pid) for pid in os.listdir(lingering)]
-        assert pids and gone(pids), name
+        assert pids, name
+        until(lambda: gone(pids))
         rows = {row["layout"]: row for row in result["libraries"]}
         assert rows["NT"]["error"].startswith("worker: "), name
         assert result["library_free"]["all_library_free"] is False, name
+        assert result["library_free"]["worker_audits"] == 3, name  # the audits that exist
         saved = sorted(path.name for path in Path(result["out_dir"]).glob("b/record_*.json"))
         assert saved == ["record_NN.json", "record_TN.json", "record_TT.json"], name
         with shared.slots() as free:

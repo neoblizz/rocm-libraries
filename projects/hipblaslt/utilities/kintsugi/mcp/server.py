@@ -109,6 +109,8 @@ class Server:
         self.output = None
         self.write_lock = threading.Lock()
         self.state_lock = threading.Lock()
+        # Set at the end of input: no enumeration waits for a CPU slot from then on.
+        self.stopping = threading.Event()
         # Where, besides the work directory, the evaluation tools may read results and datasets.
         self.evaluation_roots = [Path(root) for root in evaluation_roots]
         # The server's own evaluation methodology, or its changes to the default; a call
@@ -165,6 +167,9 @@ class Server:
                         self.send(reply_or_call)
         finally:
             wait(futures, timeout=DRAIN_SECONDS)
+            # A call that still waits for a slot to enumerate on is refused now, and one that
+            # arrives is refused at once: none starts after the session's audit is written.
+            self.stopping.set()
             self.jobs.cancel_all(wait=DRAIN_SECONDS)
             wait(futures, timeout=DRAIN_SECONDS)
             pool.shutdown(wait=False, cancel_futures=True)

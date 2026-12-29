@@ -228,8 +228,11 @@ class Oracle:
 
                 local.replay = alone
                 found = self._helpers.map("derive", list(unique.values()), local=local)
-            else:  # nothing to share, or no helper to share it with
-                found = [self._derive(genome) for genome in unique.values()]
+            else:  # nothing to share, or no helper to share it with: as without a pool
+                for key, genome in unique.items():
+                    if key not in self.cache:
+                        self.cache[key] = self._derive(genome)
+                return
         for (key, genome), result in zip(unique.items(), found):
             if not isinstance(result, Certificate):  # a helper's
                 legal, reasons, state, digest, codegens = result
