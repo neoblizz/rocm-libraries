@@ -192,7 +192,9 @@ RUN_DEPENDENT = (
         DERIVED,
         "the rows' errors joined and cut at a length: where the cut falls follows the job's path",
     ),
-    Rule((JOB,), ("always_on", "unmet", ANY, "failed"), DIAGNOSED, "a library's error again"),
+    Rule(
+        (JOB,), ("required_settings", "unmet", ANY, "failed"), DIAGNOSED, "a library's error again"
+    ),
     # The paths a build writes of its own files. Any other text stays as recorded.
     Rule((JOB,), ("out_dir",), ROOTED, "where the job was built"),
     Rule((JOB,), (_ROWS, ANY, "logic_file"), ROOTED, "a library's file in the job"),
@@ -1039,6 +1041,15 @@ def guard_policy(job_dir):
     return _viewed(job_dir)[1]
 
 
+def frozen_view(job_dir):
+    """``(view, freeze digest)`` of the job in ``job_dir`` from one read: its ``view``, and
+    the digest of the freeze the bytes of that view verified under (the job's mark). A
+    caller that kept the digest a build issued knows by it that the view is that build's.
+    ValueError as ``view``."""
+    found = _frozen(job_dir)
+    return found[0], found[2]
+
+
 def _spelled_as_listed(tree, given):
     """ValueError if the pinned directory answers to a name that it does not list, as one
     with case-insensitive lookups does. The freeze's own check finds the names it writes
@@ -1078,6 +1089,11 @@ def _spelled_as_listed(tree, given):
 
 def _viewed(job_dir):
     """``(view, guard policy)`` of the job in ``job_dir``."""
+    return _frozen(job_dir)[:2]
+
+
+def _frozen(job_dir):
+    """``(view, guard policy, freeze digest)`` of the job in ``job_dir``, from one read."""
     given = Path(job_dir)
     try:
         # Pinned first, by the one open of the name as it is given: no path is walked before
@@ -1241,7 +1257,7 @@ def _view(given, tree):
                 value = value.get(key, _GONE) if isinstance(value, dict) else _GONE
             if value is not _GONE:
                 policy.setdefault(where, {})[".".join(rule.path)] = value
-    return found, policy
+    return found, policy, check["digest"]
 
 
 def _canonical(value):

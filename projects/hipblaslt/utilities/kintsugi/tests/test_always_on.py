@@ -1,8 +1,9 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Always-on settings of a zero-shot build: parsing, the in-process StreamK pin, the
-post-selection epilogue pass and its legality gates, and the MCP and CLI surfaces."""
+"""Required settings of a zero-shot build: parsing, the required StreamK kernel parameter,
+the epilogue features attached after selection and their legality gates, and the MCP and CLI
+surfaces."""
 
 import json
 import os
@@ -42,36 +43,36 @@ needs_tensilelite = pytest.mark.skipif(not _tensilelite(), reason="requires Tens
 
 
 def test_omitted_settings_change_nothing():
-    for value in (None, {}, {"in_process": {}, "post_selection": []}):
+    for value in (None, {}, {"kernel_parameters": {}, "epilogue": []}):
         settings = always_on.parse(value)
         assert not settings
-        assert settings.as_dict() == {"in_process": {}, "post_selection": []}
+        assert settings.as_dict() == {"kernel_parameters": {}, "epilogue": []}
 
 
 def test_parse_expands_shipped_and_orders_patterns():
-    settings = always_on.parse({"in_process": {"StreamK": 3}, "post_selection": "shipped"})
+    settings = always_on.parse({"kernel_parameters": {"StreamK": 3}, "epilogue": "shipped"})
     assert settings.in_process == {"StreamK": 3}
     assert settings.post_selection == tuple(always_on.PATTERNS)
-    picked = always_on.parse({"post_selection": ["UseScaleCD", "Activation"]})
+    picked = always_on.parse({"epilogue": ["UseScaleCD", "Activation"]})
     assert picked.post_selection == ("Activation", "UseScaleCD")
 
 
 @pytest.mark.parametrize(
     "value, match",
     [
-        ({"in_process": {"DepthU": 64}}, "pins only"),
-        ({"in_process": {"StreamK": 2}}, "must be one of"),
-        ({"in_process": {"StreamK": True}}, "must be one of"),
-        ({"post_selection": ["Relu"]}, "unknown post_selection"),
-        ({"post_selection": "Activation"}, "'shipped' or a list"),
-        ({"post_selection": ["BiasDataTypeList"]}, "needs UseBias"),
-        ({"pins": {}}, "always_on takes"),
-        ("StreamK=3", "always_on takes"),
-        ({"in_process": 3}, "mapping of pins"),
-        ({"in_process": {"StreamK": 3.0}}, "must be one of"),
-        ({"post_selection": True}, "'shipped' or a list"),
+        ({"kernel_parameters": {"DepthU": 64}}, "takes only"),
+        ({"kernel_parameters": {"StreamK": 2}}, "must be one of"),
+        ({"kernel_parameters": {"StreamK": True}}, "must be one of"),
+        ({"epilogue": ["Relu"]}, "unknown epilogue features"),
+        ({"epilogue": "Activation"}, "'shipped' or a list"),
+        ({"epilogue": ["BiasDataTypeList"]}, "needs UseBias"),
+        ({"pins": {}}, "required_settings takes"),
+        ("StreamK=3", "required_settings takes"),
+        ({"kernel_parameters": 3}, "mapping of parameter name to value"),
+        ({"kernel_parameters": {"StreamK": 3.0}}, "must be one of"),
+        ({"epilogue": True}, "'shipped' or a list"),
         # A mapping would otherwise enable its keys, including one set to false.
-        ({"post_selection": {"UseBias": False}}, "'shipped' or a list"),
+        ({"epilogue": {"UseBias": False}}, "'shipped' or a list"),
     ],
 )
 def test_parse_refuses_malformed_settings(value, match):
@@ -81,19 +82,21 @@ def test_parse_refuses_malformed_settings(value, match):
 
 def test_merge_unions_and_refuses_conflicting_pins():
     merged = always_on.merge(
-        {"in_process": {"StreamK": 3}, "post_selection": ["Activation"]},
-        {"post_selection": ["UseScaleAlphaVec"]},
+        {"kernel_parameters": {"StreamK": 3}, "epilogue": ["Activation"]},
+        {"epilogue": ["UseScaleAlphaVec"]},
         None,
     )
     assert merged.in_process == {"StreamK": 3}
     assert merged.post_selection == ("Activation", "UseScaleAlphaVec")
     with pytest.raises(always_on.AlwaysOnError, match="pinned to both"):
-        always_on.merge({"in_process": {"StreamK": 3}}, {"in_process": {"StreamK": 4}})
+        always_on.merge(
+            {"kernel_parameters": {"StreamK": 3}}, {"kernel_parameters": {"StreamK": 4}}
+        )
 
 
 def test_cli_flags_parse_to_the_same_settings():
     settings = always_on.from_cli(["StreamK=3"], ["shipped"])
-    assert settings == always_on.parse({"in_process": {"StreamK": 3}, "post_selection": "shipped"})
+    assert settings == always_on.parse({"kernel_parameters": {"StreamK": 3}, "epilogue": "shipped"})
     assert always_on.from_cli([], ["UseBias"]).post_selection == ("UseBias",)
     with pytest.raises(always_on.AlwaysOnError, match="NAME=VALUE"):
         always_on.from_cli(["StreamK"], [])
@@ -119,7 +122,7 @@ def test_the_driver_cli_refuses_a_populated_job_directory(tmp_path):
     assert (tmp_path / "zero-shot-job.json").read_text() == "earlier"
 
 
-# --- in-process pin --------------------------------------------------------------------------
+# --- a required kernel parameter -------------------------------------------------------------
 
 
 @needs_generator  # genes come from the generator's catalog
@@ -156,11 +159,11 @@ def test_a_pinned_gene_is_never_mutated():
 def test_check_pins_reads_the_runtime_fields():
     stream = {"TileProcessingStrategy": "StreamK", "SolutionNameMin": "k"}
     always_on.check_pins([stream], {"StreamK": 3})
-    with pytest.raises(always_on.AlwaysOnError, match="StreamK=0, not the pinned 3"):
+    with pytest.raises(always_on.AlwaysOnError, match="StreamK=0, not the required 3"):
         always_on.check_pins([{"GlobalSplitU": -1, "SolutionNameMin": "k"}], {"StreamK": 3})
 
 
-# --- post-selection patterns -----------------------------------------------------------------
+# --- required epilogue features --------------------------------------------------------------
 
 
 def test_the_gfx1201_pattern_set_is_the_shipped_origami_one():
@@ -406,13 +409,14 @@ def test_a_streamk_synthesis_carries_the_pin_and_the_shipped_epilogue(tmp_path):
         generations=1,
         offspring=8,
         limits={"extra_rounds": 0},
-        always_on={"in_process": {"StreamK": 3}, "post_selection": "shipped"},
+        always_on={"kernel_parameters": {"StreamK": 3}, "epilogue": "shipped"},
     )
     assert record["outcome"] == "built", record.get("loader_check")
     assert record["build_check"]["status"] == "accepted", record["build_check"]
-    assert record["always_on"]["pins_verified"] == record["kernel_count"] >= 1
+    required = record["required_settings"]
+    assert required["kernel_parameters_verified"] == record["kernel_count"] >= 1
     assert all(kernel["stream_k"] for kernel in record["kernels"])
-    post = record["always_on"]["post"]
+    post = required["attachment"]
     assert post["attached"] == ["Activation", "UseBias", "BiasDataTypeList", "UseScaleAlphaVec"]
     assert record["problem_type"] == "Cijk_Ailk_Bljk_HHS_BH_Bias_HA_S_SAV_UserArgs"
     # Published IDs point at the re-derived certificates; the searched one is kept beside.
@@ -452,10 +456,10 @@ def test_a_type_that_refuses_the_pin_fails_and_says_so(tmp_path, monkeypatch):
         generations=1,
         offspring=8,
         limits={"extra_rounds": 0},
-        always_on={"in_process": {"StreamK": 3}},
+        always_on={"kernel_parameters": {"StreamK": 3}},
     )
     assert record["outcome"] == "failed"
-    assert "always-on pins StreamK=3" in record["reason"]
+    assert "required kernel parameters StreamK=3" in record["reason"]
     assert record["refusals"] == {
         "Stream-K refused for this type": record["starting_kernels_refused"]
     }
@@ -581,7 +585,8 @@ def test_mcp_build_passes_server_and_call_settings_to_the_driver(tmp_path, monke
 
     def build_all(arch, out_dir, **kwargs):
         seen.update(kwargs, arch=arch)
-        return {"arch": arch, "outcome": "built", "always_on": kwargs["always_on"].as_dict()}
+        settings = kwargs["always_on"].as_dict()
+        return {"arch": arch, "outcome": "built", "required_settings": settings}
 
     monkeypatch.setattr(driver, "build_all", build_all)
     server = Server(tmp_path, library_free=True, always_on={"in_process": {"StreamK": 3}})
@@ -690,7 +695,11 @@ def test_a_job_passes_settings_to_workers_and_reports_unmet_patterns(tmp_path, m
         return dict(
             record,
             logic_file=write_logic(out_dir, arch, label, layout, **fields),
-            always_on={**options["always_on"], "pins_verified": 3, "post": post},
+            required_settings={
+                **options["always_on"],
+                "kernel_parameters_verified": 3,
+                "attachment": post,
+            },
         )
 
     class Pool:
@@ -709,19 +718,25 @@ def test_a_job_passes_settings_to_workers_and_reports_unmet_patterns(tmp_path, m
             return future
 
     monkeypatch.setattr(driver, "ProcessPoolExecutor", Pool)
-    settings = {"in_process": {"StreamK": 3}, "post_selection": ["UseScaleAB", "UseScaleCD"]}
+    settings = {"kernel_parameters": {"StreamK": 3}, "epilogue": ["UseScaleAB", "UseScaleCD"]}
     result = driver.build_all(
         "gfxX", tmp_path / "job", progress=lambda _m: None, always_on=settings
     )
+    # ``always_on`` is the keyword a worker's ``synth.synthesize`` takes the settings under.
     assert all(options["always_on"] == settings for options in seen) and len(seen) == 4
+    # The job records them under their name, in the options too.
+    assert result["options"]["required_settings"] == settings
+    assert "always_on" not in result["options"] and "always_on" not in result
     assert result["coverage"]["passes"], result["coverage"]["reasons"]
-    assert result["always_on"]["unmet"] == [
+    assert result["required_settings"]["unmet"] == [
         {"type": label, "layout": "TT", "refused": {"UseBias": "shipped ..."}}
     ]
-    assert {r["always_on"]["pins_verified"] for r in result["libraries"]} == {3}
+    verified = {r["required_settings"]["kernel_parameters_verified"] for r in result["libraries"]}
+    assert verified == {3}
     plain = driver.build_all("gfxX", tmp_path / "plain", progress=lambda _m: None)
     assert "always_on" not in seen[-1] and plain["coverage"]["passes"]
-    assert plain["always_on"] == {"in_process": {}, "post_selection": [], "unmet": []}
+    assert "required_settings" not in plain["options"]
+    assert plain["required_settings"] == {"kernel_parameters": {}, "epilogue": [], "unmet": []}
 
 
 def test_a_server_default_needs_library_free(tmp_path):
@@ -803,7 +818,7 @@ def test_a_failed_pinned_library_keeps_its_reason(tmp_path, monkeypatch, capsys)
     monkeypatch.setattr(coverage, "_MATRIX", {"gfxX": [row(label, "served")]})
     monkeypatch.setattr(coverage, "_MX", {"gfxX": {}})
     monkeypatch.setattr(coverage, "_VARIANTS", {"gfxX": []})
-    reason = "TensileLite refused every seed genome with the always-on pins StreamK=3"
+    reason = "TensileLite refused every seed genome with the required kernel parameters StreamK=3"
 
     def worker(arch, label, layout, out_dir, deny, options):
         audit = Path(out_dir) / "audit" / f"{layout}.json"
@@ -815,7 +830,7 @@ def test_a_failed_pinned_library_keeps_its_reason(tmp_path, monkeypatch, capsys)
             "outcome": "failed",
             "reason": reason,
             "refusals": {"Stream-K refused for this type": 1680, "other": 2},
-            "always_on": options["always_on"],
+            "required_settings": options["always_on"],
             "file_read_audit": {"file": str(audit), "clean": True, "violations": 0},
         }
 
@@ -835,7 +850,7 @@ def test_a_failed_pinned_library_keeps_its_reason(tmp_path, monkeypatch, capsys)
             return future
 
     monkeypatch.setattr(driver, "ProcessPoolExecutor", Pool)
-    settings = {"in_process": {"StreamK": 3}}
+    settings = {"kernel_parameters": {"StreamK": 3}}
     result = driver.build_all(
         "gfxX", tmp_path / "job", progress=lambda _m: None, always_on=settings
     )
@@ -843,12 +858,13 @@ def test_a_failed_pinned_library_keeps_its_reason(tmp_path, monkeypatch, capsys)
     first = result["libraries"][0]
     assert first["error"] == reason
     assert tuple(first["refusal"]) == ("Stream-K refused for this type", 1680)
-    assert {u["failed"] for u in result["always_on"]["unmet"]} == {reason}
-    assert len(result["always_on"]["unmet"]) == 4
+    assert {u["failed"] for u in result["required_settings"]["unmet"]} == {reason}
+    assert len(result["required_settings"]["unmet"]) == 4
     runner = jobs.Jobs(tmp_path / "jobs")
     job = runner.start("library", lambda _job: result, wait=30)
     assert job.describe()["error"]["message"].startswith(f"{label} NN: {reason}")
-    # The command line names each failed library with that reason and its leading refusal.
+    # The command line names each failed library with that reason and its most frequent
+    # rejection.
     from kintsugi.advisor.zeroshot import provenance
 
     with monkeypatch.context() as patch:  # the session's facts, without reading the checkout
@@ -857,8 +873,8 @@ def test_a_failed_pinned_library_keeps_its_reason(tmp_path, monkeypatch, capsys)
         assert driver.main(command) == 1
     said = capsys.readouterr().err
     for layout in coverage.LAYOUTS:
-        lines = f"  {label} {layout}: {reason}\n    leading refusal (1680x): Stream-K refused"
-        assert lines + " for this type\n" in said
+        lines = f"  {label} {layout}: {reason}\n    most frequent TensileLite rejection "
+        assert lines + "(1680 starting kernels): Stream-K refused for this type\n" in said
 
 
 @needs_generator

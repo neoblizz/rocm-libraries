@@ -63,8 +63,8 @@ SOURCES = {
     "bench_layout": "clients/common/src/hipblaslt_arguments.cpp",
 }
 # What the hipBLASLt host makes of a request, copied from HOST_SOURCE: a session that reads no
-# existing logic is denied that directory, so the catalog cannot read it. ``host_facts`` reads the file where
-# it is allowed, and a test pins these copies to it.
+# existing logic is denied that directory, so the catalog cannot read it. ``host_facts`` reads
+# the file where it is allowed, and a test pins these copies to it.
 HOST_SOURCE = "library/src/amd_detail/rocblaslt/src/tensile_host.cpp"
 HOST_VECTOR_MODE = 1  # an alpha vector is requested as mode 1; a device scalar as its own bit
 HOST_ACTIVATIONS = {  # the epilogue the client sets: the activation the host requests for it

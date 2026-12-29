@@ -286,13 +286,13 @@ class Synthesis:
         post_selection=(),
     ):
         """``profile``: the job's recorded device and launch policy (``Profile.snapshot``);
-        omitted, the scorer resolves them here. ``post_selection``: the epilogue patterns the
-        library is published with (``always_on``), which the search itself does not carry."""
+        omitted, the scorer resolves them here. ``post_selection``: the epilogue features the
+        library is published with (a required setting), which the search itself does not carry."""
         self.post_selection = tuple(post_selection)
         # Every size given to the scorer, in order: what the challenge must never reuse.
         self.observed = {} if observed is None else observed
         self.arch, self.label, self.layout = arch, label, layout
-        self.pins = dict(pins or {})  # always-on parameters set on every candidate
+        self.pins = dict(pins or {})  # required kernel parameters, set on every candidate
         # An MX plan (``mx.plan``): its problem fields, the parameters its kernels need, its
         # probe kernel and the size lattice its kernels assert.
         self.mx = dict(mx) if mx else None
@@ -310,7 +310,8 @@ class Synthesis:
             clash = {k: self.pins[k] for k, v in self.form.pins.items() if self.pins.get(k, v) != v}
             if clash:
                 raise ValueError(
-                    f"{label} needs {self.form.pins}, and the always-on pins set {clash}"
+                    f"{label} needs {self.form.pins}, and the required kernel parameters "
+                    f"set {clash}"
                 )
             self.pins.update(self.form.pins)
         self.seed = seed
@@ -321,7 +322,10 @@ class Synthesis:
         self.notes = []
         self.epilogue = epilogue
         if not epilogue:
-            self.notes.append("epilogue: none in-process; attached after selection (always_on)")
+            self.notes.append(
+                "epilogue: none during the search; the required epilogue features are attached "
+                "after selection"
+            )
         try:
             self.oracle = oracle_module.Oracle(arch, self._problem_type(epilogue))
         except Exception as error:  # the generator refused the epilogue features for this type
@@ -687,7 +691,7 @@ class Synthesis:
 
     def published_oracle(self):
         """The oracle of the problem type the library is to be published with: the search's
-        own, or its type with the post-selection patterns shipped logic carries
+        own, or its type with the required epilogue features shipped logic carries
         (``always_on.plan``). Which of them TensileLite takes is known only once the kernels
         are chosen: ``floor_published`` compares the type that was published with it."""
         if not self.post_selection:
@@ -1668,7 +1672,8 @@ class Synthesis:
 
     def write(self, rows, out_dir, taken_uids=(), oracle=None, certificates=None):
         """The logic of ``rows``; ``oracle`` and ``certificates`` replace the synthesized ones
-        (an always-on attachment re-derives the same kernels under another problem type)."""
+        (attaching a required epilogue feature re-derives the same kernels under another
+        problem type)."""
         oracle = oracle or self.oracle
         certificates = certificates or [self.kernels[k] for k in rows]
         if self.bands:
@@ -1746,9 +1751,9 @@ def synthesize(
     requests (``score_helpers``) beside this one once the library's oracle is settled. The
     record is the same with or without them; the caller closes the pool.
 
-    ``always_on`` (``always_on.parse``): ``in_process`` pins are set on every candidate; with
-    ``post_selection`` the type is synthesized without the epilogue and the patterns are
-    attached to the selected kernels before the library is written. ``profile``: the job's
+    ``always_on`` (``always_on.parse``), the required settings: ``kernel_parameters`` are set
+    on every candidate; with ``epilogue`` the type is synthesized without it and the features
+    are attached to the selected kernels before the library is written. ``profile``: the job's
     device and launch policy (``scoring.Profile.snapshot``), so every library of a job ranks
     on the same one. ``mx`` (``mx.plan``): the library of an MX case or of a type with a 4-
     or 6-bit input. ``stages``: a ``stages.Stages`` to record into (a new one if omitted);
@@ -1850,11 +1855,11 @@ def _synthesize(
         "limits": synth.limits,
         "search": {"seed": seed, "generations": generations, "offspring": offspring},
         "notes": synth.notes,
-        "always_on": settings.as_dict(),
+        "required_settings": settings.as_dict(),
     }
     if mx:
         record["mx"] = {key: mx.get(key) for key in ("case", "problem", "pins", "lattice")}
-    # Every selected kernel must carry the always-on parameters and the form's own.
+    # Every selected kernel must carry the required kernel parameters and the form's own.
     pins = dict(settings.in_process)
     if synth.form is not None:
         pins.update(synth.form.pins)
@@ -1939,7 +1944,7 @@ def _synthesize(
         record.update(
             outcome="failed",
             reason="TensileLite refused every starting kernel"
-            + (f" with the always-on pins {pinned}" if pinned else ""),
+            + (f" with the required kernel parameters {pinned}" if pinned else ""),
             refusals=synth.refusals,
         )
         record["sizes"]["probes"] = _probes(observed, record)
@@ -2163,7 +2168,7 @@ def _synthesize(
         oracle, certificates, attached = always_on_module.attach(
             arch, synth.oracle, selected, settings.post_selection
         )
-        record["always_on"]["post"] = attached
+        record["required_settings"]["attachment"] = attached
         # The trials derive with oracles of their own, outside the search's counter.
         stages.note(trials=attached["trials"], trial_derivations=attached["derivations"])
         if certificates is not None:
@@ -2171,7 +2176,7 @@ def _synthesize(
             record["problem_type"] = oracle.problem_name
             record["epilogue"] = bool(attached["attached"])
     if settings.in_process:
-        record["always_on"]["pins_verified"] = len(rows)
+        record["required_settings"]["kernel_parameters_verified"] = len(rows)
     # The floor was asked of the type the library is written with, and no kernel undercut
     # it: none the search derived, none the attachment derived again.
     published = synth.floor_published(oracle or synth.oracle)

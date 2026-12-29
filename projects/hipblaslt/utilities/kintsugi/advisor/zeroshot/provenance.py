@@ -184,8 +184,8 @@ def toolchain(arch):
 def collect(arch, *, session=None, probe=None, settings=None, deny_roots=(), search=None):
     """The job's provenance: the session's ``base`` (collected now if not given), the scorer,
     toolchain, fixed limits, the search configuration the workers run with
-    (``driver.search_configuration``; the constants if omitted) and the always-on settings."""
-    from . import driver
+    (``driver.search_configuration``; the constants if omitted) and the required settings."""
+    from . import driver, names
 
     record = dict(session) if session else base(deny_roots=deny_roots)
     if probe is None:
@@ -193,6 +193,8 @@ def collect(arch, *, session=None, probe=None, settings=None, deny_roots=(), sea
 
         probe = probe_native(arch=arch)
     constants = search or driver.search_constants()
+    # As the settings write themselves, or a mapping of them: under today's keys either way.
+    required = settings.as_dict() if hasattr(settings, "as_dict") else settings
     record.update(
         schema=SCHEMA,
         arch=arch,
@@ -200,7 +202,7 @@ def collect(arch, *, session=None, probe=None, settings=None, deny_roots=(), sea
         toolchain=toolchain(arch),
         limits=dict(constants["limits"], overridable=False),
         search={k: v for k, v in constants.items() if k != "limits"},
-        always_on=(settings.as_dict() if hasattr(settings, "as_dict") else settings) or {},
+        required_settings=names.current("required_settings", required) or {},
     )
     return record
 
