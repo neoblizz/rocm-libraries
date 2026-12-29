@@ -320,7 +320,7 @@ def test_a_time_limited_minimum_cover_is_compared_and_reported(built, tmp_path):
                 "integer_gap": gap,
             }
             _rewrite(root / SECOND, lambda record: record.update(minimum_cover=cover))
-            optimal = dict(cover, integer_status="optimal", integer_gap=0.0)
+            optimal = dict(cover, integer_status="optimal", integer_bound=9.0, integer_gap=0.0)
             _rewrite(root / FIRST, lambda record: record.update(minimum_cover=optimal))
 
         return edit
