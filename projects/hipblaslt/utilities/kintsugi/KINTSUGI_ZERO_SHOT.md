@@ -2064,7 +2064,7 @@ text, number, boolean or null does not go: the attempt ends with the value named
 |---|---|---|
 | `plan.json` | the coordinator, with the first library | Architecture, deny roots, lease, attempts, helper mode, whether CPU models may differ, and the manifest every host must match |
 | `owner` | the coordinator that begins the build | Its name: of two builds that begin at once in one directory, one is refused |
-| `owner.<r>` | the coordinator that resumes it for the r-th time | Its name, written when its first batch was found to be the stored one: of two resumes at once, one is refused |
+| `owner.<r>` | the coordinator of resume r, or the one before it | Who has the job after coordinator r - 1 (0 began it): the coordinator that resumes it for the r-th time, written when its first batch was found to be the stored one, or coordinator r - 1 itself, written before it writes the job record. Of two that want the job at once, one is refused |
 | `coordinator.json` | the coordinator | Its heartbeat and the name of its own host, until the build wrote its job record: a job has one coordinator at a time |
 | `tasks/<n>.json` | the coordinator | The arguments of `driver._worker` for task n. Numbers follow the start order (longest first) and count on over the batches of a build (late form libraries are a second batch) |
 | `batches/<b>.json` | the coordinator, when a batch is complete | The build's scope and the sha256 of each task file of the batch, in order. A host takes tasks of complete batches only |
@@ -2150,12 +2150,18 @@ text, number, boolean or null does not go: the attempt ends with the value named
   refused while the coordinator it would continue still renews its heartbeat (it watches for half the
   lease unless that coordinator said it stopped) and looks for the job record again after it watched.
   Each resume makes the job its own by creating `owner.<r>` for the next r no coordinator has taken,
-  so of two resumes begun at once one is refused before it writes anything else. A coordinator that
-  finds another one's heartbeat in place of its own (a resume that took it for dead while it was
-  stalled) stops its host and writes nothing more: no `closed`, no shard section, no job record; it
-  reads the heartbeat file afresh before it accepts a record and again before it links one into the
-  job. A worker whose coordinator's heartbeat has not changed for the lease finishes what it runs,
-  takes nothing new and exits; its outcomes stay for a resume.
+  so of two resumes begun at once one is refused before it writes anything else. A coordinator takes
+  the right to write the job record with that same file, the one a resume would take the job over
+  with: one exclusive step decides between a coordinator that was stalled in its merge and a resume
+  that took it for stopped, and the one that loses writes no record. The record itself is written
+  whole and linked into place, never in place of another. A coordinator that finds another one's
+  heartbeat in place of its own stops its host and writes nothing more: no `closed`, no shard section,
+  no job record; it reads the heartbeat file afresh before it accepts a record and again before it
+  links one into the job. What is not decided by one step: a coordinator that took the right to write
+  the record, stalled for half a lease before the record was linked and was resumed meanwhile; the
+  record is then the one linked first, and the freeze refuses a job whose files changed under it. A
+  worker whose coordinator's heartbeat has not changed for the lease finishes what it runs, takes
+  nothing new and exits; its outcomes stay for a resume.
 - **Manifest.** `shards.manifest(arch)` states what a record depends on besides its task: the toolchain
   record of the provenance, the generator digest, the source digest, a digest of every file of the
   package (data files included), the scorer module and what its probe says of the architecture, the

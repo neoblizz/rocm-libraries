@@ -29,8 +29,9 @@ else can write it), all JSON without duplicate keys::
                        the manifest every host must match (``manifest``)
     owner              the coordinator that began the build: of two that begin at once in
                        one directory, one
-    owner.<r>          the coordinator that resumed it for the r-th time: of two that resume
-                       at once, one
+    owner.<r>          who has the job after its coordinator number r - 1 (0 began it): the
+                       coordinator of resume r, or that earlier one, to write the job record;
+                       of two that want it at once, one
     coordinator.json   the coordinator's heartbeat: a job has one coordinator at a time
     tasks/<n>.json     the arguments of task n; n counts on over the batches of a build
     batches/<b>.json   batch b, complete: the build's scope and the sha256 of each of its
@@ -149,7 +150,9 @@ class _Files:
         return self.published / f"{task}.{attempt}"
 
     def takeover(self, number):
-        """The file whose maker is the coordinator of resume ``number`` of the job."""
+        """The file whose maker has the job after its coordinator number ``number - 1``
+        (0 began it): the coordinator of resume ``number``, or that earlier one itself,
+        which keeps the job to write its record."""
         return self.root / f"owner.{number}"
 
     def stage(self, task, attempt):
@@ -473,6 +476,7 @@ class Host:
         self._unsure = set()  # those whose claim the filesystem gave no answer for
         self._late = {}  # attempt whose outcome could not be written -> since when
         self._reserved = set()  # attempts this host is taking: listed as running already
+        self._trouble = {}  # what this host cannot do (read a batch, write a claim) -> since when
         self._void = set()  # files in the offer directory that are no offers of this plan
         self._tasks = {}  # task -> the sha256 of its file, from the complete batches
         self._batches = 0  # complete batches read so far
@@ -752,9 +756,12 @@ class Host:
                 try:
                     try:
                         if not self._claim(task, attempt):
+                            self._trouble.pop("claim", None)
                             continue
-                    except OSError:
+                    except OSError as error:
+                        self._lasting("claim", f"no claim can be written: {error}")
                         break  # the filesystem is late: looked at again
+                    self._trouble.pop("claim", None)
                     try:
                         stage = self.files.stage(task, attempt)
                         os.mkdir(stage, 0o700)  # of this claim alone: an existing one is refused
@@ -793,10 +800,15 @@ class Host:
             try:
                 batch = _document(self.files.batch(self._batches + 1), MAX_RECORD)
                 if batch.get("plan") != self._digest:
-                    break
+                    raise ShardError("it is of another plan")
                 first, digests = int(batch["first"]), list(batch["tasks"])
-            except (OSError, ShardError, LookupError, TypeError, ValueError):
+            except FileNotFoundError:
+                self._trouble.pop("batch", None)
+                break  # not complete yet
+            except (OSError, ShardError, LookupError, TypeError, ValueError) as error:
+                self._lasting("batch", f"batch {self._batches + 1} cannot be used: {error}")
                 break
+            self._trouble.pop("batch", None)
             self._tasks.update({first + index: digest for index, digest in enumerate(digests)})
             self._batches += 1
         offered = {}
@@ -811,6 +823,14 @@ class Host:
             for key in latest
             if key in self._unsure or (key not in claimed and key not in self._nonces)
         ]
+
+    def _lasting(self, what, why):
+        """ShardError once ``what`` has failed for the whole lease without a success
+        between: a host that can take nothing ends, and with the coordinator's own the
+        build, instead of waiting where no other host may come."""
+        since = self._trouble.setdefault(what, time.monotonic())
+        if time.monotonic() - since > self._plan["lease_s"]:
+            raise ShardError(f"this host can take no task: {why}")
 
     def _claim(self, task, attempt):
         """Whether this host took the attempt: gone for once in its life, with one nonce,
@@ -1202,6 +1222,7 @@ class Coordinator:
         )
         self.digest = _sha256(_data(self.plan))
         self.token = _token("coordinator")
+        self._resumes = 0  # the build that began the job; a resume counts on (``_take_over``)
         # Hosts that are a coordinator's own process, under its session's guard: this one's
         # and, of a resumed build, the one's whose libraries the stopped coordinator took.
         self._own = set()
@@ -1306,7 +1327,8 @@ class Coordinator:
         """The name of the stopped coordinator's own host, as a set (empty if it had none).
         ShardError if the coordinator this build is resumed from is still at work: it did
         not say it stopped, and its heartbeat changes within half the lease."""
-        # Which resume of the job this one is: the next that no coordinator has made its own.
+        # Which resume of the job this one is: the next whose file no coordinator has made,
+        # to take the job over or, at its end, to keep it (``finish``).
         self._resumes = 1
         while os.path.lexists(self.files.takeover(self._resumes)):
             self._resumes += 1
@@ -1636,16 +1658,23 @@ class Coordinator:
     def finish(self, record=None, data=None):
         """End this coordinator's heartbeat, after writing the job record if one is given
         (``record``: its file, which must not exist; ``data``: its bytes). Until then a
-        resume finds a coordinator at work. The record is written whole and linked into
-        place (``schema.atomic_write``), never in place of another's, with the mode the
-        job's scope file has. ShardError if another coordinator took the job over: asked
-        before the record is written and after it, and a record this one wrote meanwhile is
-        removed while it still holds these bytes."""
+        resume finds a coordinator at work.
+
+        The right to write the record is taken with the file a resume of the job would
+        take it over with (``_Files.takeover``): one exclusive step decides between this
+        coordinator and one that took it for stopped, so ShardError and no record if that
+        one was first. The record is then written whole and linked into place
+        (``schema.atomic_write``), never in place of another, with the mode the job's scope
+        file has."""
         from ...schema import atomic_write
 
         try:
             if record is not None:
                 self._mine(True)
+                sealed = {"schema": SCHEMA, "sealed": self.token}
+                if not _publish(self.files.takeover(self._resumes + 1), sealed):
+                    self._state["superseded"] = True
+                    self._mine()
                 record = Path(record)
                 try:
                     atomic_write(record, data, overwrite=False)
@@ -1657,13 +1686,6 @@ class Coordinator:
                 with contextlib.suppress(OSError):  # as a build on one host leaves it
                     scope = os.stat(self.files.job / "scope.json")
                     os.chmod(record, stat.S_IMODE(scope.st_mode))
-                try:
-                    self._mine(True)
-                except _Superseded:
-                    with contextlib.suppress(OSError):
-                        if record.read_bytes() == data:
-                            os.unlink(record)
-                    raise
         finally:
             self._state["stop"].set()
             if self._state["heart"] is not None:
