@@ -1996,32 +1996,33 @@ session audit there and, last, `outcome.json`, whole and never in place of anoth
 |---|---|
 | `plan` | The sha256 of the plan in one canonical encoding: the architecture, the job's path, N, the scope, and every library of the first pass in start order with all its worker is given (search settings, pins and attachments, the scorer profile, its form, its MX plan) except what only a host decides (its helpers) |
 | `libraries` | For each library of the share, its number in the plan and the record its worker returned, with the sha256 of every file it wrote (`written`) |
+| `files` | Every file the share's directory holds when the outcome is written (the session audit, whatever a worker left behind), by its path there, with its sha256 and whether it is a library's own (`published`) |
 | `host`, `fingerprint` | The host's name for itself, and what the host is (below) |
 | `session` | The sha256 of the session audit and its violation count |
 
 A share without `outcome.json` is not complete, and nothing of it is ever read. A library whose
 worker died is in the outcome as it is in a build on one host: a failed row without an audit, which
-withdraws the job. If it left a logic file, a record or an audit behind, the merge does not take
-the attempt at all.
+withdraws the job. What it left behind is listed in the outcome, not as a library's own, and stays
+in the share.
 
 **The merge** (`build_all(shares=shares.Merge(JOB, N))`) refuses a JOB that exists before it reads
-anything: a job is made once, by one process. It runs discovery and plans the job itself. For
-every share it takes, of the attempts that have an outcome, in the order of their directory names,
-the first one that is of this job, plan and share, whose host is like this one, whose every
-file is a regular file under real directories with the sha256 its record states, and which holds
-no logic file, record or audit its outcome does not name (the freeze of a build on one host
-refuses such a file too); it reads and hashes all of that before it creates anything. A record must name exactly the files such a library writes
-(its record, its audit, its helpers' audits, its logic file in its own directory, named after the
-problem type the record states) and serialize to its record file. A complete attempt stays the
-share until its directory is removed: to replace one (a library of it failed for a reason that is
-gone), remove it and build the share again. If a share has no such attempt
-the merge ends with an error that names every share to build again, with the reason, and has
-created nothing. Otherwise it makes JOB by one exclusive `mkdir`, copies the libraries in plan
-order, checking the bytes it copies against the records once more (a file that changed since ends
-the merge; never in place of a file), and goes on exactly as a build on one host does after its
-first pass, with the same code: the late form libraries (planned against the headers of the
-accepted libraries and built by the merge's own pool), the audit rule, the gate, the job record,
-the freeze and its verification.
+anything: a job is made once, by one process. It runs discovery and plans the job itself. For every
+share it takes, of the attempts that have an outcome, in the order of their directory names, the
+first one that is of this job, plan and share, whose host is like this one, and whose directory
+holds exactly the files its outcome lists, each a regular file under real directories with the
+sha256 stated there (a file that is not listed, is missing or differs: the attempt is not taken); it
+reads and hashes all of that before it creates anything. A record must name exactly the files such a
+library writes (its record, its audit, its helpers' audits, its logic file in its own directory,
+named after the problem type the record states) and serialize to its record file. A complete attempt
+stays the share until its directory is removed: to replace one (a library of it failed for a reason
+that is gone), remove it and build the share again. If a share has no such attempt the merge ends
+with an error that names every share to build again, with the reason, and has created nothing.
+Otherwise it makes JOB by one exclusive `mkdir`, copies the libraries' own files in plan order,
+checking the bytes it copies against the records once more (a file that changed since ends the
+merge; never in place of a file), and goes on exactly as a build on one host does after its first
+pass, with the same code: the late form libraries (planned against the headers of the accepted
+libraries and built by the merge's own pool), the audit rule, the gate, the job record, the freeze
+and its verification.
 
 - **The job record** of a merged job has one more section, `shards`, sealed with it: the number of
   shares, the plan's digest, the fingerprint and, per share, the attempt that was taken (the host

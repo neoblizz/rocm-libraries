@@ -131,9 +131,22 @@ def test_shares_and_their_merge_make_the_job_of_one_host(tmp_path, stub, count):
     # Each share holds every count-th library of the plan, and wrote into its own directory
     # only: the job is not there before the merge makes it.
     for share, (part, said) in enumerate(parts, 1):
-        tasks = [library["task"] for library in _outcome(part)["libraries"]]
+        outcome = _outcome(part)
+        tasks = [library["task"] for library in outcome["libraries"]]
         assert tasks == list(range(share - 1, 12, count)) and said["libraries"] == len(tasks)
         assert part.root.parent == tmp_path / "merged" / "job.shares" / f"{share}-of-{count}"
+        # The outcome lists every file the share's directory held when it was written (the
+        # marks the stub leaves and the session audit too) and marks the libraries' own.
+        there = {p.relative_to(part.root).as_posix() for p in part.root.rglob("*") if p.is_file()}
+        assert set(outcome["files"]) == there - {shares.OUTCOME}
+        assert {name for name, entry in outcome["files"].items() if entry["published"]} == {
+            f"{shares.TREE}/{name}"
+            for library in outcome["libraries"]
+            for name in library["record"]["written"]
+        }
+        assert {shares.AUDIT} < {
+            n for n, entry in outcome["files"].items() if not entry["published"]
+        }
     assert [path.name for path in (tmp_path / "merged").iterdir()] == ["job.shares"]
     result = _merge(job, count)
     assert _comparable(result) == _comparable(single)
@@ -225,17 +238,19 @@ def test_a_job_is_merged_only_from_whole_shares_of_its_own_plan(tmp_path, stub, 
     kept = logic.read_bytes()
     logic.write_bytes(kept + b"# changed\n")
     name = logic.relative_to(first.tree).as_posix()
-    refused(f"share 1 \\({first.nonce}: {name} is not the bytes its record states\\)")
+    refused(f"share 1 \\({first.nonce}: tree/{name} is not the bytes its outcome states\\)")
     logic.write_bytes(kept)
-    # Nor is one that holds a logic file, a record or an audit its outcome does not name: no
-    # worker reported writing it, and the freeze of a build on one host refuses such a file.
-    for more in ("more.yaml", f"{logic.parent.name}/record_more.json", "audit/more.json"):
-        (first.tree / more).write_text("a: 1\n")
+    # Nor is one that holds a file its outcome does not list, of any kind and anywhere in
+    # it, or lacks one it lists: the share is what it was when its outcome was written.
+    for more in ("tree/more.yaml", f"tree/{logic.parent.name}/record_more.json", "more.txt"):
+        (first.root / more).write_text("a: 1\n")
         refused(f"share 1 \\({first.nonce}: {more} is in the share, and its outcome does not")
-        (first.tree / more).unlink()
-    (first.tree / "notes.txt").write_text("of no kind a job holds: left where it is\n")
+        (first.root / more).unlink()
+    logic.rename(tmp_path / "away")
+    refused(f"tree/{name} is listed in its outcome and is not in the share")
+    (tmp_path / "away").rename(logic)
     result = _merge(job, 2)
-    assert freeze.verify(job)["status"] == "verified" and not list(job.rglob("notes.txt"))
+    assert freeze.verify(job)["status"] == "verified"
     listed = result["shards"]["parts"][1]
     assert listed["nonce"] == good.nonce and listed["complete"] == 3
     before = sorted(part.nonce for part in (other, elsewhere) if part.nonce < good.nonce)
@@ -301,6 +316,20 @@ def test_an_outcome_is_held_to_the_files_such_a_library_writes(tmp_path, stub):
     refused("states no sha256 for a file it names", lambda o, r: r["written"].update({name: "0"}))
     refused("its record is not the record file it wrote", lambda o, r: r.update(more="said"))
     refused("no violation count of its session", lambda o, r: o.update(session={"sha256": None}))
+    refused(
+        "session audit is not the file its outcome lists",
+        lambda o, r: o["session"].update(sha256="0" * 64),
+    )
+    refused("does not list the files of the share", lambda o, r: o.pop("files"))
+    refused("does not list the files of the share", lambda o, r: o["files"].update(more="0" * 64))
+    refused(
+        "does not mark exactly the files its records name",
+        lambda o, r: o["files"][f"tree/{name}"].update(published=False),
+    )
+    refused(
+        "does not mark exactly the files its records name",
+        lambda o, r: o["files"][shares.AUDIT].update(published=True),
+    )
     # A file that is a link, or under a link, is not a file of the share.
     path.write_text(json.dumps(kept))
     file = part.tree / name
@@ -313,7 +342,7 @@ def test_an_outcome_is_held_to_the_files_such_a_library_writes(tmp_path, stub):
     file.write_bytes((tmp_path / "kept").read_bytes())
     file.parent.rename(tmp_path / "moved")
     file.parent.symlink_to(tmp_path / "moved")
-    with pytest.raises(shares.ShareError, match="is not under real directories of its share"):
+    with pytest.raises(shares.ShareError, match="is in the share, and its outcome does not list"):
         _merge(job, 1)
     file.parent.unlink()
     (tmp_path / "moved").rename(file.parent)
@@ -367,7 +396,7 @@ def test_the_session_of_every_share_counts_in_the_verdict(tmp_path, stub):
     other = tmp_path / "other"
     part, _ = _share(other, 1, 1)
     (part.root / shares.AUDIT).write_text("{}\n")
-    with pytest.raises(shares.ShareError, match="its session audit is not the bytes"):
+    with pytest.raises(shares.ShareError, match=f"{shares.AUDIT} is not the bytes its outcome"):
         _merge(other, 1)
     assert not other.exists()
 
@@ -388,6 +417,18 @@ def test_a_share_writes_no_cache_into_the_job_and_no_record_json_cannot_hold(
     driver.build_all(harness.ARCH, job, workers=2, progress=lambda _: None, shares=part)
     part.records[0][1]["left"] = {1, 2}
     with pytest.raises(shares.ShareError, match="a record of the share cannot be written"):
+        part.finish()
+    del part.records[0][1]["left"]
+    # Nor is an outcome written over a library's file that is not what its worker reported,
+    # or over anything in the share that is no file.
+    logic = next(part.tree.rglob("*.yaml"))
+    kept = logic.read_bytes()
+    logic.write_bytes(kept + b"# later\n")
+    with pytest.raises(shares.ShareError, match="is not the file its library reported writing"):
+        part.finish()
+    logic.write_bytes(kept)
+    (part.root / "link").symlink_to(logic)
+    with pytest.raises(shares.ShareError, match="link cannot be read"):
         part.finish()
     assert not (part.root / shares.OUTCOME).exists() and not job.exists()
     with pytest.raises(shares.ShareError, match=r"build again share 1 \(no complete attempt\)"):
