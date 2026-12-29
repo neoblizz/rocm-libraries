@@ -288,16 +288,22 @@ def test_fixed_split_multiplies_the_step(emitted):
     _assert_same_reads(emitted, name, _gemm(name, 64, 64, 256, lda=1 << 22))
 
 
-@pytest.mark.parametrize("k", [197, 64])
-def test_split_remainder_and_empty_work_groups(emitted, k):
-    """fp64 NN, M = N = 64, a caller's split of 4; lda = 2^20, ldb tight: no step and no batch
-    stride passes 2^32.
+def test_split_remainder_and_empty_work_groups(emitted):
+    """fp64 NN, M = N = 64, K = 197, a caller's split of 4: six slabs and a tail of five; lda =
+    2^20, ldb tight: no step and no batch stride passes 2^32.
 
-    K = 197 is six slabs and a tail of five: two work-groups read two slabs, two read one, and
-    the one behind them reads the tail. K = 64 is two slabs for four work-groups: two of them
-    read nothing.
+    Two work-groups read two slabs, two read one, and the one behind them reads the tail.
     """
-    _assert_same_reads(emitted, "fp64 NN", _gemm("fp64 NN", 64, 64, k, split=4, lda=1 << 20))
+    _assert_same_reads(emitted, "fp64 NN", _gemm("fp64 NN", 64, 64, 197, split=4, lda=1 << 20))
+
+
+def test_fewer_slabs_than_parts_of_the_split(emitted):
+    """fp64 NN, M = N = 64, K = 64, a caller's split of 4; lda = 2^20, ldb tight: two slabs for
+    four work-groups.
+
+    Two work-groups read a slab each and two read nothing: none reads behind K.
+    """
+    _assert_same_reads(emitted, "fp64 NN", _gemm("fp64 NN", 64, 64, 64, split=4, lda=1 << 20))
 
 
 # ---- the tail loop -----------------------------------------------------------------------------
@@ -425,17 +431,6 @@ def test_two_batches_of_several_tiles_read_every_element(emitted):
     _assert_launch_reads_every_element(emitted, "fp64 TN", gemm)
 
 
-def test_a_persistent_kernel_without_buffer_loads(emitted):
-    """fp64 NN with StreamK 3. Either Solution refuses it for the split registers it would read,
-    or every register operand of its text names a symbol the text defines there (the assembler
-    refuses any other)."""
-    name = "fp64 NN, persistent"
-    if emitted(name)[1] is None:
-        assert _REFUSABLE[name] in emitted.refusals[name]
-    else:
-        assert emitted(name)[1].undefined == []
-
-
 # ---- diagnostics: the instrument, and the present shape of the generated code -------------------
 
 def _reads(emitted, name, gemm, group, wave, **options):
@@ -463,26 +458,43 @@ def test_the_trace_does_not_depend_on_how_the_reciprocal_rounds(emitted):
     assert (split(solution, gemm), work_groups(solution, gemm)) == (4, 64)
     for group in range(64):
         first, nearest = _reads(emitted, "fp64 NN", gemm, group, 1)
-        assert first.masks_under_partial_exec == 0 and any(any(active) for _, _, active in nearest)
+        assert first.masks_under_partial_exec == 0 and {"v_rcp_iflag_f32", "v_rcp_f64"} <= set(first.mnemonics)
+        assert any(any(active) for _, _, active in nearest)
         for rounding in ("below", "above"):
             other, reads = _reads(emitted, "fp64 NN", gemm, group, 1, reciprocal=rounding)
             assert (other.lines, reads) == (first.lines, nearest), (group, rounding)
 
 
 @pytest.mark.parametrize("name", [name for name in sorted(_KERNELS) if name not in _REFUSABLE])
-def test_no_instruction_writes_vcc_between_the_halves_of_an_address_sum(emitted, name):
-    """M = N = 70, K = 2 * DepthU + 1, the last work-group, every wave: start addresses, a loop
-    step and the tail loop. A diagnostic of the code as it is generated now: where the upper
-    half of a 64-bit sum is a v_addc_co_u32, VCC still holds the carry of the v_add_co_u32 of
-    the register below it. A kernel that forms its sums another way needs another check."""
+def test_the_upper_half_of_a_sum_takes_the_carry_of_its_lower_half(emitted, name):
+    """M = N = 70 (edge tiles), every wave of every work-group: K = 2 * DepthU + 1 in one batch
+    and in two (start addresses, a loop step, the tail loop, the batch offset); where the kernel
+    splits, K = 12 * DepthU + 1 with a split of 4; for fp64 NN also three batches by pointer.
+
+    A diagnostic of the code as it is generated now, apart from the address assertions: the
+    kernel schedules other instructions between v_add_co_u32 of the lower half of an address
+    and v_addc_co_u32 of its upper half, and none of them writes VCC. A kernel that forms its
+    sums another way needs another check."""
     solution, kernel = emitted(name)
-    gemm = _gemm(name, 70, 70, 2 * solution["DepthU"] + 1, split=1)
-    for wave in range(kernel.waves):
-        assert trace(kernel, solution, gemm, 3, wave).stray_carries == []
+    k = 2 * solution["DepthU"] + 1
+    requests = [_gemm(name, 70, 70, k, split=1), _gemm(name, 70, 70, k, split=1, batches=2)]
+    if solution["GlobalSplitU"] != 1 and solution["_GlobalAccumulation"] == "MultipleBuffer":
+        requests.append(_gemm(name, 70, 70, 12 * solution["DepthU"] + 1, split=4))
+    if name == "fp64 NN":
+        requests.append(_gemm(name, 70, 70, k, split=1, batches=3, pointer_arrays=0x7E0000000000,
+                              pointer_gap=(1 << 28) + 64, batch_offset=256))
+    for gemm in requests:
+        for wave_trace in launch_traces(kernel, solution, gemm).values():
+            assert wave_trace.mnemonics["v_addc_co_u32"] and wave_trace.stray_carries == []
 
 
-@pytest.mark.parametrize("name", [name for name in sorted(_KERNELS) if name not in _REFUSABLE])
+@pytest.mark.parametrize("name", sorted(_KERNELS))
 def test_a_kernel_defines_every_register_it_names(emitted, name):
     """A register operand names its register through ``.set`` symbols; the assembler refuses one
-    that is not defined where it is used."""
-    assert emitted(name)[1].undefined == []
+    that is not defined where it is used. A kernel the flat path does not serve is either
+    refused by Solution, for the reason stated, or defines what it names."""
+    kernel = emitted(name)[1]
+    if kernel is None:
+        assert _REFUSABLE[name] in emitted.refusals[name]
+    else:
+        assert kernel.undefined == []
