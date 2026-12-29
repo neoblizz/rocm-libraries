@@ -1197,7 +1197,7 @@ def main(argv=None):
         action="store_true",
         help="with --shards: every host takes as many libraries as it has slots for, first "
         "come first served (default: each takes its share of the libraries, by the slots "
-        "of the hosts that are there, and lends its other slots to them)",
+        "of the hosts that are there, and with spare helpers lends its other slots to them)",
     )
     parser.add_argument(
         "--pin",

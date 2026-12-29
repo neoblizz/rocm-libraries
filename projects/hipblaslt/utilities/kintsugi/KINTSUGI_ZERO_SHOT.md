@@ -2085,24 +2085,29 @@ task while its own CPU budget (`budget.Budget`: affinity, cgroup, Slurm allocati
 library, with the library's own guard and audit, as on one host. With `--helpers spare` each host lends
 the slots it has no library for to its own running libraries (`submit.lend`); an exact helper count is
 held per library, and a host too small for it refuses to work. Hosts may join at any time; a worker
-started before the coordinator waits for the plan, and says so in `hosts/` with its slots once the
-coordinator has made the directory. A host is named by a random word: no file of the job that the
-freeze seals holds a host name.
+started before the coordinator waits for the plan. A host is named by a random word: no file of the
+job that the freeze seals holds a host name.
 
 **Shares.** A host takes of each batch its share of the libraries: the tasks of the batch times its
-slots over the slots of the hosts that are there, rounded up. A host is there while its heartbeat
-says that it waits or works and its count rose within the lease, by the clock of the host that reads
-it (a host seen for the first time counts from then); the heartbeats are read again every quarter of
-the lease, every 15 s at most. At its share a host lends its free slots to the libraries it runs.
-Beyond its share it takes a library that no host has claimed since it first saw it open, the grace
-ago: a quarter of the lease, 15 s at most. So the share of a host that died or never came is built
-by the others, a late host takes what is open, and a build with fewer slots than libraries keeps
-every slot busy (what is left when a host reaches its share has been open for longer than the
-grace). A second attempt, and a task the host took before, are taken at once. The shares decide
-which host builds a library, never which libraries the job holds: claims are exclusive as before.
-A listing of `hosts/` that shows no other host leaves a host with what it has slots for. `share` in
-the plan carries the rule; `--shard-first-come` switches it off, and every host then takes as many
-libraries as it has slots for.
+slots over the slots of the hosts that are there. The parts of a library that are left over go, one
+library each, to the hosts with the largest fractions (the lower place in the roster first), so the
+shares of hosts that see the same roster add up to the batch. The roster is how hosts find each
+other: a host takes the lowest free number in `roster/` once, with its slots, when it starts to wait
+for the plan or, if it never waited, to work; before that it checks that the coordinator's `owner`
+file names the directory it was given. Every place is opened by its number, so no listing decides
+who is counted. A host is there while its newest sign of life, the heartbeat of a host that works
+or the sign a waiting host renews beside its place each second, advanced within the lease by the
+clock of the host that reads it (a host seen for the first time counts from then; one that ended or
+said that it is gone no longer counts). The roster is read again every quarter of the lease, every
+15 s at most. Beyond its share a host takes a library that no host has claimed since it first saw it
+open, the grace ago: a quarter of the lease, 15 s at most. So the share of a host that died or never
+came is built by the others, and a late host takes what is open. With `--helpers spare` a host
+lends its free slots to the libraries it runs once no first attempt is open any longer: until then
+it keeps them for a library it may have to take after the grace, since a slot that is lent comes
+back only when its library ends. A second attempt, and a task the host took before, are taken at
+once. The shares decide which host builds a library, never which libraries the job holds: claims
+are exclusive as before. `share` in the plan carries the rule; `--shard-first-come` switches it off,
+and every host then takes as many libraries as it has slots for.
 
 **Files** under `<job>/shards` (schema `kintsugi.shards/1`). The directory is made with mode 0700 before
 discovery, and a file is read only if it is the user's, no one else can write it, it is JSON without a
@@ -2112,8 +2117,10 @@ text, number, boolean or null does not go: the attempt ends with the value named
 
 | File | Written by | Holds |
 |---|---|---|
-| `plan.json` | the coordinator, with the first library | Architecture, deny roots, lease, attempts, helper mode, whether CPU models may differ, and the manifest every host must match |
-| `owner` | the coordinator | Its name, for the whole life of the job: of two builds that begin at once in one directory, one is refused |
+| `plan.json` | the coordinator, with the first library | Architecture, deny roots, lease, attempts, helper mode, whether CPU models may differ, whether the hosts take shares (`share`), and the manifest every host must match |
+| `owner` | the coordinator | Its name, for the whole life of the job: of two builds that begin at once in one directory, one is refused. And the job's directory: a host takes a place in the roster only where this names the directory it was given |
+| `roster/<i>` | the i-th host that came | Its name and the slots it works on, written once: the hosts count each other by opening the numbers in order |
+| `roster/<i>.beat` | that host, while it waits for the plan | A sign of life, replaced each second; at the end of a wait without a plan, that the host is gone |
 | `coordinator.json` | the coordinator | Its heartbeat and the name of its own host, until the build wrote its job record: hosts leave once it stands still |
 | `tasks/<n>.json` | the coordinator | The arguments of `driver._worker` for task n. Numbers follow the start order (longest first) and count on over the batches of a build (late form libraries are a second batch) |
 | `batches/<b>.json` | the coordinator, when a batch is complete | The build's scope and the sha256 of each task file of the batch, in order. A host takes tasks of complete batches only |
@@ -2122,7 +2129,7 @@ text, number, boolean or null does not go: the attempt ends with the value named
 | `work/<n>.<k>/` | that host | The attempt's *stage*: `tree/`, the files of the library under the names they have in the job, and `record.json`, the record its worker returned |
 | `outcome/<n>.<k>` | that host, or the coordinator | How the attempt ended: `record`, or `dead` with the reason |
 | `published/<n>.<k>` | the coordinator | The journal of an accepted record: its claim and its files with their sha256, written before the first of them enters the job |
-| `hosts/<host>.json` | each host | Its heartbeat, replaced at a quarter of the lease (every second while it waits for the plan): CPUs, the slots it works on, running attempts; at its end, what its own guard recorded and the sha256 of the audit it wrote (`hosts/<host>.audit.json`) |
+| `hosts/<host>.json` | each host | Its heartbeat, replaced at a quarter of the lease: CPUs, running attempts; at its end, what its own guard recorded and the sha256 of the audit it wrote (`hosts/<host>.audit.json`) |
 | `closed` | the coordinator | It takes no more outcomes: every host stops |
 
 **Rules.**
@@ -2263,7 +2270,10 @@ publication, where a build on one host has both workers write one file and the f
 A host takes its share of the libraries by the slots of the hosts it knows of when it claims. A
 worker that starts after the others have taken their shares gets what is open: start the workers
 before the coordinator publishes its plan (they wait for it), so that each is counted from the
-first claim. The shares are counted in libraries, longest first, not in the time they take.
+first claim. A worker the coordinator starts itself (`--shard-launch`) starts with the first batch
+and is not counted in the first share of the coordinator's own host. The shares are counted in
+libraries, longest first, not in the time they take. In the first grace of a batch a host that
+has its share can have a free slot while a library is still open for another host.
 
 ---
 

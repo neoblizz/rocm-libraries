@@ -211,12 +211,15 @@ python3 -m kintsugi.advisor.zeroshot.shards status --job <out_dir>
   the lease (`--shard-lease SECONDS`, default 60), twice in all (`--shard-attempts N`; 1 gives the
   rule of one host: a dead worker fails the job).
 - Each host takes its share of the libraries, by its slots among the slots of the hosts that are
-  there, and lends its other slots to the libraries it runs. Start the workers before the coordinator
-  publishes its plan: a worker that waits says so with its slots, and is counted from the first
-  claim; one that comes later takes what is open. A library no host claimed for the grace (a quarter
-  of the lease, 15 s at most) is taken by any host with a free slot, so the share of a host that
-  died is built by the others. `--shard-first-come` on the coordinator switches the shares off:
-  every host then takes as many libraries as it has slots for, and the first hosts hold them all.
+  there; with the default `--helpers spare` it lends its other slots to the libraries it runs once
+  every library has a host. Start the workers yourself, before the coordinator publishes its plan:
+  a worker that waits takes its place in `shards/roster/` with its slots and is counted from the
+  first claim; one that comes later, or is started by `--shard-launch`, takes what is open. A
+  library no host claimed for the grace (a quarter of the lease, 15 s at most) is taken by any host
+  with a free slot, so the share of a host that died is built by the others. A host prints `took
+  its share, N of the M libraries ...` when it leaves a library to the others.
+  `--shard-first-come` on the coordinator switches the shares off: every host then takes as many
+  libraries as it has slots for, and the first hosts hold them all.
 - `--mixed-cpus` on the coordinator accepts workers of another CPU model. The job records it; compare
   such a job with one built on a single CPU model before relying on it.
 - A build on several hosts is not continued. If the coordinator stops before it wrote

@@ -1,3 +1,6 @@
+# Copyright Advanced Micro Devices, Inc., or its affiliates.
+# SPDX-License-Identifier: MIT
+
 """How the hosts of a sharded zero-shot build share its libraries.
 
 Each host takes of a batch its share of the libraries, by the slots of the hosts that are
@@ -20,6 +23,7 @@ from . import shard_failure_cases as failures
 from .test_shards_failures import NAMES, Processes, _built, _end, _same, _started_once
 
 LEASE_S = 60.0  # its grace is 15 s: no host goes beyond its share while a test looks
+SMALL = {"KINTSUGI_WORKER_MEMORY_MB": "64"}  # as many slots as asked for, whatever the memory
 
 
 @pytest.fixture
@@ -48,14 +52,14 @@ def plain(tmp_path_factory):
 
 
 def _waiting(job):
-    """The pids of the hosts that said they wait for the plan of ``job``."""
-    found = set()
-    for path in (job / "shards" / "hosts").glob("*.json"):
+    """The slots of the hosts that have a place in the roster of ``job`` and said, beside
+    it, that they wait for the plan."""
+    found = []
+    for path in (job / "shards" / "roster").glob("[0-9]*.beat"):
         with contextlib.suppress(OSError, ValueError):
-            document = json.loads(path.read_text())
-            if document.get("state") == "waiting":
-                found.add(document["pid"])
-    return found
+            if json.loads(path.read_text()).get("state") == "waiting":
+                found.append(json.loads(path.with_suffix("").read_text())["slots"])
+    return sorted(found)
 
 
 def _claims(job):
@@ -69,22 +73,21 @@ def _took(notes):
     return dict(collections.Counter(note["session"] for note in failures.held(notes)))
 
 
-def _begun(tmp_path, run, notes, slots, hosts, **settings):
-    """A build that is held before it publishes its plan until ``hosts`` worker hosts of
-    ``slots`` slots each said that they wait for it. Every library will be held. Returns
-    the job, the hosts' steering, the files that release the libraries and the plan, the
-    hosts and the build."""
+def _begun(tmp_path, run, notes, slots, **settings):
+    """A build that is held before it publishes its plan until a worker host for each
+    entry of ``slots``, with that many slots, said that it waits for it. Every library
+    will be held. Returns the job, the hosts' steering, the files that release the
+    libraries and the plan, the hosts and the build."""
     release, go = tmp_path / "release", tmp_path / "go"
     steer = {"notes": str(notes), "hold": dict.fromkeys(NAMES, "before"), "release": str(release)}
     job = tmp_path / "shards" / "job"
-    workers = [run.host(job, cpus=slots, steer=steer) for _ in range(hosts)]
+    workers = [run.host(job, cpus=each, steer=steer, environment=SMALL) for each in slots]
     held = dict(steer, host={"pause": ["shards/plan.json", str(go)]})
     sharded = dict({"lease_s": LEASE_S}, **settings.pop("shards", {}))
     build = run.coordinate(job, steer=held, shards=sharded, **settings)
-    failures.until(
-        lambda: _waiting(job) == {worker.pid for worker in workers},
-        "every host to say that it waits",
-    )
+    failures.until(lambda: _waiting(job) == sorted(slots), "every host to say that it waits")
+    # Nothing of a waiting host is among the job's host files: those say what a host did.
+    assert not list((job / "shards" / "hosts").glob("*.json"))
     return job, steer, release, go, workers, build
 
 
@@ -104,7 +107,7 @@ def _ends_as_on_one_host(run, job, notes, release, workers, build, plain):
 def test_hosts_with_more_slots_than_libraries_each_take_their_share(tmp_path, run, notes, plain):
     """Four hosts of eight slots wait when the plan of twelve libraries appears: each takes
     three, its share, although it has slots for eight."""
-    job, _, release, go, workers, build = _begun(tmp_path, run, notes, 8, 4, others=True)
+    job, _, release, go, workers, build = _begun(tmp_path, run, notes, [8] * 4, others=True)
     go.touch()
     failures.until(lambda: len(failures.held(notes)) == len(NAMES), "every library to be held")
     assert _took(notes) == {worker.pid: 3 for worker in workers}
@@ -115,7 +118,7 @@ def test_hosts_with_more_slots_than_libraries_each_take_their_share(tmp_path, ru
 def test_hosts_with_fewer_slots_than_libraries_fill_every_slot(tmp_path, run, notes, plain):
     """The coordinator's own host and three more, of two slots each, for twelve libraries:
     a share is three, and each host fills its two slots at once, as it did without shares."""
-    job, _, release, go, workers, build = _begun(tmp_path, run, notes, 2, 3)
+    job, _, release, go, workers, build = _begun(tmp_path, run, notes, [2] * 3)
     go.touch()
     failures.until(lambda: len(failures.held(notes)) == 8, "every slot to hold a library")
     assert _took(notes) == {process.pid: 2 for process in (build, *workers)}
@@ -125,11 +128,11 @@ def test_hosts_with_fewer_slots_than_libraries_fill_every_slot(tmp_path, run, no
 def test_a_host_that_joins_late_takes_what_no_host_has(tmp_path, run, notes, plain):
     """Two hosts of four slots wait at the plan and fill their slots with eight of the
     twelve libraries. A third comes later: the other four are open, and within its share."""
-    job, steer, release, go, workers, build = _begun(tmp_path, run, notes, 4, 2, others=True)
+    job, steer, release, go, workers, build = _begun(tmp_path, run, notes, [4] * 2, others=True)
     go.touch()
     failures.until(lambda: len(failures.held(notes)) == 8, "the two hosts to fill their slots")
     assert _took(notes) == {worker.pid: 4 for worker in workers}
-    late = run.host(job, cpus=4, steer=steer)
+    late = run.host(job, cpus=4, steer=steer, environment=SMALL)
     failures.until(lambda: len(failures.held(notes)) == len(NAMES), "the late host to take four")
     assert _took(notes) == {worker.pid: 4 for worker in (*workers, late)}
     _ends_as_on_one_host(run, job, notes, release, [*workers, late], build, plain)
@@ -140,8 +143,10 @@ def test_the_share_of_a_host_that_died_goes_to_the_others_after_the_grace(
 ):
     """Three hosts of eight slots said that they wait; one dies before the plan appears.
     The two others take four libraries each, their shares of twelve among 24 slots, and
-    the four of the dead host once no host took them for the grace."""
-    job, _, release, go, workers, build = _begun(tmp_path, run, notes, 8, 3, others=True)
+    the four of the dead host once no host took them for the grace. The lease is an hour:
+    nothing but the grace gives them the dead host's share while the test waits."""
+    settings = {"others": True, "shards": {"lease_s": 3600.0}}
+    job, _, release, go, workers, build = _begun(tmp_path, run, notes, [8] * 3, **settings)
     dead = workers.pop()
     failures.kill(dead)
     go.touch()
@@ -166,12 +171,10 @@ def test_the_plan_says_whether_a_host_takes_its_share_or_what_it_has_slots_for(
     so; with ``share`` off in the plan it takes eight, as many as it has slots for. The
     job is the same either way."""
     settings = {"others": True, "shards": {"share": share}}
-    job, _, release, go, workers, build = _begun(tmp_path, run, notes, 8, 2, **settings)
+    job, _, release, go, workers, build = _begun(tmp_path, run, notes, [8] * 2, **settings)
     first, second = workers
     os.kill(second.pid, signal.SIGSTOP)
-    failures.until(
-        lambda: (failures._stat(second.pid) or ("",))[0] in ("T", "t"), "the host to stop"
-    )
+    failures.until(lambda: failures.stopped(second.pid), "the host to stop")
     go.touch()
     expected = 6 if share else 8
     failures.until(
@@ -190,3 +193,27 @@ def test_the_plan_says_whether_a_host_takes_its_share_or_what_it_has_slots_for(
     )
     assert _took(notes)[first.pid] >= expected
     _ends_as_on_one_host(run, job, notes, release, workers, build, plain)
+
+
+def test_hosts_of_unequal_slots_take_shares_that_add_up_to_the_batch(tmp_path, run, notes, plain):
+    """A host of fifteen slots and one of six wait at the plan of twelve libraries: by
+    their slots the shares are 8.57 and 3.43, and the larger fraction gets the twelfth
+    library. Nine and three, not ten and four, and not six each."""
+    job, _, release, go, workers, build = _begun(tmp_path, run, notes, [15, 6], others=True)
+    go.touch()
+    failures.until(lambda: len(failures.held(notes)) == len(NAMES), "every library to be held")
+    large, small = workers
+    assert _took(notes) == {large.pid: 9, small.pid: 3}
+    _ends_as_on_one_host(run, job, notes, release, workers, build, plain)
+
+
+def test_the_command_switches_the_shares_off(tmp_path, run, notes):
+    """``--shard-first-come`` is the plan's ``share`` set to false, and needs ``--shards``."""
+    steer = {"notes": str(notes)}
+    command = ["--workers", "2", "--helpers", "0", "--shard-first-come"]
+    alone = run.build(tmp_path / "alone" / "job", steer=steer, cli=command)
+    assert alone == {"exit": 2} and not (tmp_path / "alone" / "job" / "shards").exists()
+    job = tmp_path / "shards" / "job"
+    assert run.build(job, steer=steer, cli=["--shards", *command]) == {"exit": 0}
+    assert json.loads((job / "shards" / "plan.json").read_text())["share"] is False
+    assert freeze.verify(job)["status"] == "verified"
