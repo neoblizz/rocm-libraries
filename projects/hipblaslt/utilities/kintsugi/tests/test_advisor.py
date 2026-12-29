@@ -484,6 +484,7 @@ def test_families_keep_fused_operations_and_handwritten_kernels_out(tmp_path, mo
     fp16 = from_arguments({"arch": "gfx950", "a_type": "fp16", "transpose": "TN"})
     with pytest.raises(engine.Failed, match="handwritten"):
         engine.context(fp16, root)
+    assert corpus.unchecked({"NoReject": True})  # exempt from rejection: never checked either
     # The Stream-K file of the HHS family is classified by the normalized execution policy.
     hhs = engine.context(
         from_arguments({"arch": "gfx942", "a_type": "fp16", "transpose": "NN"}), root
@@ -914,6 +915,11 @@ def test_file_names_never_leave_the_output_directory(tmp_path):
         with pytest.raises(ValueError, match="refusing to write a logic file named"):
             library.file_name(source, "gfx942", "aquavanjaram")
     assert library.file_name("other_Cijk.yaml", "gfx942", "aquavanjaram") == "other_Cijk.yaml"
+    # New solution ids avoid the taken ones; a taken value that is no id is passed over.
+    taken = ["0uTaken", "not-an-id", None]
+    fresh = library.fresh_uids(2, taken)
+    assert len(set(fresh)) == 2 and not set(fresh) & set(taken)
+    assert all(uid.startswith("0u") for uid in fresh)
     target = tmp_path / "out" / "x.yaml"
     library.publish(target, b"one")
     with pytest.raises(FileExistsError):
