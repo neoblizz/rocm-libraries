@@ -214,11 +214,11 @@ class HelperPool:
     Leaving the pool as a context manager closes it.
 
     ``allowed`` makes the pool one that starts its helpers for work: a callable that says how
-    many helper processes may run now (a CPU budget's ``lent``). ``map`` starts one, ``count``
+    many helper processes may run now (a CPU budget's ``lent``). ``map`` starts more, ``count``
     at most, when fewer run than may, it has work the running ones do not take, and the last
-    of them to answer had a CPU slot; none stops before ``close``. A helper is sent an
-    install with the first call that needs it. Having no helper is the pool's normal state,
-    so its ``map`` needs ``local``.
+    of them to answer had a CPU slot: one at first, then as many again as run. None stops
+    before ``close``. A helper is sent an install with the first call that needs it. Having
+    no helper is the pool's normal state, so its ``map`` needs ``local``.
 
     ``slots``, for such a pool: what each helper takes a CPU slot with before it computes
     (a CPU budget's ``spare_slots``; ``take()`` says whether it holds one, ``give()`` returns
@@ -378,9 +378,12 @@ class HelperPool:
                     and all(helper.ready and helper.load for helper in self._helpers)
                     and (self._slotted or not self._helpers)
                 ):
-                    # Work is left, every helper is occupied, one more may run and slots
-                    # are to be had. It is given calls once it has said that it is up.
-                    self._wanted = len(self._helpers) + 1
+                    # Work is left, every helper is occupied, more may run and slots are to
+                    # be had: as many again, one for each call left at most. Each is given
+                    # calls once it has said that it is up.
+                    running = len(self._helpers)
+                    more = min(max(1, running), len(todo) - (local is not None))
+                    self._wanted = min(may, running + more)
                     self._start()
                     self._slotted = False
                 if todo and local is not None:

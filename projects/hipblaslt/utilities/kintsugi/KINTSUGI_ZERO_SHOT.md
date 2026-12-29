@@ -773,9 +773,10 @@ driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
   the call it is computing. Where memory has no room for the worker of a request that arrives while
   helper processes are lent, the request waits for a library to end.
 - The worker reads how many helper processes it may run from an integer it shares with the budget
-  (`budget.lent`). The pool starts one when a batch or a request has work that the running helpers do
-  not take, fewer run than may, and the last helper to answer had a slot; a helper is given calls once
-  it has said that it is up, and none stops before its library ends. A function is installed in a
+  (`budget.lent`). The pool starts more when a batch or a request has work that the running helpers do
+  not take, fewer run than may, and the last helper to answer had a slot: one at first, then as many
+  again as run. A helper is given calls once it has said that it is up, and none stops before its
+  library ends. A function is installed in a
   helper with the first call that needs it, and a helper computes a call only with the installation
   the call was made for.
 - First measurement (one matrix-instruction type, four libraries on 48 CPUs, eleven helpers each): a

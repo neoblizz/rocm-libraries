@@ -209,8 +209,9 @@ def test_a_limit_below_the_cpus_caps_a_gates_processes_and_one_at_them_does_not(
             calls.wait_started(2)
             pool.lend()
             # Below the CPUs it bounds the gate's slots and helper processes together, and
-            # so its CPUs; at them the budget's own slots do.
+            # so the processes of the gate that compute; at them the budget's own slots do.
             assert [lent() for lent in made] == expected, limit
+            assert counted(shared) == 2 + sum(expected) and (limit != 3 or counted(shared) == 3)
             calls.release("a", "b")
             assert [future.result(WAIT) for future in futures] == ["a", "b"]
         with shared.slots() as free:
