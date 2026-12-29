@@ -33,7 +33,7 @@ FIELDS = (
 GEOMETRIES = (
     (32, 32, 8, 1, False, 256, 32, 8192, False, False),  # unsplit
     (64, 32, 16, -1, False, 128, 32, 12288, False, False),  # the host chooses the split
-    (16, 64, 4, 0, False, 64, 32, 0, False, False),  # the host chooses the split
+    (16, 64, 4, 0, False, 64, 32, 0, False, False),  # 0: the model searches the splits, as for -1
     (96, 48, 8, 4, False, 256, 32, 16384, False, False),  # split in four
     (128, 128, 16, 0, True, 256, 32, 32768, False, False),  # Stream-K
     (256, 256, 64, 1, False, 256, 64, 32768, True, False),  # unsplit, matrix instruction
@@ -149,8 +149,9 @@ def test_positive_k_latencies_are_what_they_were():
 
 
 def test_an_unsplit_launch_is_priced_at_k_zero():
-    """K = 0 is an epilogue-only request. The host launches an unsplit kernel there, and its
-    automatic split is 1 (``AutoGSU::calculate``), so the kernel has its epilogue's price."""
+    """K = 0 is an epilogue-only request. The host launches a kernel of split 1 unsplit there,
+    and its automatic split (-1) is 1 (``AutoGSU::calculate``); the model reads 0 like -1.
+    Such a kernel has its epilogue's price: no loop iteration, then D's traffic and the launch."""
     model = models.Roofline(DEVICE)
     priced = 0
     for geometry, size, letters, rate in _grid(k=0):
@@ -174,21 +175,26 @@ def test_a_fixed_split_and_stream_k_are_unchanged_at_k_zero():
         elif geometry.split > 1:
             assert found == (None, NO_SPLIT)
     assert stream == [(value, None) for value in BASE_STREAM_K_AT_ZERO]
-    # The runtime never dispatches the fixed split there: its minimum-K predicate refuses it,
-    # and admits the unsplit kernel and the automatic split.
+
+
+def test_the_runtime_admits_the_unsplit_and_the_automatic_split_at_k_zero():
+    """The generator attaches the minimum-K predicate to a kernel with a global accumulation
+    buffer that is not persistent. It refuses a fixed split above 1 at K = 0, and admits a
+    split of 1, 0 or -1. A kernel without that buffer carries no such predicate."""
     nn = {"TransposeA": False, "TransposeB": False}
     letters, size = models.Types("S", "S", "S", "S"), dict(m=64, n=64, k=0, batch=1)
-    for split, refused in ((4, True), (2, True), (1, False), (-1, False)):
+    for split, refused in ((4, True), (2, True), (1, False), (0, False), (-1, False)):
         kernel = {"GlobalSplitU": split, "_GlobalAccumulation": "MultipleBuffer"}
         reason = models.not_applicable(kernel, size, letters, nn)
         assert (reason == f"GlobalSplitUCheckMinK {split}x32") if refused else reason is None
+    for accumulation in ({}, {"_GlobalAccumulation": None}):
+        assert models.not_applicable(dict(accumulation, GlobalSplitU=4), size, letters, nn) is None
 
 
-def test_the_advisor_scores_a_regular_kernel_at_k_zero():
-    kernel = types.SimpleNamespace(
-        solution={"MacroTile0": 32, "MacroTile1": 32, "DepthU": 8, "GlobalSplitU": 1},
-        stream_k=False,
-    )
+@pytest.mark.parametrize("fields", [{}, {"EnableMatrixInstruction": False}], ids=["mi", "vector"])
+def test_the_advisor_scores_a_regular_kernel_at_k_zero(fields):
+    stored = {"MacroTile0": 32, "MacroTile1": 32, "DepthU": 8, "GlobalSplitU": 1}
+    kernel = types.SimpleNamespace(solution=dict(stored, **fields), stream_k=False)
     sizes = [dict(m=100, n=300, k=0, batch=4), dict(m=100, n=300, k=17, batch=4)]
     plain = {"TransposeA": False, "TransposeB": False}
     letters = models.Types("S", "S", "S", "S")
@@ -287,6 +293,20 @@ def test_complex_types_take_the_peak_of_their_precision():
     assert models.hardware("gfx950").peak("Z", "Z", "Z") == 78.6
 
 
+def test_complex_double_is_timed_with_the_fp64_peak():
+    """The first geometry at 1x1x1: two rounds of one loop iteration and the epilogue, then
+    D's traffic and the launch. The iteration is 16,384 flops at an eighth of the peak of one
+    of 64 units: 0.4194304 us at the fp64 peak (20 TFLOPS), 0.2097152 us at fp32's (40)."""
+    model = models.Roofline(DEVICE)
+    geometry = models.Geometry(**dict(zip(FIELDS, GEOMETRIES[0])))
+    size = dict(m=1, n=1, k=1, batch=1)
+    double = model.latency(geometry, size, models.Types(*"ZZZZ"))[0]
+    single = model.latency(geometry, size, models.Types(*"CCCC"))[0]
+    # 2 * (iteration + epilogue) + 0.05 * traffic + launch, in microseconds
+    assert double == pytest.approx(2 * (0.4194304 + 0.428) + 0.05 * 96e-6 + 4.0, rel=1e-12)
+    assert single == pytest.approx(2 * (0.2097152 + 0.364) + 0.05 * 48e-6 + 4.0, rel=1e-12)
+
+
 def _profiled(letter):
     """A Synthesis with what ``_device`` and ``ridge`` read: a profile with an fp16 matrix
     instruction and no fp32 or fp64 one, as Origami's gfx1201 profile has."""
@@ -322,7 +342,8 @@ FALLBACK = "no kernel raises the mean under the runtime's fallback order"
 
 
 def _routing(used):
-    """The entry ``Synthesis.choose`` appends to a vector library's trace."""
+    """The entry ``Synthesis.choose`` appends to a vector library's trace, without the
+    validation figures the real one also carries."""
     entry = {"routing": "arithmetic-intensity bands", "used": used}
     if not used:
         entry["why_not"] = "no band count beat the runtime's fallback order on the validation sizes"
@@ -337,6 +358,15 @@ TRACES = {
     ),
     "vector, bands used": (
         [{"kernel": 5, "mean": 0.69}, {"stop": FALLBACK}, _routing(True)],
+        FALLBACK,
+    ),
+    "two stops": (
+        [
+            {"stop": "an earlier stop"},
+            {"kernel": 5, "mean": 0.69},
+            {"stop": FALLBACK},
+            _routing(True),
+        ],
         FALLBACK,
     ),
     "no selection step": ([], None),

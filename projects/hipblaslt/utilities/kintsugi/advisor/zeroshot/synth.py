@@ -221,7 +221,8 @@ def _merge(segments):
 
 def selection_stop(trace):
     """Why a selection stopped: the last entry of its trace that says so. A vector library's
-    routing entry follows the stop of the fallback order."""
+    routing entry follows the stop of the fallback order, which stays the stop reported when
+    routing bands replace that order's choice."""
     return next((step["stop"] for step in reversed(trace) if "stop" in step), None)
 
 
