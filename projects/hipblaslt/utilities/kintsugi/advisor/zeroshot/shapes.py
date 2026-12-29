@@ -106,8 +106,9 @@ def no_kernel_reason(shape, floor):
     one of them takes it: each kernel of the library asserts at least as much as some floor
     kernel, so none serves a size all of them refuse."""
     types, reasons = models.Types(**floor["types"]), []
+    packed = {axis: shape[axis] for axis in AXES}  # the domain is of packed sizes
     for kernel in floor["kernels"]:
-        reason = models.runtime_predicates(kernel, shape, floor["problem_type"], types)
+        reason = models.runtime_predicates(kernel, packed, floor["problem_type"], types)
         if reason is None:
             return None
         if reason not in reasons:
@@ -131,18 +132,18 @@ def least_sizes(floor):
 
 def outside_reason(shape, domain):
     """Why a packed problem is outside a live or recorded domain, or None if it fits."""
-    floor, below = domain.get(FLOOR), None
+    floor, beyond = domain.get(FLOOR), None
     for axis in AXES:
         lo, hi = domain["box"][axis]
         value = shape.get(axis)
         if axis == "k" and type(value) is int and value == 0 and EPILOGUE_ONLY in domain:
             continue
         if type(value) is not int or not lo <= value <= hi:
-            if floor is None or type(value) is not int or not 0 < value < lo:
+            if floor is None or type(value) is not int or value <= 0:
                 return f"{axis} outside [{lo}, {hi}]"
-            # Inside the API's limits and below the least size a kernel reads: the floor
-            # names the rule once the other limits hold.
-            below = below or f"{axis} outside [{lo}, {hi}]"
+            # A floored box ends where the kernels do: past it, the joint limits and then
+            # the floor's own predicates name the reason, else the box does.
+            beyond = beyond or f"{axis} outside [{lo}, {hi}]"
     m, n, k, batch = key(shape)
     if batch > 1 and max(m * k, k * n, m * n) > domain["index"]["stride_max"]:
         return "packed batch stride exceeds the kernel index limit"
@@ -156,7 +157,7 @@ def outside_reason(shape, domain):
         refused = no_kernel_reason(shape, floor)
         if refused:
             return f"no kernel: {refused}"
-    return below
+    return beyond
 
 
 def _upper(domain, minimum, axis, high):
@@ -327,10 +328,17 @@ def sobol(count, seed, domain, stratum="sobol"):
     return _sample(qmc.Sobol(d=4, scramble=True, seed=seed), count, low, high, domain, stratum)
 
 
-def _prime(high, rng):
+def _is_prime(value):
+    return all(value % p for p in range(2, math.isqrt(value) + 1))
+
+
+def _prime(high, rng, low=2):
+    """A random prime in [low, high]; ValueError if a raised ``low`` leaves none."""
+    if low > 2 and not any(map(_is_prime, range(low, high + 1))):
+        raise ValueError(f"no prime in [{low}, {high}]")
     while True:
-        value = int(rng.integers(2, high + 1))
-        if all(value % p for p in range(2, math.isqrt(value) + 1)):
+        value = int(rng.integers(low, high + 1))
+        if _is_prime(value):
             return value
 
 
@@ -404,7 +412,7 @@ def boundary_strata(seed, per_stratum, domain, *, excluded=None, far=False):
 
     def primes(shape):
         for axis in ("m", "n", "k"):
-            shape[axis] = _prime(prime_max, rng)
+            shape[axis] = _prime(prime_max, rng, max(2, box[axis][0]))
 
     def odd(shape):
         for axis in ("m", "n", "k"):

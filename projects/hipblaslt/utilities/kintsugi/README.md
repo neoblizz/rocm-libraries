@@ -660,20 +660,42 @@ sides of a case must be one command but for the library each loads, and alpha an
 recorded as the bench converts them for the library's compute type (an imaginary part counts
 for a complex problem alone).
 
-The default leaves unstated what no document gives as a value to time. The guides show
-examples of options (alpha 1.5 and beta 0.5 in the general-batched guide, a 32 GiB workspace
-in the FP emulation guide), not a timing recipe:
+Three inputs of the conditions are parameters. The default gives each the value of the
+product dashboard's GEMM runs, and the bench's own default where the dashboard has none:
 
-- a host alpha other than 1 (`alpha_host_scalar` has no entry);
-- the padding of leading dimensions and of batch strides (their entries hold the arguments
-  and no `parameters.padding`);
-- the size of a small workspace (`parameters.workspace_bytes`);
-- a bias that follows A or B: the bench then needs its gradient mode and a bias stride.
+| Parameter of `conditions` | Default | Status | Source |
+| --- | --- | --- | --- |
+| `alpha_host_scalar.parameters.alpha` | `1` | documented | The dashboard's stored GEMM run records hold alpha 1 on every row examined |
+| `padded_leading_dimensions.parameters.padding`, `padded_batch_strides.parameters.padding` | `0` | documented | The records hold every leading dimension at the stored row count and, on batched rows, every stride at the matrix size |
+| `workspace.parameters.workspace_bytes` | `134217728` | inferred | The records examined, their metadata and the dashboard's pages name no workspace: this is the bench's default, 128 MiB |
 
-A plan made from the default alone names each of them in `diagnostic_reasons` and is
-`diagnostic` until an override states it, for example
-`{"conditions": {"padded_leading_dimensions": {"parameters": {"padding": N}}}}`. Which
-values to time is the owner's decision.
+These are the values of the bench's default request, which a library's base cases time. A
+plan made from the default therefore lists each of these conditions a library admits as
+`excluded` with that reason (a library without a split kernel has no workspace condition),
+and they do not make it `diagnostic`. When no base case of a library is a batch, no case
+issues a strided batch, and the row of the batch strides says that instead. When a base
+case of a library does not issue the library's base request, nothing times those values
+there: the conditions stay planned and are named in `diagnostic_reasons`.
+
+An override gives a value to time, per server or per call, for example
+`{"conditions": {"alpha_host_scalar": {"parameters": {"alpha": 2}}}}`: an alpha that is not 1
+once the bench has converted it, a padding of at least 1 element, a positive integer
+workspace below 134217728 bytes. An override that names a parameter the condition does not
+take is refused. A parameter is the value its cases request: arguments that request
+another value (they state one themselves, or build one around the placeholder) make the
+plan name the condition in `diagnostic_reasons`. The alpha is the one input the arguments
+may state themselves: without `{alpha}` in them, the default's alpha says nothing, and an
+alpha that an override gives must be the one they state. The guides show examples of
+options (alpha 1.5 and beta 0.5 in the general-batched guide, a 32 GiB workspace in the
+FP emulation guide), not a timing recipe.
+
+This holds for the shipped default, with or without overrides, timed by `hipblaslt-bench`. A
+replacement methodology is the caller's own recipe: it states a value to time for each
+condition, and a padding of 0 or an alpha of 1 there is named in `diagnostic_reasons`.
+
+The default states no bias that follows A or B: the bench then needs its gradient mode and a
+bias stride, a recipe the plan's check does not model. A plan for such a library names the
+condition in `diagnostic_reasons` and stays `diagnostic`.
 
 The library-load proof has two parts. Its command checks the frozen logic files against
 `libraries.sha256`; it passes without a built library. Which library a timing process loaded

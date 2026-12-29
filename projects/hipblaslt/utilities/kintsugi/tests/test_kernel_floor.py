@@ -5,8 +5,10 @@
 leave its size domain, by the generator's own answers, and nothing else changes."""
 
 import json
+import random
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 from kintsugi.advisor import models
 from kintsugi.advisor.zeroshot import coverage, floor, mx, oracle, shapes, synth
@@ -115,7 +117,15 @@ def test_a_floor_raises_the_least_size_and_names_the_rule():
     # What the API itself refuses keeps its own reason, below the floor or not.
     high = domain["box"]["n"][1]
     assert shapes.outside_reason(dict(size, n=0), domain) == f"n outside [2, {high}]"
-    assert shapes.outside_reason(dict(size, n=high + 1), domain) == f"n outside [2, {high}]"
+    assert shapes.outside_reason(dict(size, n=-3), domain) == f"n outside [2, {high}]"
+    assert shapes.outside_reason(dict(size, n=2.0), domain) == f"n outside [2, {high}]"
+    # Past the box a joint limit names the reason if one fails, else the box does.
+    assert "budget" in shapes.outside_reason({"m": 1, "n": high + 1, "k": 1, "batch": 1}, domain)
+    limit = domain["box"]["k"][1]
+    assert limit == shapes.INDEX_MAX
+    assert shapes.outside_reason({"m": 1, "n": 2, "k": limit + 1, "batch": 1}, domain) == (
+        f"k outside [1, {limit}]"
+    )
     assert "m outside [1, " in shapes.outside_reason(dict(size, m=0), domain)
     assert "budget" in shapes.outside_reason(dict(size, m=1 << 28, k=1 << 10, batch=1), domain)
     assert "stride" in shapes.outside_reason(dict(size, m=1 << 28, k=1 << 10), domain)
@@ -145,8 +155,15 @@ def test_sizes_beyond_the_offsets_of_the_floor_have_no_kernel():
     reasons = [shapes.outside_reason(dict(zip(shapes.AXES, size)), flat) for size in cases]
     assert reasons == [None, None, "no kernel: BufferStoreOffsetLimitCheck"]
     # The box is the projection of what is left: with N at its least value of 2, M ends at
-    # the store offset of D (M * 2 * 4 bytes).
+    # the store offset of D (M * 2 * 4 bytes), and one more is the generator's refusal.
     assert plain["box"]["m"][1] > domain["box"]["m"][1] == (0xFFFFF000 - 1) // 8
+    past = {"m": domain["box"]["m"][1] + 1, "n": 2, "k": 1, "batch": 1}
+    assert shapes.outside_reason(past, plain) is None
+    assert shapes.outside_reason(past, domain) == "no kernel: BufferStoreOffsetLimitCheck"
+    # The domain is of packed sizes: a field of a request in the dict changes no answer.
+    inside = {"m": 64, "n": 32, "k": 64, "batch": 1}
+    assert shapes.outside_reason(dict(inside, lda=1 << 26, stratum="x"), domain) is None
+    assert shapes.no_kernel_reason(dict(inside, lda=1 << 26), domain[shapes.FLOOR]) is None
     for axis in shapes.AXES:
         low, high = domain["box"][axis]
         corner = {a: domain["box"][a][0] for a in shapes.AXES}
@@ -189,10 +206,17 @@ def test_a_size_is_outside_only_when_every_floor_kernel_refuses_it():
     )
     sample = shapes.sobol(256, 5, domain) + shapes.boundary_strata(5, 8, domain)
     assert all(shapes.no_kernel_reason(s, found) is None for s in sample)
-    assert found["no_kernel"][0]["sizes"] == (
-        "A or B beyond the 32-bit buffer load offsets of every floor kernel (DepthU 128 with "
-        "macro tile 16 x 32; DepthU 128 with macro tile 32 x 16)"
-    )
+    # The list states that one condition: each floor kernel may fail another check.
+    assert found["no_kernel"] == [
+        {
+            "sizes": "every floor kernel fails a 32-bit buffer offset check (the load of A or "
+            "B or the store of D); the floor kernels: DepthU 128 with macro tile 16 x 32; "
+            "DepthU 128 with macro tile 32 x 16",
+            "rule": "BufferLoadOffsetLimitCheck or BufferStoreOffsetLimitCheck",
+            "why": f"{NO_FLAT_LOADS}; {NO_FLAT_STORES}",
+            "api": "accepted",
+        }
+    ]
 
 
 def test_a_recorded_floor_decides_from_its_json_alone():
@@ -295,6 +319,31 @@ def test_draws_and_local_neighbours_stay_above_the_least_size():
     assert max(s["m"] for s in near) == (0xFFFFF000 - 1) // (32 * 4)
 
 
+def test_the_prime_stratum_draws_above_a_raised_least_size():
+    """A read of 32 elements of B leaves N of 32 or more: the primes of that side are drawn
+    from there on, not thrown away one by one."""
+    found = _floor({B: 32})
+    domain = _domain(found, budget=20480)  # the primes of the stratum end at 61
+    assert domain["box"]["n"][0] == 32
+    excluded = {}
+    sample = shapes.boundary_strata(3, 32, domain, excluded=excluded)
+    primes = [s for s in sample if s["stratum"] == "prime"]
+    assert len(primes) > 16 and "prime" not in excluded
+    assert all(shapes._is_prime(s[axis]) for s in primes for axis in "mnk")
+    assert {s["n"] for s in primes} <= {37, 41, 43, 47, 53, 59, 61}
+    assert min(s["m"] for s in primes) < 32 > min(s["k"] for s in primes)
+    # Where the budget holds no such prime the stratum is named as before, with the reason.
+    excluded = {}
+    tiny = shapes.boundary_strata(3, 32, _domain(found, budget=4096), excluded=excluded)
+    assert not [s for s in tiny if s["stratum"] == "prime"]
+    assert excluded["prime"] == "no prime in [32, 27]"
+    # Without a raised bound the draws are the same numbers as ever.
+    rng, again = np.random.default_rng(5), np.random.default_rng(5)
+    assert [shapes._prime(97, rng) for _ in range(20)] == [
+        shapes._prime(97, again, 2) for _ in range(20)
+    ]
+
+
 def test_a_floor_that_leaves_no_size_is_an_error():
     types = _types(d="Z")
     assert _domain(types=types, budget=64)["box"]["n"] == [1, 3]
@@ -313,25 +362,20 @@ def test_the_sizes_left_out_are_listed_with_the_generators_words():
             "api": "accepted",
         },
         {
-            "sizes": "A or B beyond the 32-bit buffer load offsets of every floor kernel "
-            "(DepthU 128 with macro tile 16 x 32)",
-            "rule": "BufferLoadOffsetLimitCheck",
-            "why": NO_FLAT_LOADS,
-            "api": "accepted",
-        },
-        {
-            "sizes": "D beyond the 32-bit buffer store offset of every floor kernel "
-            "(MacroTile1 32)",
-            "rule": "BufferStoreOffsetLimitCheck",
-            "why": NO_FLAT_STORES,
+            "sizes": "every floor kernel fails a 32-bit buffer offset check (the load of A or "
+            "B or the store of D); the floor kernels: DepthU 128 with macro tile 16 x 32",
+            "rule": "BufferLoadOffsetLimitCheck or BufferStoreOffsetLimitCheck",
+            "why": f"{NO_FLAT_LOADS}; {NO_FLAT_STORES}",
             "api": "accepted",
         },
     ]
-    flat = _floor({B: 1, "BufferLoad": False})
-    assert [item["rule"] for item in flat["no_kernel"]] == ["BufferStoreOffsetLimitCheck"]
+    (flat,) = _floor({B: 1, "BufferLoad": False})["no_kernel"]
+    assert flat["rule"] == "BufferStoreOffsetLimitCheck" and flat["why"] == NO_FLAT_STORES
+    assert flat["sizes"].startswith("every floor kernel fails a 32-bit buffer offset check (the")
+    assert "(the store of D);" in flat["sizes"]
     # A request TensileLite answers with the buffer on has no refusal to quote.
     kept = _floor(BufferStore={"refused": {}, "kept_on": 6})
-    assert kept["no_kernel"][-1]["why"] == floor.KEPT_ON
+    assert kept["no_kernel"][-1]["why"] == f"{NO_FLAT_LOADS}; {floor.KEPT_ON}"
 
 
 # --- asking the generator ---------------------------------------------------------------------
@@ -408,6 +452,18 @@ class Generator:
 def _search(generator, layout=NT, types=None, pins=None):
     """What ``floor.derive`` reads of a synthesis, over ``generator``."""
     pins = dict(pins or {})
+
+    def requests(genomes, reads=None):
+        """As ``Synthesis.requests``: a narrow-read genome asks for its width of each operand,
+        raised to the narrowest read the floor found."""
+        out = []
+        for genome in genomes:
+            item = dict(genome, **pins)
+            for name in floor.READS if genome.get("grvw") else ():
+                item[name] = max(genome["grvw"], (reads or {}).get(name, 1))
+            out.append(item)
+        return genomes, out
+
     return SimpleNamespace(
         mode="mi",
         arch=None,
@@ -416,6 +472,7 @@ def _search(generator, layout=NT, types=None, pins=None):
         logic_type=dict(layout),
         types=types or _types(),
         params=lambda genomes, instruction: [dict(genome, **pins) for genome in genomes],
+        requests=requests,
     )
 
 
@@ -424,6 +481,12 @@ PROBE = dict(wt0=2, wt1=2, wg0=2, wg1=2, du=256, pgr=2, lds1=0, sk=0)
 
 def _extents(found):
     return [[kernel[name] for name in floor.EXTENT] for kernel in found["kernels"]]
+
+
+def _derived(generator, *extra, **rules):
+    """The state of every kernel ``generator`` derived, answered again by the same rules."""
+    again = Generator(*extra, **rules)
+    return [c.state for c in again.derive_many(generator.asked) if c.legal]
 
 
 @needs_generator
@@ -451,7 +514,7 @@ def test_the_floor_is_what_the_generator_derives_and_says():
     # side 1 has no kernel, the 16 x 32 pair is the smallest that has.
     (step,) = family["tiles"]["steps"]
     assert step["products"] == [1, 2] and [step[name] for name in floor.TILES] == [16, 32]
-    assert "LocalRead" in next(iter(family["tiles"]["refused"]))
+    assert any("LocalRead" in why for why in family["tiles"]["refused"])
     small = [r for r in generator.asked if Generator.tile(r) == [16, 16]]
     assert {(r.get(A), r.get(B)) for r in small} >= {(None, 16), (1, 16), (None, 2), (1, 2)}
     assert {tuple(Generator.tile(r)) for r in generator.asked} >= {(32, 16), (48, 16), (64, 16)}
@@ -462,11 +525,10 @@ def test_the_floor_is_what_the_generator_derives_and_says():
     assert {r.get("pgr") for r in generator.asked if r.get("BufferLoad") is False} == {0, 1, 2}
     assert [item["rule"] for item in found["no_kernel"]] == [
         "LeadingFree1SizesGreaterOrEqual 2",
-        "BufferLoadOffsetLimitCheck",
-        "BufferStoreOffsetLimitCheck",
+        "BufferLoadOffsetLimitCheck or BufferStoreOffsetLimitCheck",
     ]
     assert found["no_kernel"][0]["why"] == HALF_BYTE
-    assert found["no_kernel"][2]["why"] == floor.KEPT_ON
+    assert found["no_kernel"][1]["why"] == f"{NO_FLAT_LOADS}; {floor.KEPT_ON}"
     assert json.loads(json.dumps(found)) == found
     # Asked again, the generator is asked the same and the floor is the same.
     again = Generator()
@@ -515,10 +577,31 @@ def test_each_kernel_family_has_a_floor_kernel_of_its_own():
     assert _extents(stairs) == [[128, 16, 32], [128, 32, 16]]
     steps = stairs["evidence"]["families"][0]["tiles"]["steps"]
     assert [step["products"] for step in steps] == [[1, 2], [2, 1]]
-    assert list(stairs["evidence"]["families"][0]["tiles"]["refused"]) == [corner({}, [16, 16])]
+    assert corner({}, [16, 16]) in stairs["evidence"]["families"][0]["tiles"]["refused"]
     both = {"m": 45, "n": 35, "k": 145129952, "batch": 1}
     assert shapes.no_kernel_reason(both, stairs) is not None
     assert shapes.no_kernel_reason(dict(both, m=10), stairs) is None
+
+
+@needs_generator
+def test_a_shape_the_search_cannot_rank_is_a_floor_family_all_the_same():
+    """TensileLite's kernels decide what has a kernel, not Origami's ranking: a size only an
+    unranked instruction shape serves stays in the domain."""
+    nn = {"TransposeA": False, "TransposeB": False}
+    other = dict(PROBE, du=64, mi=[32, 32, 64, 1])
+    why = "legal; Origami's profile has no such instruction"
+    search = _search(Generator(tile1=16), layout=nn)
+    found = floor.derive(search, [PROBE, other], unsearched={(32, 32, 64, 1): why})
+    assert _extents(found) == [[128, 16, 16], [64, 32, 32]]
+    first, second = found["evidence"]["families"]
+    assert "unsearched" not in first and second["unsearched"] == why
+    assert second["instruction"] == [32, 32, 64, 1] and second["DepthU"]["derived"] == 64
+    # Left out, that shape would take the sizes only its shallow loop loads with it.
+    size = {"m": 50000000, "n": 20, "k": 100, "batch": 1}
+    ranked = floor.derive(_search(Generator(tile1=16), layout=nn), [PROBE])
+    assert shapes.no_kernel_reason(size, ranked) == "BufferLoadOffsetLimitCheck A"
+    assert shapes.no_kernel_reason(size, found) is None
+    assert shapes.outside_reason(size, _domain(found)) is None
 
 
 @needs_generator
@@ -552,6 +635,151 @@ def test_a_depth_or_a_tile_only_some_kernels_take_is_found():
     assert found["evidence"][A]["default"] == 32
     assert [item["sizes"] for item in found["no_kernel"]][0] == "M < 4"
 
+    # The smallest tile at one depth only, which is neither the reference's nor twice it: it
+    # is asked at every depth a search starts from and at every registry depth below those.
+    def shallow(request, tile):
+        if tile == [16, 16] and request["du"] != 128:
+            return "the 16 x 16 tile takes DepthU 128 only"
+
+    generator = Generator(shallow, tile1=16)
+    found = floor.derive(_search(generator), [PROBE])
+    tiles = found["evidence"]["families"][0]["tiles"]
+    (step,) = tiles["steps"]
+    assert step["products"] == [1, 1] and step["genome"]["du"] == 128
+    assert _extents(found) == [[128, 16, 16]]
+    depths = {256, 512, *range(2, 16), 16, 32, 64, 128}
+    assert set(tiles["depths"]) == depths and tiles["depths"][:2] == [256, 512]
+    refused = Generator(lambda request, tile: "no 16 x 16 tile" * (tile == [16, 16]), tile1=16)
+    floor.derive(_search(refused), [PROBE])
+    assert {r["du"] for r in refused.asked if Generator.tile(r) == [16, 16]} >= depths
+
+
+@needs_generator
+def test_no_kernel_the_probe_derived_is_below_the_floor():
+    """The floor is built from every kernel its requests derived, whoever asked: a tile the
+    staircase was refused and a later request derives is a floor kernel all the same."""
+
+    # The 16 x 16 tile needs the prefetch the seeds carry; the reference kernel has another.
+    def prefetched(request, tile):
+        if tile == [16, 16] and request["pgr"] != 2:
+            return "the 16 x 16 tile needs PrefetchGlobalRead 2"
+
+    types = _types("F8", "F8")
+    generator = Generator(prefetched, tile1=16)
+    found = floor.derive(_search(generator, layout=TN, types=types), [dict(PROBE, pgr=1)])
+    steps = found["evidence"]["families"][0]["tiles"]["steps"]
+    assert [step["products"] for step in steps] == [[1, 2], [2, 1]]
+    assert found["evidence"]["families"][0]["DepthU"]["derived_at"] == 128
+    assert _extents(found) == [[128, 16, 16]]
+    # 2^27 of K is 2 GiB a load under the 16-wide tile and 4 GiB under the 32-wide ones the
+    # staircase found.
+    size = {"m": 32, "n": 32, "k": 1 << 27, "batch": 1}
+    stairs = [{"MacroTile0": 16, "MacroTile1": 32}, {"MacroTile0": 32, "MacroTile1": 16}]
+    assert shapes.no_kernel_reason(size, _floor(*stairs, problem_type=TN, types=types))
+    assert shapes.no_kernel_reason(size, found) is None
+    derived = _derived(generator, prefetched, tile1=16)
+    assert len(derived) > 20 and floor.breaches(found, derived) == []
+    # Kernels of a family nothing was asked of bound nothing: the floor claims nothing.
+    other = dict(PROBE, mi=[32, 32, 64, 1], du=64, grvw=0)
+    alone = floor.derive(
+        _search(Generator(tile1=16), layout=TN, types=types), [PROBE], seeds=[other]
+    )
+    assert _extents(alone) == [[1, 1, 1]]
+    assert shapes.no_kernel_reason({"m": 9, "n": 9, "k": 1 << 31, "batch": 1}, alone) is None
+
+
+@needs_generator
+@pytest.mark.parametrize("seed", range(6))
+def test_no_seed_kernel_is_below_the_floor(seed):
+    """Whatever part of the seed grid the generator derives, the floor that asked the seeds
+    bounds every one of them: a search can only undercut it with a kernel its seeds did not
+    hold (a feature seed, a mutation). The generator here answers every request, seed or
+    not, by a coin of its own."""
+    from kintsugi.advisor.zeroshot import genes
+
+    def coin(request, tile):
+        if request != PROBE:
+            words = json.dumps(request, sort_keys=True)
+            return "refused" * (random.Random(f"{seed} {words}").random() < 0.6)
+
+    rules = dict(depth=1, tile1=16, reads={A: (8, ()), B: (8, ())}, loads=None, stores=None)
+    generator = Generator(coin, **rules)
+    search = _search(generator)
+    seeds = genes.Space("mi", None, wavefront=64).seeds()
+    assert sum(1 for genome in seeds if genome["grvw"]) > 100 < len(seeds) - 100
+    found = floor.derive(search, [PROBE], seeds=seeds)
+    told = {json.dumps(request, sort_keys=True) for request in generator.asked}
+    # The search asks the seeds with the floor's reads: exactly what the floor asked, so the
+    # oracle has every answer, and each kernel among them is bounded by a floor kernel.
+    reads = {name: found["kernels"][0][name] for name in floor.READS}
+    _, requests = search.requests(seeds, reads)
+    assert all(json.dumps(request, sort_keys=True) in told for request in requests)
+    states = [c.state for c in generator.derive_many(requests) if c.legal]
+    assert len(states) > 100 and floor.breaches(found, states) == []
+    # The narrow seeds were also asked as a search without a floor asks them.
+    narrow = [genome for genome in seeds if genome["grvw"]]
+    unfloored = Generator(coin, **rules).derive_many(search.requests(narrow, {})[1])
+    assert found["evidence"]["seeds"] == {
+        "asked": len(seeds),
+        "derived": len(states),
+        "narrow_without_a_floor": {
+            "asked": len(narrow),
+            "derived": sum(1 for certificate in unfloored if certificate.legal),
+        },
+    }
+    # Nor is any other kernel the floor's own requests derived.
+    assert floor.breaches(found, _derived(generator, coin, **rules)) == []
+    # Without the seeds the same generator leaves seed kernels below the floor.
+    lone = Generator(coin, **rules)
+    alone = floor.derive(_search(lone), [PROBE])
+    assert alone["evidence"]["seeds"]["asked"] == alone["evidence"]["seeds"]["derived"] == 0
+    assert _extents(found) != _extents(alone) or floor.breaches(alone, states) == []
+    assert floor.breaches(alone, _derived(lone, coin, **rules)) == []
+
+
+@needs_generator
+def test_a_read_only_some_seed_kernels_take_is_found(monkeypatch):
+    """The search asks its narrow-read seeds for the floor's width and no narrower one, so
+    the floor of a read rests on every kernel those seeds are placed on, not on a few
+    references: a width one of them takes is found."""
+    from kintsugi.advisor.zeroshot import genes
+
+    # One element of A is read on a 32-wide tile only, and beside the default read of B.
+    def narrow(request, tile):
+        if request.get(A) == 1 and (tile[0] != 32 or B in request):
+            return "GRVWA 1 needs a 32-wide tile"
+
+    rules = dict(depth=1, tile1=16, reads={A: (2, ()), B: (8, ())})
+    seeds = genes.Space("mi", None, wavefront=64).seeds()
+    placed = {(g["wt0"] * g["wg0"], g["wt1"] * g["wg1"]) for g in seeds if g["grvw"]}
+    assert {(2, 1), (1, 1), (4, 4)} <= placed
+    # The references are 16 and 64 wide: alone they miss it, and M = 1 would leave the domain.
+    alone = floor.derive(_search(Generator(narrow, **rules)), [PROBE])
+    assert alone["kernels"][0][A] == 2 and alone["no_kernel"][0]["sizes"] == "M < 2"
+    assert alone["no_kernel"][0]["why"] == "GRVWA 1 needs a 32-wide tile"
+    generator = Generator(narrow, **rules)
+    found = floor.derive(_search(generator), [PROBE], seeds=seeds)
+    evidence = found["evidence"][A]
+    assert evidence["default"] == 2 and evidence["narrower"][0]["derived_with"] == {A: 1}
+    assert found["kernels"][0][A] == 1 and evidence["derived"] == 1
+    assert shapes.least_sizes(found) == {"m": 1, "n": 1}
+    # The seeds themselves ask both operands narrow, which this generator refuses: the width
+    # was found by asking A alone on the kernels the seeds are placed on.
+    assert found["evidence"]["seeds"]["narrow_without_a_floor"]["derived"] > 0
+    ones = [r for r in generator.asked if r.get(A) == 1 and r.get("grvw") == 1]
+    assert ones and not any(c.legal for c in Generator(narrow, **rules).derive_many(ones))
+    assert floor.breaches(found, _derived(generator, narrow, **rules)) == []
+
+    # An operand whose narrower widths could not all be asked claims nothing: one element.
+    monkeypatch.setattr(floor, "READ_REQUESTS", 8)
+    short = floor.derive(_search(Generator()), [PROBE])
+    assert short["evidence"][B]["cut_short_at"] == 1 and short["evidence"][B]["derived"] == 16
+    assert short["evidence"][B]["requests"] == 8
+    assert short["kernels"][0][B] == 1 and short["kernels"][0][A] == 1
+    assert [item["rule"] for item in short["no_kernel"]] == [
+        "BufferLoadOffsetLimitCheck or BufferStoreOffsetLimitCheck"
+    ]
+
 
 @needs_generator
 def test_a_buffer_the_generator_derives_off_bounds_nothing():
@@ -583,8 +811,9 @@ def test_a_buffer_the_generator_derives_off_bounds_nothing():
         request.get("BufferLoad") is False or request.get("BufferStore") is False
         for request in published.asked
     )
-    again = floor.buffers(_search(Generator(loads=None, stores=None)), [PROBE], published)
-    assert again == {"BufferLoad": False, "BufferStore": False}
+    again = floor.published(_search(Generator(loads=None, stores=None)), found, published)
+    assert again["asked_of"] == "Cijk_fake_Bias" and again["differs"] == []
+    assert again["no_kernel"] == found["no_kernel"]
 
 
 @needs_generator
@@ -666,6 +895,72 @@ def test_the_sizes_of_a_synthesis_are_drawn_from_the_floored_domain():
     assert early.domain == plain.domain and early.train == plain.train
 
 
+@needs_generator
+def test_the_kernel_families_of_a_synthesis(monkeypatch):
+    """Every instruction shape TensileLite derives and the assembler takes is a family of
+    the floor, ranked or not; a vector library whose type has such a shape claims no floor."""
+    unranked = "legal; Origami's profile has no such instruction"
+    verdicts = {
+        (32, 32, 64, 1): {"status": "legal"},
+        (16, 16, 64, 1): {"status": "unranked", "reason": unranked},
+        (32, 16, 128, 1): {"status": "refused", "reason": "['no such instruction']"},
+        (16, 16, 4, 1): {"status": "not assembled", "reason": "the assembler refuses it"},
+        (16, 16, 32, 1): {"status": "scorer refused", "reason": "no latency"},
+    }
+    table = [[16, 16, 128, 1], [32, 32, 64, 1], [16, 16, 64, 1], [32, 16, 128, 1], [16, 16, 4, 1]]
+    monkeypatch.setattr(coverage, "fields", lambda label: {})
+    monkeypatch.setattr(coverage, "mi_shapes", lambda fields: table)
+    search = _bare()
+    search.label, search.mx, search.notes = "any", None, []
+    search.instruction = [16, 16, 128, 1]
+    search.unranked = [[16, 16, 32, 1]]  # tried before the shape the search uses
+    search._usable = lambda shape: verdicts[tuple(shape)]
+    references, unsearched = search.floor_families()
+    assert references[0] == synth.mi_probe_genome([16, 16, 128, 1])
+    assert [genome.get("mi") for genome in references] == [
+        None,
+        [16, 16, 32, 1],
+        [32, 32, 64, 1],
+        [16, 16, 64, 1],
+    ]
+    assert unsearched == {(16, 16, 32, 1): "no latency", (16, 16, 64, 1): unranked}
+    # The verdicts of an open gene space are read, not asked for again.
+    census = {
+        "[32, 32, 64, 1]": {"status": "unranked", "reason": unranked},
+        "[16, 16, 64, 1]": {"status": "legal"},
+        "[32, 16, 128, 1]": {"status": "scorer refused", "reason": "no latency"},
+    }
+    search.space, search.unranked = SimpleNamespace(census={"mi": census}), []
+    references, unsearched = search.floor_families()
+    assert [genome.get("mi") for genome in references] == [
+        None,
+        [32, 32, 64, 1],
+        [16, 16, 64, 1],
+        [32, 16, 128, 1],
+    ]
+    assert unsearched == {(32, 32, 64, 1): unranked, (32, 16, 128, 1): "no latency"}
+
+    vector = _bare(mode="mac")
+    vector.notes = []
+    assert vector.floor_families() == (synth.seed_genomes("mac")[:24], {})
+    vector.unranked = [[16, 16, 32, 1]]
+    assert vector.floor_families() == ([], {}) and vector.kernel_floor() is None
+    assert vector.notes[0].startswith("no floor of the size domain is claimed")
+    assert "[16, 16, 32, 1]" in vector.notes[0]
+    vector.make_sizes()
+    assert shapes.FLOOR not in vector.domain
+    # A library without a floor failed nothing: no reason of the size domain, no breach, and
+    # its row in the job says nothing of a floor.
+    from kintsugi.advisor.zeroshot import driver
+
+    assert vector.floor_breaches() == [] and vector.floor_published(SimpleNamespace()) is None
+    assert not any(note.startswith("size domain:") for note in vector.notes)
+    certificate = {"passes": True, "reasons": [], "floor_breaches": [], "domain": vector.domain}
+    record = {"type": "any", "layout": "NN", "outcome": "accepted", "notes": vector.notes}
+    row = driver._summary(dict(record, certificate=certificate))
+    assert row["no_kernel"] is None and "floor_failures" not in row
+
+
 def test_narrow_read_seeds_ask_for_the_floors_width():
     search = _bare()
     a, b = synth.READ_WIDTHS
@@ -681,15 +976,20 @@ def test_narrow_read_seeds_ask_for_the_floors_width():
     assert search.narrow_reads(3) == {a: 3, b: 4}
 
 
+@needs_generator
 def test_narrow_read_kernels_are_seeded_in_every_launch_form():
     """M or N of 1 on a launch grid above the host's limit needs a kernel that reads one
     element and is persistent: every Stream-K mode the target takes is asked of a spread of
     the narrowest-read kernels."""
+    from kintsugi.advisor.zeroshot import genes
+
     search = _bare()
     wide = dict(wt0=1, wt1=1, wg0=1, wg1=1, du=128, pgr=2, lds1=0, sk=0, grvw=0)
     one, two, held = dict(wide, grvw=1), dict(wide, grvw=2), dict(wide, grvw=1, wt0=2, sk=4)
     search.kernels = [SimpleNamespace(genome_compact=g) for g in (wide, one, two, held)]
-    search.space = SimpleNamespace(inactive={}, domains={"sk": (0, 3, 4, 5)})
+    space = genes.Space("mi", None, shapes=[[16, 16, 128, 1], [32, 32, 64, 1]], wavefront=64)
+    space.domains["sk"] = (0, 3, 4, 5)
+    search.space = space
     # The kernels that read the narrowest serve every such size: the others are left alone.
     assert search.narrow_forms() == [
         dict(held, sk=0),
@@ -699,6 +999,16 @@ def test_narrow_read_kernels_are_seeded_in_every_launch_form():
         dict(one, sk=5),
         dict(held, sk=5),
     ]
+    # A mode the target only takes beside another instruction shape is asked beside it, at
+    # the depth that keeps the instructions per loop iteration (``Space.beside``).
+    space.companions["sk", 3] = (("mi", (32, 32, 64, 1)),)
+    beside = dict(mi=[32, 32, 64, 1], du=64, sk=3)
+    assert [form for form in search.narrow_forms() if form["sk"] == 3] == [
+        dict(one, **beside),
+        dict(held, **beside),
+    ]
+    assert len(search.narrow_forms()) == 6
+    del space.companions["sk", 3]
     # A spread of them, not all: each mode is asked of at most NARROW_FORMS kernels.
     many = [dict(one, du=128 + index) for index in range(3 * synth.NARROW_FORMS)]
     search.kernels = [SimpleNamespace(genome_compact=genome) for genome in many]
@@ -726,7 +1036,7 @@ def test_the_seed_family_reads_the_probe_the_domain_rests_on():
     assert [least[name] for name in floor.EXTENT] == [128, 16, 16] and least[B] == 2
     search._floor = None  # no legal reference kernel: nothing is known to derive
     assert not search.derives_without("BufferLoad") and search.floor_least() is None
-    assert search.floor_breaches() == [] and search.floor_drift(SimpleNamespace()) is None
+    assert search.floor_breaches() == [] and search.floor_published(SimpleNamespace()) is None
 
 
 @needs_generator
@@ -741,43 +1051,65 @@ def test_a_published_type_that_answers_otherwise_fails_the_certificate():
     search.params = lambda genomes, instruction: [dict(genome) for genome in genomes]
     same = Generator()
     same.problem_name = "Cijk_fake_Bias"
-    assert search.floor_drift(same) is None and not same.asked
-    # Another type that answers as the floor does is no drift; one that derives flat loads is.
-    assert search.floor_drift(Generator()) is None
-    drift = search.floor_drift(Generator(loads=None))
-    assert "asked of Cijk_fake_Bias" in drift and "BufferLoad" in drift
-    assert "BufferStore" not in drift.split("otherwise for")[1]
-    search.kernels = [SimpleNamespace(state=dict(KERNEL, DepthU=64))]
-    assert search.floor_breaches() == [
-        "a derived kernel has DepthU 64 with macro tile 16 x 32: no floor kernel asserts as little"
-    ]
-
-
-def test_the_job_names_the_sizes_without_a_kernel():
-    from kintsugi.advisor.zeroshot import driver
-
-    found = _floor()
-    record = {
-        "type": "f8xfp4->f32/f32",
-        "layout": "NT",
-        "outcome": "accepted",
-        "certificate": {"passes": True, "domain": _domain(found)},
-    }
-    row = driver._summary(record)
-    assert row["no_kernel"] == found["no_kernel"]
-    plain = driver._summary(dict(record, layout="NN", certificate={"domain": _domain()}))
-    assert plain["no_kernel"] is None
-    failed = dict(row, layout="TT", outcome="failed")
-    listed = coverage.no_kernel([row, plain, failed, dict(row, mx="case id")])
-    assert listed == [
-        {"type": "f8xfp4->f32/f32", "layout": "NT", "sizes": found["no_kernel"]},
-        {"type": "f8xfp4->f32/f32", "layout": "NT", "mx": "case id", "sizes": found["no_kernel"]},
-    ]
-    # Information only: a job is judged as before.
-    assert (
-        driver.verdict({"libraries": [row]})["reasons"]
-        == driver.verdict({"libraries": [dict(row, no_kernel=None)]})["reasons"]
+    assert search.floor_published(same) is None and not same.asked
+    # Another type that answers as the floor does is no drift. Its own words are recorded:
+    # the floor's are those of the type it asked.
+    prefetch = "BufferLoad=0 does not support PrefetchGlobalRead>=2"
+    answered = search.floor_published(Generator(loads=prefetch))
+    assert answered["asked_of"] == "Cijk_fake" and answered["differs"] == []
+    assert "drift" not in answered and answered["BufferLoad"]["refused"] == {prefetch: 3}
+    assert answered["BufferStore"]["kept_on"] == 3
+    assert answered["no_kernel"][-1]["why"] == f"{prefetch}; {floor.KEPT_ON}"
+    assert answered["no_kernel"][:-1] == found["no_kernel"][:-1]
+    assert found["no_kernel"][-1]["why"] == f"{NO_FLAT_LOADS}; {NO_FLAT_STORES}"
+    # A type that derives flat loads is a drift: the load offsets left out are not its own.
+    moved = search.floor_published(Generator(loads=None))
+    assert moved["differs"] == ["BufferLoad"]
+    assert "asked of Cijk_fake_Bias" in moved["drift"] and "BufferLoad" in moved["drift"]
+    assert "BufferStore" not in moved["drift"].split("otherwise for")[1]
+    # A breach is one of a kernel the search derived or of one written in its place.
+    below = SimpleNamespace(state=dict(KERNEL, DepthU=64))
+    breach = (
+        "a derived kernel has DepthU 64 with macro tile 16 x 32: no floor kernel asserts as "
+        "little"
     )
+    assert search.floor_breaches() == [] and search.floor_breaches([below]) == [breach]
+    search.kernels = [below]
+    assert search.floor_breaches() == [breach]
+
+
+def test_a_challenge_needs_the_same_floor_in_the_certificate_and_the_sizes(tmp_path, monkeypatch):
+    """The challenge draws from the certificate's domain: one that lost its floor would
+    draw sizes no kernel serves, whatever the sampled sizes recorded."""
+    from kintsugi.advisor.zeroshot import challenge, driver
+
+    from . import zeroshot_fakes as fakes
+
+    def job(directory, record):
+        fakes.install(monkeypatch, overrides={("a", "TT"): record})
+        driver.build_all("gfx1201", directory, progress=lambda _: None)
+
+    half = models.Types("H", "H", "H", "S")
+    found = _floor(types=half)
+    floored = shapes.domain("gfx1201", half, profile=fakes.DEVICE, floor=found)
+    record = fakes.shape_record("gfx1201")
+    record["sizes"].update(floored)
+    record["certificate"]["domain"] = floored
+    (tmp_path / "both").mkdir()
+    job(tmp_path / "both", record)
+    drawn = challenge.draw(tmp_path / "both")["sizes"]
+    own = [size for size in drawn if size["layout"] == "TT" and size["sample"] == challenge.FRESH]
+    assert own and all(size["n"] >= 2 for size in own)
+    assert all(shapes.outside_reason(size, floored) is None for size in own)
+    # The floor in the sampled sizes alone, or in the certificate alone, is refused.
+    for side in ("sizes", "certificate"):
+        record = fakes.shape_record("gfx1201")
+        target = record["sizes"] if side == "sizes" else record["certificate"]["domain"]
+        target[shapes.FLOOR] = found
+        (tmp_path / side).mkdir()
+        job(tmp_path / side, record)
+        with pytest.raises(challenge.ChallengeError, match="TT.*recorded synthesis sizes"):
+            challenge.draw(tmp_path / side)
 
 
 # --- the generator itself ---------------------------------------------------------------------
@@ -805,13 +1137,44 @@ def ready():
 
 
 def _asked(arch, case_id):
-    """The synthesis of an MX case with its mode chosen and its floor asked."""
+    """The synthesis of an MX case with its floor asked as a build asks it: the mode chosen,
+    the gene space open and the seeds placed."""
     wanted = mx.parse_id(case_id)
     plan = mx.plan(arch, wanted)
     assert plan, mx.verdict(arch, wanted)["reason"]
     search = synth.Synthesis(arch, wanted.label, wanted.layout, mx=plan, progress=lambda _m: None)
     assert search.choose_mode()["mode"] == "mi"
+    search.open_space()
+    search.seeds = search.starting_seeds()
     return search, search.kernel_floor()
+
+
+# What every floor kernel of these libraries carries beside its reads and extents.
+ON = {
+    "BufferLoad": True,
+    "BufferStore": True,
+    "AssertFree0ElementMultiple": 1,
+    "AssertFree1ElementMultiple": 1,
+}
+# TensileLite's words for a kernel without buffer loads or stores, most frequent first.
+FLAT_LOADS = [NO_FLAT_LOADS, "BufferLoad=0 does not support PrefetchGlobalRead>=2"]
+FLAT_STORES = [NO_FLAT_STORES, "Persistent execution requires BufferStore"]
+
+
+def _offsets(kernels):
+    """The one offsets entry of ``no_kernel`` for floor kernels with both buffers on."""
+    return {
+        "sizes": "every floor kernel fails a 32-bit buffer offset check (the load of A or B or "
+        f"the store of D); the floor kernels: {kernels}",
+        "rule": "BufferLoadOffsetLimitCheck or BufferStoreOffsetLimitCheck",
+        "why": f"{NO_FLAT_LOADS}; {NO_FLAT_STORES}",
+        "api": "accepted",
+    }
+
+
+def _refusals(found, sizes):
+    """``{size: the predicates every floor kernel refuses it by, or None}``."""
+    return {size: shapes.no_kernel_reason(dict(zip(shapes.AXES, size)), found) for size in sizes}
 
 
 @needs_generator
@@ -819,27 +1182,76 @@ def _asked(arch, case_id):
 def test_tensilelite_has_no_kernel_for_one_4_bit_element_of_a_transposed_b(ready):
     ready("gfx950")
     search, found = _asked("gfx950", NT_CASE)
-    kernel, evidence = floor.least(found), found["evidence"]
+    evidence = found["evidence"]
     assert found["problem_type"] == NT
-    # A is 8-bit and read one element at a time; B is 4-bit: one element is refused, two derive.
-    assert kernel[A] == 1 and kernel[B] == 2
-    one = evidence[B]["narrower"][0]
-    assert one["asked"] == 1 and any(why.startswith(HALF_BYTE) for why in one["refused"])
-    assert evidence[B]["narrower"][-1]["derived_with"][B] == 2
-    first = found["no_kernel"][0]
-    assert first["sizes"] == "N < 2" and first["rule"] == "LeadingFree1SizesGreaterOrEqual 2"
-    assert first["why"].startswith(HALF_BYTE) and first["api"] == "accepted"
+    # The complete floor. Two instruction shapes, each with its shallowest loop and its
+    # smallest tile: the 16 x 16 x 128 one sums 128 of K per call and the 32 x 32 x 64 one 64,
+    # and TensileLite reads a 16-wide tile of A and none of the 4-bit B. A is read one
+    # element at a time, B two; both buffers stay on.
+    reads = {A: 1, B: 2}
+    assert found["kernels"] == [
+        {**reads, "DepthU": 128, "MacroTile0": 16, "MacroTile1": 32, **ON},
+        {**reads, "DepthU": 64, "MacroTile0": 32, "MacroTile1": 64, **ON},
+    ]
+    families = evidence["families"]
+    assert [(f["instruction"], f["DepthU"]["derived"]) for f in families] == [
+        ([16, 16, 128, 1], 128),
+        ([32, 32, 64, 1], 64),
+    ]
+    assert not any("unsearched" in family for family in families)
+    assert [[step["products"] for step in f["tiles"]["steps"]] for f in families] == [
+        [[1, 2]],
+        [[1, 2]],
+    ]
+    # Every registry depth below 128 was asked of the first shape's kernels and refused.
+    assert families[0]["DepthU"]["requests"] >= 126 and families[0]["DepthU"]["refused"]
+    # A is 8-bit: its narrow seeds read one element. B is 4-bit: they read two, and one
+    # element was asked on every kernel they are placed on and on the references, and refused.
+    assert evidence[A] == {
+        "default": 8,
+        "requests": 0,
+        "narrower": [],
+        "narrow_seeds": 1,
+        "derived": 1,
+    }
+    assert evidence[B]["default"] == 16
+    assert evidence[B]["narrow_seeds"] == evidence[B]["derived"] == 2
+    (one,) = evidence[B]["narrower"]
+    assert one["asked"] == 1 and "derived_with" not in one
+    placed = {json.dumps(dict(g, grvw=0), sort_keys=True) for g in search.seeds if g["grvw"]}
+    assert len(placed) >= 32
+    assert one["requests"] == evidence[B]["requests"] >= len(placed) + len(evidence["references"])
+    assert next(iter(one["refused"])).startswith(HALF_BYTE)
     # The library is built with the default epilogue: TensileLite refuses flat loads for a
-    # bias, and flat stores for a split.
-    assert kernel["BufferLoad"] is True and kernel["BufferStore"] is True
-    assert "UseBias" in next(iter(evidence["BufferLoad"]["refused"]))
-    # The 16 x 16 x 128 instruction sums 128 K per call: every registry depth below was asked
-    # of its kernels and refused. TensileLite reads a 16-wide tile of A, none of the 4-bit B.
-    first = evidence["families"][0]
-    assert first["instruction"] == [16, 16, 128, 1] and first["DepthU"]["derived"] == 128
-    assert first["DepthU"]["requests"] >= 126 and first["DepthU"]["refused"]
-    assert kernel["MacroTile0"] == 16 and kernel["MacroTile1"] == 32
-    assert all(k["MacroTile1"] >= 32 for k in found["kernels"])
+    # bias and with the prefetch, and flat stores for a split and for a persistent kernel.
+    for name, words in (("BufferLoad", FLAT_LOADS), ("BufferStore", FLAT_STORES)):
+        assert list(evidence[name]["refused"]) == words and evidence[name]["kept_on"] == 0
+        assert evidence[name]["asked_of"] == search.oracle.problem_name
+    first, offsets = found["no_kernel"]
+    assert first["why"].startswith(HALF_BYTE)
+    assert first == {
+        "sizes": "N < 2",
+        "rule": "LeadingFree1SizesGreaterOrEqual 2",
+        "why": first["why"],
+        "api": "accepted",
+    }
+    assert offsets == _offsets(
+        "DepthU 128 with macro tile 16 x 32; DepthU 64 with macro tile 32 x 64"
+    )
+    # One size that fits and the next that does not, per offset limit. The load of A is
+    # M * min(DepthU, K) bytes, of the transposed B (N * min(DepthU, K) + 2) / 2 bytes, the
+    # store of D M * min(MacroTile1, N) * 4 bytes; the 64-deep kernel loads the longest.
+    boundary = {
+        (67108863, 2, 128, 1): None,
+        (67108864, 2, 128, 1): "BufferLoadOffsetLimitCheck A",
+        (1, 134217727, 128, 1): None,
+        (1, 134217728, 128, 1): "BufferLoadOffsetLimitCheck B",
+        (33554399, 40, 1, 1): None,  # the 32-wide tile stores it, the 64-wide one does not
+        (33554400, 40, 1, 1): "BufferStoreOffsetLimitCheck",
+        (5, 1, 9, 153): "LeadingFree1SizesGreaterOrEqual 2",
+        (5, 2, 9, 153): None,
+    }
+    assert _refusals(found, boundary) == boundary
     search.make_sizes()
     assert search.domain["box"]["n"][0] == 2 and search.domain["box"]["m"][0] == 1
     assert search.domain[shapes.FLOOR] == found
@@ -858,13 +1270,41 @@ def test_tensilelite_has_no_kernel_for_one_4_bit_element_of_a_transposed_b(ready
 def test_an_8_bit_operand_is_read_one_element_at_a_time(ready):
     ready("gfx1250")
     search, found = _asked("gfx1250", NN_CASE)
-    # A's leading size is free and one 8-bit element is a read: M = 1 has a kernel. B is not
-    # transposed, so its read bounds no size and the floor says nothing of it.
-    assert all(kernel[A] == 1 and B not in kernel for kernel in found["kernels"])
-    assert [item["rule"] for item in found["no_kernel"]] == [
-        "BufferLoadOffsetLimitCheck",
-        "BufferStoreOffsetLimitCheck",
+    evidence = found["evidence"]
+    assert found["problem_type"] == {"TransposeA": False, "TransposeB": False}
+    # The complete floor. A's leading size is free and one 8-bit element is a read: M = 1 has
+    # a kernel. B is not transposed, so its read bounds no size and the floor says nothing of
+    # it. One instruction shape, 128 deep, with a 16 x 32 and a 32 x 16 tile and no 16 x 16.
+    assert found["kernels"] == [
+        {A: 1, "DepthU": 128, "MacroTile0": 16, "MacroTile1": 32, **ON},
+        {A: 1, "DepthU": 128, "MacroTile0": 32, "MacroTile1": 16, **ON},
     ]
+    (family,) = evidence["families"]
+    assert family["instruction"] == [16, 16, 128, 1] and "unsearched" not in family
+    assert family["DepthU"]["derived"] == 128 and family["DepthU"]["requests"] >= 126
+    assert [step["products"] for step in family["tiles"]["steps"]] == [[1, 2], [2, 1]]
+    assert family["tiles"]["refused"]  # the 16 x 16 tile, at every depth asked
+    assert evidence[A] == {"default": 1, "requests": 0, "narrower": [], "derived": 1}
+    assert evidence[B]["derived"] == 1
+    for name, words in (("BufferLoad", FLAT_LOADS), ("BufferStore", FLAT_STORES)):
+        assert list(evidence[name]["refused"]) == words and evidence[name]["kept_on"] == 0
+        assert evidence[name]["asked_of"] == search.oracle.problem_name
+    assert found["no_kernel"] == [
+        _offsets("DepthU 128 with macro tile 16 x 32; DepthU 128 with macro tile 32 x 16")
+    ]
+    # One size that fits and the next that does not, per offset limit. The load of A is
+    # M * min(DepthU, K) bytes, of B K * min(MacroTile1, N) bytes, the store of D
+    # M * min(MacroTile1, N) * 4 bytes. With K of 256 the depth is 128 and no other.
+    boundary = {
+        (33554431, 1, 256, 1): None,
+        (33554432, 1, 256, 1): "BufferLoadOffsetLimitCheck A",
+        (1, 32, 268435455, 1): None,  # the 16-wide tile of B loads it, the 32-wide one not
+        (1, 32, 268435456, 1): "BufferLoadOffsetLimitCheck B",
+        (67108799, 32, 1, 1): None,
+        (67108800, 32, 1, 1): "BufferStoreOffsetLimitCheck",
+        (1, 1, 1, 1): None,
+    }
+    assert _refusals(found, boundary) == boundary
     search.make_sizes()
     assert [search.domain["box"][axis][0] for axis in shapes.AXES] == [1, 1, 1, 1]
     assert any(s["m"] == 1 for s in search.heldout)
@@ -898,7 +1338,19 @@ def test_a_library_serves_every_size_of_its_floored_domain(ready, tmp_path):
     assert certificate["uncovered"]["heldout"] == 0
     assert certificate["uncovered"]["train"] == certificate["uncovered"]["adversarial"] == 0
     assert certificate["final_test"]["uncovered"] == 0
+    # Nor does the selected set leave a sampled size without a kernel the host can launch,
+    # admit one without a score, or lose a kernel to the loader: a frontier that covers a
+    # size is no library that serves it.
+    final = record["rounds"][-1]
+    assert final["heldout_unserved_by_set"] == final["adversarial_unserved_by_set"] == 0
+    assert certificate["final_test"]["unserved"] == 0
+    assert certificate["missing_scores"] == certificate["final_test"]["missing_scores"] == 0
+    assert "withdrawn_by_loader" not in record
+    assert set(sizes["splits"]) == {"train", "heldout", "validation", "final_test"}
+    assert final["adversarial_searched"] > 0
+    assert all(step["adversarial_sizes"] for step in record["rounds"])
     assert not [why for why in certificate["reasons"] if why.startswith("size domain")]
+    assert certificate["floor_published"] is None
     found = certificate["domain"][shapes.FLOOR]
     assert sizes[shapes.FLOOR] == found and sizes["box"] == certificate["domain"]["box"]
     assert floor.least(found)[B] == 2 and sizes["box"]["n"][0] == 2
