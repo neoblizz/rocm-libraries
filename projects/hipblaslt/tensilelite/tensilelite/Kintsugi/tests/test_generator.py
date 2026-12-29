@@ -56,6 +56,15 @@ def test_an_activation_waits_for_the_holder_of_the_lock():
     assert not worker.is_alive()
 
 
+def test_the_holder_of_the_lock_may_nest_a_session_and_a_probe():
+    """Sessions do not lock: under the caller's ``LOCK`` they nest, around a real probe."""
+    before = dict(globalParameters)
+    with generator.LOCK, generator.generator_state(), generator.generator_state():
+        assembler, capabilities = logic_loader.toolchain("gfx942")
+    assert assembler is not None and capabilities
+    assert dict(globalParameters) == before
+
+
 def test_the_capture_restores_modules_first_imported_inside_it():
     """A validator loaded during a capture binds the recorder; leaving the capture frees it.
 
