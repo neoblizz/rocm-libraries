@@ -7,12 +7,14 @@ library processes (``parallel_harness``) or the CPU fakes, as a build on its own
 build it; the merge then makes the job.
 """
 
+import contextlib
 import hashlib
 import json
 import os
 import platform
 import re
 import shutil
+import signal
 import sys
 import types
 from pathlib import Path
@@ -57,6 +59,23 @@ HOST = {
     "guard": {"deny_paths": [], "logic_root": None},
 }
 GUARDED = {"status": "guarded", "violations": 0}
+
+
+@contextlib.contextmanager
+def _within(seconds):
+    """Fail, instead of waiting for ever, if what runs inside has not ended in time: a
+    reader that waits for a pipe would hold the test up."""
+
+    def late(signum, frame):
+        raise TimeoutError(f"not done within {seconds} s")
+
+    before = signal.signal(signal.SIGALRM, late)
+    signal.alarm(seconds)
+    try:
+        yield
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, before)
 
 
 def _host(monkeypatch, **parts):
@@ -620,7 +639,7 @@ def test_an_outcome_is_held_to_the_files_such_a_library_writes(tmp_path, stub):
     # A pipe in place of a file keeps no merge waiting, and an attempt is its own directory.
     file.unlink()
     os.mkfifo(file)
-    with pytest.raises(shares.ShareError, match=f"{name} is not a file"):
+    with _within(120), pytest.raises(shares.ShareError, match=f"{name} is not a file"):
         _merge(job, 1)
     file.unlink()
     file.write_bytes((tmp_path / "kept").read_bytes())
@@ -1022,7 +1041,8 @@ def test_a_share_shares_no_cache_and_writes_no_outcome_a_merge_could_not_take(
     again("link cannot be read")
     (part.root / "link").unlink()
     os.mkfifo(part.root / "pipe")
-    again("pipe is not a file")
+    with _within(120):
+        again("pipe is not a file")
     (part.root / "pipe").unlink()
     os.link(logic, tmp_path / "another-name")
     again("has another name: it is not this share's alone")
