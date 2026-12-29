@@ -130,7 +130,7 @@ full-architecture claim still needs `scope.all_types=true` and `coverage.scope="
 | `select.py` | `saturate`, `refine`, `minimum_cover`, `online_bound`/`certificate`, `stats`, `meets`, `certificate_verdict` |
 | `mx.py` | MX block scaling and 4-/6-bit inputs: the catalog of cases, one verdict per stage, the kernel rules, the plan a library is built from, the MX artifact gate and a CLI (§3.1) |
 | `driver.py` | Served types, the process pool, guard per worker, audit-gated withdrawal, the coverage gate, the job record |
-| `budget.py` | The CPU slots builds share: detection, start order, thread limits, build-check turns, and the lending of spare slots to running libraries |
+| `budget.py` | The CPU slots builds share: detection, start order, thread limits, build-check turns, the helper processes lent to running libraries and the spare slots they compute on |
 | `guard.py` | `LibraryFree` PEP 578 audit hook; `audit_trace` for an external strace log |
 | `always_on.py` | Always-on settings: parsing, in-process pins, attachment after selection, and the survey of shipped epilogue patterns (§6.1) |
 | `provenance.py` | What built a job: commit, source, scorer and toolchain hashes, the fixed targets and the search settings |
@@ -780,22 +780,47 @@ then runs `processKernelSource` with `KernelWriterAssembly` for each kernel, in 
 candidates and score beside it. `build_all`'s default, 0, does everything in the library's process. The
 driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
 
-- A library starts on one slot of the CPU budget with a pool that has no helper. Once the whole batch
-  is submitted, the budget lends the running libraries the slots that no library waits for, the one
-  that holds the fewest first, eleven each at most (`driver.SPARE_MOST`: twelve processes share a
-  generation's 48 candidates four each, and its scoring in four blocks each). Queued work always comes
-  first, so a build never runs more library workers and helpers than it holds slots.
-- The worker reads what it is lent from an integer it shares with the budget (`budget.lent`). The pool
-  grows to it before a derivation batch is shared and before a scoring request is cut into blocks
-  (`HelperPool.grow`), and a helper that starts late is given the latest installation of each function.
-  It never shrinks: a lent slot comes back when its library ends, with the library's own, once its
-  worker process has exited and nothing is left of what it started. A request that arrives while slots
-  are lent therefore waits for a library to end.
+- A library starts on one slot of the CPU budget with a pool that has no helper. A helper is two
+  things. Its process holds memory until its library ends. It holds a CPU only while it computes:
+  between a library's batches (selection, dispatch replay, writing) its helpers wait.
+- Helper processes: once the whole batch is submitted and no library waits for a slot, the budget
+  lends the running libraries helper processes, the one that holds the fewest first, 23 each at most
+  (`driver.SPARE_MOST`: with the library's own process, two of a generation's 48 candidates each).
+  It lends two for each spare slot at most (`budget.PROCESSES_PER_CPU`), no library more than there
+  are spare slots, and all only as far as memory has room for worker processes (`budget.processes`;
+  one for each slot where no memory limit is known). The count is the budget's, apart from its CPU
+  slots; a lent process is counted until its library ends, once the library's worker has exited.
+  An allocation gets two processes a CPU when it has twice the worker memory a CPU (1 GB at the
+  default 512 MB a worker); with less it gets what fits, one a CPU at least. A build's own cap
+  (`--workers`) below its budget's CPUs bounds its libraries and their helper processes together;
+  a cap at the budget's CPUs bounds the slots, and leaves the helper processes to memory.
+- CPU slots: the slots no library holds itself are spare. The budget publishes their number (one
+  integer in its unnamed file, lowered before a library that takes a slot starts), and a helper takes
+  a slot below that number itself, by locking its byte without waiting, before any work: a function's
+  set-up or a call. It asks again before each call and gives the slot back when it has answered and no
+  call waits for it. A helper that can take no slot computes nothing: it hands the call back at once,
+  and the library's own process, which always has its slot, computes it. So the helpers of a library
+  with a batch ready compute on the CPUs that another library's helpers leave idle, and the processes
+  that compute do not outnumber the slots. The lock is the helper's own: if its library's worker dies,
+  the slot stays taken until the helper has ended.
+- Not under a slot: the start of a helper process (its interpreter and the imports of its entry
+  module, once a process) and the audit it writes as it stops. A library that starts while helpers
+  compute on the spare slots (a second build on one budget; never within one build, which submits
+  every library before any helper is lent) takes a slot from them: the helper on it gives it up after
+  the call it is computing. Where memory has no room for the worker of a request that arrives while
+  helper processes are lent, the request waits for a library to end.
+- The worker reads how many helper processes it may run from an integer it shares with the budget
+  (`budget.lent`). The pool starts more when a batch or a request has work that the running helpers do
+  not take, fewer run than may, and each running helper has computed on a slot: one at first, then as
+  many again as run. A helper is given calls once it has said that it is up, and none stops before its
+  library ends. A function is installed in a
+  helper with the first call that needs it, and a helper computes a call only with the installation
+  the call was made for.
 - First measurement (one matrix-instruction type, four libraries on 48 CPUs, eleven helpers each): a
   library took 71 to 95 s instead of 268 to 295 s, and the synthesis stage 70 % more CPU time. About
   25 s of such a library (its sizes, writing and checks) run in its own process only.
-- A library that was lent no helper has the record and the audit of a library without helpers; one that
-  was lists the helpers it set out to start. A helper that cannot start fails its library, and its audit
+- A library that started no helper has the record and the audit of a library without helpers; one that
+  did lists the helpers it set out to start. A helper that cannot start fails its library, and its audit
   says that one is missing.
 - `build_all(helpers=N)` and the driver's `--helpers N` give each library exactly N instead, started
   when its oracle is settled (below). The library asks for N + 1 slots from its start and holds them as
@@ -812,8 +837,8 @@ driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
 
 - The pool is handed to the oracle once per library, when the epilogue probe and `choose_mode` have
   settled it (`Oracle.use_helpers`). An exact count starts its helpers then, when the derivation is
-  installed; a pool on lent slots starts a helper when a batch is shared or a request is cut and a
-  slot has been lent. Those probes and always-on attachment (§6.1) use oracles of their own and stay
+  installed; a pool of lent helper processes starts a helper when a batch that is shared or a request
+  that is cut has work for it. Those probes and always-on attachment (§6.1) use oracles of their own and stay
   in process. So does coverage, which needs the derived `Solution` to assemble it: a helper returns none,
   and `Oracle.assembles` refuses a certificate without one.
 - A helper is set up from the library's toolchain and ISA data, so it does not probe the assembler again.
@@ -2349,8 +2374,8 @@ as much as round 0.
 **Workers.** One spawn-context process per library, at most one per CPU slot of the budget (`budget.py`).
 Each one imports fresh, installs its own guard and exits when its library is done, so live workers never
 outnumber the slots and a worker that dies fails its own library (the job then publishes none of
-its libraries: the dead worker's audit is missing). A slot is one live process of a library: its
-worker or a helper it runs (a helper of an exact count, or one on a lent slot). Discovery probes run
+its libraries: the dead worker's audit is missing). A slot is one process of a library that computes: its
+worker, a helper of an exact count, or a lent helper process for as long as it has work. Discovery probes run
 beside the budget, as before. The tools a worker runs and waits for (the assembler, a build check)
 hold no slot of their own: the worker waits meanwhile, and the build checks take turns (below).
 

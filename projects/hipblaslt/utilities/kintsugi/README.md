@@ -625,10 +625,11 @@ build) and `kintsugi_mx_support` (the MX cases stage by stage). Required setting
 (`required_settings` of `kintsugi_build_library`, or the server's `--required-settings JSON`) fix
 solution parameters on every kernel (`kernel_parameters`) or attach shipped epilogue features
 after the kernels are chosen (`epilogue`).
-The builds of one server share a CPU budget (`--cpu-budget`): libraries and the helper processes
-lent to them each hold one of its slots (eleven helpers a library at most, each lent until its
-library ends; a library with an exact helper count N is charged N + 1 slots or, if the budget has
-fewer, all it has). A tool a worker runs and waits for, such as the assembler or a build check,
+The builds of one server share a CPU budget (`--cpu-budget`): a library holds one of its slots,
+and a helper process lent to a library holds a slot no library holds itself, only while it
+computes (23 helper processes a library at most, as many as memory has room for, each lent until
+its library ends; a library with an exact helper count N is charged N + 1 slots or, if the budget
+has fewer, all it has). A tool a worker runs and waits for, such as the assembler or a build check,
 holds no slot of its own. Every library record and the job
 carry stage timings (`kintsugi.stages/1`, described under [stage records](KINTSUGI_ZERO_SHOT.md#311-write-validate-publish-freeze)).
 
@@ -870,7 +871,7 @@ Repeating `--report` keeps each report and graph apart in one JSON array.
 | `--required-settings JSON` | `mcp` | What every library of every zero-shot build of the session must have (needs `--no-existing-logic`), such as `{"kernel_parameters": {"StreamK": 3}, "epilogue": "shipped"}` |
 | `--no-existing-logic` | `mcp` | Never read a logic tree or a built library that already exists: library builds are zero-shot, with kernels written by TensileLite's generator and chosen by Origami's model, under a file-read audit that refuses and records such reads (default: `KINTSUGI_NO_EXISTING_LOGIC`) |
 | `--require-masks`, `--no-require-masks` | `mcp` | Refuse to start unless `HIP_`, `ROCR_` and `CUDA_VISIBLE_DEVICES` are all `-1` (default: on with `--no-existing-logic`) |
-| `--cpu-budget N` | `mcp` | The most CPUs the zero-shot builds of the server use together, one per process: a library being synthesized or a helper lent to one (default: `KINTSUGI_CPU_BUDGET`, else every CPU the process may use, within its Slurm allocation and its memory) |
+| `--cpu-budget N` | `mcp` | The most CPUs the zero-shot builds of the server use together, one per process that computes: a library being synthesized or a helper of one while it has work (default: `KINTSUGI_CPU_BUDGET`, else every CPU the process may use, within its Slurm allocation and its memory) |
 | `--coverage-cache DIR` | `mcp` | Keep the zero-shot problem-type matrix on disk, keyed by architecture, toolchain, generator, sources and scorer (default: `KINTSUGI_COVERAGE_CACHE`, else none) |
 | `--evaluation-root DIR` | `mcp` | A directory, besides the work directory, the evaluation tools may read results and datasets from; repeatable (default: `KINTSUGI_EVALUATION_ROOT`) |
 | `--evaluation-methodology FILE`, `--evaluation-overrides FILE` | `mcp` | The server's own evaluation methodology instead of the shipped default, and entries to change in it (JSON; defaults: `KINTSUGI_EVALUATION_METHODOLOGY`, `KINTSUGI_EVALUATION_OVERRIDES`); a tool call can override further |
