@@ -307,10 +307,17 @@ def sobol(count, seed, domain, stratum="sobol"):
     return _sample(qmc.Sobol(d=4, scramble=True, seed=seed), count, low, high, domain, stratum)
 
 
-def _prime(high, rng):
+def _is_prime(value):
+    return all(value % p for p in range(2, math.isqrt(value) + 1))
+
+
+def _prime(high, rng, low=2):
+    """A random prime in [low, high]; ValueError if a raised ``low`` leaves none."""
+    if low > 2 and not any(map(_is_prime, range(low, high + 1))):
+        raise ValueError(f"no prime in [{low}, {high}]")
     while True:
-        value = int(rng.integers(2, high + 1))
-        if all(value % p for p in range(2, math.isqrt(value) + 1)):
+        value = int(rng.integers(low, high + 1))
+        if _is_prime(value):
             return value
 
 
@@ -380,7 +387,7 @@ def boundary_strata(seed, per_stratum, domain, *, excluded=None):
 
     def primes(shape):
         for axis in ("m", "n", "k"):
-            shape[axis] = _prime(prime_max, rng)
+            shape[axis] = _prime(prime_max, rng, max(2, box[axis][0]))
 
     def odd(shape):
         for axis in ("m", "n", "k"):

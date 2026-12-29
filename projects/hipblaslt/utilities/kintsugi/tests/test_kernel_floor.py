@@ -8,6 +8,7 @@ import json
 import random
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 from kintsugi.advisor import models
 from kintsugi.advisor.zeroshot import coverage, floor, mx, oracle, shapes, synth
@@ -316,6 +317,31 @@ def test_draws_and_local_neighbours_stay_above_the_least_size():
     near = list(shapes.refinements(far, domain))
     assert all(shapes.outside_reason(s, domain) is None for s in near)
     assert max(s["m"] for s in near) == (0xFFFFF000 - 1) // (32 * 4)
+
+
+def test_the_prime_stratum_draws_above_a_raised_least_size():
+    """A read of 32 elements of B leaves N of 32 or more: the primes of that side are drawn
+    from there on, not thrown away one by one."""
+    found = _floor({B: 32})
+    domain = _domain(found, budget=20480)  # the primes of the stratum end at 61
+    assert domain["box"]["n"][0] == 32
+    excluded = {}
+    sample = shapes.boundary_strata(3, 32, domain, excluded=excluded)
+    primes = [s for s in sample if s["stratum"] == "prime"]
+    assert len(primes) > 16 and "prime" not in excluded
+    assert all(shapes._is_prime(s[axis]) for s in primes for axis in "mnk")
+    assert {s["n"] for s in primes} <= {37, 41, 43, 47, 53, 59, 61}
+    assert min(s["m"] for s in primes) < 32 > min(s["k"] for s in primes)
+    # Where the budget holds no such prime the stratum is named as before, with the reason.
+    excluded = {}
+    tiny = shapes.boundary_strata(3, 32, _domain(found, budget=4096), excluded=excluded)
+    assert not [s for s in tiny if s["stratum"] == "prime"]
+    assert excluded["prime"] == "no prime in [32, 27]"
+    # Without a raised bound the draws are the same numbers as ever.
+    rng, again = np.random.default_rng(5), np.random.default_rng(5)
+    assert [shapes._prime(97, rng) for _ in range(20)] == [
+        shapes._prime(97, again, 2) for _ in range(20)
+    ]
 
 
 def test_a_floor_that_leaves_no_size_is_an_error():
