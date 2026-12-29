@@ -581,9 +581,9 @@ def _inject(patch, host, steer, job=None):
     ``garble``: ``[file, how]``, the first ``claim`` or ``outcome`` this process writes is not
     the document it should be, fails (``GARBLE``), or is a named pipe (``PIPE``). ``unreadable``: the first read of an
     outcome by this process fails once. ``crash``: this process, the build of ``job``, ends
-    at once after it linked a file into place: the file of that name in the job, or with
-    ``PUBLICATION`` the first file of a library that enters the job from a stage, in the
-    middle of that library's publication. ``violate``: once this file exists, the guard of
+    at once after it gave a file its name (a link or a rename): the file of that name in the
+    job, or with ``PUBLICATION`` the first file that enters the job outside its shard
+    directory, in the middle of a library's publication. ``violate``: once this file exists, the guard of
     this process records a violation. ``cached``: a lookup under the shard directory that
     finds nothing is remembered, and answered from memory, until this process itself changes
     that directory, as the client of a network filesystem does (``_remember``); ``lookups``:
@@ -647,21 +647,27 @@ def _inject(patch, host, steer, job=None):
 
         patch.setattr(schema, "atomic_write", atomic_write)
     if host.get("crash"):
-        plain_link, root = os.link, Path(os.path.abspath(job))
+        root = Path(os.path.abspath(job))
 
-        def link(source, target, **options):
-            plain_link(source, target, **options)
-            found = Path(os.path.abspath(target))
-            if root not in found.parents:
-                return
-            name = found.relative_to(root).as_posix()
-            if name == host["crash"] or (
-                host["crash"] == PUBLICATION and not name.startswith(f"{shards.DIRECTORY}/")
-            ):
-                _note(steer, "crashed-build", {"file": name})
-                os._exit(CRASHED)
+        def ending(name):
+            plain_step = getattr(os, name)
 
-        patch.setattr(os, "link", link)
+            def step(source, target, **options):
+                plain_step(source, target, **options)
+                found = Path(os.path.abspath(target))
+                if root not in found.parents:
+                    return
+                placed = found.relative_to(root).as_posix()
+                if placed == host["crash"] or (
+                    host["crash"] == PUBLICATION and not placed.startswith(f"{shards.DIRECTORY}/")
+                ):
+                    _note(steer, "crashed-build", {"file": placed})
+                    os._exit(CRASHED)
+
+            return step
+
+        for name in ("link", "rename", "replace"):  # the ways a file is given its name
+            patch.setattr(os, name, ending(name))
     if host.get("cached") or host.get("lookups"):
         root = Path(os.path.abspath(job)) / shards.DIRECTORY
         _remember(patch, steer, root, remembered=bool(host.get("cached")))

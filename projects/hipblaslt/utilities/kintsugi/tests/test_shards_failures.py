@@ -4,9 +4,10 @@
 """What a sharded zero-shot build does when its processes, its hosts and its files fail.
 
 Every host is a real process of the worker command with a small CPU budget of its own, and
-every sharded build a process of its own, so that a test can kill either and bounds its wait
-for both. The libraries are the stub's; each library process notes its start
-(``shard_failure_cases``), and the tests count those notes, not the rows a build published.
+every build, sharded or on one host, a process of its own, so that a test can kill either
+and bounds its wait for both. The libraries are the stub's; each library process notes its
+start (``shard_failure_cases``), and the tests count those notes, not the rows a build
+published. A test waits on files and on processes, never for a time to pass.
 """
 
 import contextlib
@@ -1238,9 +1239,7 @@ def test_a_coordinator_that_dies_while_it_publishes_a_library_is_resumed(
     failures.kill(build)  # with the libraries its own host had started
     lost = {note["library"] for note in failures.starts(notes) if note["session"] == build.pid}
     (first,) = failures.crashed(notes)
-    files = [path for path in job.rglob("*") if path.is_file()]
-    published = {path.relative_to(job).as_posix() for path in files} - {"scope.json"}
-    assert {name for name in published if not name.startswith("shards/")} == {first}
+    assert (job / first).is_file() and not (job / "zero-shot-job.json").exists()
     result = _resume(run, job, steer, before=release.touch)
     worker.wait(timeout=120)
     _started_once(job, notes, result)
