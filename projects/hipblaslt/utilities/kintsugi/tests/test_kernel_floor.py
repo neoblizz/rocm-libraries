@@ -58,6 +58,8 @@ def _floor(*kernels, problem_type=NT, types=None, **evidence):
             **evidence,
         },
     }
+    for name in floor.BUFFERS:  # as derived by the oracle the floor was asked of
+        found["evidence"][name].setdefault("without", not found["kernels"][0][name])
     # One family, the search's own, whose narrow seeds ask for the reads of the floor kernels.
     reads = {name: found["kernels"][0][name] for name in (A, B)}
     found["evidence"].setdefault("families", [{"instruction": [16, 16, 128, 1], "reads": reads}])
@@ -420,11 +422,12 @@ class Generator:
 
     def derive_many(self, requests):
         self.asked += requests
-        found = [self._derive(request) for request in requests]
-        self.cache.update(
-            (json.dumps(request, sort_keys=True), answer)
-            for request, answer in zip(requests, found)
-        )
+        found = []
+        for request in requests:
+            key = json.dumps(request, sort_keys=True)
+            if key not in self.cache:
+                self.cache[key] = self._derive(request)
+            found.append(self.cache[key])
         return found
 
     @staticmethod
@@ -1011,6 +1014,7 @@ def test_the_floor_is_the_least_of_everything_its_oracle_derived():
         "kernels": 1,
         "vector": 0,
         "below": 0,
+        "left_out": [{"kernel": dict(KERNEL, DepthU=64), "refusal": "error: unknown operand"}],
         "not_assembled": {"error: unknown operand": 1},
     }
     assert shallow[1] in asked and above[1] not in asked
@@ -1044,6 +1048,7 @@ def test_the_floor_is_the_least_of_everything_its_oracle_derived():
             "kernels": 1,
             "vector": 0,
             "below": 1,
+            "left_out": [{"kernel": dict(KERNEL, DepthU=64), "refusal": "error: unknown operand"}],
             "not_assembled": {"error: unknown operand": 1},
         }
     # A kernel another oracle derived is judged by that oracle's assembler, and every refusal
@@ -1058,6 +1063,11 @@ def test_the_floor_is_the_least_of_everything_its_oracle_derived():
         "kernels": 0,
         "vector": 0,
         "below": 0,
+        # Each kernel left out, by its fields, with the refusal that leaves it out.
+        "left_out": [
+            {"kernel": dict(KERNEL, DepthU=depth), "refusal": f"no {depth}"}
+            for depth in (8, 16, 32, 64)
+        ],
         "not_assembled": {"no 16": 1, "no 32": 1, "no 64": 1, "no 8": 1},
     }
     # A kernel of a shape whose instruction the assembler does not have is none by the
@@ -1087,8 +1097,15 @@ def test_the_floor_is_the_least_of_everything_its_oracle_derived():
         assert found["evidence"]["discarded"] == {str(other): {pressure: 1}}
         assert "unbuilt" not in found["evidence"]
         assert _extents(found) == ([[128, 16, 32]] if refusal else [[1, 1, 1]])
+        kernel = dict(KERNEL, DepthU=64, MacroTile0=32, MacroTile1=32)
         assert found["evidence"]["derived_before"] == (
-            {"kernels": 0, "vector": 0, "below": 0, "not_assembled": {refusal: 1}}
+            {
+                "kernels": 0,
+                "vector": 0,
+                "below": 0,
+                "left_out": [{"kernel": kernel, "refusal": refusal}],
+                "not_assembled": {refusal: 1},
+            }
             if refusal
             else {"kernels": 1, "vector": 0, "below": 1}
         )
@@ -1097,6 +1114,73 @@ def test_the_floor_is_the_least_of_everything_its_oracle_derived():
     found = _derive(_search(Generator()), [PROBE], known=[stray])
     assert _extents(found) == [[1, 1, 1]]
     assert found["evidence"]["derived_before"] == {"kernels": 1, "vector": 0, "below": 1}
+    # A read is left out by the refusals of the widths below it. Where the least read is one
+    # of kernels no read was asked of, there are none: nothing is claimed of that read.
+    reads = {A: (8, ()), B: (16, (1, 2, 3))}
+    wide = _derive(_search(Generator(reads=reads)), [PROBE])
+    assert wide["kernels"][0][B] == 4 and wide["no_kernel"][0]["sizes"] == "N < 4"
+    two = _known((), DepthU=256, **{B: 2})
+    found = _derive(_search(Generator(reads=reads)), [PROBE], known=[two])
+    assert _extents(found) == [[128, 16, 32]] and found["kernels"][0][B] == 1
+    assert found["evidence"][B]["derived"] == 2
+    assert found["evidence"]["families"][0]["reads"][B] == 4
+    assert not any(item["sizes"].startswith("N <") for item in found["no_kernel"])
+    assert floor.breaches(found, [two[1].state]) == []
+    # Whether the oracle the floor is asked of derived a kernel without a buffer is kept
+    # apart from the floor's flag, which a kernel of another oracle turns off as well.
+    for mine in (True, False):
+        flat = floor.Known(own, _known(own, BufferStore=False)[1], None, mine)
+        found = _derive(_search(Generator()), [PROBE], known=[flat])
+        assert [kernel["BufferStore"] for kernel in found["kernels"]] == [False]
+        assert found["evidence"]["BufferStore"]["without"] is mine
+        assert found["evidence"]["BufferLoad"]["without"] is False
+
+
+@needs_generator
+def test_a_kernel_the_assembler_refused_stays_refused():
+    """A kernel left out when the earlier kernels joined is no kernel afterwards either: a
+    pass that asks the same request later is told the assembler's refusal, not given the
+    answer the oracle kept."""
+    own = [16, 16, 128, 1]
+
+    # The 16 x 16 tile reads one element of B, which nothing else does, and derives at
+    # depth 256 with its default read of A.
+    def one_of_b(request, tile):
+        if (tile == [16, 16]) != (request.get(B) == 1):
+            return "one element of B is read on the 16 x 16 tile, and there only"
+        if tile == [16, 16] and (request["du"] != 256 or A in request):
+            return "the 16 x 16 tile derives at depth 256 with its default read of A"
+
+    rules = dict(tile1=16, reads={A: (8, ()), B: (8, ())})
+    alone = _derive(_search(Generator(one_of_b, **rules)), [PROBE])
+    assert _extents(alone) == [[128, 16, 32], [128, 32, 16]] and alone["kernels"][0][B] == 2
+    # The oracle derived that tile before, and another kernel that reads one element of B.
+    generator = Generator(one_of_b, **rules)
+    small = dict(PROBE, wt0=1, wt1=1, wg0=1, wg1=1, **{B: 1})
+    (kept,) = generator.derive_many([small])
+    assert kept.legal and kept.state["MacroTile1"] == 16
+    known = [(own, kept, lambda kernel: "error: unknown operand"), _known(own, **{B: 1})]
+    found = _derive(_search(generator), [PROBE], known=known)
+    # The second brings the read down, and the tiles are asked with it: the request of the
+    # first among them, whose answer is now the assembler's refusal.
+    assert found["kernels"][0][B] == 1 and generator.asked.count(small) == 2
+    assert _extents(found) == [[128, 16, 32], [128, 32, 16]]
+    assert found["evidence"]["derived_before"] == {
+        "kernels": 1,
+        "vector": 0,
+        "below": 1,
+        "left_out": [
+            {
+                "kernel": dict(KERNEL, DepthU=256, MacroTile1=16, **{A: 8, B: 1}),
+                "refusal": "error: unknown operand",
+            }
+        ],
+        "not_assembled": {"error: unknown operand": 1},
+    }
+    # Taken by the assembler, the same kernel is a floor kernel.
+    generator = Generator(one_of_b, **rules)
+    known = [(own, generator.derive_many([small])[0]), _known(own, **{B: 1})]
+    assert _extents(_derive(_search(generator), [PROBE], known=known)) == [[128, 16, 16]]
 
 
 @needs_generator
@@ -1361,10 +1445,11 @@ def test_a_read_request_equal_to_an_earlier_one_keeps_its_own_width():
     (step,) = own["tiles"]["steps"]
     assert step["products"] == [1, 1] and step["with"] == {A: 2}
     # One element of A, asked of the seed, of the kernel it is placed on and of the smallest
-    # tile: alone and beside each of the eight widths of B. The kernel the seed is placed on
-    # was asked the same parameters before, as the family's probe kernel with its pin.
+    # tile: alone and beside each of the eight widths of B. The seed reads two of B itself,
+    # so one of those is its request for A alone: 26 requests. The kernel the seed is placed
+    # on was asked the same parameters before, as the family's probe kernel with its pin.
     assert found["evidence"][A]["narrower"] == [
-        {"asked": 1, "requests": 9 * 3, "refused": {HALF_BYTE: 9 * 3}}
+        {"asked": 1, "requests": 9 * 3 - 1, "refused": {HALF_BYTE: 9 * 3 - 1}}
     ]
     assert dict(PROBE, **{A: 1}) in generator.asked
     assert found["kernels"][0][A] == 2 and found["no_kernel"][0]["why"] == HALF_BYTE
@@ -1574,6 +1659,12 @@ def test_a_kernel_no_floor_kernel_bounds_is_a_breach():
         "a derived kernel has AssertFree1ElementMultiple 32, above the floor's 1"
     ]
     assert floor.breaches(found, [dict(KERNEL, AssertFree0ElementMultiple=32)]) == []
+    # A kernel that reads more at once shifts the pointer further, whatever its multiple.
+    assert floor.breaches(found, [dict(lattice, **{B: 64})]) == []
+    assert floor.breaches(found, [dict(KERNEL, AssertFree1ElementMultiple=2, **{B: 4})]) == []
+    assert floor.breaches(found, [dict(KERNEL, AssertFree1ElementMultiple=2)]) == [
+        "a derived kernel has AssertFree1ElementMultiple 2, above the floor's 1"
+    ]
     # Without buffer loads no pointer is shifted, and a larger multiple is none either.
     flat = _floor({"BufferLoad": False})
     assert floor.breaches(flat, [dict(lattice, BufferLoad=False)]) == []
@@ -1906,6 +1997,16 @@ def test_the_kernel_families_of_a_synthesis(monkeypatch):
     }
     assert discarded == {str(list(shape)): {tables: 1} for shape in verdicts}
     assert vector.notes == []
+    # A matrix-instruction kernel the oracle derived before, which the assembler takes, is a
+    # kernel the vector kernels do not bound, whatever the kernels named for its shape came
+    # to: no floor is claimed then either.
+    vector = bare("mac")
+    vector.oracle.cache["earlier"] = _known([32, 32, 64, 1])[1]
+    assert vector.kernel_floor() is None and vector.notes == [
+        "no floor of the size domain is claimed: TensileLite derives matrix-instruction "
+        "kernels the search cannot use ([32, 32, 64, 1]), and the vector kernels do not "
+        "bound them"
+    ]
     truth.update(verdicts)
     vector = bare("mac")
     del asked[:]
@@ -2585,6 +2686,12 @@ def test_the_seed_family_reads_the_probe_the_domain_rests_on():
     )
     least = search.floor_least()
     assert [least[name] for name in floor.EXTENT] == [128, 16, 16] and least[B] == 2
+    # The answer is of the oracle of the published type. A kernel of the search's type
+    # without stores turns the floor's flag off, which is the cautious side for a size, and
+    # is no kernel of the published library.
+    search._floor = _floor({"BufferStore": False}, BufferStore={"refused": {}, "without": False})
+    assert floor.least(search._floor)["BufferStore"] is False
+    assert not search.derives_without("BufferStore")
     search._floor = None  # no legal reference kernel: nothing is known to derive
     assert not search.derives_without("BufferLoad") and search.floor_least() is None
     assert search.floor_breaches() == [] and search.floor_published(SimpleNamespace()) is None
@@ -2838,10 +2945,14 @@ def test_tensilelite_has_no_kernel_for_one_4_bit_element_of_a_transposed_b(ready
     # derives one when asked. B is 4-bit: they read two. One element of B was asked, alone
     # and beside each of the eight widths of A, on every kernel of both shapes and on every
     # kernel the narrow seeds are placed on, and refused.
+    # The second shape was tried on seven kernels, four of which derive: with its smallest
+    # tile kernel that is five kernels its reads are asked on. The first has five and one.
+    assert [family["tried"]["derived"] for family in families] == [5, 4]
+    assert len(evidence["references"]) == 5 + 1 + 4 + 1
     assert evidence[A] == {
         "default": 8,
-        "requests": 2,
-        "narrower": [{"asked": 1, "requests": 2, "derived_with": {A: 1}}],
+        "requests": 5,
+        "narrower": [{"asked": 1, "requests": 5, "derived_with": {A: 1}}],
         "narrow_seeds": 1,
         "derived": 1,
     }
@@ -2849,11 +2960,14 @@ def test_tensilelite_has_no_kernel_for_one_4_bit_element_of_a_transposed_b(ready
     assert evidence[B]["narrow_seeds"] == evidence[B]["derived"] == 2
     one, two = evidence[B]["narrower"]
     assert one["asked"] == 1 and "derived_with" not in one
-    placed = {json.dumps(dict(g, grvw=0), sort_keys=True) for g in search.seeds if g["grvw"]}
-    assert len(placed) >= 32 and len(evidence["references"]) == 4
-    assert one["requests"] == 9 * (len(placed) + len(evidence["references"]))
+    # Every kernel of both shapes and every kernel the narrow seeds are placed on, two of
+    # which the first shape was tried on anyway.
+    placed = [{key: g[key] for key in g if key != "grvw"} for g in search.seeds if g["grvw"]]
+    asked_on = {json.dumps(g, sort_keys=True) for g in (*placed, *evidence["references"])}
+    assert len(placed) == 128 and len(asked_on) == 64 + 11 - 2
+    assert one["requests"] == 9 * len(asked_on)
     assert next(iter(one["refused"])).startswith(HALF_BYTE)
-    assert two == {"asked": 2, "requests": 2, "derived_with": {B: 2}}
+    assert two == {"asked": 2, "requests": 5, "derived_with": {B: 2}}
     assert evidence[B]["requests"] == one["requests"] + two["requests"]
     # Each family's own narrowest reads: what its narrow seeds ask for.
     assert [family["reads"] for family in families] == [reads, reads]
