@@ -1758,8 +1758,11 @@ def _answer(function, call):
 
 def _told(*_):
     """In a check process: its caller wants no more checks (the job is cancelled). The check
-    being made, if any, is left where it is; the first time only, so that nothing outside a
-    check is ever interrupted."""
+    being made, if any, is left where it is: the first time only, and only while a check is
+    being made, so nothing outside ``_answer``'s call of the check is ever interrupted (the
+    answer and the audit are sent as usual). What the check holds then is let go as its
+    frames unwind: its files are objects that close with them, and no descriptor is open
+    without one (``_check_process`` holds this signal back while a file is opened)."""
     global _TOLD
     first, _TOLD = not _TOLD, True
     if first and _BUSY:
@@ -1809,8 +1812,9 @@ def _check_process(noted=None):
             if time.monotonic() > deadline:
                 raise RuntimeError("the build did not note this check process in its audit")
             time.sleep(0.005)
-    if hasattr(signal, "SIGURG"):
-        signal.signal(signal.SIGURG, _told)
+    stop = {signal.SIGURG} if hasattr(signal, "SIGURG") else set()
+    for number in stop:
+        signal.signal(number, _told)
     plain = io.open
 
     def opened(file, *arguments, **named):
@@ -1821,7 +1825,13 @@ def _check_process(noted=None):
             raise _Left(f"a read the guard denies is its caller's to attempt: {file}")
         if os.fspath(file) == os.devnull:
             return plain(file, *arguments, **named)
-        return plain(file, *arguments, opener=_regular, **named)
+        # Not told to stop between the open and the file object that owns the descriptor.
+        held = signal.pthread_sigmask(signal.SIG_BLOCK, stop) if stop else None
+        try:
+            return plain(file, *arguments, opener=_regular, **named)
+        finally:
+            if stop:
+                signal.pthread_sigmask(signal.SIG_SETMASK, held)
 
     io.open = builtins.open = opened
 
