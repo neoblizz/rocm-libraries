@@ -299,12 +299,15 @@ def lent(*steps, then):
 # batch, or never. Lent none; two after its third batch; one, then three.
 @pytest.mark.parametrize("steps, then", [((), 0), ((0, 0, 0), 2), ((0, 1, 1), 3)])
 def test_a_pool_that_grows_answers_the_probe_as_a_library_alone_does(steps, then, monkeypatch):
-    expected = serial("mi", True)
+    space, oracle = space_of("mi"), cases.oracle()
+    references, wider = pools(space)
+    oracle.derive_many(wider)
+    cases.serial_probe(space, references, oracle.derive_many, oracle.assembles, wider)
+    expected, runs = outcome(space, oracle), list(oracle.assembled)
     maps, wanted = mapped(monkeypatch), assembling(monkeypatch)
     pool = helpers.HelperPool(4, allowed=lent(*steps, then=then))
     try:
         search = search_of("mi", pool)
-        references, wider = pools(search.space)
         search._derive(wider)
         assert pool.report()["helpers"] == []  # lent nothing yet: derived in this process
         search._probe_space(references, wider)
@@ -313,13 +316,18 @@ def test_a_pool_that_grows_answers_the_probe_as_a_library_alone_does(steps, then
         report = pool.close()
     same(found, expected)
     assert report["clean"] and report["expected"] == len(report["helpers"]) == then
-    assert report["failed"] is None and len(wanted) > 4
+    assert report["failed"] is None and wanted and len(runs) > 20
     if not then:  # nothing was ever shared, and no certificate lacks its Solution
         assert not maps and all(c.solution for c in search.oracle.cache.values() if c.legal)
+        # no kernel had a verdict: the loops assembled each at its point, as the probe asked
+        # one request at a time assembles them, in that order
+        assert search.oracle.assembled == runs
         return
-    # the helpers that came late derived and assembled
+    # the helpers that came late derived and assembled, in more batches than a pool without
+    # any is asked for: the third pass goes on ahead while its kernels have verdicts
     assert any(c.legal and c.solution is None for c in search.oracle.cache.values())
     assert assembled(maps) and len(search.oracle.assembled) < sum(map(len, wanted))
+    assert len(wanted) > 4 and len(search.oracle.assembled) < len(runs)
 
 
 # Domains no registry gives: a value twice, and values that are equal with another text (True

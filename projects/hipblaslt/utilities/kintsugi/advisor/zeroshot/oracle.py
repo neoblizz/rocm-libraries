@@ -198,7 +198,7 @@ class Oracle:
         """Derive the uncached genomes of each later batch with ``pool`` (``helpers.HelperPool``)
         beside this process. Certificates, cache and counters are the same as without it, except
         that a certificate a helper derived carries no ``solution``, so ``assembles`` refuses
-        it: ``assemble_many`` is what assembles one.
+        it: a helper assembles its kernel (``assemble_many``), or it is derived again first.
 
         The helpers take this oracle's toolchain and ISA data, so they do not probe the
         assembler again.
