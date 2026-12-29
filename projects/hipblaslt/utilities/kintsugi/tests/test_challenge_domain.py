@@ -141,7 +141,7 @@ def test_holes_cannot_fill_an_empty_independent_set(tmp_path, monkeypatch):
 
 def test_partial_job_excludes_splits_of_an_unpublished_library(tmp_path, monkeypatch):
     sizes = fakes.shape_record(ARCH)["sizes"]
-    sizes["splits"]["validation"] = [[11, 13, 17, 8]]
+    sizes["splits"]["routing"] = [[11, 13, 17, 8]]
     del sizes["feedback"]
     failed = dict(sizes=sizes, outcome="failed", logic_file=None, rounds=[], certificate={})
     _job(tmp_path, monkeypatch, failed)
