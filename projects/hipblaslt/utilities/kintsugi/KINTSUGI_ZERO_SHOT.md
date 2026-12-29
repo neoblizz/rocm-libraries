@@ -2509,8 +2509,9 @@ agree in the stages, their order, their facts and their counters, and differ in 
   and `in_run` (false: an earlier request of the same server produced them, so this job paid nothing).
 - **`to_verdict_s`** is the monotonic time from the start (the request's, through MCP) to the verdict
   that is published, and **`freeze_check`** says what the freeze verification behind that verdict did:
-  `verified`, `failed`, or `skipped` (nothing was written, or the freeze was refused). The CLI prints
-  "freeze verified, verdict after N s" only for `verified`. `zero-shot-job.json` holds the stages up to `gate`
+  `verified`, `failed`, or `skipped` (nothing was written, or the freeze was refused). The CLI's last
+  line ends with "(N s); freeze verified", "freeze verification failed" or "not frozen" for the
+  three. `zero-shot-job.json` holds the stages up to `gate`
   and `discovery`, as the freeze seals it; the result `build_all` returns and MCP's `job.json` hold the
   rest. `elapsed_s` still stops before the freeze.
 - Process-wide figures include every thread of the process, so jobs running together in one MCP server

@@ -81,6 +81,12 @@ UNASKED_FLOOR = (
 )
 UNREADABLE_FLOOR = "size domain: the selection check cannot be read ({})"
 SEARCH_OPTIONS = ("seed", "generations", "offspring")
+# What the command line says of each result of the freeze verification (``checked_verdict``).
+FREEZE_CHECKS = {
+    "verified": "freeze verified",
+    "failed": "freeze verification failed",
+    "skipped": "not frozen",
+}
 # ``helpers``: instead of a count, helper processes the budget lends each running library,
 # which compute on the CPU slots no library holds itself.
 SPARE = "spare"
@@ -1124,12 +1130,17 @@ def build_all(
     # What the gate grants a library, and so how many run at once on the build's slots.
     capacity = min(limit or budget.cpus, budget.cpus)
     held = min(helper_slots(helpers), capacity)
+    counted = support_module.counted
     progress(
-        f"zero-shot: {len(served)} problem types, {count} libraries "
-        f"({len(mx_tasks)} of MX cases), {max(1, min(count, capacity // held))} at a time "
-        f"on {capacity} CPU slots"
-        + (", their helpers computing on the spare ones" if helpers == SPARE else "")
-        + (f", {helpers} helpers each" if helpers and helpers != SPARE else "")
+        f"building {counted(count, 'library', 'libraries')} ({len(mx_tasks)} of them for MX "
+        f"cases) for {counted(len(served), 'data type')} on {arch}, "
+        f"{max(1, min(count, capacity // held))} at a time on {counted(capacity, 'CPU slot')}"
+        + (", their helper processes computing on the spare ones" if helpers == SPARE else "")
+        + (
+            f", {counted(helpers, 'helper process', 'helper processes')} each"
+            if helpers and helpers != SPARE
+            else ""
+        )
         + ": "
         + ", ".join(v["type"] for v in served)
     )
@@ -1172,13 +1183,7 @@ def build_all(
                     record.setdefault("mx", {"case": plan["case"]})
                     record["mx_library"] = not plan["base"]
                 records.append(record)
-                row = _summary(record)
-                progress(
-                    f"[{done}/{len(batch)}] {label} {layout}: {row['outcome']}, "
-                    f"{row['kernels']} kernels; worst throughput loss "
-                    f"{row['unseen_worst_loss']} at unseen sizes, "
-                    f"{row['sizes_above_limit']} sizes above the limit"
-                )
+                progress(f"[{done}/{len(batch)}] {support_module.library_line(_summary(record))}")
 
     if shares is None:
         run(tasks + mx_tasks)
@@ -1234,7 +1239,10 @@ def build_all(
         again, served_by = coverage.plan_forms(probed, selection, in_scope, built)
         late = [task for task in again if task not in tasks]
         if late:
-            progress(f"zero-shot: {len(late)} form libraries no accepted library admits")
+            progress(
+                f"building {counted(len(late), 'more library', 'more libraries')} for "
+                "problem-type variants that no built library covers"
+            )
             tasks += late
             run(late)
     order = {task: index for index, task in enumerate(tasks)}
@@ -1464,14 +1472,19 @@ def main(argv=None):
     )
     parser.add_argument("--arch", required=True)
     parser.add_argument("--out", required=True, help="a new directory for the job")
-    parser.add_argument("--type", action="append", dest="types", help="label (repeatable)")
+    parser.add_argument(
+        "--type",
+        action="append",
+        dest="types",
+        help="data type, such as f16->f16/f32 (repeatable)",
+    )
     parser.add_argument(
         "--variant",
         action="append",
         dest="variants",
-        metavar="CLASS|FORM|all",
-        help="also build these forms (repeatable): a class such as scale or amax, a form "
-        "such as UseScaleAB=Scalar, or all",
+        metavar="CLASS|VARIANT|all",
+        help="also build libraries for these problem-type variants (repeatable): a class "
+        "such as scale or amax, one variant such as UseScaleAB=Scalar, or all",
     )
     parser.add_argument(
         "--workers",
@@ -1479,7 +1492,7 @@ def main(argv=None):
         help="the most CPU slots the build holds at once, for its libraries and their helpers "
         "together (default, and 0: every CPU the process may use, within KINTSUGI_CPU_BUDGET, "
         "its Slurm allocation, its memory and its open-file limit) and, when given, the "
-        "processes for probing the types too",
+        "processes of the support check too",
     )
     parser.add_argument(
         "--helpers",
@@ -1657,13 +1670,14 @@ def main(argv=None):
     status = result["verdict"]["status"]
     built = result["libraries"] + result["mx_libraries"]
     timing = result["timing"]
-    checked = "freeze verified, verdict" if timing["freeze_check"] == "verified" else "verdict"
+    table = support_module.of(result)
     # The table first: the verdict stays the last line of the output.
-    print("\n".join(support_module.of(result)["text"]))
+    print("\n".join(table["text"]))
+    counts = table["libraries"]
     print(
-        f"{printed(status)}: {len(built)} libraries in {result['out_dir']}, "
-        f"{checked} after {timing['to_verdict_s']:.1f} s"
-        + ("" if checked != "verdict" else f" (freeze verification {timing['freeze_check']})")
+        f"{printed(status)}: {counts['built']} of {counts['requested']} "
+        f"libraries built for {result['arch']} in {result['out_dir']} "
+        f"({timing['to_verdict_s']:.0f} s); {FREEZE_CHECKS[timing['freeze_check']]}"
     )
     for reason in result["verdict"]["reasons"]:
         print(f"  {reason}", file=sys.stderr)
@@ -1675,7 +1689,8 @@ def main(argv=None):
             )
             if row["refusal"]:
                 print(
-                    f"    leading refusal ({row['refusal'][1]}x): {row['refusal'][0]}",
+                    f"    most frequent TensileLite rejection ({row['refusal'][1]} starting "
+                    f"kernels): {row['refusal'][0]}",
                     file=sys.stderr,
                 )
     return 0 if status == "checks_passed" else 1

@@ -1669,7 +1669,8 @@ def test_the_driver_cli_builds_shares_and_merges_them(tmp_path, monkeypatch, cap
     (tmp_path / "jobs" / "earlier" / "audit").mkdir(parents=True)
     monkeypatch.chdir(tmp_path / "jobs" / "earlier")
     assert driver.main([*common, "--merge-shares", "2"]) == 0
-    assert "\nCHECKS PASSED: 8 libraries" in capsys.readouterr().out
+    ended = f"\nCHECKS PASSED: 8 of 8 libraries built for {harness.ARCH} in "
+    assert ended in capsys.readouterr().out
     assert (
         freeze.verify(out)["status"] == "verified" and (out / "library-free-audit.json").is_file()
     )

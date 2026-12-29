@@ -846,7 +846,10 @@ def variants(arch, rows, workers=1, progress=None):
         if stopped.is_set():
             raise CoverageError(f"the forms of {label} were not probed: the enumeration stopped")
         if progress:
-            progress(f"{'probed' if done else 'probing'} the forms of {label} on {arch}")
+            progress(
+                f"{'checked' if done else 'checking'} the problem-type variants of {label} "
+                f"on {arch}"
+            )
 
     pool = ThreadPoolExecutor(max_workers=max(1, min(workers or 1, len(tasks))))
     try:
@@ -1324,7 +1327,7 @@ def _compute_matrix(arch, progress, workers=1):
     rows = []
     for label in candidates():
         if progress:
-            progress(f"probing {label} on {arch}")
+            progress(f"checking TensileLite support for {label} on {arch}")
         nn = probe(arch, label, "NN")
         verdicts = {"NN": nn}
         for layout in layouts(label)[1:]:
@@ -1386,7 +1389,7 @@ def variant_rows(arch, progress=None, workers=1):
         from . import discovery
 
         if progress:
-            progress(f"probing the forms of every served type on {arch}")
+            progress(f"checking the problem-type variants of every supported data type on {arch}")
         rows = matrix(arch, progress, workers)
         with discovery.held(workers) as count:
             if count and count > 1:

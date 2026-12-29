@@ -252,8 +252,8 @@ def test_verdicts_are_probed_once_and_read_back_equal_from_the_cache(
     monkeypatch.setattr(mx, "_MATRIX", {})
     assert mx.matrix(ARCH, only=[F8, FP4], progress=said.append, workers=1) == found
     assert said == [
-        "probing the MX cases of f8->bf16/f32 on gfxX",
-        "probing the MX cases of fp4->f32/f32 on gfxX",
+        "checking TensileLite support for the MX cases of f8->bf16/f32 on gfxX",
+        "checking TensileLite support for the MX cases of fp4->f32/f32 on gfxX",
     ]
     assert probes.probed == [gap, served, plain] * 2 and len(list(cache.iterdir())) == 4
 

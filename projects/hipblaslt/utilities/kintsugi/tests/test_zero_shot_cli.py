@@ -20,7 +20,8 @@ def test_the_cli_runs_under_its_own_session_guard(tmp_path, monkeypatch, capsys)
     earlier.mkdir()
     out = tmp_path / "job"
     assert driver.main(["--arch", ARCH, "--out", str(out)]) == 0
-    assert "\nCHECKS PASSED: 4 libraries" in capsys.readouterr().out
+    said = f"\nCHECKS PASSED: 4 of 4 libraries built for {ARCH} in {out} ("
+    assert said in capsys.readouterr().out
     assert guard.active() is None  # the guard ended with the build
     job = json.loads((out / "zero-shot-job.json").read_text())
     recorded = job["file_read_audit"]["session"]
@@ -50,5 +51,5 @@ def test_a_violation_in_the_cli_parent_makes_the_job_incomplete(tmp_path, monkey
     (tmp_path / "earlier-job").mkdir()
     assert driver.main(["--arch", ARCH, "--out", str(tmp_path / "job")]) == 1
     captured = capsys.readouterr()
-    assert "\nCHECKS FAILED: 4 libraries" in captured.out
+    assert f"\nCHECKS FAILED: 4 of 4 libraries built for {ARCH} in " in captured.out
     assert "file-read audit: the session's audit recorded 4 violations" in captured.err

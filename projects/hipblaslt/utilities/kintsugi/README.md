@@ -599,7 +599,8 @@ install them, and each lists its options with `--help`.
   data type (`input->output/compute`) and transpose (NN NT TN TT, and NC CN TC CT CC of a
   complex type), whether a library was built, with how many kernels and whether its selection
   check passed, or it failed, was not requested, or is not supported, and per transpose how
-  many of the MX cases have a library. The line that says how the job ended follows it.
+  many of the MX cases have a library. Then it says where the server wrote the logic files,
+  and last the line that says how the job ended.
 
 [KINTSUGI_ZERO_SHOT_RUNBOOK.md](KINTSUGI_ZERO_SHOT_RUNBOOK.md) (steps 4 and 5) shows both in a run.
 
