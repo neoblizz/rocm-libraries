@@ -7,7 +7,8 @@ The jobs are real ones of ``parallel_harness``: spawned processes run its stub s
 no generator, scorer or GPU. A changed job is a copy of one, edited and frozen again by
 ``freeze.freeze`` (``_edited``), so every job the tool reads has a freeze that verifies and
 nothing in the tool is bypassed. ``_forged`` makes the freezes ``freeze.freeze`` would refuse.
-No test depends on timing.
+No test asserts a duration; each build checks, from its workers' audits, how many libraries
+ran at one time.
 """
 
 import hashlib
