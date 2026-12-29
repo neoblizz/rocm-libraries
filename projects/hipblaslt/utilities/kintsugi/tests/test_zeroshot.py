@@ -350,7 +350,43 @@ def test_a_small_synthesis_is_library_free_and_loads(tmp_path, monkeypatch):
     assert record["certificate"]["regret_of"].startswith("the kernel the runtime dispatches")
     assert "reasons" in record["certificate"]
     sizes = json.loads(json.dumps(record["sizes"]))
-    assert record["certificate"]["domain"] == shapes.domain("gfx1201", "f16->f16/f32")
+    # The domain is the one a request can query without the sizes no kernel of this library
+    # serves: its floor, which is what TensileLite answers for fp16 NN on this target. One
+    # kernel family (16 x 16 x 16), a read of one element of A, and no kernel without buffer
+    # loads (the default epilogue has a bias) or stores (the split needs them).
+    domain = record["certificate"]["domain"]
+    floor = domain["floor"]
+    assert floor["kernels"] == [
+        {
+            "GlobalReadVectorWidthA": 1,
+            "DepthU": 16,
+            "MacroTile0": 16,
+            "MacroTile1": 16,
+            "BufferLoad": True,
+            "BufferStore": True,
+            "AssertFree0ElementMultiple": 1,
+            "AssertFree1ElementMultiple": 1,
+        }
+    ]
+    assert floor["no_kernel"] == [
+        {
+            "sizes": "A or B beyond the 32-bit buffer load offsets of every floor kernel "
+            "(DepthU 16 with macro tile 16 x 16)",
+            "rule": "BufferLoadOffsetLimitCheck",
+            "why": "BufferLoad=0 does not support UseBias due to no suppress no load.",
+            "api": "accepted",
+        },
+        {
+            "sizes": "D beyond the 32-bit buffer store offset of every floor kernel "
+            "(MacroTile1 16)",
+            "rule": "BufferStoreOffsetLimitCheck",
+            "why": "GlobalSplitU requires BufferStore (flat store workspace addressing not "
+            "supported)",
+            "api": "accepted",
+        },
+    ]
+    assert domain == shapes.domain("gfx1201", "f16->f16/f32", floor=floor)
+    assert record["certificate"]["floor_breaches"] == []
     # The scorer reports no device memory: the budget is the setting the test session records.
     assert sizes["memory"]["source"] == shapes.MEMORY_SETTING
     assert sizes["box"] == record["certificate"]["domain"]["box"]
