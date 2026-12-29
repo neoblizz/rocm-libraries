@@ -2038,7 +2038,9 @@ def _synthesize(
         rounds[-1]["selection_check_reasons"] = verdict_["reasons"]
         passed = verdict_["passes"]
         if passed:
-            rounds[-1]["stop"] = "selection check passed"
+            # The round's own check; the selection check of the library also needs the
+            # final test sample, the loader and the floor (below).
+            rounds[-1]["stop"] = "round check passed"
             break
         if round_ == synth.targets["hole_rounds"]:
             rounds[-1]["stop"] = "resource cutoff: hole rounds exhausted (certificate fails)"
@@ -2218,7 +2220,7 @@ def _synthesize(
     reasons += floor_reasons
     record["selection_check"] = {
         "domain": synth.domain,
-        "passes": final.get("stop") == "selection check passed"
+        "passes": final.get("stop") == "round check passed"
         and final_test["passes"]
         and not unresolved
         and not withdrawn

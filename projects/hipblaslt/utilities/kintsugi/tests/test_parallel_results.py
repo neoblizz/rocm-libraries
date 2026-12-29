@@ -56,11 +56,11 @@ def test_records_are_the_same_for_any_worker_count(tmp_path, monkeypatch):
     # every library by name: the seven that succeed, the refused type, the one that raises
     failed = {(harness.REFUSE_ALL, layout) for layout in LAYOUTS} | {("b", "NT")}
     assert {key: row["outcome"] for key, row in rows.items()} == {
-        (label, layout): "failed" if (label, layout) in failed else "accepted"
+        (label, layout): "failed" if (label, layout) in failed else "built"
         for label in LABELS
         for layout in LAYOUTS
     }
-    assert [row["outcome"] for row in rows.values()].count("accepted") == 7
+    assert [row["outcome"] for row in rows.values()].count("built") == 7
     assert "stub: the library failed" in rows["b", "NT"]["error"]
     assert result["verdict"]["status"] == "checks_failed"
     # Completions came back in another order than submission, and the rows did not follow it.

@@ -117,8 +117,9 @@ def _reconcile(root, row):
         logic_bytes, record_bytes, audit_bytes = (
             found.read_bytes() for found in (path, record_path, audit_path)
         )
-        record = json.loads(record_bytes)
-        audit = json.loads(audit_bytes)
+        # Read under today's names; the bytes that are hashed are the ones that were read.
+        record = names_module.current("library", json.loads(record_bytes))
+        audit = names_module.current("audit", json.loads(audit_bytes))
         in_file = _solutions_in(logic_bytes)
     except (OSError, ValueError, TypeError) as error:
         raise FreezeError(f"{name}: unreadable record, audit or logic file: {error}") from None

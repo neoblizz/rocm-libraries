@@ -481,7 +481,7 @@ def verdict(result):
         if row.get("selection_check_passed") is not True:
             reasons.append(f"selection check {name}: not passed")
         if row.get("loader_check") != "accepted":
-            reasons.append(f"loader check {name}: {row.get('loader_check') or 'unchecked'}")
+            reasons.append(f"loader check {name}: {row.get('loader_check') or 'not run'}")
         if row.get("logic_file") and row.get("search") != expected:
             reasons.append(f"search settings {name}: not the ones the job records")
     unmet = (result.get("always_on") or {}).get("unmet") or []
@@ -520,7 +520,7 @@ def checked_verdict(result):
     if check["digest"] != issued.get("digest"):
         return {
             "status": "failed",
-            "reasons": ["freeze: not the freeze this build wrote (another digest)"],
+            "reasons": ["freeze: its digest is not the one this build issued"],
         }, "failed"
     return found, "verified"
 

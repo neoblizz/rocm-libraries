@@ -82,16 +82,31 @@ def _session(all_library_free=True, **session):
             {"coverage": {"passes": False, "reasons": ["gap: b NN"]}},
             "problem-type coverage: gap: b NN",
         ),
-        ({"library_free": {"all_library_free": False}}, "library-free"),
+        (
+            {"library_free": {"all_library_free": False}},
+            "file-read audit: missing or failed for the build of a library",
+        ),
         # A failed worker audit alone, under a clean session audit.
         (
             _session(status="guarded", violations=0, all_library_free=False),
             "file-read audit: missing or failed for the build of a library",
         ),
-        ({"library_free": {"all_library_free": True}}, "the session has none (not recorded)"),
-        (_session(status="no session guard", violations=None), "the session has none"),
-        (_session(status="guarded", violations=None), "no violation count"),
-        (_session(status="guarded", violations=2), "recorded 2 violations"),
+        (
+            {"library_free": {"all_library_free": True}},
+            "file-read audit: the session has none (not recorded)",
+        ),
+        (
+            _session(status="no session guard", violations=None),
+            "file-read audit: the session has none (no session guard)",
+        ),
+        (
+            _session(status="guarded", violations=None),
+            "file-read audit: the session's audit records no violation count",
+        ),
+        (
+            _session(status="guarded", violations=2),
+            "file-read audit: the session's audit recorded 2 violations",
+        ),
         ({"job_outcome": "failed"}, "job outcome: failed"),
         ({"job_outcome": None}, "job outcome: not recorded"),
         ({"selection_check_passed": False}, "selection check a NN"),
@@ -204,7 +219,7 @@ def test_the_job_runner_needs_the_outcome_the_session_audit_and_the_freeze(tmp_p
     forged = dict(built, freeze=dict(built["freeze"], digest="0" * 64))
     job = _run(tmp_path, forged)
     assert job.state == "failed"
-    assert "not the freeze this build wrote (another digest)" in job.error["message"]
+    assert "freeze: its digest is not the one this build issued" in job.error["message"]
 
 
 def test_normal_mode_jobs_keep_succeeded(tmp_path):
@@ -640,7 +655,10 @@ def test_the_job_records_the_session_and_a_missing_audit_or_violation_is_incompl
     assert session["status"] == "no session guard" and "device_masks" in session
     assert session["external_trace"]["status"] in ("pending", "not traced")
     assert job["state"] == "checks_failed"
-    assert "the session has none (no session guard)" in job["result"]["verdict"]["reasons"][0]
+    assert (
+        "file-read audit: the session has none (no session guard)"
+        in job["result"]["verdict"]["reasons"][0]
+    )
     idle = Server(tmp_path, library_free=True)
     idle.session_guard = guard.LibraryFree()  # a guard that is not the one checking the process
     job = build(idle)
@@ -658,7 +676,10 @@ def test_the_job_records_the_session_and_a_missing_audit_or_violation_is_incompl
     assert session["status"] == "guarded" and session["violations"] == 1
     assert str(tmp_path / "denied") in session["deny_roots"]
     assert job["state"] == "checks_failed"
-    assert "the session's audit recorded 1 violations" in job["result"]["verdict"]["reasons"][0]
+    assert (
+        "file-read audit: the session's audit recorded 1 violations"
+        in job["result"]["verdict"]["reasons"][0]
+    )
     # Which of its two values the trace status has is the recorded tracer's: under one, the
     # trace is pending its review.
     tracer = {"status": "ok", "traced": True, "pid": 99, "comm": "strace"}

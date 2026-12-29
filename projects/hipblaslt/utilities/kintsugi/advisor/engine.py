@@ -281,8 +281,10 @@ _validated = validated
 
 def outcome(verdict, *, complete=True):
     """``built``, ``written_not_loaded``, ``partial`` or ``failed``, from the loader's verdict
-    on the written file: built if TensileLite's loader accepts it, written_not_loaded if no
-    loader could be imported to check it; partial if it does not hold every requested size."""
+    on the written logic file: built if TensileLite's loader accepts it, written_not_loaded
+    if no loader could be imported to check it; partial if the caller says the file is short
+    of what was asked (``complete`` false). Built says nothing of a compiled hipBLASLt
+    library: no kernel is assembled or run here."""
     if verdict["status"] == "accepted":
         return "built" if complete else "partial"
     if verdict["status"] == "unchecked":
@@ -728,7 +730,7 @@ def build_libraries(
     completely without serving any size (on gfx1201, the FP32 and FP64 kernels use no matrix
     instruction) is built again with the roofline in what is left of its share, and its row
     keeps both attempts. A type the budget cut short is not retried. The outcome is
-    ``accepted`` when every type's is, ``failed`` when none wrote a file, else ``partial``.
+    ``built`` when every type's is, ``failed`` when none wrote a file, else ``partial``.
     """
     started = time.monotonic()
     total = request.time_budget_s

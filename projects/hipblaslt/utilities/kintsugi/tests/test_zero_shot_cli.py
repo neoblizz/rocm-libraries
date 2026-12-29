@@ -53,4 +53,4 @@ def test_a_violation_in_the_cli_parent_makes_the_job_incomplete(tmp_path, monkey
     assert driver.main(["--arch", ARCH, "--out", str(tmp_path / "job")]) == 1
     captured = capsys.readouterr()
     assert "\nCHECKS FAILED: 4 libraries" in captured.out
-    assert "the session's audit recorded 4 violations" in captured.err
+    assert "file-read audit: the session's audit recorded 4 violations" in captured.err

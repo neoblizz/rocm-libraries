@@ -500,8 +500,9 @@ never runs one; a request that both asks for and rules out a GPU gets a question
   derived solution admits are reported under `coverage.after_derivation`. A refused kernel is
   replaced and the file checked again. The file is written only if a selection
   remains and the loader accepts it, or the generator is not installed (`unchecked`); an
-  existing file is never overwritten. `outcome` is `built`, `partial` (short of the target or
-  cut short), `written_not_loaded` or `failed`. Loading is not building: rebuild the library and time
+  existing file is never overwritten. `outcome` is `built` (the logic file is written and the
+  loader accepts it), `partial` (short of the target or cut short), `written_not_loaded` or
+  `failed`. A built logic file is not a compiled library: rebuild hipBLASLt with it and time
   it, as the result's install hint describes.
 - **Time budget.** A library build models until 60% of `time_budget_s` (default 600 seconds),
   chooses until 80% and spends the rest writing and checking. A build cut short still checks

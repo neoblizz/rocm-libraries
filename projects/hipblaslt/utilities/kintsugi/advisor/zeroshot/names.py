@@ -31,9 +31,10 @@ import copy
 
 ROWS = ("libraries[]", "mx_libraries[]")  # the summary rows of a job record
 
-# The kinds of document: a job record (zero-shot-job.json, and the result of an MCP job), a
-# library's record_<layout>.json, zero-shot-freeze.json, a file-read audit, the evaluation's
-# plan, results and criteria, and the evaluation sizes.
+# The kinds of document: the record of a zero-shot job (zero-shot-job.json, which is also
+# the result its MCP job returns), a library's record_<layout>.json, zero-shot-freeze.json, a
+# file-read audit, the evaluation's plan, results and criteria, and the evaluation sizes.
+# The result of a build from the logic tree is returned once and never read again: no kind.
 KINDS = ("job", "library", "freeze", "audit", "plan", "results", "criteria", "sizes")
 
 # Verdicts, outcomes and job states.
@@ -43,7 +44,7 @@ _OUTCOME = {
     "unchecked": "written_not_loaded",
     "withdrawn: library-free audit missing or failed": "withdrawn: file-read audit missing or failed",
 }
-_STOP = {"certificate passes": "selection check passed"}
+_STOP = {"certificate passes": "round check passed"}
 VERDICTS = {
     "job": (
         ("verdict", "status", _STATUS),
@@ -54,6 +55,12 @@ VERDICTS = {
         ("per_type{}", "accepted", "built"),
         ("per_type{}", "certified", "selection_checks_passed"),
         ("per_type{}", "mx_accepted", "mx_built"),
+        # the outcome of a library, as the coverage check repeats it for what it misses
+        (
+            ("coverage.uncovered[]", "coverage.forms.uncovered[]", "coverage.mx.uncovered[]"),
+            "outcome",
+            _OUTCOME,
+        ),
     ),
     "library": (
         ("", "outcome", _OUTCOME),

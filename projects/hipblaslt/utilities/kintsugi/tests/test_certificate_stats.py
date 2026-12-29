@@ -434,7 +434,7 @@ def test_synthesize_evaluates_the_final_test_once_and_a_failure_fails_the_librar
     # one clean round, then the one evaluation of the test sample
     assert calls == ["heldout", "hunt", "evaluate_final_test", "final_test"]
     certificate = record["selection_check"]
-    assert certificate["stop"] == "selection check passed"  # the round's own certificate passed
+    assert certificate["stop"] == "round check passed"  # the round's own certificate passed
     assert certificate["passes"] is False
     assert [r for r in certificate["reasons"] if r.startswith("final_test: worst 0.2000")]
     assert certificate["final_test"]["sizes"] == 40 and not certificate["final_test"]["passes"]

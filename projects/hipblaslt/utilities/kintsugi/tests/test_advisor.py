@@ -1595,7 +1595,7 @@ def _fake_library(backend, *, served=5, complete=True, elapsed=0.1, logic=None):
         "outcome": "built" if served else "failed",
         "backend": {"name": backend},
         "coverage": {"sizes_served": served, "sizes_at_target": served, "sizes": 5},
-        "validation": (
+        "loader_check": (
             {"status": "accepted"}
             if served
             else {"status": "not written", "reason": "no_selection", "detail": "x"}
@@ -1691,7 +1691,7 @@ def test_a_library_set_keeps_one_deadline_and_never_retries_a_timeout(root, tmp_
     assert calls_made == [("H", "auto")]
     fp16, bf16 = result["data_types"]
     assert (fp16["outcome"], bf16["outcome"], result["outcome"]) == (
-        "accepted",
+        "built",
         "failed",
         "partial",
     )
@@ -1709,7 +1709,7 @@ def test_a_library_set_with_one_failed_type_is_partial(root, tmp_path, monkeypat
     request = parse_text("library for all data types on gfx942, no GPU, use roofline")
     result = engine.build_libraries(request, tmp_path / "libs", logic_root=root, progress=quiet)
     assert result["outcome"] == "partial"
-    assert [row["outcome"] for row in result["data_types"]] == ["accepted", "failed"]
+    assert [row["outcome"] for row in result["data_types"]] == ["built", "failed"]
     assert "too many pairs" in result["data_types"][1]["detail"]
     assert result["budget"]["per_type_s"] == [600.0, 600.0]
 

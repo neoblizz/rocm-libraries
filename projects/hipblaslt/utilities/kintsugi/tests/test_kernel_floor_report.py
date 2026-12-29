@@ -92,7 +92,7 @@ def test_the_row_of_a_floor_that_holds_says_nothing_of_a_failure():
         "no_kernel": LEFT_OUT,
         "floor_verified": True,
         "logic_file": None,
-        "validation": None,
+        "loader_check": None,
         "library_free": None,
         "search": {"targets": None},
         "elapsed_s": None,
@@ -479,7 +479,7 @@ def test_a_synthesis_fails_its_certificate_on_a_floor_that_does_not_hold(
     monkeypatch.setattr(synth.Synthesis, "floor_published", lambda self, oracle: published)
     record, _ = _synthesize(monkeypatch, tmp_path, final_regret=0.0)
     certificate, failures = record["selection_check"], _failures(breaches, drift)
-    assert certificate["stop"] == "selection check passed"  # the rounds found nothing
+    assert certificate["stop"] == "round check passed"  # the rounds found nothing
     assert certificate["final_test"]["passes"]
     assert certificate["floor_breaches"] == breaches
     assert certificate["floor_published"] == published

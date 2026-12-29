@@ -6,6 +6,7 @@
 import copy
 import json
 import re
+from pathlib import Path
 
 import pytest
 from kintsugi.advisor.zeroshot import coverage, driver, freeze, names, provenance
@@ -242,9 +243,9 @@ def test_every_rule_is_of_a_known_kind_and_well_formed():
 
 
 def _earlier_job(passes):
-    """A job record as ``kintsugi.zero-shot-job/3`` wrote it, of one library whose certificate
-    passed or did not: the keys and values that have another name today, and what the verdict
-    reads beside them."""
+    """A job record as ``kintsugi.zero-shot-job/3`` wrote it, of one library and one MX library
+    whose certificates passed or did not: the keys and values that have another name today,
+    and what the verdict reads beside them."""
     search = driver.search_constants()
     row = {
         "type": "a",
@@ -258,7 +259,8 @@ def _earlier_job(passes):
         "library_free": True,
         "search": search,
     }
-    reasons = [] if passes else ["certificate a NN: not passed"]
+    names_ = ("a NN", "a NN scaled")
+    reasons = [] if passes else [f"certificate {name}: not passed" for name in names_]
     return {
         "schema": "kintsugi.zero-shot-job/3",
         "source": "zero-shot",
@@ -267,7 +269,7 @@ def _earlier_job(passes):
         "scope": {"all_types": True, "types": ["a"]},
         "outcome": "accepted",
         "libraries": [row],
-        "mx_libraries": [dict(row, mx="a NN scaled", outcome="unchecked", validation="unchecked")],
+        "mx_libraries": [dict(row, mx="a NN scaled", logic_file="scaled.yaml")],
         "per_type": {
             "a": {
                 "kernels": 13,
@@ -276,7 +278,7 @@ def _earlier_job(passes):
                 "certified": int(passes),
                 "layouts": {"NN": 13},
                 "mx_libraries": 1,
-                "mx_accepted": 0,
+                "mx_accepted": 1,
             }
         },
         "coverage": {"passes": True, "reasons": []},
@@ -293,19 +295,19 @@ def _earlier_job(passes):
 @pytest.mark.parametrize("passes", [True, False])
 def test_an_earlier_job_record_reads_with_todays_names(passes):
     earlier = _earlier_job(passes)
+    kept = copy.deepcopy(earlier)
     job = names.current("job", earlier)
+    assert earlier == kept
     assert job["outcome"] == "built"
     assert job["verdict"]["status"] == ("checks_passed" if passes else "checks_failed")
     assert job["verdict"]["reasons"] == earlier["verdict"]["reasons"]  # text is never rewritten
-    row, mx_row = job["libraries"][0], job["mx_libraries"][0]
-    assert (row["outcome"], row["selection_check_passed"], row["loader_check"]) == (
-        "built",
-        passes,
-        "accepted",
-    )
-    assert (mx_row["outcome"], mx_row["loader_check"]) == ("written_not_loaded", "unchecked")
-    for found in (row, mx_row):
-        assert "certificate_passes" not in found and "validation" not in found
+    for row in (job["libraries"][0], job["mx_libraries"][0]):
+        assert (row["outcome"], row["selection_check_passed"], row["loader_check"]) == (
+            "built",
+            passes,
+            "accepted",
+        )
+        assert "certificate_passes" not in row and "validation" not in row
     assert job["per_type"]["a"] == {
         "kernels": 13,
         "libraries": 1,
@@ -313,7 +315,7 @@ def test_an_earlier_job_record_reads_with_todays_names(passes):
         "selection_checks_passed": int(passes),
         "layouts": {"NN": 13},
         "mx_libraries": 1,
-        "mx_built": 0,
+        "mx_built": 1,
     }
     # Everything without another name is as it was read, and a second reading changes nothing.
     renamed = ("outcome", "libraries", "mx_libraries", "per_type", "verdict")
@@ -323,27 +325,68 @@ def test_an_earlier_job_record_reads_with_todays_names(passes):
     assert names.current("job", job) == job
 
 
+EARLIER_OUTCOMES = {
+    "accepted": "built",
+    "unchecked": "written_not_loaded",
+    "failed": "failed",
+    "withdrawn: library-free audit missing or failed": (
+        "withdrawn: file-read audit missing or failed"
+    ),
+    "not built": "not built",  # the coverage check's word for a library the job has no row of
+}
+
+
+@pytest.mark.parametrize("earlier, today", EARLIER_OUTCOMES.items())
+def test_every_earlier_outcome_of_a_library_reads_as_todays_wherever_a_job_holds_it(earlier, today):
+    """In its row, and where the coverage check repeats it for a library it misses."""
+    missed = {"type": "a", "layout": "NN", "outcome": earlier, "problem": "its header differs"}
+    job = _earlier_job(True)
+    job["libraries"][0]["outcome"] = job["mx_libraries"][0]["outcome"] = earlier
+    job["coverage"] = {
+        "passes": False,
+        "reasons": [f"uncovered: a NN: {earlier}"],
+        "uncovered": [dict(missed)],
+        "forms": {"uncovered": [dict(missed, type="a+UseScaleAB=Scalar")]},
+        "mx": {"uncovered": [dict(missed, case="a NN scaled")]},
+    }
+    found = names.current("job", job)
+    gate = found["coverage"]
+    holders = (
+        found["libraries"][0],
+        found["mx_libraries"][0],
+        gate["uncovered"][0],
+        gate["forms"]["uncovered"][0],
+        gate["mx"]["uncovered"][0],
+    )
+    assert [holder["outcome"] for holder in holders] == [today] * 5
+    assert gate["reasons"] == [f"uncovered: a NN: {earlier}"]  # a reason is text: as recorded
+    assert names.current("library", {"outcome": earlier}) == {"outcome": today}
+    assert names.current("job", found) == found
+
+
 def test_todays_verdict_of_an_earlier_job_record_is_the_one_it_was_given():
     """The verdict is recomputed from the rows, never read: an earlier record has to give
     today's code the same answer, in today's words."""
-    passed = names.current("job", dict(_earlier_job(True), mx_libraries=[]))
-    assert driver.verdict(passed) == {"status": "checks_passed", "reasons": []}
-    failed = names.current("job", dict(_earlier_job(False), mx_libraries=[]))
-    assert driver.verdict(failed) == {
+    assert driver.verdict(names.current("job", _earlier_job(True))) == {
+        "status": "checks_passed",
+        "reasons": [],
+    }
+    assert driver.verdict(names.current("job", _earlier_job(False))) == {
         "status": "checks_failed",
-        "reasons": ["selection check a NN: not passed"],
+        "reasons": ["selection check a NN: not passed", "selection check a NN scaled: not passed"],
     }
     # Unread, the earlier record passes none of today's checks of a row: nothing in it has
     # the name a check looks for.
-    unread = driver.verdict(dict(_earlier_job(True), mx_libraries=[]))
-    assert unread["status"] == "checks_failed" and len(unread["reasons"]) == 4
+    unread = driver.verdict(_earlier_job(True))
+    assert unread["status"] == "checks_failed" and len(unread["reasons"]) == 1 + 2 * 3
 
 
 def test_the_coverage_gate_takes_the_libraries_of_an_earlier_job_record():
-    earlier = dict(_earlier_job(True), mx_libraries=[])
+    earlier = _earlier_job(True)
     for record in (earlier, {"job_id": "library-1", "state": "succeeded", "result": earlier}):
         libraries, scope, out_dir, notes = coverage.load_job(record)
-        assert [library["outcome"] for library in libraries] == ["built"]
+        assert [library["outcome"] for library in libraries] == ["built", "built"]
+        assert [library["mx"] for library in libraries] == [None, "a NN scaled"]
         assert scope is None and str(out_dir) == "/job" and notes == []
 
 
@@ -359,9 +402,11 @@ def test_an_earlier_library_record_reads_with_todays_names():
             {"stop": "certificate passes", "certificate_reasons": []},
         ],
         "certificate": {"passes": True, "reasons": [], "stop": "certificate passes", "domain": {}},
-        "sizes": {"splits": {"validation": [[1, 2, 3, 1]]}},
+        "sizes": {"validation": 512, "splits": {"validation": [[1, 2, 3, 1]]}},
     }
+    kept = copy.deepcopy(earlier)
     record = names.current("library", earlier)
+    assert earlier == kept
     assert record == {
         "type": "a",
         "layout": "NN",
@@ -370,37 +415,40 @@ def test_an_earlier_library_record_reads_with_todays_names():
         "loader_check": {"status": "accepted", "sha256": "0" * 64},
         "rounds": [
             {"stop": None, "selection_check_reasons": ["heldout: worst 0.2000 > 0.05"]},
-            {"stop": "selection check passed", "selection_check_reasons": []},
+            {"stop": "round check passed", "selection_check_reasons": []},
         ],
         "selection_check": {
             "passes": True,
             "reasons": [],
-            "stop": "selection check passed",
+            "stop": "round check passed",
             "domain": {},
         },
         # the sample of sizes called validation is not the loader's check: it keeps its name
-        "sizes": {"splits": {"validation": [[1, 2, 3, 1]]}},
+        "sizes": {"validation": 512, "splits": {"validation": [[1, 2, 3, 1]]}},
     }
-    withdrawn = dict(earlier, outcome="withdrawn: library-free audit missing or failed")
-    assert (
-        names.current("library", withdrawn)["outcome"]
-        == "withdrawn: file-read audit missing or failed"
-    )
-    assert names.current("library", dict(earlier, outcome="unchecked"))["outcome"] == (
-        "written_not_loaded"
-    )
-    assert names.current("library", dict(earlier, outcome="failed"))["outcome"] == "failed"
+    assert names.current("library", record) == record
+    # Another stop of the rounds is text of its own and stays.
+    other = "stalled: hole-targeted search found no new kernel"
+    stalled = dict(earlier, rounds=[{"stop": other}], certificate={"stop": other})
+    found = names.current("library", stalled)
+    assert found["rounds"] == [{"stop": other}] and found["selection_check"] == {"stop": other}
 
 
-def test_a_freeze_that_sealed_the_earlier_verdict_word_verifies_and_reads_as_today(
-    tmp_path, monkeypatch
-):
+def _built(tmp_path, monkeypatch):
+    """A frozen job of the fake build, written with today's names."""
     fakes.install(monkeypatch)
     monkeypatch.setattr(
         provenance, "base", lambda **_: {"server": provenance.server_mode(True, [])}
     )
     out = tmp_path / "job"
     assert driver.main(["--arch", ARCH, "--out", str(out)]) == 0
+    return out.resolve()
+
+
+def test_a_freeze_that_sealed_the_earlier_verdict_word_verifies_and_reads_as_today(
+    tmp_path, monkeypatch
+):
+    out = _built(tmp_path, monkeypatch)
     record, mark = out / freeze.RECORD, out / freeze.MARK
     document = json.loads(record.read_text())
     assert document["verdict"] == {"status": "checks_passed", "reasons": []}
@@ -414,3 +462,27 @@ def test_a_freeze_that_sealed_the_earlier_verdict_word_verifies_and_reads_as_tod
     check = freeze.verify(out)
     assert check["status"] == "verified", check
     assert check["verdict"] == {"status": "checks_passed", "reasons": []}
+
+
+def test_a_worker_record_with_the_earlier_names_is_reconciled_with_its_library(
+    tmp_path, monkeypatch
+):
+    out = _built(tmp_path, monkeypatch)
+    row = json.loads((out / freeze.JOB).read_text())["libraries"][0]
+    logic = Path(row["logic_file"])
+    path = logic.parent / f"record_{row['layout']}.json"
+    record = json.loads(path.read_text())
+    earlier = {"loader_check": "validation", "selection_check": "certificate"}
+    stored = {earlier.get(key, key): value for key, value in record.items()}
+    stored["outcome"] = "accepted"
+    assert stored["validation"]["sha256"] == freeze._sha(logic) and "loader_check" not in stored
+    path.parent.chmod(0o755)
+    path.chmod(0o644)
+    path.write_text(json.dumps(stored))
+    entry = freeze._reconcile(out, row)
+    assert entry["sha256"] == freeze._sha(logic) and entry["record_sha256"] == freeze._sha(path)
+    # The check it would have failed without the earlier name: the validated bytes.
+    del stored["validation"]["sha256"]
+    path.write_text(json.dumps(stored))
+    with pytest.raises(freeze.FreezeError, match="not the ones the worker validated"):
+        freeze._reconcile(out, row)

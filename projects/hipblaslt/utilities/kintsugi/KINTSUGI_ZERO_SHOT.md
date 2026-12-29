@@ -67,9 +67,9 @@ MCP request ─► kintsugi_parse_request ─► kintsugi_build_library (server 
                 → certificates (online bound, MILP minimum cover) → write logic
                 → validate staged copy + `tensilelite logic --check-all` → publish
         ├─ audit check: any missing/unclean worker audit → every library moved to withdrawn-audit/
-        ├─ coverage.report gate → outcome accepted | partial | failed
+        ├─ coverage.report gate → outcome built | partial | failed
         ├─ provenance + library_free.session → verdict checks_passed | checks_failed | failed
-        └─ zero-shot-job.json (schema 3, with the effective request)
+        └─ zero-shot-job.json (schema 4, with the effective request)
              → freeze: each file reconciled with its worker's record, audit and validated bytes,
                then libraries.sha256, freeze.json, FROZEN, read-only
                                                │  job state = verdict, and the freeze verifies
@@ -1967,7 +1967,7 @@ For round r = 0 … `hole_rounds` (default 4, so at most 5 rounds):
 
    | Label | Condition |
    |---|---|
-   | `selection check passed` | The verdict passes |
+   | `round check passed` | The round's check passes |
    | `resource cutoff: hole rounds exhausted (certificate fails)` | Last round reached |
    | `no progress: adversarial worst regret flat for 2 rounds` | From round 2: over the last three adversarial worsts a₀, a₁, a₂, stop if min(a₁, a₂) > a₀ − 1e-3 (fixed constant, not `flat`) |
    | `stalled: hole-targeted search found no new kernel` | No new kernel and an unchanged frontier |
@@ -1985,7 +1985,7 @@ For round r = 0 … `hole_rounds` (default 4, so at most 5 rounds):
 7. **Final test** (after the loop stops): a Sobol sample with its own seed offset
    (`FINAL_TEST_SEED`), disjoint from train, held-out and validation and excluded from hole search, is
    evaluated once on the final set (`selection_check.final_test`). The certificate passes only if the loop
-   stopped on `selection check passed` and the final test meets the same targets with no unserved,
+   stopped on `round check passed` and the final test meets the same targets with no unserved,
    uncovered or unscored size.
 
 **Targets:** `DEFAULT_TARGETS = {worst: 0.05, p95: 0.03, flat: 1e-3, hole_rounds: 4}`. They are not
