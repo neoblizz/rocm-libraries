@@ -817,6 +817,12 @@ def test_a_step_no_plan_renders_is_refused_not_dropped(tmp_path, monkeypatch):
     assert not (out / "evaluation/plan.json").exists()
 
 
+# The generator mark: the default's iteration rule and its type names read TensileLite's table
+# of problem types for each case they render (methodology._problem_type). A test that renders a
+# case of the default, or plans with it, carries the mark.
+
+
+@pytest.mark.generator
 def test_a_new_setting_needs_no_change_to_the_merge(monkeypatch):
     added = methodology.Setting(methodology._value(methodology._count, "a count"))
     monkeypatch.setitem(methodology.SETTINGS, "workspace_mb", added)
@@ -856,6 +862,7 @@ def _case(overrides=None, label=LABEL, size=SMALL, arch=ARCH, layout="NT"):
     return values, per_case, rendering.derived
 
 
+@pytest.mark.generator
 @pytest.mark.parametrize(
     "label, names",
     [
@@ -874,6 +881,7 @@ def test_the_bench_names_of_a_problems_types_come_from_the_table(label, names):
     assert [values[name] for name in methodology.TYPE_NAMES] == names
 
 
+@pytest.mark.generator
 def test_a_type_without_a_bench_name_is_refused_not_guessed():
     with pytest.raises(methodology.EvaluationError, match="no bench name for the storage type F4"):
         _case(label="fp4->f32/f32")
@@ -885,6 +893,7 @@ def test_a_type_without_a_bench_name_is_refused_not_guessed():
     assert values["a_type"] == "f4_r" and values["d_type"] == "f32_r"  # merged into the table
 
 
+@pytest.mark.generator
 def test_the_iteration_rule_sizes_each_case_from_the_architectures_device():
     values, per_case, derived = _case()
     device = models.hardware(ARCH)
@@ -910,6 +919,7 @@ def test_the_iteration_rule_sizes_each_case_from_the_architectures_device():
     assert _case(FLUSH_ON)[0]["icache_flush"] == "--flush"
 
 
+@pytest.mark.generator
 def test_a_count_or_a_device_overrides_the_rule():
     fixed = {"settings": {"iterations": {"value": 1000}}}
     values, per_case, derived = _case(fixed)
@@ -929,6 +939,7 @@ def test_a_count_or_a_device_overrides_the_rule():
     assert other == _case(label="f16->f16/f32", size=size)[1]["iterations"]
 
 
+@pytest.mark.generator
 def test_an_architecture_without_device_limits_needs_a_count_or_a_device():
     with pytest.raises(methodology.EvaluationError, match="no device limits for gfx0000"):
         _case(arch="gfx0000")
@@ -951,6 +962,7 @@ def test_an_architecture_without_device_limits_needs_a_count_or_a_device():
 # --- the plan and the results ----------------------------------------------------------------
 
 
+@pytest.mark.generator
 def test_a_plan_without_a_methodology_uses_the_default(tmp_path, monkeypatch):
     server, job, out, plan = _planned(tmp_path, monkeypatch, gates=BAR)
     document = _stored(out)
@@ -1005,6 +1017,7 @@ def test_a_plan_without_a_methodology_uses_the_default(tmp_path, monkeypatch):
     assert set(document["steps"]) == {"timing", "library_load_proof"}  # no step tests an output
 
 
+@pytest.mark.generator
 def test_overrides_reach_the_commands_and_the_plan_says_what_changed(tmp_path, monkeypatch):
     server = {"evaluation_overrides": {"settings": {"rotating_buffer": {"value": 256}}}}
     call = {"settings": {"icache_flush": {"value": True}, "iterations": {"value": 7}}}
@@ -1039,6 +1052,7 @@ def test_a_replacement_is_planned_as_given_and_recorded_as_one(tmp_path, monkeyp
     assert all(e["options"].startswith("fakebench time ") for e in _stored(out)["steps"]["timing"])
 
 
+@pytest.mark.generator
 def test_each_side_reports_the_command_of_its_own_library(tmp_path, monkeypatch):
     dirs = {"zero-shot": "./lib-zero-shot", "baseline": "./lib-baseline"}
     call = _setting("library_dirs", value=dirs)
@@ -1079,6 +1093,7 @@ def test_each_side_reports_the_command_of_its_own_library(tmp_path, monkeypatch)
     ]
 
 
+@pytest.mark.generator
 def test_a_count_the_bench_cannot_hold_publishes_no_plan(tmp_path, monkeypatch):
     server, job, out = _frozen_job(tmp_path, monkeypatch, labels=(LABEL,))
     _challenge(server, job)
@@ -1094,6 +1109,7 @@ def test_a_count_the_bench_cannot_hold_publishes_no_plan(tmp_path, monkeypatch):
     assert _plan(server, job)["methodology"]["source"] == "built-in default"
 
 
+@pytest.mark.generator
 @pytest.mark.parametrize(
     "call, words",
     [
@@ -1177,6 +1193,7 @@ def test_a_refused_methodology_publishes_no_plan(tmp_path, monkeypatch, call, wo
     assert _plan(server, job)["methodology"]["source"] == "built-in default"
 
 
+@pytest.mark.generator
 def test_a_plan_whose_methodology_record_was_edited_is_never_read(tmp_path, monkeypatch):
     server, job, out, plan = _planned(tmp_path, monkeypatch, methodology_overrides=FLUSH_ON)
     path = out / "evaluation/plan.json"
@@ -1211,6 +1228,7 @@ def test_a_plan_whose_methodology_record_was_edited_is_never_read(tmp_path, monk
         evaluation.check_plan(out, evaluation._verified(out)[1])
 
 
+@pytest.mark.generator
 def test_the_results_and_the_promotion_check_carry_the_methodology(tmp_path, monkeypatch):
     call = {"settings": {"warmup_iterations": {"value": {"iterations_divided_by": 5}}}}
     helped = BENCH_HELP
@@ -1249,6 +1267,7 @@ def test_the_results_and_the_promotion_check_carry_the_methodology(tmp_path, mon
     )
 
 
+@pytest.mark.generator
 def test_a_condition_without_a_value_alone_keeps_complete_results_from_promotion(
     tmp_path, monkeypatch
 ):
@@ -1569,6 +1588,7 @@ def test_a_library_free_server_does_not_start_on_a_denied_methodology_file(tmp_p
     assert audit["events_checked"] >= 1  # the read of the file is one of them
 
 
+@pytest.mark.generator
 def test_the_command_line_plans_with_the_default_and_prints_the_methodology(
     tmp_path, monkeypatch, capsys
 ):
