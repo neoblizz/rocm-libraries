@@ -13,6 +13,8 @@ with buffer loads, and a kernel without buffer stores reads C with a 64-bit
 address and needs none.
 """
 
+import re
+
 import pytest
 
 # Mark as unit test
@@ -166,6 +168,18 @@ def test_flat_load_kernel_reads_c_with_buffer_loads_and_carries_their_check(
         assert line.startswith("buffer_load_") and "s[sgprSrdC:sgprSrdC+3]" in line, line
     # Nothing else in the kernel is a buffer load: A and B are read with flat loads.
     assert [line for line in lines if line.startswith("buffer_load_")] == c_reads
+
+    # The A and B reads themselves: every load into an operand's staging registers
+    # is a global load through a 64-bit address pair.
+    for tc in "AB":
+        flat = re.compile(
+            r"global_load_\w+ v\[vgprG2L%s\+[^\]]*\], "
+            r"v\[vgprGlobalReadAddr%s\+(\d+):vgprGlobalReadAddr%s\+\1\+1\], off\b" % (tc, tc, tc)
+        )
+        reads = [line for line in lines if re.match(r"\w+load\w* v\[vgprG2L%s\+" % tc, line)]
+        assert reads, "the kernel reads %s" % tc
+        for line in reads:
+            assert flat.match(line), line
 
     problemType = C.ProblemType.FromOriginalState(sol["ProblemType"])
     preds = C.ProblemPredicate.CompoundPredicates(sol, problemType)

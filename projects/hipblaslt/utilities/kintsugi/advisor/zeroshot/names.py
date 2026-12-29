@@ -33,16 +33,28 @@ spellings is neither.
 from __future__ import annotations
 
 import copy
+from pathlib import Path
 
 ROWS = ("libraries[]", "mx_libraries[]")  # the summary rows of a job record
 
 # The kinds of document: the record of a zero-shot job (zero-shot-job.json, which is also
 # the result its MCP job returns), a library's record_<layout>.json, freeze.json, a
-# file-read audit, the evaluation's plan, results and criteria, the evaluation sizes, and
-# ``build``: the result of a build from the logic tree (one library, or a set with its
-# ``data_types`` rows and ``libraries``). Nothing in the package reads a ``build`` back; the
-# kind is for a caller that kept one.
-KINDS = ("job", "library", "freeze", "audit", "plan", "results", "criteria", "sizes", "build")
+# file-read audit, the evaluation's plan, results, criteria and one stored result set, the
+# evaluation sizes, and ``build``: the result of a build from the logic tree (one library, or
+# a set with its ``data_types`` rows and ``libraries``). Nothing in the package reads a
+# ``build`` back; the kind is for a caller that kept one.
+KINDS = (
+    "job",
+    "library",
+    "freeze",
+    "audit",
+    "plan",
+    "results",
+    "criteria",
+    "result_set",
+    "sizes",
+    "build",
+)
 
 # Verdicts, outcomes and job states.
 _STATUS = {"complete": "checks_passed", "incomplete": "checks_failed"}
@@ -134,6 +146,8 @@ SERVER = {
         ("file_read_audit", "all_library_free", "all_clean"),
         (ROWS, "library_free", "file_read_audit_clean"),
         ("provenance.server", "library_free", "no_existing_logic"),
+        # A job merged from shares says of each what its session audit holds.
+        ("shards.parts[].session", "library_free", "clean"),
     ),
     "library": (
         # A library of vector (MAC) kernels says so in a section of its record.
@@ -347,8 +361,42 @@ SEARCH = {
     "results": [("bar", "residual_holes", "known_failing_sizes")],
 }
 
-# The evaluation's documents.
-EVALUATION = {}
+# The evaluation's documents. A plan or a summary holds sentences too, which no rule rewrites:
+# ``evaluation`` compares one that a rule changed without them (``evaluation.check_plan``).
+_CRITERIA = ("schema", {"kintsugi.promotion-bar/1": "kintsugi.acceptance-criteria/1"})
+_LABEL = ("label", {"promotion": "acceptance"})
+EVALUATION = {
+    "criteria": [("", *_CRITERIA)],
+    "plan": [
+        ("", "schema", {"kintsugi.eval-plan/3": "kintsugi.eval-plan/4"}),
+        ("", *_LABEL),
+        # The criteria document stays as it was registered: the plan holds its sha256.
+        ("", "gates", "acceptance_criteria"),
+        ("", "challenge_sha256", "evaluation_sizes_sha256"),
+        ("dataset", "isolation", "withheld_from_build"),
+        ("conditions.libraries[].conditions[]", "unstated", "not_timed_because"),
+    ],
+    "results": [
+        ("", "schema", {"kintsugi.eval-results/3": "kintsugi.eval-results/4"}),
+        ("", *_LABEL),
+        ("", "ingests", "result_sets"),
+        (("", "result_sets[]"), "ingest", "result_set"),
+        ("", "ingest_sha256", "result_set_sha256"),
+        (("", "result_sets[]"), "parity", "kernel_match"),
+        ("", "baseline_parity", "baseline_kernel_match"),
+        ("", "bar", "speedup"),
+        ("speedup", "residual_holes", "known_failing_sizes"),
+        (("", "result_sets[]"), "status", _STATUS),
+    ],
+    "result_set": [
+        ("", "schema", {"kintsugi.eval-ingest/2": "kintsugi.eval-result-set/1"}),
+        ("", "ingest", "result_set"),
+    ],
+}
+
+# A directory of a job that took another name: {today's path below the job directory: the
+# earlier one}. A job that holds the earlier one keeps it (``stored``).
+PATHS = {"evaluation/result-sets": "evaluation/ingests"}
 
 SUBJECTS = (VERDICTS, SERVER, SUMMARY, SEARCH, EVALUATION)  # {kind: rules}, applied in this order
 
@@ -515,3 +563,26 @@ def earlier(kind, document):
     for rule in reversed(found):
         _undo(before, rule)
     return before
+
+
+def written_earlier(kind, document):
+    """Whether ``document`` states a schema id that a rule of ``kind`` replaces: it was written
+    under earlier names. A reader that holds a record of today's schema to today's names
+    translates only a record this is true of."""
+    if not isinstance(document, dict):
+        return False
+    stated = {"schema": document.get("schema")}
+    return current(kind, stated) != stated
+
+
+def stored(root, relative):
+    """The path of ``relative`` (a path of ``PATHS`` under today's name) in the job directory
+    ``root``: where the job holds the path of the earlier name and not today's, that one.
+    ValueError if it holds both: one of them would be passed over."""
+    path = Path(root) / relative
+    earlier = Path(root) / PATHS[Path(relative).as_posix()]
+    if not earlier.exists():
+        return path
+    if path.exists():
+        raise ValueError(f"the job holds both {PATHS[Path(relative).as_posix()]} and {relative}")
+    return earlier

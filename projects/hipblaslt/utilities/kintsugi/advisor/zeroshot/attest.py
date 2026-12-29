@@ -134,6 +134,10 @@ def denied_to_synthesis(path, root, job):
     ``job`` is the job record under today's names, as ``names.current`` gives it."""
     from .guard import LibraryFree
 
+    if job.get("shards") is not None:
+        # Its libraries were built under the sessions of its shares, whose guards the job
+        # does not hold: what they were denied cannot be shown from it.
+        return False, "the job was merged from shares, whose session guards it does not hold"
     recorded = (job.get("file_read_audit") or {}).get("session") or {}
     if recorded.get("status") != "guarded":
         return False, "the job records no session guard"
@@ -248,6 +252,11 @@ def _review(root, data):
         raise AttestError(f"the frozen records cannot be read: {error}") from None
     if not isinstance(job, dict):
         raise AttestError("the frozen job record is not an object")
+    if job.get("shards") is not None:
+        raise AttestError(
+            "the job's libraries were built by the processes of its shares: one trace of "
+            "the process that merged them cannot show what they read"
+        )
     audits = {
         Path(name).name: found
         for name, found in workers.items()

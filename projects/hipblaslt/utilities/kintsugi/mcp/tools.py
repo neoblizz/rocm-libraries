@@ -698,8 +698,9 @@ TOOLS = [
                 "acceptance_criteria": {
                     "type": "object",
                     "description": "Acceptance criteria, fixed with the plan before any "
-                    "measurement (schema kintsugi.promotion-bar/1): criteria with min_speedup, "
-                    "min_geomean_speedup or max_slower_fraction over the fresh evaluation sizes",
+                    "measurement (schema kintsugi.acceptance-criteria/1): criteria with "
+                    "min_speedup, min_geomean_speedup or max_slower_fraction over the fresh "
+                    "evaluation sizes",
                 },
             },
             "required": ["job_id"],
@@ -1604,7 +1605,8 @@ class Handlers:
 
         def work(job):
             directory = output or job.directory
-            directory.mkdir(parents=True, exist_ok=True)
+            if output is None:  # a named directory is the build's to make: one build makes it
+                directory.mkdir(parents=True, exist_ok=True)
             job.stages = stages
             result = driver.build_all(
                 request.arch,
@@ -1833,7 +1835,7 @@ class Handlers:
                 help_text=arguments.get("bench_help"),
                 dataset=self._evaluation_input("dataset", dataset) if dataset else None,
                 acknowledge=arguments.get("acknowledge"),
-                gates=arguments.get("acceptance_criteria"),
+                acceptance_criteria=arguments.get("acceptance_criteria"),
                 freeze_digest=issued,
             )
         except evaluation.EvaluationError as error:
@@ -1863,7 +1865,8 @@ class Handlers:
             "flags_detail": document["flags_detail"],
             "counts": {"timing": len(document["steps"]["timing"])},
             "dataset": document["dataset"],
-            "acceptance_criteria": document["gates"] and document["gates"]["sha256"],
+            "acceptance_criteria": document["acceptance_criteria"]
+            and document["acceptance_criteria"]["sha256"],
             "diagnostic_reasons": document["diagnostic_reasons"],
             "conditions": document["conditions"].get("counts")
             or {"status": document["conditions"].get("status")},
@@ -1886,28 +1889,28 @@ class Handlers:
                     result["out_dir"],
                     results_dir,
                     plan_sha256=receipt,
-                    ingest_sha256=self.server.recorded_ingests.get(arguments["job_id"]),
+                    result_set_sha256=self.server.recorded_ingests.get(arguments["job_id"]),
                     freeze_digest=issued,
                 )
             except evaluation.EvaluationError as error:
                 raise InvalidArguments(str(error)) from None
-            self.server.recorded_ingests[arguments["job_id"]] = document["ingest_sha256"]
+            self.server.recorded_ingests[arguments["job_id"]] = document["result_set_sha256"]
         return dict(document, job_id=arguments["job_id"])
 
     def acceptance_check(self, arguments, listener=None):
-        from ..advisor.zeroshot import promotion, records
+        from ..advisor.zeroshot import acceptance, records
 
         result = self._zero_shot_job(arguments["job_id"])
         receipt = self._issued_plan(arguments["job_id"], arguments.get("plan_sha256"))
         # Read under the lock a record call keeps the session's digest under.
         with records.locked(result["out_dir"], shared=True):
-            found = promotion.check(
+            found = acceptance.check(
                 result["out_dir"],
                 receipt,
                 # A job that was never frozen issued no digest: no freeze in its directory is
                 # its own.
                 freeze_digest=(result.get("freeze") or {}).get("digest") or "",
-                ingest_sha256=self.server.recorded_ingests.get(arguments["job_id"]),
+                result_set_sha256=self.server.recorded_ingests.get(arguments["job_id"]),
             )
         return dict(found, job_id=arguments["job_id"])
 
