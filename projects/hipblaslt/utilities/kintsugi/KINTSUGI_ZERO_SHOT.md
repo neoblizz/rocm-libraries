@@ -249,13 +249,17 @@ hand.
   `workers`, for the types, the forms and the MX cases. The MCP server states its budget's `slots`
   around every tool call (`discovery.stated`), which every enumeration of that call that names no
   count then uses, so a call that has to enumerate waits for a slot and probes on the free ones, and a
-  call whose answer is known takes none. What is not on the budget:
+  call whose answer is known takes none. A server that has reached the end of its input refuses the
+  enumerations that still wait for a slot, and any that arrive, before it writes its session audit;
+  one that is already probing has the server's ten seconds to end. What is not on the budget:
   - A `discovery_workers` the caller states is that many processes of the caller's own, as before,
     and holds no slot; the driver CLI states none. With a stated count of 0 or 1 the types are probed
-    in the calling process and the forms in as many processes as the build's cap `workers`, else as
-    the budget has CPUs: the caller's own too.
-  - One or two unprobed MX labels are probed in the calling process, while the build holds the slots
-    it was granted for them; more are probed in spawned processes, one per slot granted.
+    in the calling process. The forms of a type are always probed in a process of their own (one
+    that dies is probed again in halves): with a stated count of 0 or 1 in as many processes as the
+    build's cap `workers`, else as the budget has CPUs, the caller's own too.
+  - MX labels are probed in spawned processes only when more than two are unprobed and more than
+    one slot was granted; otherwise in the calling process, while the build holds the slots it
+    was granted for them.
   - Type and form probe processes and helpers set one thread for the math libraries before they load
     them. An MX probe process does not: it runs with what its parent's environment says, which the
     driver CLI and a library-free server set at start (§3.11) and a Python caller of `build_all` or a
@@ -265,8 +269,12 @@ hand.
   `CoverageError` and is neither kept nor cached. A probe process journals each refusal as it happens:
   it reaches the session's audit even if the process dies or is stopped, and the audit lists every
   process that started with whether its report is complete. An error or a cancelled job kills each
-  probe process with everything it had started (its process group); the wait for a probe reports
-  every 30 s, which is where a cancelled job stops.
+  live probe process with everything it had started (its process group), and waits up to 10 s for
+  that and for what a probe process that is already dead had started, which is not signalled; the
+  slots of the enumeration are free after that. The wait for a probe reports every 30 s, which is
+  where a cancelled job stops. A probe process writes each answer whole to a file of its pool and
+  sends where it is, a message small enough to go out in one piece: a process that is killed
+  while it answers leaves no half message that the pool would wait on.
 - A build probes the forms before it synthesizes any library, so a failure there leaves no library
   without a job record. Each type's forms still run in a process of their own, and one that dies is
   still isolated down to the form that killed it; that process is now a probe process like the
@@ -789,8 +797,9 @@ driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
   library like any error: `synthesize` raises a `RuntimeError` that names it, with the partial record.
 
 - The pool is handed to the oracle once per library, when the epilogue probe and `choose_mode` have
-  settled it (`Oracle.use_helpers`). An exact count starts its helpers then; a pool on lent slots
-  starts a helper when a batch is shared or a request is cut and a slot has been lent. Those probes and always-on attachment (§6.1) use oracles of their own and stay
+  settled it (`Oracle.use_helpers`). An exact count starts its helpers then, when the derivation is
+  installed; a pool on lent slots starts a helper when a batch is shared or a request is cut and a
+  slot has been lent. Those probes and always-on attachment (§6.1) use oracles of their own and stay
   in process. So does coverage, which needs the derived `Solution` to assemble it: a helper returns none,
   and `Oracle.assembles` refuses a certificate without one.
 - A helper is set up from the library's toolchain and ISA data, so it does not probe the assembler again.
@@ -829,16 +838,20 @@ driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
   freeze (§3.11).
 - A helper whose function raises fails its library, as the same error in the library's own process does,
   and the other libraries stand. The error is recorded apart from the guard's evidence, as
-  `helpers_failed`.
+  `helpers_failed`. A helper that leaves no clean audit (it died, or was killed because it had not
+  ended 60 s after its pool closed on an error) is another matter: it withdraws every library of the
+  job, as above.
 - `attest` binds helpers to the external trace: each one a published library's record lists must be
   created by that library's worker, be seen writing its audit and exit within the trace.
 - Cancellation: `build_all(cancelled=...)` reads the caller's flag twice a second (the MCP passes its
   job's). Once it is set, a build that waits for a slot to probe on stops waiting, a library not yet
   started is skipped, a running one stops at its next progress message or derivation batch, stops its
-  helpers and waits for them, and `build_all` raises. A worker closes its pool however it ends. The
+  helpers and waits for them, and `build_all` raises. The libraries a cancelled build has not started
+  are withdrawn at once, and none is taken after that. A worker closes its pool however it ends. The
   helpers of a worker that died end within half a second of it unless they are stopped or held in
-  native code, and a tool it had started ends by itself (a build check within 900 s): the library's
-  slots stay charged until all of them are gone (§3.11). Cancellation does not end them.
+  native code, and a tool it had started ends when it is done: nothing bounds it any more, since the
+  900 s limit of a build check was its worker's. The library's slots stay charged until all of
+  them are gone (§3.11). Cancellation does not end them.
 
 **Why codegen is in the oracle.** Run 2 libraries passed `_build_and_validate_solution` but failed the
 device build. The causes were VGPRs over 256, bias in a compute type the writer lacks, and MAC
@@ -1959,12 +1972,15 @@ native code. When a worker has exited, its slots are free once that group is emp
 still in it after ten seconds (a tool the worker had started, a helper that could not end itself), the
 library's outcome is handed to the build and its slots stay charged to the budget, quarantined: no
 other library, helper or probe is started on them, the build does not wait for them, and they are
-free when the group is seen empty. Nothing in the group is signalled, since its number may be
-another's by then; a process that has the worker's number, or one in the group that is not the
-build's to ask about, shows that it is. After 1,000 s, longer than any tool a worker waits for,
-quarantined slots count as lost: they are not given out again in this process, and a request they
-leave no room for fails instead of waiting. A cancelled build withdraws the libraries it has not
-started, so it does not wait for such slots.
+free when the group is seen empty. They are watched from before the outcome is handed over, so
+nothing the outcome sets off can hold them. The group is the worker's own number, which the build
+knows from its handle of the worker. Nothing in it is signalled, since the number may be another's
+by then. Empty is what the kernel says is empty; or, where /proc lists the build's own processes, a
+group of which no process that has not ended is listed, or whose number a process now has, which
+happens only once the group is empty. A query that is refused confirms nothing. After 1,000 s
+quarantined slots count as lost, whether or not what holds them still runs: they are not given
+out again in this process, and a request they leave no room for fails instead of waiting. A
+cancelled build withdraws the libraries it has not started, so it does not wait for such slots.
 
 The executor's close confirms that a worker has exited. If the close fails, or a worker was spawned
 and never given its library (the executor's own thread could not start), the build ends that worker

@@ -1068,9 +1068,9 @@ def main(argv=None):
         help="helper processes per library that derive candidates and score beside its worker. "
         f"{SPARE} (the default): the CPU slots no library waits for are lent to the running "
         f"libraries, {SPARE_MOST} each at most, until each ends, and the build never runs more "
-        "processes than it has slots. N: exactly N per library, which asks for N + 1 slots "
-        "and is charged as many of them as the build has: a count the slots cannot hold still "
-        "starts, on more CPUs than the build was given. "
+        "workers and helpers than it has slots (a tool a worker waits for holds none). "
+        "N: exactly N per library, which is charged N + 1 slots or, if the build has fewer, "
+        "all it has: such a count still starts, on more CPUs than the build was given. "
         "The libraries are the same either way",
     )
     parser.add_argument(

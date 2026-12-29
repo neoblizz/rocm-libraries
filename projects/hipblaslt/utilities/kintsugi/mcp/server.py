@@ -467,7 +467,8 @@ def arguments(argv):
         type=int,
         metavar="N",
         help="the most CPUs the zero-shot work of this server uses together, one per process: "
-        "a discovery probe, a library being synthesized or a helper lent to one (default: "
+        "a discovery probe, a library being synthesized or a helper lent to one until its "
+        "library ends; a tool such a process waits for holds none (default: "
         "KINTSUGI_CPU_BUDGET, else every CPU the process may use, within its Slurm allocation, "
         "its memory and its open-file limit); tool calls cannot change it",
     )

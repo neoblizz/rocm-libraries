@@ -888,7 +888,9 @@ class Gate:
     without it). It waits for the call's end, closes its executor, settles its slots, then
     publishes the outcome. So the end of a call needs no thread when it is due, nothing a
     caller sees is published on the thread that starts requests or on an executor's, and a
-    callback that waits holds up its own call alone.
+    callback that waits holds up its own call alone. Slots a call leaves quarantined are
+    watched on another thread, started before the outcome is published; if none can start
+    they are lost.
 
     A call submitted with ``most`` may be lent free slots while it runs, once ``lend`` has
     said so; they are freed with its own, after its executor has closed.
@@ -964,9 +966,9 @@ class Gate:
 
         def complete():
             """The call's own thread: wait for its end, close its executor (behind a shared
-            one, wait out a call nothing watches), settle its slots, then publish, so that
-            whoever waits for the future may ask the budget for the slots at once; last,
-            watch what the call left behind."""
+            one, wait out a call nothing watches), settle its slots and have what the call
+            left behind watched, then publish: whoever waits for the future may ask the
+            budget for the slots at once."""
             ended.wait()
             pool, inner, error = how[0]
             how.clear()  # the executor's future keeps the callback that holds this list
