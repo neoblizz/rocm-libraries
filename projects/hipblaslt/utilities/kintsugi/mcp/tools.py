@@ -1971,7 +1971,7 @@ def _effective_request(selection, served):
         "constraints": selection.stated,
         "layouts": "all served",
         # The fixed limits of the selection check, under the name the build's constants use.
-        "limits": constants["limits"] if "limits" in constants else constants["targets"],
+        "limits": constants["limits"],
         "seed": constants["seed"],
         "required_settings": (
             reported_settings(selection.settings.as_dict()) if selection.settings else {}

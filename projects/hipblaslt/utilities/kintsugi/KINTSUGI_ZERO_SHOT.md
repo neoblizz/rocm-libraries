@@ -1129,7 +1129,9 @@ utility agree on every training size, with the same macro tile and occupancy, fo
   the dual-issue form (a test compares every selected genome).
 - A kernel TensileLite derives without a pin is refused at admission.
 
-**What the job records.** `genes` in each `record_<layout>.json` (schema `kintsugi.zero-shot-genes/1`):
+**What the job records.** `search_space` in each `record_<layout>.json` (schema
+`kintsugi.zero-shot-search-space/1`; `genes` and `kintsugi.zero-shot-genes/1` in a record written
+before the names changed, which `names.py` reads as today's):
 every gene with its parameters, domain,
 source rule, moves and probe verdicts; the pinned and excluded counts; the catalog and generator
 fingerprints; `usage` (per feature value, how many legal and selected kernels requested it and how

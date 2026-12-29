@@ -480,7 +480,7 @@ def _job(monkeypatch, fail=None, steps=1, after=None):
         *,
         progress=print,
         helpers=None,
-        targets=None,
+        limits=None,
         seed=20261225,
         generations=40,
         offspring=48,
@@ -517,7 +517,7 @@ def _job(monkeypatch, fail=None, steps=1, after=None):
             "logic_file": str(logic),
             "loader_check": {"status": "accepted", "sha256": freeze._sha(logic)},
             "selection_check": {"passes": True},
-            "targets": dict(synth.DEFAULT_TARGETS),
+            "limits": dict(synth.DEFAULT_LIMITS),
             "search": {"seed": seed, "generations": generations, "offspring": offspring},
             "kernels": [{"solution_uid": uid} for uid in uids],
             "generator_derivations": shared.derived,
@@ -931,7 +931,7 @@ def _library(out, label, layout, rounds, count):
             helpers=pool,
             generations=2,
             offspring=8,
-            targets={"hole_rounds": rounds},
+            limits={"extra_rounds": rounds},
         )
     assert not active.violations and record["outcome"] == "built", record.get("loader_check")
     if pool is not None:
@@ -970,7 +970,7 @@ def test_a_library_is_the_same_with_helpers(tmp_path, monkeypatch, label, layout
     monkeypatch.setattr(synth, "seed_genomes", lambda mode: full(mode)[::48])  # a short search
     shared, shared_logic, shared_uids = _library(tmp_path / "shared", label, layout, rounds, 2)
     plain, plain_logic, plain_uids = _library(tmp_path / "plain", label, layout, rounds, 0)
-    assert plain["seeding"]["mode"] == mode and plain["generator_derivations"] > 30
+    assert plain["kernel_family"]["family"] == mode and plain["generator_derivations"] > 30
     # the stage record is part of what is compared: its stages, rounds and counters are there
     stages = plain["timing"]["stages"]
     assert [stage["stage"] for stage in stages][:5] == ["setup", "mode", "sizes", "seeds", "search"]

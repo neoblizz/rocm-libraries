@@ -41,7 +41,7 @@ DIRECTORY = Path("evaluation") / "challenge"
 DEFAULTS = {"draws": 64, "per_stratum": 4, "max_mnk": 1 << 40, "max_elements": 1 << 30}
 MINIMUM = {"draws": 1, "per_stratum": 0, "max_mnk": 1, "max_elements": 1}
 FRESH, HOLE = "fresh", "residual-hole"
-HOLE_KINDS = ("worst_holes", "uncovered_holes", "unscored_holes")
+HOLE_KINDS = ("worst_sizes", "uncovered_sizes", "unscored_sizes")
 
 
 class ChallengeError(RuntimeError):
@@ -60,7 +60,7 @@ def _pair_seed(base, label, layout):
 def synthesis_sizes(record):
     """Every size a library's search gave its scorer, read from its record.
 
-    The splits, the probes outside them, and each round's adversarial sample and feedback; for
+    The splits, the probes outside them, and each round's worst-case search sample and feedback; for
     a search that stopped on an error, the sizes it had observed. ValueError if the record is
     incomplete or a sampled size lies outside the recorded domain.
     """
@@ -84,14 +84,14 @@ def synthesis_sizes(record):
     if "observed" in sizes:
         yield from points("observed", sizes["observed"], len(sizes["observed"]), sampled=False)
         return
-    for name in ("train", "heldout", "validation", "final_test"):
+    for name in ("train", "unseen", "routing", "final_test"):
         yield from points(name, sizes["splits"][name], sizes[name])
     yield from points("probes", sizes["probes"], len(sizes["probes"]), sampled=False)
     if record.get("outcome") == "failed" and not record.get("rounds"):
         return  # No legal seed kernel: the search stopped after recording its splits.
     feedback = 0
     for step in record["rounds"]:
-        yield from points("adversarial", step["adversarial_sizes"], step["adversarial_searched"])
+        yield from points("worst_case", step["worst_case_sizes"], step["worst_case_searched"])
         yield from points("feedback", step["feedback_sizes"], len(step["feedback_sizes"]))
         feedback += len(step["feedback_sizes"])
     if feedback != sizes["feedback"]:
