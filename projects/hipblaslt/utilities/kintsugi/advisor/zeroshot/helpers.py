@@ -474,9 +474,10 @@ class HelperPool:
 
         ``expected`` is the number of helpers that had to start: all of a pool of a fixed
         size once something is installed or a start was tried (0 before), and of a pool that
-        grows those it set out to start (what it may run and never tried to is not among
-        them). ``helpers`` lists each one that started with its pid, exit code and audit
-        summary. ``failed`` is the ``HelperError`` that stopped the pool, if one did.
+        starts its helpers for work those it set out to start (what it may run and never
+        tried to is not among them). ``helpers`` lists each one that started with its pid,
+        exit code and audit summary. ``failed`` is the ``HelperError`` that stopped the pool,
+        if one did.
         ``clean`` needs every expected helper to have started, been given what was installed,
         exited with 0 and, under a guard, left an audit file without violations; a helper
         whose function raised can still be clean."""
