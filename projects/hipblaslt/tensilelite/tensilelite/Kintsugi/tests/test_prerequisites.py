@@ -229,6 +229,12 @@ def test_no_skip_fails_a_test_that_skips_for_a_prerequisite(monkeypatch):
         prerequisites.require(other)
         assert other.outcome == before
 
+    monkeypatch.setenv(prerequisites.NO_SKIP, "all")
+    for other in (unrelated, expected, passed):
+        prerequisites.require(other)
+    assert unrelated.outcome == "failed" and "needs strace" in unrelated.longrepr
+    assert expected.outcome == "skipped" and passed.outcome == "passed"
+
 
 @pytest.fixture
 def only(monkeypatch, tmp_path):
@@ -387,6 +393,9 @@ def test_strict_run_reports_an_unrecognized_skip_in_a_required_group(tmp_path):
     )
     assert code == 1 and counts == {"error": 1}, text
     assert "missing optional tool" in text and f"{prerequisites.NO_SKIP}=all" in text
+
+    code, _, text = run_pytest(tmp_path, PLAIN_TEST, **{prerequisites.NO_SKIP: "al"})
+    assert code == pytest.ExitCode.USAGE_ERROR and f"{prerequisites.NO_SKIP} expects" in text
 
 
 def test_a_required_marker_must_survive_the_selection(no_rocisa):

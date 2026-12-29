@@ -47,6 +47,7 @@ REASONS = {
 }
 NO_SKIP = "KINTSUGI_TEST_NO_SKIP"
 REQUIRE = "KINTSUGI_TEST_REQUIRE"
+KNOWN_ONLY = {"1", "true", "yes"}
 
 
 def missing(reason: str) -> list[str]:
@@ -191,6 +192,9 @@ def needs(item, sources: Sources) -> list[str]:
 
 def register(config):
     """Declare the markers, leaving alone a name the configuration already describes."""
+    policy = os.environ.get(NO_SKIP, "").strip().lower()
+    if policy not in KNOWN_ONLY and policy not in {"", "0", "no", "false", "all"}:
+        raise pytest.UsageError(f"{NO_SKIP} expects a boolean or all, got {policy!r}")
     declared = {line.split(":")[0].strip() for line in config.getini("markers")}
     for name, text in MARKERS.items():
         if name not in declared:
@@ -252,7 +256,7 @@ def require(report):
         report.outcome = "failed"
         report.longrepr = f"{reason}\n{NO_SKIP}=all forbids skipping selected tests"
         return
-    if policy not in {"1", "true", "yes"} or not isinstance(report.longrepr, tuple):
+    if policy not in KNOWN_ONLY or not isinstance(report.longrepr, tuple):
         return
     reason = report.longrepr[2]
     if names := missing(reason):
