@@ -7,19 +7,25 @@ No two builds of one request give the same bytes: TensileLite's SolutionUIDs hol
 random bits, and the records hold times, process ids and CPU counts. ``view`` is what must
 agree between two builds whatever their worker, helper, CPU and host counts were: the job
 record, every library record, the scope, the gate's form rows, the freeze record and every
-published logic file, parsed. Each SolutionUID is replaced by its order of first appearance in
-the job's planned library order, so which row names which kernel is compared, and only what
+published logic file. Each SolutionUID is replaced by its order of first appearance in the
+job's planned library order, so which row names which kernel is compared, and only what
 ``RUN_DEPENDENT`` lists is normalized: counters, stage names, provenance and everything else
 stay. ``digest`` is the sha256 of a view and ``compare`` names what differs between two jobs.
 
-A job is viewed only if its freeze verifies, from the bytes that check hashed, and only if
-every library has one record, a sealed clean audit and the SolutionUIDs of its logic file.
-The audits' contents, ``evaluation/``, ``withdrawn-audit/`` and ``shards/`` are not part of a
-view. Nothing is written.
+A logic file is compared as text, line by line, once its SolutionUIDs are replaced: nothing
+in it is read as a number or a string, since TensileLite's loader and PyYAML read some
+scalars differently.
+
+The module compares what two verified freezes seal; it does not attest either job. A job is
+viewed only if its freeze verifies, from the bytes that check hashed, and only if its rows,
+records, published files and audits account for each other: one record and one sealed clean
+audit per row, one per helper a record lists, no other audit, and the same SolutionUIDs in a
+library's record, logic file and freeze entry. The audits' contents, ``evaluation/``,
+``withdrawn-audit/`` and ``shards/`` are not part of a view. Nothing is written.
 
 Usage: ``python -m kintsugi.advisor.zeroshot.identity JOB_A [JOB_B] [--json]``. With two jobs:
 exit 0 if they are identical, 1 if they differ; with one, its digest. Exit 2 for a job that
-cannot be viewed.
+cannot be viewed, and for any other error.
 """
 
 from __future__ import annotations
@@ -30,7 +36,7 @@ import json
 import os
 import re
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import NamedTuple
 
 from . import freeze, helpers
@@ -41,15 +47,18 @@ LIBRARY, LOGIC = "*/record_*.json", "*.yaml"
 ANY = "*"  # in a key path: any key or index
 RUN, ABSENT, HERE = "<run-dependent>", "<absent>", "<job>"
 MASKED, DROPPED, ORDINAL = "masked", "dropped", "order of first appearance"
-TIMELESS, UNBESIDE, UNHELPED = "time prefix removed", "siblings removed", "helper rows removed"
-BESIDE, LISTED = "relative to the job", "masked where the roots are listed"
-ROOTED = "job path replaced"
+TIMELESS, UNTIMED = "time prefix removed", "progress timing removed"
+UNHELPED, LISTED = "helper rows removed", "masked where the roots are listed"
+UNBESIDE, BESIDE = "neighbours removed, the rest from the job, sorted", "from the job, sorted"
+ROOTED, STAGED, UNNAMED = "job path replaced", "staging name removed", "helper identity removed"
 LIMIT = 50  # differences ``compare`` lists
+VERDICTS = ("complete", "incomplete")  # of a job that was frozen
 
 
 class Rule(NamedTuple):
     """One thing a view normalizes: the documents it is in, its key path there (``ANY``, or a
-    tuple of keys for any of them), how, and why two builds of one request may differ in it."""
+    tuple of keys for any of them; ``()`` for any text), how, and why two builds of one request
+    may differ in it."""
 
     where: tuple
     path: tuple
@@ -58,6 +67,8 @@ class Rule(NamedTuple):
 
 
 _BUILT = (JOB, LIBRARY)
+_PARSED = (JOB, LIBRARY, FROZEN, SCOPE, FORMS)  # the JSON documents
+_ROWS = ("libraries", "mx_libraries")
 _PUBLISHED = ("published", "mx_published")
 _MEASURED = (
     "wall_s",
@@ -68,7 +79,9 @@ _MEASURED = (
     "children_peak_rss_mb",
     "processes_started",
 )
+_SLOTS = ("cpus", "bound_by", "limits", "build_checks", "worker_memory_mb")
 _HASHES = ("sha256", "record_sha256", "audit_sha256")
+_SESSION = ("library_free", "session")
 
 RUN_DEPENDENT = (
     # Times, memory and processes. Stage names, their order, facts and counters stay.
@@ -76,37 +89,36 @@ RUN_DEPENDENT = (
     Rule(_BUILT, ("timing", "total", _MEASURED), MASKED, "what the whole run took"),
     Rule(_BUILT, ("timing", "stages", ANY, "workers"), MASKED, "processes a stage may run at once"),
     Rule(_BUILT, ("timing", "cpus"), MASKED, "CPUs of the machine and of the process"),
-    Rule((JOB,), ("timing", "discovery"), MASKED, "what discovery cost, here or in a cache"),
+    Rule((JOB,), ("timing", "discovery", ANY, _MEASURED), MASKED, "what a discovery result took"),
+    Rule(
+        (JOB,),
+        ("timing", "discovery", ANY, ("computed", "in_run")),
+        MASKED,
+        "whether this build, an earlier request of its server or a cache produced the result",
+    ),
     Rule(_BUILT, ("elapsed_s",), MASKED, "wall time"),
-    Rule(
-        (JOB,), (("libraries", "mx_libraries"), ANY, "elapsed_s"), MASKED, "a library's wall time"
-    ),
+    Rule((JOB,), (_ROWS, ANY, "elapsed_s"), MASKED, "a library's wall time"),
     Rule((LIBRARY,), ("log", ANY), TIMELESS, "a progress line starts with its time"),
-    Rule((LIBRARY,), ("build_check", "tail"), MASKED, "output lines with a timed progress bar"),
+    Rule(
+        (LIBRARY,),
+        ("build_check", "tail", ANY),
+        UNTIMED,
+        "the elapsed time and rate in a progress bar of the build check's output",
+    ),
     Rule((JOB,), ("workers",), MASKED, "library processes the build ran at once"),
-    Rule((JOB,), ("cpu_budget",), MASKED, "the CPU slots the build was given"),
+    Rule((JOB,), ("cpu_budget", _SLOTS), MASKED, "the CPU slots of the host and their bounds"),
     Rule((JOB,), ("shards",), DROPPED, "hosts and attempts of a multi-host build"),
-    # The session and the workers as processes.
-    Rule((JOB,), ("library_free", "session", "pid"), MASKED, "the session's process id"),
-    Rule((JOB,), ("library_free", "session", "tracer", "pid"), MASKED, "its tracer's process id"),
+    # The session and the workers as processes, and where the job stood.
+    Rule((JOB,), (*_SESSION, "pid"), MASKED, "the session's process id"),
+    Rule((JOB,), (*_SESSION, "tracer", "pid"), MASKED, "its tracer's process id"),
     Rule(
         (JOB,),
-        ("library_free", "session", "deny_roots"),
+        (*_SESSION, "deny_roots"),
         UNBESIDE,
-        "every directory beside the job is denied: which ones stood there is the run's layout",
+        "a session's guard denies every directory beside its job: which stood there is layout",
     ),
-    Rule(
-        (JOB,),
-        ("library_free", "session", ("deny_roots", "allowed_roots"), ANY),
-        BESIDE,
-        "a root of the session's guard at or under the job's parent: where the job stands",
-    ),
-    Rule(
-        (JOB,),
-        ("library_free", "session", "audit_file"),
-        BESIDE,
-        "the session's audit: a server keeps it beside its jobs",
-    ),
+    Rule((JOB,), (*_SESSION, "allowed_roots"), BESIDE, "a server allows its work directory"),
+    Rule((JOB,), (*_SESSION, "audit_file"), BESIDE, "a server keeps its audit beside its jobs"),
     Rule(
         (JOB, FROZEN),
         ("provenance", "server", "deny_roots"),
@@ -136,21 +148,28 @@ RUN_DEPENDENT = (
         (JOB,),
         ("written",),
         MASKED,
-        "sha256 of each record, audit (one per helper too) and logic file: UIDs, times, pids",
+        "sha256 of each record, audit and logic file: UIDs, times, pids; each name is checked",
     ),
-    Rule((FROZEN,), ("records",), MASKED, "the same hashes, as sealed"),
+    Rule((FROZEN,), ("records",), MASKED, "the same hashes, as sealed; each name is checked"),
     Rule((FROZEN,), (_PUBLISHED, ANY, _HASHES), MASKED, "of a logic file, its record and audit"),
     Rule((FROZEN,), ("job_record", "sha256"), MASKED, "of the job record, which holds times"),
     Rule((FROZEN,), ("list_digest",), MASKED, "of the list of logic file hashes"),
     Rule((FROZEN,), ("frozen_at",), MASKED, "when the job was frozen"),
-    # In any text of any document.
-    Rule((ANY,), (), ROOTED, "the job directory's own path"),
+    # In any text of the JSON documents.
+    Rule(_PARSED, (), ROOTED, "the job directory's own path"),
+    Rule(_PARSED, (), STAGED, "the random name of the directory a library is checked in"),
+    Rule(_PARSED, (), UNNAMED, "the index and process id of a helper that an error names"),
 )
 
-_FINAL = (MASKED, DROPPED, ORDINAL, LISTED)  # nothing under these is walked
+_FINAL = (MASKED, DROPPED, ORDINAL, LISTED, UNBESIDE, BESIDE)  # nothing under these is walked
+_TEXT = tuple(rule for rule in RUN_DEPENDENT if not rule.path)
 _GONE = object()
 _STAMP = re.compile(r"\s*\d+(?:\.\d+)?s ")  # "    12.3s " before a worker's progress message
+_PROGRESS = re.compile(r"\[\d+:\d+(?::\d+)?<[^\]\n]*\]")  # "[00:00<00:00, 32.76it/s]"
+_STAGING = re.compile(r"\.staging-[a-z0-9_]{8}(?![\w-])")  # tempfile's name in a library directory
+_HELPER = re.compile(r"\bhelper \d+ \(pid \d+\)")
 _PLAIN = re.compile(r"[A-Za-z_][\w-]*\Z")
+_HELPER_KEYS = ("helpers", "helpers_expected")
 
 
 def _indexed():
@@ -194,84 +213,175 @@ def normalized():
     ]
 
 
-class _Job:
-    """What normalizing a job's documents needs: its directory as the records name it, and
-    its SolutionUIDs in their order of first appearance."""
+def uid_key(uid):
+    """A SolutionUID as TensileLite reads it, so that two spellings of one UID are one: the
+    number, for an integer or for text its decoder accepts; else the text itself (also
+    wherever TensileLite cannot be imported)."""
+    if type(uid) is int:
+        return uid
+    try:
+        from tensilelite.SolutionIdGen import decode_solution_uid
 
-    def __init__(self, given, job, sealed):
+        return decode_solution_uid(uid)
+    except (ImportError, TypeError, ValueError):
+        return uid
+
+
+class _Job:
+    """What normalizing a job's documents needs: where the job stood when it was built, the
+    sealed audits, and its SolutionUIDs in their order of first appearance."""
+
+    def __init__(self, given, job, documents, hashes):
+        recorded = job.get("out_dir")
+        if not isinstance(recorded, str) or not os.path.isabs(recorded):
+            raise ValueError(f"{given}: the job record does not say where the job was built")
         # As recorded by the build, as given here and as resolved here: a job may be read
-        # through a symbolic link, or after it was moved.
-        roots = {os.path.abspath(given), os.path.realpath(given)}
-        if isinstance(job.get("out_dir"), str) and job["out_dir"]:
-            roots.add(job["out_dir"])
-        self.root = Path(os.path.realpath(given))
-        self.sealed = sealed  # {name: bytes} as the freeze check hashed them
-        self.parents = sorted({os.path.dirname(root) for root in roots}, key=len, reverse=True)
-        longest = sorted(roots, key=len, reverse=True)
-        self._roots = re.compile("(?:" + "|".join(map(re.escape, longest)) + r")(?![\w-])")
-        session = (job.get("library_free") or {}).get("session") or {}
-        self.lists_roots = isinstance(session.get("deny_roots"), list)
+        # through a symbolic link, or after it was moved. All three name this job.
+        roots = {recorded, os.path.abspath(given), os.path.realpath(given)}
+        longest = "|".join(map(re.escape, sorted(roots, key=len, reverse=True)))
+        # Whole path components only: neither a longer name nor a path that ends in the root.
+        self._roots = re.compile(rf"(?<![\w./-])(?:{longest})(?![\w.-])")
+        # Its neighbours are those of the build: never those of a link it is read through.
+        parent = os.path.dirname(recorded)
+        self.parent = parent if len(parent) > 1 else None
+        self.documents, self.hashes = documents, hashes
+        session = (job.get("library_free") or {}).get("session")
+        roots = session.get("deny_roots") if isinstance(session, dict) else None
+        self.lists_roots = isinstance(roots, list)
         self.order = {}
+        self.audits = set()  # the sealed audits a record of the job accounts for
         self.name = None  # the document being normalized
 
-    def rooted(self, text):
-        return self._roots.sub(HERE, text)
+    # --- SolutionUIDs --------------------------------------------------------------------------
 
     def add(self, uid, name):
         if not freeze.is_uid(uid):
             raise ValueError(f"{name}: {uid!r} is not a SolutionUID")
-        self.order.setdefault((type(uid).__name__, uid), len(self.order))
+        self.order.setdefault(uid_key(uid), len(self.order))
 
     def ordinal(self, uid):
         if uid is None:
             return None
         try:
-            return f"uid {self.order[type(uid).__name__, uid]}"
+            return f"uid {self.order[uid_key(uid)]}"
         except (KeyError, TypeError):
             raise ValueError(
                 f"{self.name}: SolutionUID {uid!r} is in no logic file or record of the job"
             ) from None
 
+    # --- text ----------------------------------------------------------------------------------
+
+    def rooted(self, text):
+        if HERE in text:  # it would read like a path of the job
+            raise ValueError(f"{self.name}: a text holds the placeholder {HERE!r}")
+        return self._roots.sub(HERE, text)
+
+    def staged(self, text):
+        return _STAGING.sub(".staging-*", text)
+
+    def unnamed(self, text):
+        return _HELPER.sub("a helper", text)
+
+    def text(self, value):
+        for rule in _TEXT:
+            value = _HOW[rule.how](self, value)
+        return value
+
     def timeless(self, line):
         found = _STAMP.match(line) if isinstance(line, str) else None
         return line[found.end() :] if found else line
 
+    def untimed(self, line):
+        return _PROGRESS.sub(f"[{RUN}]", line) if isinstance(line, str) else line
+
+    # --- the session's guard -------------------------------------------------------------------
+
+    def _placed(self, path):
+        """A path of the session's guard: one at or under the job's parent, from the job."""
+        if not isinstance(path, str):
+            return path
+        text = self.text(path)
+        parent = self.parent
+        if text == path and parent and (path == parent or path.startswith(parent + "/")):
+            return f"{HERE}/..{path[len(parent):]}"
+        return text
+
+    def beside(self, value):
+        if isinstance(value, list):  # a set of roots, sorted by the build as it stood there
+            return sorted((self._placed(root) for root in value), key=str)
+        return self._placed(value)
+
     def unbeside(self, roots):
         if not isinstance(roots, list):
             return roots
-        return [
+        kept = [
             root
             for root in roots
-            if not (isinstance(root, str) and os.path.dirname(root) in self.parents)
+            if not (isinstance(root, str) and self.parent and os.path.dirname(root) == self.parent)
         ]
-
-    def beside(self, path):
-        """A path at or under the job's parent directory, outside the job, from the job."""
-        if isinstance(path, str) and self.rooted(path) == path:
-            for parent in self.parents:
-                if len(parent) > 1 and (path == parent or path.startswith(parent + "/")):
-                    return f"{HERE}/..{path[len(parent):]}"
-        return path
+        return self.beside(kept)
 
     def listed(self, count):
         return RUN if self.lists_roots else count
 
+    # --- audits --------------------------------------------------------------------------------
+
+    def audited(self, record):
+        """Check that the audit a library record names is sealed, clean and its worker's."""
+        audit = record.get("library_free_audit")
+        name = f"audit/{Path(str((audit or {}).get('file'))).name}"
+        sealed = self.documents.get(name)
+        if (
+            not _clean(sealed)
+            or type(audit.get("pid")) is not int
+            or sealed.get("pid") != audit["pid"]
+            or name in self.audits
+        ):
+            raise ValueError(
+                f"{self.name}: its library-free audit is not sealed, clean and its own"
+            )
+        self.audits.add(name)
+
     def unhelped(self, audit):
-        """A ``library_free_audit`` without its helper rows, once each is accounted for."""
+        """A ``library_free_audit`` without its helper rows, once each is accounted for by a
+        sealed audit: the rule of ``helpers.unaccounted``, on the bytes the freeze hashed."""
         if not isinstance(audit, dict):
             return audit
-        owner = self.root / "audit" / Path(str(audit.get("file"))).name
-        problem = helpers.unaccounted(audit, owner)
-        if problem:
-            raise ValueError(f"{self.name}: {problem}")
-        for row in audit.get("helpers") or []:  # read from the job again: still the sealed bytes
-            name = f"audit/{helpers.audit_path(owner, row['helper']).name}"
-            if (self.root / name).read_bytes() != self.sealed.get(name):
-                raise ValueError(f"{self.name}: {name} is not the audit that was verified")
-        kept = {k: v for k, v in audit.items() if k not in ("helpers", "helpers_expected")}
+        if set(audit) & set(_HELPER_KEYS):
+            rows, expected = audit.get("helpers"), audit.get("helpers_expected")
+            if type(expected) is not int or not isinstance(rows, list) or len(rows) != expected:
+                raise ValueError(f"{self.name}: the helpers listed are not the helpers expected")
+            owner = Path(str(audit.get("file"))).name
+            for index, row in enumerate(rows, 1):
+                name = f"audit/{helpers.audit_path(owner, index).name}"
+                why = self._helper(row, index, name)
+                if why or name in self.audits:
+                    raise ValueError(f"{self.name}: helper {index} {why or 'shares an audit'}")
+                self.audits.add(name)
+        kept = {key: value for key, value in audit.items() if key not in _HELPER_KEYS}
         if kept.get("helpers_failed") is None:  # set only when a helper failed
             kept.pop("helpers_failed", None)
         return kept
+
+    def _helper(self, row, index, name):
+        """Why a helper row is not accounted for by the sealed audit ``name``, or None."""
+        if not isinstance(row, dict) or row.get("helper") != index:
+            return "is not listed"
+        if row.get("exit") != 0:
+            return f"exited with {row.get('exit')}"
+        summary = row.get("audit")
+        if not isinstance(summary, dict) or Path(str(summary.get("file"))).name != Path(name).name:
+            return "recorded no audit of its own"
+        sealed = self.documents.get(name)
+        if not _clean(sealed):
+            return "has no sealed, clean audit"
+        if type(row.get("pid")) is not int or sealed.get("pid") != row["pid"]:
+            return "has the audit of another process"
+        if summary.get("sha256") not in (None, self.hashes[name]):
+            return "reported another audit than the sealed one"
+        return None
+
+    # --- the walk ------------------------------------------------------------------------------
 
     def normalize(self, name, kind, document):
         self.name = name
@@ -287,20 +397,37 @@ class _Job:
             found = {}
             for key, item in value.items():
                 item = self._walk(item, kind, (*path, key))
-                if item is _GONE:
-                    continue
-                key = key if isinstance(key, str) else str(key)  # YAML keys need not be text
-                if key in found:
-                    raise ValueError(f"{self.name}: two keys read {key!r} at {_text(path)}")
-                found[key] = item
+                if item is not _GONE:
+                    found[key] = item
             return found
         if isinstance(value, list):
             return [self._walk(item, kind, (*path, index)) for index, item in enumerate(value)]
-        if isinstance(value, str):
-            return self.rooted(value)
-        if value is None or isinstance(value, (bool, int, float)):
-            return value
-        return str(value)  # a YAML date, say: a view holds JSON values only
+        return self.text(value) if isinstance(value, str) else value
+
+    def lines(self, name, data, uids):
+        """The text of a logic file, line by line, with the SolutionUID of each solution
+        (``uids``: as the freeze reads them, in file order) replaced by its ordinal."""
+        import yaml
+
+        self.name = name
+        loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+        try:
+            text = data.decode("utf-8")
+            spans = _uid_spans(yaml.parse(text, Loader=loader), yaml)
+            if len(spans) != len(uids):
+                raise ValueError(f"{len(spans)} SolutionUIDs in the text of {len(uids)} solutions")
+            pieces, last = [], 0
+            for (start, end), uid in zip(spans, uids):
+                held = yaml.load(text[start:end], Loader=loader)  # nosec B506 - a safe loader
+                if start < last or type(held) is not type(uid) or held != uid:
+                    raise ValueError(f"{text[start:end]!r} is not the SolutionUID {uid!r}")
+                pieces += [text[last:start], self.ordinal(uid)]
+                last = end
+        except (yaml.YAMLError, UnicodeDecodeError, StopIteration) as error:
+            raise ValueError(f"{name}: not a logic file: {error}") from None
+        except ValueError as error:
+            raise ValueError(f"{name}: {error}") from None
+        return "".join([*pieces, text[last:]]).split("\n")
 
 
 _HOW = {
@@ -308,31 +435,76 @@ _HOW = {
     DROPPED: lambda job, value: _GONE,
     ORDINAL: _Job.ordinal,
     TIMELESS: _Job.timeless,
+    UNTIMED: _Job.untimed,
     UNBESIDE: _Job.unbeside,
     BESIDE: _Job.beside,
     LISTED: _Job.listed,
     UNHELPED: _Job.unhelped,
+    ROOTED: _Job.rooted,
+    STAGED: _Job.staged,
+    UNNAMED: _Job.unnamed,
 }
+
+
+def _uid_spans(events, yaml):
+    """``[(start, end)]``: where the text the parser's ``events`` are of holds each scalar
+    that ``RUN_DEPENDENT`` replaces in a logic file, in file order."""
+    spans = []
+
+    def node(event, path):
+        if isinstance(event, yaml.ScalarEvent):
+            if path and getattr(_rule(LOGIC, path), "how", None) == ORDINAL:
+                spans.append((event.start_mark.index, event.end_mark.index))
+        elif isinstance(event, yaml.SequenceStartEvent):
+            for index, item in enumerate(iter(lambda: next(events), None)):
+                if isinstance(item, yaml.SequenceEndEvent):
+                    return
+                node(item, (*path, index))
+        elif isinstance(event, yaml.MappingStartEvent):
+            for key in events:
+                if isinstance(key, yaml.MappingEndEvent):
+                    return
+                if not isinstance(key, yaml.ScalarEvent):
+                    raise ValueError("a mapping key that is not a scalar")
+                node(next(events), (*path, key.value))
+
+    for event in events:
+        if isinstance(event, yaml.DocumentStartEvent):
+            node(next(events), ())
+    return spans
+
+
+def _clean(audit):
+    """Whether a sealed audit file records a guard that saw no violation."""
+    return (
+        isinstance(audit, dict)
+        and audit.get("library_free") is True
+        and audit.get("violations") in ([], 0)
+    )
+
+
+def _unique(pairs):
+    found = dict(pairs)
+    if len(found) != len(pairs):
+        raise ValueError("a key is given twice")
+    return found
 
 
 def _json(name, data):
     try:
-        return json.loads(data)
+        return json.loads(data, object_pairs_hook=_unique)
     except ValueError as error:
-        raise ValueError(f"{name}: not JSON: {error}") from None
+        raise ValueError(f"{name}: not JSON a build writes: {error}") from None
 
 
-def _logic(name, data):
+def _solution_uids(name, data):
+    """The SolutionUIDs of a logic file's bytes, by the freeze's own reader."""
     import yaml
 
-    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
     try:
-        document = yaml.load(data, Loader=loader)  # nosec B506 - a safe loader either way
-    except yaml.YAMLError as error:
-        raise ValueError(f"{name}: not YAML: {error}") from None
-    if not isinstance(document, dict) or not isinstance(document.get("Solutions"), list):
-        raise ValueError(f"{name}: a logic file without a Solutions list")
-    return document
+        return freeze._solutions_in(data)
+    except (yaml.YAMLError, ValueError) as error:
+        raise ValueError(f"{name}: not a logic file: {error}") from None
 
 
 def _library(document, row=False):
@@ -354,21 +526,36 @@ def _is_record(name):
     return directory != "audit" and base.startswith("record_") and base.endswith(".json")
 
 
-def view(job_dir):
-    """The canonical view of the finished job in ``job_dir``: ``{name in the job: document}``.
+def _is_logic(name):
+    return Path(name).suffix in freeze.LOGIC
 
-    ValueError, with the reason, for a directory without a job record, a freeze that does not
-    verify, a file that cannot be parsed, a ``scope.json`` that is not the job record's scope,
-    a library row without exactly one record, a record whose audit is not sealed and clean
-    (its helpers' too), and a published library whose record, logic file and freeze entry do
-    not list the same SolutionUIDs.
+
+def _within(root, name):
+    """The file ``name`` of the job in ``root``; ValueError if the name leads out of it."""
+    parts = PurePosixPath(name).parts if isinstance(name, str) else ()
+    if not parts or ".." in parts or parts[0] == "/" or (root / name).resolve() != root / name:
+        raise ValueError(f"{name!r} is not a file of the job")
+    return root / name
+
+
+def view(job_dir):
+    """The canonical view of the finished job in ``job_dir``: ``{name in the job: document}``,
+    a JSON document as its values and a logic file as its lines.
+
+    ValueError, with the reason, for a job this module cannot vouch for: a directory without
+    a job record; a freeze that does not verify; a file that cannot be parsed; a job record
+    without its build directory or the verdict the freeze sealed; a ``scope.json`` or form
+    rows that are not the sealed ones; rows, records and published files that are not one to
+    one; an audit that is not sealed, clean and of the worker or helper a record lists, or
+    that no record lists; and a library whose record, logic file and freeze entry do not
+    hold the same SolutionUIDs, each once.
     """
     given = Path(job_dir)
-    if not (given / JOB).is_file():
-        raise ValueError(f"{given} has no {JOB}")
     try:
+        if not (given / JOB).is_file():
+            raise ValueError(f"{given} has no {JOB}")
         return _view(given)
-    except (OSError, LookupError, TypeError, AttributeError) as error:
+    except (OSError, LookupError, TypeError, AttributeError, RecursionError) as error:
         # A file that cannot be read, or a record of another shape: never a comparison.
         raise ValueError(f"{given}: {type(error).__name__}: {error}") from None
 
@@ -383,80 +570,93 @@ def _view(given):
     if hashlib.sha256(sealed).hexdigest() != check["digest"]:
         raise ValueError(f"{given}: {FROZEN} is not the record that was verified")
     documents = {name: _json(name, data) for name, data in files.items()}
-    job = documents[JOB]
+    hashes = {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}
+    job, frozen = documents[JOB], _json(FROZEN, sealed)
     records = {name: found for name, found in documents.items() if _is_record(name)}
     if not isinstance(job, dict) or not all(isinstance(r, dict) for r in records.values()):
         raise ValueError(f"{given}: a record that is not a JSON object")
-    context = _Job(given, job, files)
+    verdict = job.get("verdict")
+    if (verdict or {}).get("status") not in VERDICTS or frozen.get("verdict") != verdict:
+        raise ValueError(f"{given}: the job record does not hold the verdict the freeze sealed")
+    if not (root / SCOPE).is_file():
+        raise ValueError(f"{given} has no {SCOPE}")
+    scope = _json(SCOPE, (root / SCOPE).read_bytes())  # the one file here the freeze does not seal
+    if not _equal(scope, job.get("scope")) or not _equal(scope, frozen.get("scope")):
+        raise ValueError(f"{given}: {SCOPE} is not the scope the job and its freeze hold")
+    forms = (job.get("coverage") or {}).get("variants") or {}
+    if (FORMS in files or forms.get("rows_file")) and (
+        forms.get("rows_file") != FORMS or forms.get("rows_sha256") != hashes.get(FORMS)
+    ):
+        raise ValueError(f"{given}: {FORMS} is not the form rows the gate recorded")
+    context = _Job(given, job, documents, hashes)
     # One record per row, in the planned order of the job's rows.
     by_library = {}
     for name, record in sorted(records.items()):
         if by_library.setdefault(_library(record), name) != name:
             raise ValueError(f"{name}: a second record of {_named(_library(record))}")
     rows = [*(job.get("libraries") or []), *(job.get("mx_libraries") or [])]
-    planned = []
+    planned, wrote = [], set()
     for row in rows:
         key = _library(row, row=True)
         if key not in by_library:
             raise ValueError(f"{given}: no record, or two rows, of {_named(key)}")
         planned.append(by_library.pop(key))
+        if row.get("logic_file"):
+            wrote.add(planned[-1])
     if by_library:
         raise ValueError(f"{sorted(by_library.values())[0]}: a record of no row of the job")
-    published = {item["record"]: item for item in check["published"] + check["mx_published"]}
-    if set(published) - set(planned):
-        raise ValueError(f"{given}: a published library without a record")
+    # One freeze entry per published row, each with a logic file of its own.
+    entries = check["published"] + check["mx_published"]
+    published = {item["record"]: item for item in entries}
+    if (
+        len(published) != len(entries)
+        or len({item["file"] for item in entries}) != len(entries)
+        or set(published) != wrote
+    ):
+        raise ValueError(f"{given}: its published libraries are not its rows with a logic file")
     logic = {}
     for name in planned:
         record = records[name]
-        # The audit the record names is sealed and clean; its contents are not compared.
-        audit = record.get("library_free_audit") or {}
-        sealed_audit = documents.get(f"audit/{Path(str(audit.get('file'))).name}")
-        if (
-            not isinstance(sealed_audit, dict)
-            or sealed_audit.get("library_free") is not True
-            or sealed_audit.get("violations")
-        ):
-            raise ValueError(f"{name}: its library-free audit is not sealed and clean")
+        context.name = name
+        context.audited(record)
         kernels = record.get("kernels") or []
         listed = [k.get("solution_uid") if isinstance(k, dict) else None for k in kernels]
         item = published.get(name)
         if item is not None:
-            data = (root / item["file"]).read_bytes()
+            if _library(item, row=True) != _library(record):
+                raise ValueError(f"{name}: the freeze entry is of another library")
+            data = _within(root, item["file"]).read_bytes()
             if hashlib.sha256(data).hexdigest() != item["sha256"]:
                 raise ValueError(f"{item['file']}: not the file that was verified")
-            logic[item["file"]] = _logic(item["file"], data)
-            in_file = [
-                solution.get("SolutionUID") if isinstance(solution, dict) else None
-                for solution in logic[item["file"]]["Solutions"]
-            ]
+            in_file = _solution_uids(item["file"], data)
             for uid in in_file:
                 context.add(uid, item["file"])
-            # The freeze's own binding: the file's solutions are the record's kernels.
-            if sorted(map(repr, in_file)) != sorted(map(repr, listed)) or len(set(in_file)) != len(
-                in_file
+            # The freeze's binding, on UIDs as TensileLite reads them: each kernel of the
+            # record is one row of the file, and the freeze entry lists the record's.
+            keys = [uid_key(uid) for uid in in_file]
+            if len(set(keys)) != len(keys) or sorted(keys, key=repr) != sorted(
+                map(uid_key, listed), key=repr
             ):
                 raise ValueError(f"{item['file']}: its solutions are not the kernels of {name}")
-            if item.get("solution_uids", listed) != listed:  # freezes list them since late 2026
-                raise ValueError(f"{name}: the freeze lists other SolutionUIDs")
+            if item.get("solution_uids") != listed:
+                raise ValueError(f"{name}: the freeze does not list its SolutionUIDs")
+            logic[item["file"]] = context.lines(item["file"], data, in_file)
         for uid in listed:
             if uid is not None:
                 context.add(uid, name)
-    if not (root / SCOPE).is_file():
-        raise ValueError(f"{given} has no {SCOPE}")
-    scope = _json(SCOPE, (root / SCOPE).read_bytes())
-    if scope != job.get("scope"):  # the one file of a view that the freeze does not seal
-        raise ValueError(f"{given}: {SCOPE} is not the scope the job record holds")
     found = {
         JOB: context.normalize(JOB, JOB, job),
-        FROZEN: context.normalize(FROZEN, FROZEN, _json(FROZEN, sealed)),
+        FROZEN: context.normalize(FROZEN, FROZEN, frozen),
         SCOPE: context.normalize(SCOPE, SCOPE, scope),
     }
     if FORMS in documents:
         found[FORMS] = context.normalize(FORMS, FORMS, documents[FORMS])
     for name, record in records.items():
         found[name] = context.normalize(name, LIBRARY, record)
-    for name, document in logic.items():
-        found[name] = context.normalize(name, LOGIC, document)
+    found.update(logic)
+    orphan = sorted(n for n in files if n.startswith("audit/") and n not in context.audits)
+    if orphan:
+        raise ValueError(f"{orphan[0]}: an audit of no worker or helper the records list")
     return found
 
 
@@ -471,13 +671,13 @@ def digest(view):
 
 def time_limited(view):
     """``[{"library", "file", "integer_status"}]``: the libraries of a view whose minimum-cover
-    solve stopped on its time limit. What such a solve reports depends on the load of the
-    machine in any build."""
+    solve stopped on its time limit, with or without a solution. What such a solve reports
+    depends on the load of the machine in any build."""
     found = []
     for name, record in sorted(view.items()):
         cover = record.get("minimum_cover") if _is_record(name) else None
         status = cover.get("integer_status") if isinstance(cover, dict) else None
-        if isinstance(status, str) and status.startswith("time limit"):
+        if isinstance(status, str) and "time limit" in status.lower():
             library = _named(_library(record))
             found.append({"library": library, "file": name, "integer_status": status})
     return found
@@ -491,16 +691,18 @@ def _owners(view):
         for index, item in enumerate(view[FROZEN].get(group) or []):
             library = _named(_library(item, row=True))
             found[(item["file"],)] = found[FROZEN, group, index] = library
-    for group in ("libraries", "mx_libraries"):
+    for group in _ROWS:
         for index, row in enumerate(view[JOB].get(group) or []):
             found[JOB, group, index] = _named(_library(row, row=True))
     return found
 
 
 def _text(path):
-    """A key path as text: ``kernels[2].genome.a``."""
+    """A key path as text: ``kernels[2].genome.a``; in a logic file, ``line 12``."""
+    if _is_logic(path[0]):
+        return " ".join(f"line {part + 1}" for part in path[1:])
     text = ""
-    for part in path:
+    for part in path[1:]:
         if isinstance(part, int):
             text += f"[{part}]"
         elif _PLAIN.match(part):
@@ -523,7 +725,14 @@ def _brief(value, length=160):
 
 
 def _same(a, b):
-    return type(a) is type(b) and (a == b or (a != a and b != b))  # NaN is NaN
+    """Whether two values that are not both mappings or both lists print the same JSON."""
+    if type(a) is not type(b) or isinstance(a, (dict, list)):
+        return False
+    return repr(a) == repr(b) if isinstance(a, float) else a == b  # NaN is NaN, -0.0 is not 0.0
+
+
+def _equal(a, b):
+    return next(_differences(a, b), None) is None
 
 
 def _differences(a, b, path=()):
@@ -544,7 +753,7 @@ def _differences(a, b, path=()):
                     a[index] if index < len(a) else ABSENT,
                     b[index] if index < len(b) else ABSENT,
                 )
-    elif isinstance(a, (dict, list)) or isinstance(b, (dict, list)) or not _same(a, b):
+    elif not _same(a, b):
         yield path, a, b
 
 
@@ -553,34 +762,37 @@ def compare(job_a, job_b, limit=LIMIT):
     "differences", "difference_count", "time_limited", "normalized"}``.
 
     ``differences`` holds the first ``limit`` places the two views differ in, each with its
-    file, library if it is one's, key path and both values. ``time_limited`` lists the libraries
-    of either job whose minimum-cover solve stopped on its time limit (``time_limited``): they
-    are compared like everything else, and a difference there has this cause. ``normalized``
-    is ``RUN_DEPENDENT``. ValueError if either job cannot be viewed (``view``).
+    file, library if it is one's, key path (the line, in a logic file) and both values.
+    ``time_limited`` lists the libraries of either job whose minimum-cover solve stopped on
+    its time limit (``time_limited``): they are compared like everything else, and a
+    difference there has this cause. ``normalized`` is ``RUN_DEPENDENT``. ValueError if
+    either job cannot be viewed (``view``).
     """
     views = [view(job_a), view(job_b)]
     digests = [digest(found) for found in views]
     owners = {**_owners(views[1]), **_owners(views[0])}
-    found = []
+    found, count = [], 0
     for path, a, b in _differences(*views):
-        library = owners.get(path[:1]) or owners.get(path[:3])
-        found.append(
-            {
-                "file": path[0],
-                **({"library": library} if library else {}),
-                "path": _text(path[1:]),
-                "a": _brief(a),
-                "b": _brief(b),
-            }
-        )
-    if not found and digests[0] != digests[1]:  # never identical by an oversight of the walk
-        found = [{"file": None, "path": "", "a": digests[0], "b": digests[1]}]
+        count += 1
+        if len(found) < limit:
+            library = owners.get(path[:1]) or owners.get(path[:3])
+            found.append(
+                {
+                    "file": path[0],
+                    **({"library": library} if library else {}),
+                    "path": _text(path),
+                    "a": _brief(a),
+                    "b": _brief(b),
+                }
+            )
+    if (count == 0) != (digests[0] == digests[1]):  # the walk and the digest always agree
+        raise ValueError(f"{job_a}, {job_b}: {count} differences, digests {digests}")
     return {
-        "identical": digests[0] == digests[1],
+        "identical": count == 0,
         "digests": digests,
-        "verdicts": [(each[JOB].get("verdict") or {}).get("status") for each in views],
-        "differences": found[:limit],
-        "difference_count": len(found),
+        "verdicts": [each[JOB]["verdict"]["status"] for each in views],
+        "differences": found,
+        "difference_count": count,
         "time_limited": [
             {"job": side, **item} for side, each in zip("ab", views) for item in time_limited(each)
         ],
@@ -592,7 +804,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="python -m kintsugi.advisor.zeroshot.identity",
         description="Compare two frozen zero-shot jobs (exit 0: the same build, 1: they "
-        "differ), or print the digest of one. Exit 2: a job cannot be viewed.",
+        "differ), or print the digest of one. Exit 2: a job cannot be viewed, or any error.",
     )
     parser.add_argument("job_a", metavar="JOB_A", help="a frozen job directory")
     parser.add_argument("job_b", metavar="JOB_B", nargs="?", help="the job to compare it with")
