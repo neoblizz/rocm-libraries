@@ -70,14 +70,17 @@ def _digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def _record_names(root):
+def _record_names(root, sharded=False):
     """The per-library records, the worker audits and the gate's form rows under ``root``, by
-    the name each has there. ValueError for one reached through a symbolic link: it would
-    stand for another file."""
+    the name each has there; of a job built by several hosts (``sharded``) none of its
+    transport. ValueError for one reached through a symbolic link: it would stand for another
+    file."""
     names = []
     paths = [*root.glob("*/record_*.json"), *root.glob("audit/*.json"), *root.glob(FORMS)]
     for path in sorted(paths):
         name = path.relative_to(root).as_posix()
+        if sharded and name.split("/")[0] == SHARDS:
+            continue
         if path.resolve() != path:
             raise ValueError(f"{name}: a symbolic link, not a file a worker wrote")
         names.append(name)
@@ -221,7 +224,7 @@ def freeze(out_dir, result, job_sha256=None):
     if unlisted:
         raise FreezeError(f"logic files that are not published libraries: {', '.join(unlisted)}")
     try:
-        records = {name: _sha(root / name) for name in _record_names(root)}
+        records = {name: _sha(root / name) for name in _record_names(root, sharded)}
     except ValueError as error:
         raise FreezeError(str(error)) from None
     for item in every:  # as hashed from the bytes that were parsed
@@ -325,7 +328,7 @@ def verified(out_dir):
         added = sorted(set(_logic_files(root, sharded)) - set(listed))
         if added:
             return mismatch(f"{added[0]}: not in the frozen list")
-        names = _record_names(root)
+        names = _record_names(root, sharded)
         for name, sha in sorted(document["records"].items()):
             if name not in names:
                 return mismatch(f"{name}: missing")

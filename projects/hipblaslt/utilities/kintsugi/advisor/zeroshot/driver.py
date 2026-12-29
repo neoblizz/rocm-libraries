@@ -89,18 +89,17 @@ def served_types(arch, progress=None, workers=None):
 def _guard(out_dir, deny, audit_path, stage=None):
     """A job process's guard: earlier jobs beside this one are denied, the job itself and the
     package's own pattern digest (even when the package is a sibling) are not. An attempt of
-    a sharded build (``stage``: the tree it writes) is also denied the job's shard directory
-    outside that tree: the transport, and what other attempts wrote."""
+    a sharded build (``stage``: the tree it writes) is denied the job as well, outside that
+    tree: what is published, the transport, and what other attempts wrote."""
     siblings = [
         path
         for path in guard_module.existing_children(Path(out_dir).parent, keep=[out_dir])
         if Path(path).is_dir()
     ]
     table = always_on_module.SHIPPED_FILE
-    private = [str(Path(out_dir) / shards_module.DIRECTORY)] if stage else []
     return guard_module.LibraryFree(
-        denied_roots=[*deny, *siblings, *private],
-        allowed_roots=[out_dir, table, os.path.realpath(table), *([stage] if stage else [])],
+        denied_roots=[*deny, *siblings, *([out_dir] if stage else [])],
+        allowed_roots=[stage or out_dir, table, os.path.realpath(table)],
         log_path=audit_path,
     )
 
@@ -585,6 +584,7 @@ def library_pool(budget, limit=None, cancelled=None, helpers=0):
         yield submit
 
 
+@shards_module.ended_with_build
 def build_all(
     arch,
     out_dir,

@@ -9,7 +9,6 @@ libraries are the stub's (``parallel_harness``): no generator, scorer or GPU.
 
 import contextlib
 import errno
-import gc
 import hashlib
 import json
 import os
@@ -164,11 +163,14 @@ def test_a_job_built_by_any_number_of_hosts_is_the_job_of_one(
     record = json.loads((job / "a" / "record_NN.json").read_text())
     assert record["logic_file"] == str(job / "a" / f"{harness.ARCH}_Stub_a_NN.yaml")
     assert record["library_free_audit"]["file"] == str(job / "audit" / "a_NN.json")
-    # Its guard gave it its own stage and denied it the rest of the shard directory.
+    # Its guard gave it its own stage and denied it the rest of the job.
     audit = json.loads((job / "audit" / "a_NN.json").read_text())
-    assert str(job / "shards") in audit["denied_roots"]
-    stages = [root for root in audit["allowed_roots"] if root.startswith(str(job / "shards"))]
+    assert str(job) in audit["denied_roots"]
+    stages = [root for root in audit["allowed_roots"] if root.startswith(str(job))]
     assert len(stages) == 1 and stages[0].endswith("/tree")
+    # The freeze takes no file of the transport for a record of the job.
+    (job / "shards" / "record_extra.json").write_text("{}")
+    assert freeze.verify(job)["status"] == "verified"
     # One trace of the coordinator cannot show what other hosts read.
     with pytest.raises(attest.AttestError, match="sharded build"):
         attest._review(job, b"")
@@ -407,6 +409,10 @@ def test_an_outcome_must_be_of_the_claim_that_took_the_attempt(tmp_path, monkeyp
     other = min(first._open())
     shards._publish(job / "shards" / "outcome" / f"{other[0]}.{other[1]}", {"schema": "x"})
     assert first._claim(*other) is False
+    # A file among the offers that is no offer of this plan is looked past.
+    (job / "shards" / "offers" / f"{other[0]}.7").write_text("{}")
+    assert (other[0], 7) in second._open() and second._claim(other[0], 7) is False
+    assert other in second._open() and (other[0], 7) not in second._open()
     # What a host publishes names the claim: plan, task file, attempt, host and nonce.
     bound = first._bound(key)
     task = (job / "shards" / "tasks" / f"{key[0]}.json").read_bytes()
@@ -495,6 +501,54 @@ def test_a_stopped_build_resumes_and_builds_no_published_library_again(
         with pytest.raises(shards.ShardError, match="holds a job record"):
             cases.build(job, **settings)
     assert freeze.verify(job)["status"] == "verified"
+
+
+def test_a_resume_is_held_to_the_scope_the_stopped_build_wrote(tmp_path, monkeypatch):
+    """Also where its coordinator stopped before a batch was complete."""
+    cases.install(monkeypatch, LABELS)
+    job = tmp_path / "shards" / "job"
+    with pytest.raises(Cancelled):
+        cases.build(job, cancelled=lambda: True)
+    (job / "shards" / "batches" / "1.json").unlink()  # as if it had stopped before that
+    scope = json.loads((job / "scope.json").read_text())
+    resumed = shards.Coordinator(harness.ARCH, job, lease_s=cases.LEASE_S, resume=True)
+    with pytest.raises(shards.ShardError, match="its scope differs"):
+        resumed.scope(dict(scope, types=scope["types"][:1]))
+    resumed.scope(scope)
+    resumed.close("stopped")
+
+
+def test_what_a_stopped_coordinators_host_built_under_a_violation_is_built_again(
+    tmp_path, monkeypatch, plain
+):
+    """The session of a coordinator that stopped is in no job record: what its own host
+    built stands on what each outcome states of that session's guard."""
+    cases.install(monkeypatch, LABELS)
+    job = tmp_path / "shards" / "job"
+    journals = job / "shards" / "published"
+    with fakes.session(tmp_path):
+        with pytest.raises(Cancelled):
+            cases.build(job, cancelled=lambda: len(list(journals.glob("*"))) >= 2)
+        name = sorted(path.name for path in journals.iterdir())[0]
+        path = job / "shards" / "outcome" / name
+        outcome = json.loads(path.read_text())
+        assert outcome["guard"] == {"status": "guarded", "violations": 0}
+        path.write_text(json.dumps(dict(outcome, guard={"status": "guarded", "violations": 1})))
+        result = cases.build(job, resume=True)
+    rows = {f"{row['task']}.1": row["attempts"] for row in result["shards"]["tasks"]}
+    first, second = rows[name]
+    assert (first["outcome"], second["outcome"]) == ("refused", "published")
+    assert "recorded 1 violations" in first["reason"]
+    # What it had published left the job before the library was built again.
+    assert cases.comparable(result) == plain
+    assert freeze.verify(job)["status"] == "verified"
+
+
+def test_a_build_whose_own_host_ends_fails_instead_of_waiting(tmp_path, monkeypatch):
+    cases.install(monkeypatch, LABELS)
+    monkeypatch.setattr(shards.Host, "misplaced", lambda self, plan: "another directory here")
+    with pytest.raises(shards.ShardError, match="the coordinator's own host ended"):
+        cases.build(tmp_path / "shards" / "job")
 
 
 def test_a_killed_coordinator_is_resumed_beside_the_host_that_kept_working(
@@ -713,29 +767,30 @@ def test_a_job_is_not_resumed_while_its_coordinator_writes_the_job_record(tmp_pa
         cases.build(job, lease_s=4.0, resume=True)
 
 
-def test_a_file_is_placed_by_a_move_where_links_stay_in_one_directory(tmp_path, monkeypatch):
-    (tmp_path / "stage").mkdir()
-    (tmp_path / "job").mkdir()
-    source, target = tmp_path / "stage" / "x.yaml", tmp_path / "job" / "x.yaml"
-    source.write_text("one")
-    shards._place(source, target)
-    assert target.read_text() == "one" and source.samefile(target)
-    shards._place(source, target)  # the answer of the first link was lost: still this file
-    other = tmp_path / "stage" / "y.yaml"
-    other.write_text("two")
-    with pytest.raises(FileExistsError):
-        shards._place(other, target)
-    assert target.read_text() == "one"
-
-    def link(first, second):
-        raise OSError(errno.EXDEV, "links stay within a directory here")
-
-    monkeypatch.setattr(os, "link", link)
-    with pytest.raises(FileExistsError):
-        shards._place(other, target)
-    moved = tmp_path / "job" / "y.yaml"
-    shards._place(other, moved)
-    assert moved.read_text() == "two" and not other.exists() and target.read_text() == "one"
+def test_a_published_file_is_a_copy_that_its_stage_cannot_change(tmp_path):
+    tree = tmp_path / "stage" / "tree"
+    (tree / "a").mkdir(parents=True)
+    staged, part = tree / "a" / "x.yaml", tmp_path / ".x.yaml.part"
+    staged.write_text("one")
+    stated = hashlib.sha256(b"one").hexdigest()
+    with open(staged, "r+") as writer:  # a worker that kept its file open
+        shards._copy(tree, "a/x.yaml", stated, part)
+        writer.write("two")
+    assert part.read_text() == "one" and not part.samefile(staged)
+    # Other bytes than the record states, a link, a way out of the stage, a pipe: refused,
+    # and the pipe is not waited for.
+    with pytest.raises(shards.ShardError, match="is not the bytes its worker stated"):
+        shards._copy(tree, "a/x.yaml", stated, part)
+    (tree / "a" / "link.yaml").symlink_to(staged)
+    with pytest.raises(shards.ShardError, match="is not a file its worker wrote"):
+        shards._copy(tree, "a/link.yaml", stated, part)
+    with pytest.raises(shards.ShardError, match="is not under real directories of its stage"):
+        shards._copy(tree, "a/../a/x.yaml", stated, part)
+    os.mkfifo(tree / "a" / "pipe.yaml")
+    with pytest.raises(shards.ShardError, match="is not a file its worker wrote"):
+        shards._copy(tree, "a/pipe.yaml", stated, part)
+    with pytest.raises(shards.ShardError, match="is not a file of this user alone"):
+        shards._read(tree / "a" / "pipe.yaml")
 
 
 # --- who may work ------------------------------------------------------------------------------
@@ -1051,7 +1106,6 @@ def test_a_build_that_ends_before_its_plan_closes_the_job_for_waiting_hosts(
     waiting = hosts(job)
     with pytest.raises(ValueError, match="no served type in scope"):
         driver.build_all(harness.ARCH, job, progress=lambda _: None, shards={})
-    gc.collect()  # the failed build is gone: its coordinator closes what it had opened
     assert json.loads((job / "shards" / "closed").read_text())["reason"] == "abandoned"
     assert not (job / "shards" / "plan.json").exists()
     assert waiting.wait(timeout=120) == 2
