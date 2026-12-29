@@ -194,7 +194,8 @@ def check(job_dir, plan_sha256=None, *, freeze_digest=None, ingest_sha256=None):
     else:
         verdict = driver.verdict(dict(job, freeze={"status": "frozen"}))
         gates["verdict"] = _gate(
-            "pass" if verdict["status"] == "complete" else "fail", "; ".join(verdict["reasons"])
+            "pass" if verdict["status"] == "checks_passed" else "fail",
+            "; ".join(verdict["reasons"]),
         )
         gate = job.get("coverage") or {}
         gates["coverage"] = _gate(

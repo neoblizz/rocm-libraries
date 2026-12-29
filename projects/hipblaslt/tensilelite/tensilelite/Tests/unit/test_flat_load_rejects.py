@@ -1,0 +1,170 @@
+# Copyright Advanced Micro Devices, Inc., or its affiliates.
+# SPDX-License-Identifier: MIT
+"""Solution-validation guards for kernels without buffer loads (``BufferLoad: False``).
+
+A kernel without buffer loads ("flat loads") reads A and B through 64-bit addresses held in
+VGPR pairs. A feature whose read-address setup is written for buffer loads only still derives
+on this path, and its kernel then does not assemble or reads the wrong memory, so
+``Solution.assignDerivedParameters`` refuses it. Covered here:
+
+- a persistent ``TileProcessingStrategy`` (DataParallel, and StreamK with every
+  ``WorkAssignment``): the flat address setup reads split registers, which only a kernel with
+  ``GlobalSplitU`` defines.
+- ``GlobalSplitUCoalesced``: the flat start offset of a split is ``GSUSumIdx * DepthU`` whatever
+  the coalesced bit says, while the flat step follows the bit, so the splits walk overlapping
+  K ranges.
+
+Each refusal test turns one feature on in a flat-load kernel that is valid without it and
+asserts the specific reason, so a kernel refused earlier for another reason fails instead of
+passing. The controls pin what a refusal has to leave alone: the same feature with buffer
+loads, and the flat-load kernel without the feature.
+
+The base is the flat-load kernel of ``characterization/_codegen/data/test_data/_designed/
+gfx942/s07_non_bufferload_flat_global_read.yaml`` (fp32 NN, MT 64x64, DepthU 16,
+PrefetchGlobalRead 1), targeted at gfx950.
+"""
+
+import pytest
+
+from config_harness import assert_assembles
+from emit_test_helpers import emit_asm
+from tensilelite.SolutionStructs.Solution import Solution
+
+pytestmark = pytest.mark.unit
+
+_ARCH = "gfx950"
+
+# MT 64x64: MIWaveTile [2, 2] x MatrixInstM/N 16 x MIWaveGroup [2, 2].
+_MI = [16, 16, 4, 1, 1, 2, 2, 2, 2]
+
+
+def _params(iim, **overrides):
+    """The base kernel. ``overrides`` replace solution parameters; a ``ProblemType`` among
+    them updates the problem type."""
+    from tensilelite.Common.Architectures import gfxToIsa
+    from tensilelite.SolutionStructs.Validators.MatrixInstruction import (
+        matrixInstructionToMIParameters,
+    )
+
+    isa = gfxToIsa(_ARCH)
+    problem_type = {
+        "OperationType": "GEMM",
+        "DataType": "s",
+        "DestDataType": "s",
+        "ComputeDataType": "s",
+        "TransposeA": False,
+        "TransposeB": False,
+        "UseBeta": True,
+        "Batched": True,
+    }
+    problem_type.update(overrides.pop("ProblemType", {}))
+
+    params = {
+        "ProblemType": problem_type,
+        "ISA": isa,
+        "MatrixInstruction": list(_MI),
+        "WorkGroup": [16, 16, 1],   # only [2] is consumed; [0]/[1] are derived.
+        "WavefrontSize": 64,
+        "DepthU": 16,
+        "KernelLanguage": "Assembly",
+        "PrefetchGlobalRead": 1,
+        "GlobalSplitU": 1,
+        "BufferLoad": False,
+    }
+    params.update(overrides)
+    params.update(matrixInstructionToMIParameters(
+        params["MatrixInstruction"], isa, params["WavefrontSize"], problem_type,
+        params["WorkGroup"], iim,
+    ))
+    return params
+
+
+def _derive(iim, assembler, capsys, **overrides):
+    """Construct a Solution with reject printing on; return (sol, stdout)."""
+    sol = Solution(_params(iim, **overrides), False, True, False, assembler, iim)
+    return sol, capsys.readouterr().out
+
+
+def test_flat_load_base_is_accepted(gp_gfx950, gfx950_iim, assembler, capsys):
+    """Without this the refusal tests below could all pass on a base that was
+    rejected for an unrelated reason."""
+    sol, out = _derive(gfx950_iim, assembler, capsys)
+    assert sol.get("Valid") is True, f"expected accept, rejected with: {out!r}"
+    assert sol["BufferLoad"] is False
+
+
+# ---------------------------------------------------------------------------
+# A persistent TileProcessingStrategy -> rejected.
+# ---------------------------------------------------------------------------
+_PERSISTENT = [
+    {"TileProcessingStrategy": "DataParallel", "WorkAssignment": "StaticGrid"},
+    {"TileProcessingStrategy": "StreamK", "WorkAssignment": "StaticGrid"},
+    {"TileProcessingStrategy": "StreamK", "WorkAssignment": "DynamicWorkQueue"},
+    {"TileProcessingStrategy": "StreamK", "WorkAssignment": "Hybrid"},
+]
+
+
+def _policy_id(policy):
+    return "-".join(policy.values()) or "None"
+
+
+@pytest.mark.parametrize("policy", _PERSISTENT, ids=_policy_id)
+def test_flat_load_rejects_persistent_strategy(gp_gfx950, gfx950_iim, assembler, capsys, policy):
+    sol, out = _derive(gfx950_iim, assembler, capsys, **policy)
+    assert sol.get("Valid") is False
+    assert "BufferLoad=0 does not support a persistent TileProcessingStrategy" in out
+
+
+@pytest.mark.parametrize("policy", _PERSISTENT, ids=_policy_id)
+def test_persistent_strategy_is_accepted_with_buffer_loads(gp_gfx950, gfx950_iim, assembler, capsys,
+                                                           policy):
+    sol, out = _derive(gfx950_iim, assembler, capsys, BufferLoad=True, **policy)
+    assert sol.get("Valid") is True, f"expected accept, rejected with: {out!r}"
+    assert sol["TileProcessingStrategy"] == policy["TileProcessingStrategy"]
+    assert sol["WorkAssignment"] == policy["WorkAssignment"]
+
+
+@pytest.mark.parametrize("policy", [{}] + _PERSISTENT, ids=_policy_id)
+def test_flat_load_kernel_that_derives_assembles(gp_gfx950, gfx950_iim, assembler, policy):
+    """What the persistent refusal is for. Derived, a persistent flat-load kernel reads split
+    registers that only a kernel with GlobalSplitU defines, and the assembler refuses its text.
+    So a flat-load kernel with a persistent strategy is refused, or it assembles as the one
+    without does."""
+    _, asm = emit_asm(gfx950_iim, assembler, _params(gfx950_iim, **policy))
+    if asm is None:
+        assert policy, "the flat-load kernel without a persistent strategy has to derive"
+    else:
+        assert_assembles(asm, "flat-load kernel, TileProcessingStrategy " + _policy_id(policy))
+
+
+# ---------------------------------------------------------------------------
+# GlobalSplitUCoalesced -> rejected, whatever the split: chosen at run time (-1), fixed (2), or
+# 1, which a caller's split replaces.
+# ---------------------------------------------------------------------------
+_SPLITS = [-1, 1, 2]
+
+
+@pytest.mark.parametrize("split", _SPLITS)
+def test_flat_load_rejects_coalesced_split(gp_gfx950, gfx950_iim, assembler, capsys, split):
+    sol, out = _derive(gfx950_iim, assembler, capsys, GlobalSplitU=split,
+                       GlobalSplitUCoalesced=True)
+    assert sol.get("Valid") is False
+    assert "BufferLoad=0 does not support GlobalSplitUCoalesced" in out
+
+
+@pytest.mark.parametrize("split", _SPLITS)
+def test_coalesced_split_is_accepted_with_buffer_loads(gp_gfx950, gfx950_iim, assembler, capsys,
+                                                       split):
+    sol, out = _derive(gfx950_iim, assembler, capsys, BufferLoad=True, GlobalSplitU=split,
+                       GlobalSplitUCoalesced=True)
+    assert sol.get("Valid") is True, f"expected accept, rejected with: {out!r}"
+    assert sol["GlobalSplitUCoalesced"] is True
+
+
+@pytest.mark.parametrize("split", [-1, 2])   # 1 is the base
+def test_flat_load_split_is_accepted_without_coalescing(gp_gfx950, gfx950_iim, assembler, capsys,
+                                                        split):
+    sol, out = _derive(gfx950_iim, assembler, capsys, GlobalSplitU=split)
+    assert sol.get("Valid") is True, f"expected accept, rejected with: {out!r}"
+    assert sol["GlobalSplitU"] == split
+    assert sol["GlobalSplitUCoalesced"] is False

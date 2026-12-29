@@ -40,7 +40,7 @@ def test_only_unseen_sizes_enter_the_challenge(tmp_path, monkeypatch, cap):
     caps.setdefault("max_elements", challenge.DEFAULTS["max_elements"])
 
     def proposals(count, seed, domain, stratum):
-        assert domain == shapes.capped(record["certificate"]["domain"], **caps)
+        assert domain == shapes.capped(record["selection_check"]["domain"], **caps)
         return [_small(b, stratum=stratum) for b in (*range(1, 13), 11)]
 
     monkeypatch.setattr(shapes, "sobol", proposals)
@@ -84,7 +84,7 @@ NAMED = {
     "sampled size": "(train: batch outside [1, ",
     "probe size": "(probes: not a size)",
     "hole size": "sizes (batch outside [1, ",
-    "certificate domain": "(the certificate and sampling domains differ)",
+    "certificate domain": "(the selection check and sampling domains differ)",
 }
 
 
@@ -111,7 +111,7 @@ def test_incomplete_records_cannot_claim_independence(tmp_path, monkeypatch, mis
     elif missing == "batch":
         del record["rounds"][-1]["worst_sizes"][0]["batch"]
     elif missing == "memory":
-        del record["certificate"]["domain"]["memory"]
+        del record["selection_check"]["domain"]["memory"]
     elif missing == "axis order":
         record["sizes"]["axes"].reverse()
     elif missing == "sampled size":  # a batch of zero is in no domain
@@ -121,7 +121,7 @@ def test_incomplete_records_cannot_claim_independence(tmp_path, monkeypatch, mis
     elif missing == "hole size":
         record["rounds"][-1]["worst_sizes"][0]["batch"] = 0
     elif missing == "certificate domain":
-        record["certificate"]["domain"]["compute_units"] += 1
+        record["selection_check"]["domain"]["compute_units"] += 1
     else:
         record["rounds"][0][missing] = []
     _job(tmp_path, monkeypatch, record)
@@ -144,7 +144,7 @@ def test_partial_job_excludes_splits_of_an_unpublished_library(tmp_path, monkeyp
     sizes = fakes.shape_record(ARCH)["sizes"]
     sizes["splits"]["routing"] = [[11, 13, 17, 8]]
     del sizes["feedback"]
-    failed = dict(sizes=sizes, outcome="failed", logic_file=None, rounds=[], certificate={})
+    failed = dict(sizes=sizes, outcome="failed", logic_file=None, rounds=[], selection_check={})
     _job(tmp_path, monkeypatch, failed)
     proposals = [_small(b, stratum="challenge") for b in (8, 9)]
     monkeypatch.setattr(shapes, "sobol", lambda *a, **kw: proposals)

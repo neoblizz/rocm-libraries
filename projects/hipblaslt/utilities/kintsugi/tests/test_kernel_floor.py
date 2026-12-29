@@ -2239,8 +2239,8 @@ def test_the_kernel_families_of_a_synthesis(monkeypatch):
     assert vector.floor_breaches() == [] and vector.floor_published(SimpleNamespace()) is None
     assert not any(note.startswith("size domain:") for note in vector.notes)
     certificate = {"passes": True, "reasons": [], "floor_breaches": [], "domain": vector.domain}
-    record = {"type": "any", "layout": "NN", "outcome": "accepted", "notes": vector.notes}
-    row = driver._summary(dict(record, certificate=certificate))
+    record = {"type": "any", "layout": "NN", "outcome": "built", "notes": vector.notes}
+    row = driver._summary(dict(record, selection_check=certificate))
     assert row["no_kernel"] is None and "floor_failures" not in row
 
 
@@ -3066,7 +3066,7 @@ def test_a_challenge_needs_the_same_floor_in_the_certificate_and_the_sizes(tmp_p
     floored = shapes.domain("gfx1201", half, profile=fakes.DEVICE, floor=found)
     record = fakes.shape_record("gfx1201")
     record["sizes"].update(floored)
-    record["certificate"]["domain"] = floored
+    record["selection_check"]["domain"] = floored
     (tmp_path / "both").mkdir()
     job(tmp_path / "both", record)
     drawn = challenge.draw(tmp_path / "both")["sizes"]
@@ -3074,9 +3074,9 @@ def test_a_challenge_needs_the_same_floor_in_the_certificate_and_the_sizes(tmp_p
     assert own and all(size["n"] >= 2 for size in own)
     assert all(shapes.outside_reason(size, floored) is None for size in own)
     # The floor in the sampled sizes alone, or in the certificate alone, is refused.
-    for side in ("sizes", "certificate"):
+    for side in ("sizes", "selection_check"):
         record = fakes.shape_record("gfx1201")
-        target = record["sizes"] if side == "sizes" else record["certificate"]["domain"]
+        target = record["sizes"] if side == "sizes" else record["selection_check"]["domain"]
         target[shapes.FLOOR] = found
         (tmp_path / side).mkdir()
         job(tmp_path / side, record)
@@ -3338,8 +3338,8 @@ def test_a_library_serves_every_size_of_its_floored_domain(ready, tmp_path):
         offspring=8,
         mx=mx.plan("gfx950", wanted),
     )
-    assert record["outcome"] == "accepted", record.get("reason")
-    certificate, sizes = record["certificate"], record["sizes"]
+    assert record["outcome"] == "built", record.get("reason")
+    certificate, sizes = record["selection_check"], record["sizes"]
     assert certificate["uncovered"]["unseen"] == 0
     assert certificate["uncovered"]["train"] == certificate["uncovered"]["worst_case"] == 0
     assert certificate["final_test"]["uncovered"] == 0

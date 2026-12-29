@@ -159,16 +159,16 @@ def _evidence(root, check):
             reserved.update(shape_module.key(problem) for problem in synthesis_sizes(record))
             if not item:
                 continue
-            domain = record["certificate"]["domain"]
+            domain = record["selection_check"]["domain"]
             fields = {"box", "index", "memory", "compute_units", "compute_units_source", *domain}
             if any(record["sizes"][field] != domain[field] for field in fields):
-                raise ValueError("the certificate and sampling domains differ")
+                raise ValueError("the selection check and sampling domains differ")
             # The floor from both sides: a domain without it would draw sizes no kernel serves.
             # By its JSON: the predicates read ``true``, which ``==`` takes a 1 for.
             floor = shape_module.FLOOR
             both = [side[floor] for side in (record["sizes"], domain) if floor in side]
             if len(both) == 1 or len({json.dumps(found, sort_keys=True) for found in both}) > 1:
-                raise ValueError("the certificate and sampling domains differ in their floor")
+                raise ValueError("the selection check and sampling domains differ in their floor")
             domains[label, layout] = domain
             failing[label, layout] = _known_failing(record, domain)
             reserved.update(map(shape_module.key, failing[label, layout]))
