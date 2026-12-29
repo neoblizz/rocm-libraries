@@ -13,6 +13,7 @@ watch. Nothing here waits for a time to pass: a test waits on those notes and on
 """
 
 import contextlib
+import faulthandler
 import hashlib
 import json
 import os
@@ -24,13 +25,16 @@ import time
 from pathlib import Path
 
 import pytest
+
 from kintsugi.advisor.zeroshot import coverage, driver, guard, provenance
 
 from . import parallel_harness as harness
 
 # JSON: {"notes": directory, "labels": [label], "hold": [library], "release": file,
-# "refuse": file, "pause": [directory, release], "watch": [directory],
-# "forms": {"names": [form], "epilogue": bool}, "fingerprint": {part: value}}
+# "refuse": file, "pause": [directory, release] or [directory, release, "made"],
+# "watch": [directory], "forms": {"names": [form], "epilogue": bool},
+# "fingerprint": {part: value}, "leftover": [library], "package": directory,
+# "cache": bool, "large": megabytes}
 STEER = "SHARE_CASES"
 MODULE = "kintsugi.tests.share_cases"
 ARCH = harness.ARCH
@@ -103,7 +107,9 @@ def worker(arch, label, layout, out_dir, deny, options):
     """``harness.worker`` in a library process, steered by the ``STEER`` of its command: a
     note per start (``starts``); a library of ``hold`` waits, before it synthesizes, until
     the test releases it (the file ``release``, or that name with ``-label-layout``) or
-    its command is gone (``held``, ``unheld``)."""
+    its command is gone (``held``, ``unheld``); a library of ``leftover`` leaves, beside
+    its files, a logic file its record does not report; with ``large`` every library's
+    record holds that many megabytes of lines, the same for the same library."""
     steer, name = steering(), f"{label} {layout}"
     mine = {"library": name, "pid": os.getpid(), "group": os.getpgid(0), "session": os.getsid(0)}
     mark = f"{label}-{layout}.{os.getpid()}.{os.urandom(3).hex()}"  # of this call alone
@@ -121,7 +127,26 @@ def worker(arch, label, layout, out_dir, deny, options):
                 break
             time.sleep(0.02)
         _note(steer, f"unheld-{mark}", dict(mine, why=why))
-    record = harness.worker(arch, label, layout, out_dir, deny, options)
+    root = Path(options.get("stage") or out_dir)  # where this library's files go
+    if steer.get("large"):
+
+        def synthesize(*arguments, **given):
+            made = harness.synthesize(*arguments, **given)
+            made["notes"] = [
+                hashlib.sha256(f"{name}/{line}".encode()).hexdigest()
+                for line in range(steer["large"] << 14)  # 64 characters each
+            ]
+            return made
+
+        harness.synth.synthesize = synthesize
+        record = harness.REAL_WORKER(arch, label, layout, out_dir, deny, options)
+    else:
+        record = harness.worker(arch, label, layout, out_dir, deny, options)
+    if name in steer.get("leftover", ()):
+        # A logic file no record reports, as a library leaves that failed after it wrote one.
+        left = root / driver.slug(label) / f"{arch}_left_{layout}.yaml"
+        left.parent.mkdir(parents=True, exist_ok=True)
+        left.write_text("left: by a library that failed\n")
     _note(steer, f"ended-{mark}", mine)
     return record
 
@@ -172,19 +197,23 @@ def watched(directory):
 
 def _inject(patch, steer):
     """Apply what ``steer`` asks of this process. ``pause``: ``[directory, release]``, the
-    process makes the directory of that name only once the file ``release`` exists.
+    process makes the directory of that name only once the file ``release`` exists; with a
+    third item it makes the directory and goes on from there only once that file exists.
     ``refuse``: once its session guard is on, the process opens this file, which the guard
     denies. ``watch``: directories; every file the process opens under one of them, and
     every listing of one of them or of a directory under them, leaves a note."""
     if steer.get("pause"):
-        target, release = steer["pause"]
+        target, release, *made = steer["pause"]
         plain_mkdir = os.mkdir
 
         def mkdir(path, *arguments, **options):
-            if os.path.abspath(os.fspath(path)) == target:
-                _note(steer, f"paused-{os.getpid()}", {"pid": os.getpid(), "directory": target})
-                _waited(release)
-            return plain_mkdir(path, *arguments, **options)
+            if os.path.abspath(os.fspath(path)) != target:
+                return plain_mkdir(path, *arguments, **options)
+            if made:
+                plain_mkdir(path, *arguments, **options)
+            _note(steer, f"paused-{os.getpid()}", {"pid": os.getpid(), "directory": target})
+            _waited(release)
+            return None if made else plain_mkdir(path, *arguments, **options)
 
         patch.setattr(os, "mkdir", mkdir)
     if steer.get("refuse"):
@@ -225,9 +254,27 @@ def _inject(patch, steer):
 
 def _host(patch, steer):
     """What every command of a test is: a session without a server, and a host with the
-    fingerprint of this module, but for the parts ``steer`` changes."""
-    patch.setattr(provenance, "base", lambda **_: {"server": provenance.server_mode(True, [])})
-    patch.delenv(coverage.CACHE_ENV, raising=False)
+    fingerprint of this module, but for the parts ``steer`` changes. With ``cache`` it
+    probes the types (the fakes' rows) and keeps them where its environment says, which
+    no command does else. With ``package`` the
+    process states its session itself, as a command does, and takes that directory for the
+    package whose sources it states: no test puts a file into the real one."""
+    if steer.get("package"):
+        package = Path(steer["package"])
+        patch.setattr(provenance, "PACKAGE", package)
+        for function in (provenance.source_files, provenance.sources, provenance.git_state):
+            patch.setattr(function, "__defaults__", (package, *function.__defaults__[1:]))
+    else:
+        patch.setattr(provenance, "base", lambda **_: {"server": provenance.server_mode(True, [])})
+    if steer.get("cache"):
+        # The types as a host has them that did not probe them yet: the rows of the fakes,
+        # by way of the cache directory its environment names.
+        rows = coverage._MATRIX[ARCH]
+        patch.setattr(coverage, "_MATRIX", {})
+        patch.setattr(coverage, "_compute_matrix", lambda arch, progress, workers=1: rows)
+        patch.setattr(coverage, "_cache_key", lambda arch: {"arch": arch, "generator": "stub"})
+    else:
+        patch.delenv(coverage.CACHE_ENV, raising=False)
     with contextlib.suppress(ImportError):  # a tree without shares builds on one host
         from kintsugi.advisor.zeroshot import shares as module
 
@@ -277,14 +324,81 @@ def _staged(fake):
     return staged
 
 
+CALL = "--call"  # in place of the command's arguments: a build as a Python caller makes it
+
+
+def _called(asked):
+    """``driver.build_all`` as a Python caller makes it, with the stub: ``asked`` holds
+    ``job``, what to build there (``share``: ``[K, N]``; ``merge``: N; neither: a build on
+    one host), ``out`` (the directory given to ``build_all`` if not the job) and the
+    caller's ``deny``, ``request`` and ``types``; with ``mcp`` the build is the MCP call's
+    (``_served``). The command's status for the same end:
+    REFUSED for what ``build_all`` refuses before it writes (a ShareError, a ValueError, a
+    directory that exists)."""
+    from kintsugi.advisor.zeroshot import shares
+
+    job = asked["job"]
+    if asked.get("mcp"):
+        return _served(job)
+    given = {
+        "workers": 2,
+        "progress": lambda message: print(message, file=sys.stderr, flush=True),
+        "attestation": lambda: {"status": "guarded", "violations": 0},
+        **{name: asked[name] for name in ("deny", "request", "types") if name in asked},
+    }
+    try:
+        if "share" in asked:
+            part = shares.Share(job, *asked["share"])
+            part.reserve()
+            driver.build_all(ARCH, asked.get("out", job), shares=part, **given)
+            part.finish()
+            return 0
+        part = shares.Merge(job, asked["merge"]) if "merge" in asked else None
+        found = driver.build_all(ARCH, asked.get("out", job), shares=part, **given)
+        return 0 if found["verdict"]["status"] == "complete" else 1
+    except (shares.ShareError, ValueError, FileExistsError) as error:
+        print(f"refused: {type(error).__name__}: {error}", file=sys.stderr, flush=True)
+        return REFUSED
+
+
+def _served(job):
+    """The MCP call that builds a library of every type, in a session without a logic tree
+    whose work directory holds ``job``, into that directory. REFUSED if the call refused
+    its arguments or its job failed; else the command's status for the job's verdict."""
+    from kintsugi.mcp.server import Server
+
+    job = Path(job)
+    arguments = {
+        "description": f"an Origami library of every data type for {ARCH}",
+        "output_dir": job.name,
+        "wait_seconds": 600,
+    }
+    try:
+        found = Server(job.parent, library_free=True).handlers.call(
+            "kintsugi_build_library", arguments
+        )
+    except ValueError as error:
+        print(f"refused: {type(error).__name__}: {error}", file=sys.stderr, flush=True)
+        return REFUSED
+    said = json.dumps(found, default=str)[:4000]
+    if found.get("state") == "failed":
+        print(f"refused: {said}", file=sys.stderr, flush=True)
+        return REFUSED
+    if found.get("state") not in ("succeeded", "incomplete"):
+        raise RuntimeError(f"the call built nothing: {said}")
+    return 0 if found["state"] == "succeeded" else 1
+
+
 def main(argv=None):
-    """``RESULT ARGUMENT...``: the driver's command with those arguments and the stub;
-    ``{"exit": status}`` goes to the file RESULT. Steered by ``STEER``."""
+    """``RESULT ARGUMENT...``: the driver's command with those arguments and the stub, or
+    with ``CALL JSON`` a call of ``driver.build_all`` (``_called``); ``{"exit": status}``
+    goes to the file RESULT. Steered by ``STEER``."""
     from kintsugi.tests import share_cases as mine  # by its name: the libraries import it
 
     argv = list(sys.argv[1:] if argv is None else argv)
     result, arguments = argv[0], argv[1:]
     steer = mine.steering()
+    faulthandler.register(signal.SIGUSR1, all_threads=True)  # ``finish`` asks where it waits
     with pytest.MonkeyPatch.context() as patch:
         if steer.get("forms"):
             mine.install_forms(patch, steer=steer, **steer["forms"])
@@ -292,7 +406,10 @@ def main(argv=None):
             mine.install(patch, steer.get("labels", LABELS), steer)
         mine._inject(patch, steer)
         try:
-            status = driver.main(arguments)
+            if arguments[:1] == [CALL]:
+                status = mine._called(json.loads(arguments[1]))
+            else:
+                status = driver.main(arguments)
         except SystemExit as stop:
             status = stop.code
         Path(result).write_text(json.dumps({"exit": status}))
@@ -438,12 +555,31 @@ def until(condition, what, timeout=120.0):
         time.sleep(0.05)
 
 
+def _asked(process, log):
+    """Have a command that does not end print where every thread of it is (``main``
+    registered the signal), and wait, a few seconds at most, until it has."""
+    if not log:
+        return
+    size = os.path.getsize(log)
+    with contextlib.suppress(OSError):
+        descriptor = os.pidfd_open(process.pid)
+        try:
+            signal.pidfd_send_signal(descriptor, signal.SIGUSR1)
+        finally:
+            os.close(descriptor)
+    deadline = time.monotonic() + 5
+    while os.path.getsize(log) == size and time.monotonic() < deadline:
+        time.sleep(0.05)
+
+
 def finish(process, result, log=None, timeout=240.0):
     """The status of the command ``process`` (``start``). One that does not end in
-    ``timeout`` seconds, or ends without having said how, fails the test."""
+    ``timeout`` seconds, or ends without having said how, fails the test; the first says
+    in its log where it waited."""
     try:
         process.wait(timeout=timeout)
     except subprocess.TimeoutExpired:
+        _asked(process, log)
         kill(process)
         pytest.fail(f"the command did not end in {timeout:g} s:\n{said(log)}")
     if process.returncode != 0 or not Path(result).is_file():

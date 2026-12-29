@@ -13,11 +13,13 @@ makes is held to the job one host builds, by the rules of ``parallel_harness``.
 import hashlib
 import json
 import os
+import platform
 import re
 import signal
 from concurrent.futures import ProcessPoolExecutor
 
 import pytest
+
 from kintsugi.advisor.zeroshot import coverage, driver, freeze
 
 from . import share_cases as cases
@@ -155,11 +157,11 @@ def _part(job, share):
     return next(part for part in cases.record(job)["shards"]["parts"] if part["share"] == share)
 
 
-def _refused(run, job, of, names=()):
+def _refused(run, job, of, names=(), more=()):
     """A merge of ``job`` that must be refused: it makes no job, changes no file of a
-    share, and says which shares (``names``) to build again."""
+    share, and says which shares (``names``) to build again. ``more``: its other arguments."""
     before = cases.listing(cases.shares(job))
-    merge = run.start(_merge(job, of))
+    merge = run.start(_merge(job, of, *more))
     assert run.finish(merge) == REFUSED, cases.said(merge.log)
     assert not job.exists()
     assert cases.listing(cases.shares(job)) == before
@@ -321,7 +323,7 @@ def test_a_merge_refuses_a_share_of_another_request(tmp_path, run, what):
 
 OTHER_HOST = {
     "another-package": {"package": "0" * 64},
-    "another-setting": {"settings": {"KINTSUGI_SOMETHING": "0" * 64}},
+    "another-setting": {"settings": {"KINTSUGI_SCORER": "0" * 64}},
     "another-processor": {"cpu": "another processor"},
 }
 
@@ -643,4 +645,680 @@ def test_real_libraries_built_in_two_shares_are_merged_into_one_job(tmp_path, mo
     ]
     assert [part["libraries"] for part in result["shards"]["parts"]] == [1, 1]
     assert result["verdict"]["status"] != "failed", result["verdict"]
+    assert freeze.verify(job)["status"] == "verified"
+
+
+# --- the scenarios of the review of the first form ------------------------------------------------
+
+
+def _edited(attempt, change):
+    """Write the outcome of ``attempt`` again after ``change`` was applied to its document."""
+    path = attempt / cases.OUTCOME
+    document = json.loads(path.read_text())
+    change(document)
+    path.write_text(json.dumps(document))
+
+
+def _strings(value):
+    """Every text in a JSON value, keys included."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            yield from _strings(key)
+            yield from _strings(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _strings(item)
+
+
+def test_an_outcome_relabelled_with_the_merge_s_plan_brings_in_no_other_pins(tmp_path, run):
+    """The first share was built for the same job with another pin, and is complete. Its
+    outcome then gets the plan digest the merge asks for; its records and files are as
+    they were. The libraries of another request are not merged."""
+    job = tmp_path / "job"
+    run.built(_share(job, 2, 2))
+    run.built(_share(job, 1, 2, "--pin", "StreamK=3"))
+    plan = cases.outcome(_attempt(job, 2, 2))["plan"]
+    assert cases.outcome(_attempt(job, 1, 2))["plan"] != plan
+    _edited(_attempt(job, 1, 2), lambda document: document.update(plan=plan))
+    _refused(run, job, 2, names=[1])
+
+
+def test_an_outcome_that_calls_a_session_clean_beside_an_audit_that_is_not_is_not_believed(
+    tmp_path, run, notes
+):
+    """The command of the first share opened a file its guard denies, and its audit says
+    so. Its outcome is then made to state no violation; the audit and its sha256 stay. The
+    merge refuses the share, or the job it makes is not library-free."""
+    job = tmp_path / "job"
+    denied = tmp_path / "earlier-job" / "library.yaml"
+    denied.parent.mkdir()
+    denied.write_text("a: 1\n")
+    release = tmp_path / "release"
+    steer = {"notes": str(notes), "hold": NAMES, "release": str(release)}
+    commands = [
+        run.start(_share(job, 1, 2), steer=dict(steer, refuse=str(denied))),
+        run.start(_share(job, 2, 2), steer=steer),
+    ]
+    run.wait(lambda: len(cases.refusals(notes)) == 1, "the session to be refused the file")
+    release.touch()
+    assert REFUSED not in [run.finish(command) for command in commands]
+    attempt = _attempt(job, 1, 2)
+    assert cases.outcome(attempt)["session"]["violations"] >= 1
+    assert str(denied) in (attempt / cases.AUDIT).read_text()
+    _edited(attempt, lambda document: document["session"].update(violations=0, library_free=True))
+    merge = run.start(_merge(job, 2))
+    if run.finish(merge) == REFUSED:
+        assert not job.exists()
+    else:
+        reasons = cases.record(job)["verdict"]["reasons"]
+        assert any(reason.startswith("library-free") for reason in reasons), reasons
+
+
+def test_two_library_audits_exchanged_in_a_share_are_not_merged(tmp_path, run):
+    """Two libraries of a complete share get each other's audit, and the outcome is made to
+    state the exchanged sha256 everywhere. Each audit is still a clean audit of some
+    library, and not of the library it is filed under: the share is refused."""
+    job = tmp_path / "job"
+    _shared(run, job, 2)
+    attempt = _attempt(job, 1, 2)
+    first, second = sorted((attempt / cases.TREE).rglob("audit/*.json"))[:2]
+    one, two = first.read_bytes(), second.read_bytes()
+    first.write_bytes(two)
+    second.write_bytes(one)
+    was, now = hashlib.sha256(one).hexdigest(), hashlib.sha256(two).hexdigest()
+
+    def exchanged(text):
+        return text.replace(was, "<>").replace(now, was).replace("<>", now)
+
+    text = (attempt / cases.OUTCOME).read_text()
+    assert was != now and was in text and now in text
+    document = json.loads(exchanged(text))
+    # Where the records are files of the attempt, what they say of the audits follows.
+    for kept in sorted(attempt.glob("records/*.json")):
+        said = kept.read_text()
+        if exchanged(said) != said:
+            kept.write_text(exchanged(said))
+            name = kept.relative_to(attempt).as_posix()
+            document["files"][name]["sha256"] = hashlib.sha256(kept.read_bytes()).hexdigest()
+    (attempt / cases.OUTCOME).write_text(json.dumps(document))
+    _refused(run, job, 2, names=[1])
+
+
+def _seen(job):
+    """What a job is, where two jobs of the fixtures may differ in a file no record names:
+    its verdict, its libraries' outcomes, whether its freeze verifies, and its files."""
+    found = cases.record(job)
+    names = sorted(name for name in cases.listing(job) if not name.startswith("."))
+    rows = [(row["type"], row["layout"], row["outcome"]) for row in found["libraries"]]
+    return found["verdict"], rows, freeze.verify(job)["status"], names
+
+
+def test_a_logic_file_a_failed_library_left_is_treated_as_on_one_host(tmp_path, run):
+    """A library that fails leaves a logic file its record does not report. A build on one
+    host has that file in its job, and its freeze answers to it. The merged job has the
+    same files, the same verdict and the same answer of the freeze."""
+    steer = {"leftover": ["refused NN"]}
+    alone, job = tmp_path / "alone" / "job", tmp_path / "shared" / "job"
+    status = run.built(_build(alone), steer=steer)
+    for share in (2, 1):
+        run.built(_share(job, share, 2), steer=steer)
+    merge = run.start(_merge(job, 2), steer=steer)
+    assert run.finish(merge) == status, cases.said(merge.log)
+    assert _seen(job) == _seen(alone)
+
+
+def _call(**asked):
+    """The arguments that make a command's process call ``driver.build_all`` itself."""
+    return [
+        cases.CALL,
+        json.dumps(
+            {name: str(value) if name in ("job", "out") else value for name, value in asked.items()}
+        ),
+    ]
+
+
+DIFFERENT = {
+    "another-request": ({"request": {"asked_by": "one"}}, {"request": {"asked_by": "another"}}),
+    "another-deny-list": ({"deny": []}, {"deny": ["/a/root/the/merge/denies"]}),
+}
+
+
+@pytest.mark.parametrize("what", list(DIFFERENT))
+def test_a_merge_refuses_shares_a_caller_built_for_another_request_or_deny_list(
+    tmp_path, run, what
+):
+    """A Python caller builds both shares, then merges with a request that differs outside
+    its constraints, or with another list of roots its libraries must not read. The job
+    would seal the merge's request and rules over libraries built under the shares'."""
+    shares, merge = DIFFERENT[what]
+    job = tmp_path / "job"
+    for share in (2, 1):
+        run.built(_call(job=job, share=[share, 2], **shares))
+    merging = run.start(_call(job=job, merge=2, **merge))
+    assert run.finish(merging) == REFUSED, cases.said(merging.log)
+    assert not job.exists()
+
+
+def test_a_merge_of_one_job_into_the_directory_of_another_is_refused(tmp_path, run):
+    """``build_all`` is given one directory and the merge of another job's shares: nothing
+    is made in either."""
+    job, other = tmp_path / "job", tmp_path / "other"
+    for share in (2, 1):
+        run.built(_share(job, share, 2))
+    before = cases.listing(cases.shares(job))
+    merging = run.start(_call(job=job, out=other, merge=2))
+    assert run.finish(merging) == REFUSED, cases.said(merging.log)
+    assert not job.exists() and not other.exists()
+    assert cases.listing(cases.shares(job)) == before
+
+
+def test_a_build_that_began_before_a_merge_made_the_job_writes_nothing_into_it(
+    tmp_path, run, notes, single
+):
+    """A build on one host of the same directory is held where it makes the job directory.
+    The merge then makes the job, whole. The build goes on: it is refused, and the job is
+    the merge's, file for file."""
+    _, status, expected = single
+    job = tmp_path / "job"
+    _shared(run, job, 2)
+    go = tmp_path / "go"
+    plain = run.start(_build(job), steer={"notes": str(notes), "pause": [str(job), str(go)]})
+    run.wait(lambda: plain.pid in cases.paused(notes), "the build to come to the job directory")
+    assert run.run(_merge(job, 2)) == status
+    before = cases.listing(job)
+    go.touch()
+    assert run.finish(plain) == REFUSED, cases.said(plain.log)
+    assert cases.listing(job) == before
+    assert cases.comparable(job) == expected
+    assert freeze.verify(job)["status"] == "verified"
+
+
+LINKED = ["its-shares", "a-share", "an-attempt", "a-file-linked-twice", "a-file-of-two-attempts"]
+
+
+@pytest.mark.parametrize("what", LINKED)
+def test_a_merge_refuses_shares_it_reaches_through_a_link(tmp_path, tmp_path_factory, run, what):
+    """The directory of the shares, the directory of one share or the directory of its
+    attempt is a link to where the files really are (not beside the job, where the merge's
+    guard would refuse them anyway); or a file of the attempt has a second name there, or
+    is at once a file of another attempt of the share. Nothing of it is merged."""
+    job = tmp_path / "job"
+    _shared(run, job, 2)
+    aside = tmp_path_factory.mktemp("aside")
+    home, attempt = cases.shares(job), _attempt(job, 1, 2)
+    moved = {"its-shares": home, "a-share": home / "1-of-2", "an-attempt": attempt}.get(what)
+    if what == "a-file-of-two-attempts":
+        run.built(_share(job, 1, 2))
+        first, second = cases.complete(job, 1, 2)
+        name = _one(first, "*.yaml").relative_to(first)
+        (second / name).unlink()
+        os.link(first / name, second / name)
+    elif moved is None:
+        os.link(_one(attempt, "*.yaml"), aside / "kept.yaml")
+    else:
+        moved.rename(aside / moved.name)
+        moved.symlink_to(aside / moved.name, target_is_directory=True)
+    merge = run.start(_merge(job, 2))
+    assert run.finish(merge) == REFUSED, cases.said(merge.log)
+    assert not job.exists()
+
+
+def test_a_share_is_refused_where_the_directory_of_the_shares_is_a_link(
+    tmp_path, tmp_path_factory, run
+):
+    """A share makes its directory in a real directory beside the job, not through a link
+    someone put there."""
+    job = tmp_path / "job"
+    real = tmp_path_factory.mktemp("elsewhere")
+    cases.shares(job).symlink_to(real, target_is_directory=True)
+    share = run.start(_share(job, 1, 2))
+    assert run.finish(share) == REFUSED, cases.said(share.log)
+    assert cases.listing(real) == {} and not job.exists()
+
+
+def _paths(text):
+    """The absolute paths a text names."""
+    return re.findall(r"(?<![\w.~/-])/[\w.+~-]+(?:/[\w.+~-]+)*", text)
+
+
+def test_the_shards_section_holds_no_host_name_and_no_path_outside_the_job(tmp_path, run):
+    """What a merged job seals of its shares says nothing of the machines that built them
+    and names no path but the job's: here the hosts' guards state a path outside it, and
+    an attempt that is passed over states the path of another job. Read from the bytes the
+    freeze sealed."""
+    stated = {"guard": {"deny_paths": ["/somewhere/outside/the/job"], "logic_root": None}}
+    steer = {"fingerprint": stated}
+    job = tmp_path / "job"
+    for share in (2, 1, 1):
+        run.built(_share(job, share, 2), steer=steer)
+    first, _ = cases.complete(job, 1, 2)
+    _edited(first, lambda document: document.update(job="/another/place/job"))
+    run.built(_merge(job, 2), steer=steer)
+    check, sealed = freeze.verified(job)
+    assert check["status"] == "verified"
+    section = json.loads(sealed[freeze.JOB])["shards"]
+    assert [found["nonce"] for found in section["parts"][0]["passed_over"]] == [first.name]
+    texts, node = list(_strings(section)), platform.node()
+    assert node
+    hosts = [text for text in texts if node in text]
+    outside = [
+        found for text in texts for found in _paths(text) if not (found + "/").startswith(f"{job}/")
+    ]
+    assert (hosts, outside) == ([], [])
+
+
+@needs_generator
+@needs_scorer
+def test_the_fingerprint_follows_what_the_generator_takes_from_its_environment(monkeypatch):
+    """Two hosts whose generator would not make the same kernels do not state the same
+    fingerprint: the HIP version it is told, and a launcher put before its assembler."""
+    from kintsugi.advisor.zeroshot import shares
+
+    from .test_budget_synthesis import ARCH
+
+    def stated(**environment):
+        with monkeypatch.context() as patch:
+            for name, value in environment.items():
+                patch.setenv(name, value)
+            return shares.fingerprint(ARCH)
+
+    assert stated(ROCM_VERSION="6.4.0") != stated(ROCM_VERSION="7.0.0")
+    assert stated() != stated(Tensile_ASM_COMPILER_LAUNCHER="ccache")
+
+
+def _one_real_library(tmp_path, monkeypatch, name, arch=None):
+    """One library of the real generator in a job directory named ``name``, built on one
+    host and built as a share of two and merged: ``(merged, on one host)``, of each its
+    libraries' type, layout, outcome and whether it has a logic file. ``arch``: for
+    another architecture than that of ``test_budget_synthesis``."""
+    from kintsugi.advisor.zeroshot import shares
+
+    from .test_budget_synthesis import ARCH, LABEL, LAYOUTS
+
+    ARCH = arch or ARCH
+    fakes.install(monkeypatch, labels=(LABEL,), arch=ARCH)
+    for layout, verdict in coverage._MATRIX[ARCH][0]["layouts"].items():
+        verdict["origami_scoreable"] = True
+        if layout != LAYOUTS[0]:
+            verdict["status"] = "excluded"
+    monkeypatch.setattr(driver, "ProcessPoolExecutor", ProcessPoolExecutor)
+    monkeypatch.setattr(shares, "fingerprint", lambda arch, job=None: dict(cases.FINGERPRINT))
+    build = {
+        "workers": 1,
+        "options": {"generations": 1, "offspring": 8},
+        "progress": lambda _message: None,
+        "attestation": lambda: {"status": "guarded", "violations": 0},
+    }
+    alone, job = tmp_path / "alone" / name, tmp_path / "shared" / name
+    single = driver.build_all(ARCH, alone, **build)
+    for number in (1, 2):
+        share = shares.Share(job, number, 2)
+        share.reserve()
+        driver.build_all(ARCH, job, shares=share, **build)
+        share.finish()
+    merged = driver.build_all(ARCH, job, shares=shares.Merge(job, 2), **build)
+
+    def rows(found):
+        return [
+            (r["type"], r["layout"], r["outcome"], bool(r["logic_file"]))
+            for r in found["libraries"]
+        ]
+
+    return rows(merged), rows(single)
+
+
+@needs_generator
+@needs_scorer
+def test_a_job_named_like_a_directory_the_checker_skips_is_the_job_of_one_host(
+    tmp_path, monkeypatch
+):
+    """The build check of the generator passes over every logic file under a directory
+    named Experimental. A build on one host into a job of that name and a share of the
+    same job check the same library: the merged job has the outcome of the one host's."""
+    merged, single = _one_real_library(tmp_path, monkeypatch, "Experimental")
+    assert merged == single
+
+
+@needs_generator
+@needs_scorer
+def test_a_job_named_like_a_chip_of_the_architecture_is_the_job_of_one_host(tmp_path, monkeypatch):
+    """Where the generator tells the chips of an architecture apart, its build check takes
+    the nearest directory named as the architecture with a chip for the chip a logic file
+    is for, and refuses a name that is not in its form. A job directory of such a name is
+    that directory for a build on one host, whose library the check then refuses: so it is
+    for a share of the job."""
+    from tensilelite.Common.Architectures import GFX_CHIP_IDS, supportsChipIdPredicate
+
+    arch = next(name for name in sorted(GFX_CHIP_IDS) if supportsChipIdPredicate(name))
+    merged, single = _one_real_library(tmp_path, monkeypatch, f"{arch}_0f", arch)
+    (record,) = (tmp_path / "alone" / f"{arch}_0f").rglob("record_*.json")
+    assert json.loads(record.read_text())["build_check"]["chip_id_failures"] >= 1
+    assert merged == single
+
+
+# --- more scenarios of that review ----------------------------------------------------------------
+
+
+def test_a_dataset_is_not_shown_kept_from_a_job_a_share_of_which_ran_unguarded(
+    tmp_path, tmp_path_factory, run
+):
+    """Every command and every library is told to refuse the directory of a dataset. The
+    job one host builds shows the dataset kept from its synthesis. A job merged from a
+    share a command built and a share a Python caller built under no session guard does
+    not: no audit says what that caller's process read."""
+    from kintsugi.advisor.zeroshot import evaluation
+
+    held = tmp_path_factory.mktemp("held")
+    suite = held / "suite.csv"
+    suite.write_text("m,n,k\n1,2,3\n")
+    denying = {"KINTSUGI_LOGIC_ROOT": str(held)}
+    alone, job = tmp_path / "alone" / "job", tmp_path / "shared" / "job"
+    run.built(_build(alone), environment=denying)
+    assert evaluation.register_dataset(suite, alone, cases.record(alone))["isolation"] == "proven"
+    run.built(_share(job, 2, 2), environment=denying)
+    run.built(_call(job=job, share=[1, 2], deny=[str(held)]))
+    assert cases.outcome(_attempt(job, 1, 2))["session"] is None
+    merge = run.start(_merge(job, 2), environment=denying)
+    if run.finish(merge) == REFUSED:
+        assert not job.exists()
+        return
+    found = evaluation.register_dataset(suite, job, cases.record(job))
+    assert found["isolation"] == "unproven", found
+
+
+def _record(attempt, document, entry):
+    """``(record, store)`` of the library ``entry`` of the outcome ``document``: the record
+    is in the outcome itself, or it is a file of the attempt that the outcome names and
+    lists. ``store()`` puts the record, changed, back where it was."""
+    held = entry["record"]
+    if isinstance(held, dict):
+        return held, lambda: None
+    record = json.loads((attempt / held).read_text())
+
+    def store():
+        data = json.dumps(record).encode()
+        (attempt / held).write_bytes(data)
+        document["files"][held]["sha256"] = hashlib.sha256(data).hexdigest()
+
+    return record, store
+
+
+def _forged(attempt, logic):
+    """Make the record of one library of ``attempt`` the short record of a library whose
+    worker died, which yet states an accepted library with the logic file ``logic``. The
+    library's own files stay where they are, as files the share does not publish: every
+    file is still the bytes the outcome lists."""
+
+    def change(document):
+        found = (_record(attempt, document, entry) for entry in document["libraries"])
+        record, store = next(pair for pair in found if pair[0].get("logic_file"))
+        for name in record.pop("written"):
+            listed = [
+                key
+                for key in document["files"]
+                if key.startswith(f"{cases.TREE}/") and key.endswith(f"/{name}")
+            ]
+            document["files"][listed[0]]["published"] = False
+        record.update(
+            error="worker: BrokenProcessPool: its process ended",
+            outcome="accepted",
+            logic_file=str(logic),
+        )
+        store()
+
+    _edited(attempt, change)
+
+
+def test_a_record_forged_as_a_dead_worker_s_moves_no_file_of_a_share(tmp_path, run):
+    """A record of the first share is forged as that of a library whose worker died, and
+    names as its logic file a file of the other share. The share is refused, and nothing
+    the merge does takes that file from where it is."""
+    job = tmp_path / "job"
+    _shared(run, job, 2)
+    _forged(_attempt(job, 1, 2), _one(_attempt(job, 2, 2), "*.yaml"))
+    before = cases.listing(cases.shares(job))
+    merge = run.start(_merge(job, 2))
+    status = run.finish(merge, timeout=60)
+    after = cases.listing(cases.shares(job))
+    assert sorted(set(before) - set(after)) == [], cases.said(merge.log)
+    assert after == before
+    assert status == REFUSED and not job.exists(), cases.said(merge.log)
+    assert _named(cases.said(merge.log), 1, 2)
+
+
+@needs_generator
+def test_a_record_forged_as_a_dead_worker_s_does_not_make_the_merge_wait_for_a_pipe(tmp_path, run):
+    """In a job with forms the merge reads the header of every accepted library's logic
+    file, to plan the libraries of the forms. The forged record names a pipe no one writes
+    to, in an attempt of the share that was never finished. The share is refused: the
+    merge does not wait."""
+    job = tmp_path / "job"
+    for share in (2, 1):
+        run.built(_share(job, share, 2, *VARIANTS), steer=FORMS)
+    dead = cases.shares(job) / "1-of-2" / ("f" * 16) / cases.TREE
+    dead.mkdir(parents=True)
+    os.mkfifo(dead / "left.yaml")
+    _forged(_attempt(job, 1, 2), dead / "left.yaml")
+    merge = run.start(_merge(job, 2, *VARIANTS), steer=FORMS)
+    assert run.finish(merge, timeout=60) == REFUSED, cases.said(merge.log)
+    assert not job.exists()
+
+
+def test_a_merge_refuses_shares_of_other_pins_also_where_no_library_is_planned(tmp_path, run):
+    """The scope names a type the architecture does not serve: no library is planned, and
+    every share is empty. Shares built with a pin are no shares of a merge without it."""
+    job = tmp_path / "job"
+    scope = ["--type", "a-type-no-one-serves"]
+    for share in (2, 1):
+        run.built(_share(job, share, 2, *scope, "--pin", "StreamK=3"))
+        assert cases.outcome(_attempt(job, share, 2))["libraries"] == []
+    _refused(run, job, 2, names=[1, 2], more=scope)
+
+
+def test_a_merge_refuses_an_attempt_without_a_file_that_it_reaches_through_a_link(
+    tmp_path, tmp_path_factory, run
+):
+    """Five shares of four libraries: the fifth has none, and a Python caller built it
+    under no session guard, so that its attempt holds its outcome and nothing else. The
+    directory of that attempt is then a link to where the outcome really is. It is not
+    merged."""
+    job = tmp_path / "job"
+    scope = ["--type", "a"]
+    denied = str(tmp_path_factory.mktemp("denied"))  # what every build of the job denies
+    denying = {"KINTSUGI_LOGIC_ROOT": denied}
+    started = [
+        run.start(_share(job, share, 5, *scope), environment=denying) for share in (4, 3, 2, 1)
+    ]
+    for process in started:
+        assert run.finish(process) != REFUSED, cases.said(process.log)
+    run.built(_call(job=job, share=[5, 5], types=["a"], deny=[denied]))
+    attempt = _attempt(job, 5, 5)
+    assert cases.outcome(attempt)["files"] == {} and cases.outcome(attempt)["session"] is None
+    aside = tmp_path_factory.mktemp("aside")
+    attempt.rename(aside / attempt.name)
+    attempt.symlink_to(aside / attempt.name, target_is_directory=True)
+    merge = run.start(_merge(job, 5, *scope), environment=denying)
+    assert run.finish(merge) == REFUSED, cases.said(merge.log)
+    assert not job.exists()
+
+
+# A build on one host of the job directory, as the command and as a Python caller start it.
+WRITERS = {
+    "the-command": lambda job: _build(job),
+    "a-python-caller": lambda job: _call(job=job),
+    "the-mcp-call": lambda job: _call(job=job, mcp=True),
+}
+
+
+def _rows(job):
+    return [(row["type"], row["layout"], row["outcome"]) for row in cases.record(job)["libraries"]]
+
+
+@pytest.mark.parametrize("writer", ["a-python-caller", "the-mcp-call"])
+def test_a_caller_s_build_that_began_before_a_merge_made_the_job_writes_nothing_into_it(
+    tmp_path, run, notes, single, writer
+):
+    """As for the command: the build of a Python caller, or of the MCP call, is held where
+    it makes the job directory, the merge makes the job, and that build goes on. It is
+    refused, and the job is the merge's, file for file."""
+    _, status, expected = single
+    job = tmp_path / "job"
+    _shared(run, job, 2)
+    go = tmp_path / "go"
+    steer = {"notes": str(notes), "pause": [str(job), str(go)]}
+    plain = run.start(WRITERS[writer](job), steer=steer)
+    run.wait(lambda: plain.pid in cases.paused(notes), "the build to come to the job directory")
+    assert run.run(_merge(job, 2)) == status
+    before = cases.listing(job)
+    go.touch()
+    assert run.finish(plain) == REFUSED, cases.said(plain.log)
+    assert cases.listing(job) == before
+    assert cases.comparable(job) == expected
+    assert freeze.verify(job)["status"] == "verified"
+
+
+@pytest.mark.parametrize("writer", list(WRITERS))
+def test_a_build_into_the_directory_a_merge_has_just_made_leaves_one_writer(
+    tmp_path, run, notes, single, writer
+):
+    """A merge is held as soon as it has made the job directory, which is empty. A build
+    on one host of that directory starts then, and the merge goes on once that build has
+    ended. One of the two made the job, whole; the other was refused and wrote nothing."""
+    single_job, status, expected = single
+    job = tmp_path / "job"
+    _shared(run, job, 2)
+    go = tmp_path / "go"
+    steer = {"notes": str(notes), "pause": [str(job), str(go), "made"]}
+    merge = run.start(_merge(job, 2), steer=steer)
+    run.wait(
+        lambda: merge.pid in cases.paused(notes) or merge.poll() is not None,
+        "the merge to make the job directory",
+    )
+    made = cases.listing(job)
+    other = run.start(WRITERS[writer](job))
+    first = run.finish(other)
+    left = cases.listing(job)
+    go.touch()
+    second = run.finish(merge)
+    assert sorted([first, second]) == sorted([status, REFUSED]), (
+        cases.said(other.log),
+        cases.said(merge.log),
+    )
+    if first == REFUSED:
+        assert left == made
+        assert cases.comparable(job) == expected
+    else:
+        assert cases.listing(job) == left and _rows(job) == _rows(single_job)
+    assert freeze.verify(job)["status"] == "verified"
+
+
+@pytest.mark.parametrize("writer", list(WRITERS))
+def test_a_build_into_a_job_a_merge_made_is_refused_and_writes_nothing(
+    tmp_path, run, single, writer
+):
+    """The job is made and frozen. A build on one host of its directory, started then, is
+    refused, and the job is as the merge left it, file for file."""
+    _, status, expected = single
+    job = tmp_path / "job"
+    _shared(run, job, 2)
+    assert run.run(_merge(job, 2)) == status
+    before = cases.listing(job)
+    other = run.start(WRITERS[writer](job))
+    assert run.finish(other) == REFUSED, cases.said(other.log)
+    assert cases.listing(job) == before
+    assert cases.comparable(job) == expected
+    assert freeze.verify(job)["status"] == "verified"
+
+
+@pytest.mark.parametrize("command", ["a-share", "the-merge"])
+def test_a_pipe_in_an_attempt_that_was_never_finished_holds_no_command_up(tmp_path, run, command):
+    """The job lies inside the package (here a directory the command's process takes for
+    its package), and an attempt of a share that has no outcome holds a pipe named as a
+    Python source. A command states its sources before it starts: it does not wait for
+    that pipe, and ends."""
+    package = tmp_path / "package"
+    (package / "advisor" / "zeroshot").mkdir(parents=True)
+    (package / "__init__.py").write_text("")
+    (package / "advisor" / "zeroshot" / "shipped_patterns.json").write_text("{}\n")
+    job = package / "out" / "job"
+    dead = cases.shares(job) / "1-of-2" / ("0" * 16)
+    dead.mkdir(parents=True)
+    os.mkfifo(dead / "x.py")
+    arguments = _share(job, 1, 2) if command == "a-share" else _merge(job, 2)
+    process = run.start(arguments, steer={"package": str(package)})
+    assert run.finish(process, timeout=60) in (0, 1, REFUSED), cases.said(process.log)
+
+
+def test_a_place_to_keep_the_probes_beside_the_job_changes_no_verdict(tmp_path, run):
+    """Every command is given a directory beside the job to keep what it probed, which is
+    not there at first. A build on one host makes it. A share takes no such place, is
+    refused and has made nothing; or shares built one after the other, and their merge,
+    find it made by the first, and the merged job is the job of that one host all the
+    same, with its verdict."""
+    steer = {"cache": True}
+    alone, job = tmp_path / "alone" / "job", tmp_path / "shared" / "job"
+
+    def kept(place):
+        return {coverage.CACHE_ENV: str(place.parent / "probed")}
+
+    def answer(found):
+        verdict = cases.record(found)["verdict"]
+        return verdict["status"], [r for r in verdict["reasons"] if r.startswith("library-free")]
+
+    status = run.built(_build(alone), steer=steer, environment=kept(alone))
+    assert cases.listing(alone.parent / "probed") != {}
+    first = run.start(_share(job, 1, 2), steer=steer, environment=kept(job))
+    if run.finish(first) == REFUSED:
+        assert not job.parent.exists() or list(job.parent.iterdir()) == []
+        return
+    run.built(_share(job, 2, 2), steer=steer, environment=kept(job))
+    merge = run.start(_merge(job, 2), steer=steer, environment=kept(job))
+    assert run.finish(merge) == status, cases.said(merge.log)
+    assert answer(job) == answer(alone)
+    assert cases.comparable(job) == cases.comparable(alone)
+
+
+def test_a_merge_that_is_refused_makes_no_file_anywhere(tmp_path, run):
+    """One share was never built. The merge is given a directory to keep what it probes,
+    which is not there. It is refused, and has made no file and no directory."""
+    work = tmp_path / "work"
+    job = work / "job"
+    run.built(_share(job, 2, 2))
+
+    def held():
+        return sorted(path.relative_to(work).as_posix() for path in work.rglob("*"))
+
+    before = held(), cases.listing(work)
+    kept = {coverage.CACHE_ENV: str(work / "probed")}
+    merge = run.start(_merge(job, 2), steer={"cache": True}, environment=kept)
+    assert run.finish(merge) == REFUSED, cases.said(merge.log)
+    assert (held(), cases.listing(work)) == before
+
+
+LARGE_MB = 3  # megabytes each library of the test below adds to its record
+# The most an outcome may hold: so much for the share, and so much for each library of it.
+OUTCOME_BYTES, OUTCOME_BYTES_PER_LIBRARY = 16 << 10, 8 << 10
+
+
+def test_libraries_with_large_records_leave_small_outcomes_and_merge_as_on_one_host(tmp_path, run):
+    """Four libraries whose records hold megabytes each, as the records of a whole
+    architecture do: two shares of one came to more than a merge reads. The outcome of a
+    share stays small whatever its libraries' records hold, and the merged job is the job
+    of one host, those records included."""
+    steer, scope = {"large": LARGE_MB}, ["--type", "a"]
+    alone, job = tmp_path / "alone" / "job", tmp_path / "shared" / "job"
+    status = run.built(_build(alone, *scope), steer=steer)
+    records = sorted(alone.rglob("record_*.json"))
+    assert len(records) == 4 and all(path.stat().st_size > LARGE_MB << 20 for path in records)
+    for share in (2, 1):
+        run.built(_share(job, share, 2, *scope), steer=steer)
+        attempt = _attempt(job, share, 2)
+        libraries = len(cases.built(attempt))
+        size = (attempt / cases.OUTCOME).stat().st_size
+        assert libraries == 2 and size <= OUTCOME_BYTES + OUTCOME_BYTES_PER_LIBRARY * libraries
+    merge = run.start(_merge(job, 2, *scope), steer=steer)
+    assert run.finish(merge) == status, cases.said(merge.log)
+    assert cases.comparable(job) == cases.comparable(alone)
     assert freeze.verify(job)["status"] == "verified"
