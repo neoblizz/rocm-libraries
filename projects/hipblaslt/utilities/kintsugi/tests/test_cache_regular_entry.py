@@ -8,19 +8,32 @@ The open of a pipe waits for its writer. The readers of the cache are ``coverage
 of ``test_coverage_cache`` and ``test_mx_command``. CPU only.
 """
 
+import errno
 import os
 import stat
 import threading
 import time
 
 import pytest
-from kintsugi.advisor.zeroshot import coverage, mx
+from kintsugi.advisor.zeroshot import coverage, mx, stages
 
 from .advisor_cases import needs_generator
 from .test_coverage_cache import ARCH, fake, files  # noqa: F401 - fake is the fixture
 from .test_mx_command import F8, PRE, probes, verdict  # noqa: F401 - probes is the fixture
 
+pytestmark = pytest.mark.skipif(
+    not (hasattr(os, "mkfifo") and hasattr(os, "O_NONBLOCK")),
+    reason="needs named pipes, and an open that does not wait to release a reader that does",
+)
+
 PATIENCE = 20.0  # seconds a reader has before it counts as waiting for the pipe's writer
+
+
+@pytest.fixture(autouse=True)
+def nothing_left(monkeypatch):
+    """What an enumeration keeps in the process beside its memo is this test's alone."""
+    monkeypatch.setattr(coverage, "_VARIANT_OWNERS", {})
+    monkeypatch.setattr(stages, "_PRODUCED", {})
 
 
 def unaided(read, pipe):
@@ -99,14 +112,67 @@ def test_a_pipe_in_place_of_an_mx_record_is_a_miss_and_is_replaced(
     assert stat.S_ISREG(path.lstat().st_mode) and path.read_text() == record
 
 
-def test_an_entry_is_read_as_text_only_from_a_regular_file(tmp_path):
-    entry, link, pipe = (tmp_path / name for name in ("entry.json", "link.json", "pipe.json"))
+# --- the read both readers share -------------------------------------------------------------
+
+
+def opens(monkeypatch, refuse=lambda flags: False):
+    """The ``(path, flags)`` of every ``os.open`` from now on, in a list that fills as they
+    are made. An open whose flags ``refuse`` accepts fails as one that would have to wait."""
+    made, real = [], os.open
+
+    def record(path, flags, *rest, **options):
+        made.append((path, flags))
+        if refuse(flags):
+            raise BlockingIOError(errno.EWOULDBLOCK, "the open would have to wait")
+        return real(path, flags, *rest, **options)
+
+    monkeypatch.setattr(os, "open", record)
+    return made
+
+
+def test_an_entry_is_read_as_text_from_a_regular_file_with_one_open(tmp_path, monkeypatch):
+    entry, link = tmp_path / "entry.json", tmp_path / "link.json"
     entry.write_text('{"rows": []}\n')
     link.symlink_to(entry)
-    os.mkfifo(pipe)
+    made = opens(monkeypatch)
     assert coverage._entry_text(entry) == coverage._entry_text(link) == '{"rows": []}\n'
-    alone, text = unaided(lambda: coverage._entry_text(pipe), pipe)
-    assert alone and text is None
-    assert coverage._entry_text(tmp_path) is None  # a directory
+    assert [path for path, _ in made] == [entry, link]
+    # An absent entry is still asked for by one open, which is what says that it is absent.
     with pytest.raises(FileNotFoundError):
         coverage._entry_text(tmp_path / "absent.json")
+    assert [path for path, _ in made] == [entry, link, tmp_path / "absent.json"]
+
+
+@pytest.mark.parametrize("what", ["pipe", "directory", "device"])
+def test_what_is_not_a_regular_file_is_not_opened(tmp_path, monkeypatch, what):
+    path = tmp_path / "entry.json"
+    if what == "pipe":
+        os.mkfifo(path)
+    elif what == "directory":
+        path.mkdir()
+    else:
+        path.symlink_to(os.devnull)  # a link to a device: its driver decides what an open does
+    made = opens(monkeypatch)
+    alone, text = unaided(lambda: coverage._entry_text(path), path)
+    assert alone and text is None and made == []
+
+
+def test_a_pipe_put_there_after_the_path_was_examined_is_not_waited_for(tmp_path, monkeypatch):
+    entry, pipe = tmp_path / "entry.json", tmp_path / "pipe.json"
+    entry.write_text("{}\n")
+    os.mkfifo(pipe)
+    examined = os.stat(entry)  # a regular file: what the path was a moment before
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "stat", lambda path, **options: examined)
+        alone, text = unaided(lambda: coverage._entry_text(pipe), pipe)
+    assert alone and text is None
+
+
+def test_an_open_that_would_have_to_wait_for_a_regular_file_waits_for_it(tmp_path, monkeypatch):
+    """A lease on the entry, or data that has to be recalled, refuses the open that does not
+    wait. The entry is then opened as a plain read opens it, and is a hit as before."""
+    entry = tmp_path / "entry.json"
+    entry.write_text('{"rows": []}\n')
+    made = opens(monkeypatch, refuse=lambda flags: flags & os.O_NONBLOCK)
+    assert coverage._entry_text(entry) == '{"rows": []}\n'
+    assert [bool(flags & os.O_NONBLOCK) for _, flags in made] == [True, False]

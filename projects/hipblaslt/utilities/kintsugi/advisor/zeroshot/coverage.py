@@ -1257,12 +1257,22 @@ _VALID = {"matrix": _valid_matrix, "variants": _valid_variants}
 
 
 def _entry_text(path):
-    """The text of the cache entry at ``path``, or None if it is not a regular file. Opened
-    without waiting: the open of a pipe waits for its writer. OSError as for any read."""
-    fd = os.open(path, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0))
+    """The text of the cache entry at ``path``, or None if it is not a regular file. Only a
+    regular file is opened, and without waiting: the open of a pipe waits for its writer, a
+    device's for its driver. OSError as for any read."""
     try:
-        if not stat.S_ISREG(os.fstat(fd).st_mode):
+        if not stat.S_ISREG(os.stat(path).st_mode):
             return None
+    except OSError:
+        pass  # absent or out of reach: the open says so, as before
+    try:
+        fd = os.open(path, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0))
+    except BlockingIOError:  # a lease on the file, or data to recall: wait, as a read does
+        fd = os.open(path, os.O_RDONLY)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):  # put there since the path was examined
+            return None
+        os.set_blocking(fd, True)
         with open(fd, closefd=False) as entry:
             return entry.read()
     finally:
