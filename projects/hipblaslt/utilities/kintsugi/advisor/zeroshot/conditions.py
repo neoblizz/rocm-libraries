@@ -127,6 +127,16 @@ VALUE_SYNTAX = {
     "uint32_t": re.compile(r"\+?\d+"),
     "size_t": re.compile(r"\+?\d+"),
 }
+# What each of those types holds: sscanf reports no error for a number outside its type.
+VALUE_RANGE = {
+    "float": "float32",
+    "double": "float64",
+    "int": (-(2**31), 2**31 - 1),
+    "int32_t": (-(2**31), 2**31 - 1),
+    "int64_t": (-(2**63), 2**63 - 1),
+    "uint32_t": (0, 2**32 - 1),
+    "size_t": (0, 2**64 - 1),
+}
 # The OTHER_OPTIONS class a condition's arguments may also state.
 CONDITION_VALUES = "a value of a planned condition that the dispatch does not read"
 # Client options that state no condition, by what they do state.
@@ -618,6 +628,19 @@ def request_options():
     return {name for condition in conditions() for name in condition.options} | set(QUALIFIERS)
 
 
+def _held(kind, word):
+    """Whether the client's value type ``kind`` holds the number ``word``: an integer inside
+    its range, a real number that stays finite and, unless it is zero, stays nonzero."""
+    import numpy
+
+    held = VALUE_RANGE[kind]
+    if type(held) is tuple:
+        return held[0] <= int(word) <= held[1]
+    with numpy.errstate(over="ignore", under="ignore"):
+        read = float(getattr(numpy, held)(float(word)))
+    return math.isfinite(read) and bool(read) == bool(float(word))
+
+
 def _occurrences(command, arguments=None):
     """``({option: [(in the condition's arguments, value)]}, problems)``: every statement of
     a client option in a rendered command, in the order the client reads them.
@@ -690,8 +713,9 @@ def _occurrences(command, arguments=None):
             problems.append(f"--{name} has no value")
             continue
         syntax = VALUE_SYNTAX.get(option["type"])
-        if syntax and not syntax.fullmatch(str(value)):
-            # The client refuses the word, or reads a leading part of it: not a statement.
+        if syntax and not (syntax.fullmatch(str(value)) and _held(option["type"], str(value))):
+            # The client refuses the word, reads a leading part of it, or reads a number its
+            # type does not hold: not a statement.
             problems.append(f"--{name} {value} is not a value of the option")
             continue
         found.setdefault(name, []).append((inside, value))
@@ -870,10 +894,14 @@ def request_of(command, size, layout, header=None, arguments=None, replaceable=(
                     "problem"
                 )
             parts[name] = 0.0
-    alpha, imaginary = parts["alpha"], parts["alphai"]
+
+    def both(name):  # the client hands a complex problem both parts of a scalar
+        real, imaginary = parts[name], parts[name + "i"]
+        return f"{real}+{imaginary}i" if imaginary else real
+
     request = {
-        "beta": parts["beta"] or parts["betai"],
-        "alpha": f"{alpha}+{imaginary}i" if imaginary else alpha,
+        "beta": both("beta"),
+        "alpha": both("alpha"),
         "c_equals_d": value("c_equal_d", bool, False),
         "bias": value("bias_vector", bool, False),
         "bias_source": value("bias_source", str, "d").lower(),

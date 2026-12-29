@@ -622,11 +622,29 @@ def test_the_sides_of_a_case_run_one_command_but_for_the_library(tmp_path, monke
         f"base cases: {LABEL} {layout}: {APART} (1 and 0)" for layout in fakes.LAYOUTS
     ]
     assert not [e for e in document["steps"]["timing"] if e.get("condition")]
-    one = evaluation._one_experiment
-    sides = dict(
-        zip(methodology.SIDES, ("env L=a hipblaslt-bench -m 1", "env L=b hipblaslt-bench -m 1"))
+    # a variable of the environment other than the library's differs: another selector
+    command = TIMING.replace("-u TENSILE_PREDICTION_LIB", "TENSILE_PREDICTION_LIB={library_dir}")
+    assert command != TIMING
+    call = {**STATED, "settings": SIDE_DIRS, "steps": {"timing": {"command": command}}}
+    _, _, _, plan, document = _planned(
+        tmp_path / "selector", monkeypatch, methodology_overrides=call
     )
-    assert one(sides) is None  # the environment before the executable names the library
+    selector = "(TENSILE_PREDICTION_LIB=1 and TENSILE_PREDICTION_LIB=0)"
+    assert plan["label"] == "diagnostic"
+    assert plan["diagnostic_reasons"][: len(fakes.LAYOUTS)] == [
+        f"base cases: {LABEL} {layout}: {APART} {selector}" for layout in fakes.LAYOUTS
+    ]
+    assert not [e for e in document["steps"]["timing"] if e.get("condition")]
+    one = evaluation._one_experiment
+
+    def bench(*environments):
+        commands = (f"env {words} ./hipblaslt-bench -m 1" for words in environments)
+        return dict(zip(methodology.SIDES, commands))
+
+    path = methodology.RUNNERS["hipblaslt-bench"].library
+    assert one(bench(f"{path}=a", f"{path}=b")) is None  # the variable that names the library
+    assert one(bench("L=a", "L=b")) == f"{APART} (L=a and L=b)"
+    assert one(bench(f"L=a {path}=a", f"L=b {path}=b")) == f"{APART} (L=a and L=b)"
     sides = dict(zip(methodology.SIDES, ("mybench --lib a -m 1", "mybench --lib b -m 1")))
     assert one(sides) is None  # another runner binds it in one word
     sides = dict(zip(methodology.SIDES, ("mybench --lib a --dev a", "mybench --lib b --dev b")))
@@ -650,7 +668,7 @@ def test_the_earlier_spelling_of_the_batch_count_is_read(tmp_path, monkeypatch):
     assert all(" --batch " in entry["options"] for entry in timing)
     strided = next(e for e in timing if e.get("condition") == "padded_batch_strides")
     assert evaluation._case_fields(strided)[2]["batch"] > 1
-    assert 'strcmp(argv[i], "--batch")' in CLIENT and '"--batch_count"' in CLIENT
+    assert fakes.rewrites(CLIENT, "--batch", "--batch_count")
 
 
 def test_a_condition_the_command_cancels_in_part_is_named(tmp_path, monkeypatch):

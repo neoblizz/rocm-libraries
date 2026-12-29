@@ -316,6 +316,17 @@ def test_stated_options_are_read_with_the_clients_own_layout_rule():
             "--activation_arg1 bad is not a value of the option",
         ),
         ("bench --iters 1.5", "--iters 1.5 is not a value of the option"),
+        # a number the option's type does not hold: sscanf reads another one without an error
+        (
+            "bench --activation_type relu --activation_arg1 1e40",
+            "--activation_arg1 1e40 is not a value of the option",
+        ),
+        (
+            "bench --activation_type relu --activation_arg1 1e-60",
+            "--activation_arg1 1e-60 is not a value of the option",
+        ),
+        ("bench --iters 2147483648", "--iters 2147483648 is not a value of the option"),
+        ("bench --workspace 18446744073709551616", "is not a value of the option"),
         ("bench --bet 1", "--bet abbreviates --beta: state the option in full"),
         ("bench --beta", "--beta has no value"),
         ("bench --beta one", "--beta one is not a value of the option"),
@@ -582,7 +593,7 @@ def test_alpha_and_beta_are_what_the_client_converts_them_to():
     for command, words in (
         ("bench --alpha 1e40", "1e+40 is not finite in the client's float32 scalar"),
         ("bench --beta 1e60", "1e+60 is not finite in the client's float32 scalar"),
-        ("bench --beta 1e400", "inf is not a finite scalar"),
+        ("bench --beta 1e400", "--beta 1e400 is not a value of the option"),
     ):
         request, problems = read(command)
         assert problems == [words], command
@@ -615,7 +626,11 @@ def test_the_imaginary_part_counts_for_a_complex_problem_alone():
     # a complex problem is handed both parts
     both = dict(fakes.HEADER, DataType=codes["C"], ComputeDataType=codes["C"])
     request, problems = read("bench --alpha 1 --alphai 2 --betai 2", both)
-    assert request["alpha"] == "1.0+2.0i" and request["beta"] == 2.0 and not problems
+    assert request["alpha"] == "1.0+2.0i" and request["beta"] == "0.0+2.0i" and not problems
+    # both parts of beta, as of alpha: the client hands the library 1+2i, not 1
+    request, problems = read("bench --beta 1 --betai 2 --c_equal_d", both)
+    assert request["beta"] == "1.0+2.0i" and not problems
+    assert read("bench --beta 1 --betai 0 --c_equal_d", both)[0]["beta"] == 1.0
 
 
 def test_a_bias_stride_the_client_refuses_is_a_problem():
@@ -624,7 +639,12 @@ def test_a_bias_stride_the_client_refuses_is_a_problem():
     assert _check("bias_f32_r", f"{stated} 999999") == [
         "--bias_stride 999999 is above M (10): the client refuses it for a bias that follows D"
     ]
-    assert "Bias stride should be >= M when bias source is D" in REAL_TEXT("bench")
+    # the comparison the client makes, not the words of its message (which say the opposite)
+    refusal = (
+        "if(arg.bias_source == hipblaslt_bias_source::d && arg.bias_stride > arg.M[0] "
+        "&& arg.batch_mode == 0) throw std::invalid_argument("
+    )
+    assert refusal in " ".join(REAL_TEXT("bench").split())
 
 
 def test_an_option_of_a_replacement_runner_is_its_own():

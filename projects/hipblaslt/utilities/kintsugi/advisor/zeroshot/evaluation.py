@@ -217,9 +217,11 @@ def _command(what, template, values, capture):
 def _one_experiment(commands):
     """Why the two sides' commands of a case are not one experiment, or None.
 
-    The sides differ in the library each loads and in nothing else. For hipblaslt-bench the
-    library is named in the environment before the executable, so its arguments must be the
-    same words; another runner's two commands may differ in one word, its library binding.
+    The sides differ in the library each loads and in nothing else. hipblaslt-bench is told
+    its library by one variable of its environment (``Runner.library``), so the two commands
+    differ in the value of that assignment alone: another variable, the executable or an
+    argument that differs is another experiment. Another runner's two commands may differ in
+    one word, its library binding.
     """
     from . import conditions as conditions_module
 
@@ -231,7 +233,15 @@ def _one_experiment(commands):
         (i for i, word in enumerate(first) if os.path.basename(word) == conditions_module.RUNNER),
         None,
     )
-    extra = [i for i in differing if i >= runner] if runner is not None else differing[1:]
+    if runner is None:
+        extra = differing[1:]
+    else:
+        binding = methodology_module.RUNNERS[conditions_module.RUNNER].library + "="
+        extra = [
+            i
+            for i in differing
+            if i >= runner or not (first[i].startswith(binding) and second[i].startswith(binding))
+        ]
     if extra:
         return (
             "the two sides differ in more than the library they load "

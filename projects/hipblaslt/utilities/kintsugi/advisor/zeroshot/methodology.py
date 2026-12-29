@@ -551,6 +551,7 @@ class Runner:
     types: dict  # storage or compute -> TensileLite type -> the executable's names of it
     unset: dict  # variable that must be cleared -> what it changes when set
     legacy: dict  # an earlier spelling the executable still reads -> the option it means
+    library: str  # the variable of its environment that names the library directory it loads
 
     def spelled(self, words):
         """``words`` with each earlier spelling replaced by the option it means, as the
@@ -639,6 +640,7 @@ BENCH = Runner(
         "its flag"
     },
     legacy={"--batch": "--batch_count"},  # fix_batch of clients/bench/src/client.cpp
+    library="HIPBLASLT_TENSILE_LIBPATH",  # read by the library's tensile_host.cpp
 )
 RUNNERS = {"hipblaslt-bench": BENCH}
 

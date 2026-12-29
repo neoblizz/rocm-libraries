@@ -48,6 +48,7 @@ def _source(path):
 
 
 CLIENT = _source("clients/bench/src/client.cpp")
+HOST = _source("library/src/amd_detail/rocblaslt/src/tensile_host.cpp")
 README = _source("clients/bench/README.md")
 TYPE_STRINGS = _source("library/src/amd_detail/include/hipblaslt_type_strings.hpp")
 INITIALIZATIONS = _source("clients/common/include/hipblaslt_datatype2string.hpp")
@@ -269,8 +270,9 @@ def test_what_kintsugi_knows_of_the_bench_is_what_its_sources_say():
     for kind, table in names.items():
         assert all(name in bench.types[kind][char] for char, name in table.items())
     assert all(char in TYPE_BYTES for table in bench.types.values() for char in table)
-    if CLIENT is None or TYPE_STRINGS is None or INITIALIZATIONS is None:
+    if CLIENT is None or TYPE_STRINGS is None or INITIALIZATIONS is None or HOST is None:
         pytest.skip("the bench sources are not checked out")
+    assert f'getenv_impl("{bench.library}"' in HOST  # the library reads its directory from it
     options, _ = _options(CLIENT)
     long = {f"-{letter}": name for name, letter in re.findall(r'\("(\w+),(\w)"', CLIENT)}
     for option, placeholder in bench.options.items():
@@ -279,7 +281,10 @@ def test_what_kintsugi_knows_of_the_bench_is_what_its_sources_say():
         assert bench.options[f"--{name}"] == placeholder  # an alias carries the same thing
     assert all(options[flag[2:]] is False for flag in bench.switches)
     for earlier, option in bench.legacy.items():  # the bench rewrites it before it parses
-        assert f'strcmp(argv[i], "{earlier}")' in CLIENT and f'b_c[] = "{option}"' in CLIENT
+        assert fakes.rewrites(CLIENT, earlier, option)
+        # the pin fails for a client that compares but no longer assigns, or parses first
+        assert not fakes.rewrites(CLIENT.replace("argv[i] = b_c;", ""), earlier, option)
+        assert not fakes.rewrites(CLIENT.replace("    fix_batch(argc, argv);", ""), earlier, option)
         assert option in bench.options and earlier[2:] not in options
     for name in ("iters", "cold_iters", "rotating"):  # signed 32-bit counts
         assert re.search(rf'\("{name}(,\w)?",\s*value<int32_t>', CLIENT), name
