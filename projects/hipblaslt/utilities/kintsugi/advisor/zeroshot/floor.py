@@ -6,18 +6,29 @@
 Every kernel TensileLite derives carries size predicates: a leading free size is at least the
 kernel's global read width, and the operands lie within its 32-bit buffer load and store
 offsets. Each predicate only grows with the read widths, the loop depth and the macro tile.
-The floor is a short list of floor kernels, one per kernel family the generator derives for
-the library (each instruction shape, and each smallest pair of macro tiles of it), holding the
-least values of the family: every derived kernel asserts at least as much as one of them. A
-size every floor kernel refuses is refused by every kernel: the hipBLASLt API accepts the
-request and no kernel serves it. ``shapes.domain`` leaves such sizes out and records the floor
-with the generator's words.
+The floor is a short list of floor kernels holding the least values the generator derives:
+every kernel it derives for the library asserts at least as much as one of them. A size every
+floor kernel refuses is refused by every kernel: the hipBLASLt API accepts the request and no
+kernel serves it. ``shapes.domain`` leaves such sizes out and records the floor with the
+generator's words.
 
-The generator is asked, never copied. Each smaller value is requested on legal reference
-kernels in a fixed order, through the library's own oracle and pins, and what the generator
-derives or says decides. A family whose smaller tiles were not all asked claims nothing of
-its tile. Nothing here reads what a search finds: ``breaches`` is the check that a search
-derived no kernel below the floor.
+The generator is asked, never copied. Smaller values are requested in a fixed order through
+the library's own oracle and pins: each smaller macro tile of each kernel family at the depths
+a search starts from, each shallower loop, each narrower read on every kernel the narrow-read
+seeds use, each buffer turned off, and the seeds of the search themselves. What the generator
+derives or says decides, and the floor kernels are built from every kernel it derived, so
+none of those is below the floor. An enumeration that ran out of requests claims nothing.
+
+A kernel family is an instruction shape. Every shape TensileLite derives and the assembler
+takes is one, whether the search can rank its kernels or not: a size only an unranked shape
+serves has a kernel, so it stays in the domain and shows as uncovered. A vector library has
+the one family of its seeds; where TensileLite derives a matrix-instruction shape for its type
+that the search cannot use, a floor of the vector kernels would not bound those kernels, and
+no floor is claimed (``Synthesis.floor_families``).
+
+Nothing here reads what a search finds: ``breaches`` is the check that a search derived no
+kernel below the floor. A breach fails the certificate; the domain is not widened after its
+sizes were drawn.
 """
 
 from __future__ import annotations
@@ -382,17 +393,19 @@ def _minimal(kernels):
     return out
 
 
-def derive(search, references, oracle=None, seeds=()):
+def derive(search, references, oracle=None, seeds=(), unsearched=None):
     """The floor of ``search`` (a ``Synthesis`` whose mode is chosen), JSON-ready, or None
     when no reference kernel is legal: then nothing is known and nothing is claimed.
 
     ``references``: genomes to start from, one per kernel family (the probe kernel of each
-    usable instruction shape; the seeds of a vector library, whose first legal one stands
-    for its one family). ``oracle``: the oracle of the problem type the library is published
-    with, where it differs from the search's; the buffers are asked of it. ``seeds``: the
-    genomes the search starts from. They are asked as the search asks them and count like
-    every kernel derived here, so no seed kernel is below the floor; the oracle keeps each
-    answer, so the search pays nothing for them a second time.
+    instruction shape the generator derives; the seeds of a vector library, whose first
+    legal one stands for its one family). ``oracle``: the oracle of the problem type the
+    library is published with, where it differs from the search's; the buffers are asked of
+    it. ``seeds``: the genomes the search starts from. They are asked as the search asks them
+    and count like every kernel derived here, so no seed kernel is below the floor; the
+    oracle keeps each answer, so the search pays nothing for them a second time.
+    ``unsearched``: ``{instruction shape: why}`` of the families the search has no kernel of;
+    they count like the others and are named in the evidence.
     """
     probe = _Probe(search)
     vector = probe.space.mode != "mi"
@@ -401,6 +414,9 @@ def derive(search, references, oracle=None, seeds=()):
         if probe.ask([genome])[0].legal:
             shape = genome.get("mi") or probe.instruction
             families.append({"instruction": shape, "reference": genome})
+            why = (unsearched or {}).get(tuple(shape or ()))
+            if why:
+                families[-1]["unsearched"] = why
             if vector:
                 break
     if not families:
@@ -446,8 +462,11 @@ def derive(search, references, oracle=None, seeds=()):
         depth = _depth(probe, _once(around + [family["reference"]]), variants)
         evidence["families"].append(
             {
-                "instruction": family["instruction"],
-                "reference": family["reference"],
+                **{
+                    key: family[key]
+                    for key in ("instruction", "reference", "unsearched")
+                    if key in family
+                },
                 "tiles": dict(tiles, steps=family["steps"]),
                 "DepthU": depth,
             }

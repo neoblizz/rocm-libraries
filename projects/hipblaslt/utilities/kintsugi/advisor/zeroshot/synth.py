@@ -219,6 +219,8 @@ class Synthesis:
     types = None  # models.Types of the problem type, once the oracle has resolved it
     mode = None  # ``mi`` or ``mac``, once choose_mode has run
     seeds = ()  # the genomes a search starts from, once known: the floor asks them too
+    # Matrix-instruction shapes TensileLite derives that choose_mode could not use.
+    unranked = ()
     post_selection = ()  # the epilogue patterns attached to the kernels after selection
     _floor = False  # floor.derive of this library, or None; False until it is asked
 
@@ -591,21 +593,42 @@ class Synthesis:
             shape["ideal_us"] = models.ideal_us(shape, self.types, self.device)
         return shapes
 
-    def floor_references(self):
-        """The kernels the floor starts from: the probe kernel of every instruction shape the
-        search can use, or the first seeds of a vector library."""
+    def floor_families(self):
+        """``(references, unsearched)``: a kernel to start from for each kernel family
+        TensileLite may derive for this library, and ``{shape: why}`` of the families the
+        search has no kernel of.
+
+        A matrix-instruction library has a family per instruction shape TensileLite derives
+        and the assembler takes, whether Origami can rank it or not: a size only an unranked
+        shape serves has a kernel, and stays in the domain. A vector library has the one
+        family of its seeds; where TensileLite derives a matrix-instruction shape for its
+        type that the search could not use, the vector kernels do not bound those kernels,
+        and no floor is claimed (no references).
+        """
         if self.mode != "mi":
-            return seed_genomes("mac")[:24]
-        if self.space is not None:  # the shapes the open space already found usable
-            others = self.space.shapes[1:]
-        else:
-            others = [
-                shape
-                for shape in coverage.mi_shapes(coverage.fields(self.label))
-                if shape != self.instruction and self._usable(shape)["status"] == "legal"
-            ]
-        found = [self.probe_genome(self.instruction)]
-        return found + [dict(mi_probe_genome(shape), mi=list(shape)) for shape in others]
+            if self.unranked:
+                shapes = ", ".join(str(shape) for shape in self.unranked)
+                self.notes.append(
+                    "size domain: no floor is claimed: TensileLite derives matrix-instruction "
+                    f"kernels the search cannot use ({shapes}), and the vector kernels do "
+                    "not bound them"
+                )
+                return [], {}
+            return seed_genomes("mac")[:24], {}
+        # The verdicts the open space already has; else each shape is tried here.
+        census = (self.space.census.get("mi") if self.space is not None else None) or {}
+        shapes = [*self.unranked, *coverage.mi_shapes(coverage.fields(self.label))]
+        references, unsearched = [self.probe_genome(self.instruction)], {}
+        for index, shape in enumerate(shapes):
+            if shape == self.instruction or shape in shapes[:index]:
+                continue
+            verdict = census.get(str(shape)) or self._usable(shape)
+            if verdict["status"] in ("refused", "not assembled"):
+                continue
+            references.append(dict(mi_probe_genome(shape), mi=list(shape)))
+            if verdict["status"] != "legal":
+                unsearched[tuple(shape)] = verdict["reason"]
+        return references, unsearched
 
     def published_oracle(self):
         """The oracle of the problem type the library is to be published with: the search's
@@ -634,9 +657,12 @@ class Synthesis:
         if self.mode is None:
             return None
         if self._floor is False:
-            self._floor = floor_module.derive(
-                self, self.floor_references(), self.published_oracle(), self.seeds
-            )
+            references, unsearched = self.floor_families()
+            self._floor = None
+            if references:
+                self._floor = floor_module.derive(
+                    self, references, self.published_oracle(), self.seeds, unsearched
+                )
         return self._floor
 
     def derives_without(self, name):
@@ -948,7 +974,7 @@ class Synthesis:
         """
         first = [[16, 16, 16, 1], [16, 16, 32, 1], [32, 32, 8, 1], [16, 16, 4, 1]]
         rest = coverage.mi_shapes(coverage.fields(self.label))
-        tried = []
+        tried, self.unranked = [], []
         shapes = first + [shape for shape in rest if shape not in first]
         if self.mx and self.mx.get("instruction"):
             shapes = [list(self.mx["instruction"])]  # the instruction its stages assembled
@@ -964,6 +990,7 @@ class Synthesis:
             result = self.scorer.probe(stored, shape)
             if result["status"] != "ok":
                 tried.append(f"{instruction}: legal, but Origami: {result['detail']}")
+                self.unranked.append(instruction)
                 continue
             given = self.scorer.inputs(stored, shape)["problem"]
             given = {key: given[key] for key in sorted(given) if "dtype" in key or "_mx_" in key}
@@ -979,6 +1006,7 @@ class Synthesis:
                 f"{instruction}: TensileLite derives it, but Origami's {self.arch} profile has "
                 f"no such instruction for {given['mi_dtype']} (placeholder latency): not used"
             )
+            self.unranked.append(instruction)
         self.mode = "mac"
         return {"mode": "mac", "matrix_instruction": None, "refused": tried}
 

@@ -584,6 +584,27 @@ def test_each_kernel_family_has_a_floor_kernel_of_its_own():
 
 
 @needs_generator
+def test_a_shape_the_search_cannot_rank_is_a_floor_family_all_the_same():
+    """TensileLite's kernels decide what has a kernel, not Origami's ranking: a size only an
+    unranked instruction shape serves stays in the domain."""
+    nn = {"TransposeA": False, "TransposeB": False}
+    other = dict(PROBE, du=64, mi=[32, 32, 64, 1])
+    why = "legal; Origami's profile has no such instruction"
+    search = _search(Generator(tile1=16), layout=nn)
+    found = floor.derive(search, [PROBE, other], unsearched={(32, 32, 64, 1): why})
+    assert _extents(found) == [[128, 16, 16], [64, 32, 32]]
+    first, second = found["evidence"]["families"]
+    assert "unsearched" not in first and second["unsearched"] == why
+    assert second["instruction"] == [32, 32, 64, 1] and second["DepthU"]["derived"] == 64
+    # Left out, that shape would take the sizes only its shallow loop loads with it.
+    size = {"m": 50000000, "n": 20, "k": 100, "batch": 1}
+    ranked = floor.derive(_search(Generator(tile1=16), layout=nn), [PROBE])
+    assert shapes.no_kernel_reason(size, ranked) == "BufferLoadOffsetLimitCheck A"
+    assert shapes.no_kernel_reason(size, found) is None
+    assert shapes.outside_reason(size, _domain(found)) is None
+
+
+@needs_generator
 def test_a_depth_or_a_tile_only_some_kernels_take_is_found():
     # The shallowest loop needs a wave tile of three or more on a side.
     def deep(request, tile):
@@ -871,6 +892,61 @@ def test_the_sizes_of_a_synthesis_are_drawn_from_the_floored_domain():
     assert early.kernel_floor() is None and not early.derives_without("BufferLoad")
     early.make_sizes()
     assert early.domain == plain.domain and early.train == plain.train
+
+
+@needs_generator
+def test_the_kernel_families_of_a_synthesis(monkeypatch):
+    """Every instruction shape TensileLite derives and the assembler takes is a family of
+    the floor, ranked or not; a vector library whose type has such a shape claims no floor."""
+    unranked = "legal; Origami's profile has no such instruction"
+    verdicts = {
+        (32, 32, 64, 1): {"status": "legal"},
+        (16, 16, 64, 1): {"status": "unranked", "reason": unranked},
+        (32, 16, 128, 1): {"status": "refused", "reason": "['no such instruction']"},
+        (16, 16, 4, 1): {"status": "not assembled", "reason": "the assembler refuses it"},
+        (16, 16, 32, 1): {"status": "scorer refused", "reason": "no latency"},
+    }
+    table = [[16, 16, 128, 1], [32, 32, 64, 1], [16, 16, 64, 1], [32, 16, 128, 1], [16, 16, 4, 1]]
+    monkeypatch.setattr(coverage, "fields", lambda label: {})
+    monkeypatch.setattr(coverage, "mi_shapes", lambda fields: table)
+    search = _bare()
+    search.label, search.mx, search.notes = "any", None, []
+    search.instruction = [16, 16, 128, 1]
+    search.unranked = [[16, 16, 32, 1]]  # tried before the shape the search uses
+    search._usable = lambda shape: verdicts[tuple(shape)]
+    references, unsearched = search.floor_families()
+    assert references[0] == synth.mi_probe_genome([16, 16, 128, 1])
+    assert [genome.get("mi") for genome in references] == [
+        None,
+        [16, 16, 32, 1],
+        [32, 32, 64, 1],
+        [16, 16, 64, 1],
+    ]
+    assert unsearched == {(16, 16, 32, 1): "no latency", (16, 16, 64, 1): unranked}
+    # The verdicts of an open gene space are read, not asked for again.
+    census = {
+        "[32, 32, 64, 1]": {"status": "unranked", "reason": unranked},
+        "[16, 16, 64, 1]": {"status": "legal"},
+        "[32, 16, 128, 1]": {"status": "scorer refused", "reason": "no latency"},
+    }
+    search.space, search.unranked = SimpleNamespace(census={"mi": census}), []
+    references, unsearched = search.floor_families()
+    assert [genome.get("mi") for genome in references] == [
+        None,
+        [32, 32, 64, 1],
+        [16, 16, 64, 1],
+        [32, 16, 128, 1],
+    ]
+    assert unsearched == {(32, 32, 64, 1): unranked, (32, 16, 128, 1): "no latency"}
+
+    vector = _bare(mode="mac")
+    vector.notes = []
+    assert vector.floor_families() == (synth.seed_genomes("mac")[:24], {})
+    vector.unranked = [[16, 16, 32, 1]]
+    assert vector.floor_families() == ([], {}) and vector.kernel_floor() is None
+    assert "no floor is claimed" in vector.notes[0] and "[16, 16, 32, 1]" in vector.notes[0]
+    vector.make_sizes()
+    assert shapes.FLOOR not in vector.domain
 
 
 def test_narrow_read_seeds_ask_for_the_floors_width():
