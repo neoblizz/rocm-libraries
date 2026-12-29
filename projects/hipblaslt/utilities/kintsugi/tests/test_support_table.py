@@ -310,9 +310,11 @@ def test_mx_cells_count_the_libraries_of_a_transposes_mx_cases():
         "m          built 2/3 (42)  failed 0/1, 1 not buildable, 1 undetermined, 1 check error"
     )
     assert text[at - 1].endswith("with their kernel count:")
-    # Each word the MX cells use is explained.
+    # Each word the MX cells use is explained, after the grid.
     for state in ("built", "failed", "not_buildable", "undetermined", "check_error"):
-        assert f"{state.replace('_', ' ')}: {support.STATES[state]}" in "\n".join(text)
+        meaning = support._wrapped(f"{state.replace('_', ' ')}: {support.STATES[state]}")
+        first = text.index(meaning[0])
+        assert first > at + 1 and text[first : first + len(meaning)] == meaning
 
 
 @pytest.mark.parametrize(
