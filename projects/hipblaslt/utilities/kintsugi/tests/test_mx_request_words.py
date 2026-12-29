@@ -93,6 +93,9 @@ def test_a_no_before_the_next_feature_does_not_disable_the_one_before_it(
         ("library for MXFP8, swizzle no longer allowed", {"mx": True, "swizzle": False}),
         ("fp16 library, gradient no longer used", {"gradient": False}),
         ("fp16 library, bias no more", {"bias": False}),
+        # A completed negation stays one whatever follows it.
+        ("library for MXFP8, swizzle no longer supported by this target", {"swizzle": False}),
+        ("fp16 library, bias no longer needed here", {"bias": False}),
         ("fp8 library, no MXFP8", {"mx": False}),
         ("fp8 library without mx", {"mx": False}),
         ("fp8 library, MXFP8 off", {"mx": False}),
@@ -190,6 +193,12 @@ def test_an_assigned_swizzle_reads_the_operands_of_its_own_clause():
     stated, questions = read(words)
     found, wanted = switches(stated, {"swizzle": True, "swizzle_b": False})
     assert not questions and found == wanted and "swizzle_a" not in stated
+    # The value's own closing punctuation ends its clause.
+    for words in (
+        "fp8 library, swizzle_b=false, swizzle=true. A and B are inputs.",
+        "fp8 library (swizzle_b=false, swizzle=true) for inputs A and B",
+    ):
+        assert read(words) == (stated, []), words
 
 
 @pytest.mark.parametrize("other", ["mx", "bias"])
