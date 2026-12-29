@@ -26,6 +26,7 @@ browser variable is never changed, until a browser test asks for the executable.
 import functools
 import os
 import shutil
+import sys
 from pathlib import Path
 
 import pytest
@@ -110,6 +111,28 @@ def synthetic_target_has_no_mx_cases(monkeypatch):
     from kintsugi.advisor.zeroshot import coverage
 
     monkeypatch.setitem(coverage._MX, "gfxX", {})
+
+
+@pytest.fixture(autouse=True)
+def worker_state_stays_in_its_test(monkeypatch):
+    """Put back what a library worker's initializer sets, after a test that ran it in this
+    process (a job test's pool of threads does): the build-check slots, the job's
+    cancellation event and the thread variables. The next test starts in a process no budget
+    started. The driver is not imported for it: a test that never loaded it has no event."""
+    from kintsugi.advisor.zeroshot import budget
+
+    driver = "kintsugi.advisor.zeroshot.driver"
+    event = getattr(sys.modules.get(driver), "_CANCELLED", None)
+    monkeypatch.setitem(budget._WORKER, "build_checks", budget._WORKER["build_checks"])
+    for name in budget.THREAD_VARIABLES:
+        if name in os.environ:
+            monkeypatch.setenv(name, os.environ[name])
+        else:
+            monkeypatch.setenv(name, "")  # recorded as unset: undone to no variable
+            monkeypatch.delenv(name)
+    yield
+    if driver in sys.modules:
+        sys.modules[driver]._CANCELLED = event
 
 
 def _playwright_executable() -> str:
