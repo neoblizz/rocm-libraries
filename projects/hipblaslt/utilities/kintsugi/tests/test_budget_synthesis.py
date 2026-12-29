@@ -39,7 +39,7 @@ def library(directory, layout):
 
     folder = directory / "job" / driver.slug(LABEL)
     record = json.loads((folder / f"record_{layout}.json").read_text())
-    assert record["outcome"] == "accepted", record.get("error") or record.get("validation")
+    assert record["outcome"] == "built", record.get("error") or record.get("loader_check")
     loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
     document = yaml.load(Path(record["logic_file"]).read_bytes(), Loader=loader)  # nosec B506
     in_file = [solution["SolutionUID"] for solution in document["Solutions"]]
@@ -55,7 +55,7 @@ def library(directory, layout):
     for name in VOLATILE:
         del record[name]
     record["timing"] = job_stages(record.pop("timing"))
-    del record["validation"]["sha256"]
+    del record["loader_check"]["sha256"]
     del record["build_check"]["tail"]
     return record, document, (audit["pid"], times["started"], times["stopped"])
 
@@ -107,7 +107,7 @@ def test_real_libraries_are_the_same_built_alone_and_side_by_side(tmp_path, monk
     for record in built["alone"]["records"]:
         # The parts a worker count could have reached: the search, the selection and its
         # solver, the certificate and the counters.
-        assert record["minimum_cover"] and record["certificate"] and record["rounds"]
+        assert record["minimum_cover"] and record["selection_check"] and record["rounds"]
         assert record["generator_derivations"] > 0 and record["origami_calls"] > 0
         stages = record["timing"]["stages"]
         rounds = [stage["round"] for stage in stages if stage["stage"] == "round"]

@@ -29,7 +29,7 @@ HIPBLASLT = UTILITIES.parent
 LAUNCHER = PACKAGE / "scripts" / "mcp-server.sh"
 CLIENT = PACKAGE / "scripts" / "mcp_client.py"
 MASKS = ("HIP_VISIBLE_DEVICES", "ROCR_VISIBLE_DEVICES", "CUDA_VISIBLE_DEVICES")
-SERVER = ["-m", "kintsugi.mcp", "--library-free"]
+SERVER = ["-m", "kintsugi.mcp", "--no-existing-logic"]
 TRACE = ["-f", "-y", "-e", "trace=%file,%process,chdir,fchdir", "-o"]
 
 
@@ -577,6 +577,45 @@ def test_a_job_that_ends_within_the_build_call_is_not_polled(tmp_path):
     assert run.saved("build-result.json") == COMPLETE["document"]
 
 
+TABLE = [
+    "gfxX: 1 of 2 libraries built (0 passed the selection check), 1 failed; 4 kernels",
+    "data type     NN       NT",
+    "f16->f16/f32  built 4  failed",
+]
+
+
+def test_client_prints_the_support_table_then_how_the_job_ended(tmp_path):
+    """The table is the server's: the text lines of the job record, as the record has them."""
+    result = {"support_matrix": {"text": TABLE, "rows": []}}
+    document = {**JOB, "state": "incomplete", "result": result}
+    run = Run(tmp_path, kintsugi_job=[{"document": document, "verdict": "INCOMPLETE: one failed"}])
+    lines = run.stdout.splitlines()
+    end = lines.index("result: INCOMPLETE: one failed")
+    assert lines[end - len(TABLE) : end] == TABLE
+    assert "job: incomplete" in lines[end - len(TABLE) - 1]  # nothing between the poll and it
+    assert run.status == 1 and run.saved("build-result.json") == document
+
+
+@pytest.mark.parametrize(
+    "result",
+    [
+        None,
+        "text",
+        {},
+        {"support_matrix": None},
+        {"support_matrix": {"rows": []}},
+        {"support_matrix": {"text": "one string"}},
+        {"support_matrix": {"text": ["a line", 1]}},
+    ],
+)
+def test_client_prints_no_table_for_a_record_without_its_text(tmp_path, result):
+    document = {**JOB, "state": "succeeded", **({} if result is None else {"result": result})}
+    run = Run(tmp_path, kintsugi_job=[{"document": document, "verdict": "COMPLETE"}])
+    lines = run.stdout.splitlines()
+    assert run.status == 0, run.stderr
+    assert "job: succeeded" in lines[lines.index("result: COMPLETE") - 1]
+
+
 @pytest.mark.parametrize(
     "tool, document, question, calls",
     [
@@ -681,31 +720,27 @@ def test_client_reads_the_request_from_a_file_and_can_stop_after_parsing(tmp_pat
 BENCH_SOURCE = "server option --bench or KINTSUGI_BENCH"
 NO_GPU = {
     "available": False,
+    "does": "a measurement: hipblaslt-bench times the kernel on a GPU",
     "bench": None,
     "bench_source": BENCH_SOURCE,
     "device_nodes": [],
     "masked_by": list(MASKS),
     "likely_available": False,
 }
-A_GPU = {
-    "available": True,
-    "bench": "/opt/rocm/bin/hipblaslt-bench",
-    "bench_source": BENCH_SOURCE,
-    "device_nodes": ["/dev/kfd"],
-    "masked_by": [],
-    "likely_available": True,
-}
-SCORER = {"available": True, "executable": "origami-score"}
-NO_SCORER = {"available": False, "executable": "origami-score", "archs": []}
+A_GPU = {**NO_GPU, "available": True, "bench": "/opt/rocm/bin/hipblaslt-bench"}
+A_GPU.update(device_nodes=["/dev/kfd"], masked_by=[], likely_available=True)
+SCORER = {"available": True, "executable": "origami-score", "does": "Origami's model"}
+NO_SCORER = {**SCORER, "available": False, "archs": []}
 AUTO = (
     "origami-analytical for the archs origami-score models when it is installed, roofline otherwise"
 )
+ROOFLINE = {"available": True, "does": "a bound on a kernel's time", "kind": "analytical"}
 BACKENDS = {
-    "roofline": {"available": True, "kind": "analytical", "archs": ["gfx1201", "gfx90a", "gfx942"]},
+    "roofline": {**ROOFLINE, "archs": ["gfx1201", "gfx90a", "gfx942"]},
     "origami-analytical": {**SCORER, "archs": ["gfx1201", "gfx942", "gfx950"]},
     "formocast": {**SCORER, "archs": ["gfx942", "gfx950"]},
     "gpu": NO_GPU,
-    "auto": {"resolves_to": "origami-analytical", "detail": AUTO},
+    "auto": {"uses": "origami-analytical", "does": "picks a backend", "detail": AUTO},
 }
 SAID_OF_BACKENDS = [
     "backend: roofline is available for gfx1201, gfx90a, gfx942",
@@ -720,72 +755,79 @@ SAID_OF_NO_GPU = [
 ]
 EDITS_NEED = "hipblaslt-bench, a GPU, origami-score and TensileLite's loader"
 LIBRARY_NEEDS = (
-    "TensileLite's generator and origami-score's runtime-parity module for the arch "
-    "(zero_shot_native); promotion always needs a passing parity replay"
+    "TensileLite's generator and origami-score's ranking module for the architecture "
+    "(origami_ranking). The acceptance check after a GPU evaluation needs a CPU replay"
 )
-TREE = "this server reads no logic tree or built library (--library-free)"
-# A library-free server on a CPU node: the two modes that read the logic tree are off, the
-# Origami backend is on, and the GPUs are hidden.
-LIBRARY_FREE = {
+TREE = "this server reads no logic tree or built library (--no-existing-logic)"
+UNREAD = "the logic tree, which this server does not read (--no-existing-logic)"
+# A server that reads no existing logic, on a CPU node: the two modes that read the logic tree
+# are off, the Origami backend is on, and the GPUs are hidden.
+NO_EXISTING_LOGIC = {
+    "no_existing_logic": True,
     "modes": {
-        "analytical": {"available": False, "needs": "the logic tree"},
-        "gpu": {"available": False, "needs": "the logic tree"},
+        "analytical": {"available": False, "does": "chooses a kernel", "needs": UNREAD},
+        "gpu": {"available": False, "does": "times the installed kernels", "needs": UNREAD},
         "library": {
             "available": True,
-            "zero_shot_native": {"gfx1201": {"available": True, "module": "m.so", "detail": ""}},
+            "does": "builds an Origami (Prediction) library. Here the build is zero-shot",
+            "origami_ranking": {"gfx1201": {"available": True, "module": "m.so", "detail": ""}},
             "source": "zero-shot",
             "needs": LIBRARY_NEEDS,
             "writes": "Origami (Prediction) logic YAML",
-            "always_on": {"server_default": {}, "in_process": {}, "post_selection": {}},
+            "required_settings": {"server_default": {}, "kernel_parameters": {}, "epilogue": {}},
         },
     },
     "backends": BACKENDS,
-    "logic_tree": {"library_free": True, "detail": TREE},
+    "logic_tree": {"no_existing_logic": True, "detail": TREE},
     "tensilelite_loader": {"available": True},
-    "library_free": True,
 }
 # A server that reads a logic tree, on a GPU host.
 GPU_MODE = {
     "available": True,
-    "sweep": {"available": True, "needs": "hipblaslt-bench and a GPU"},
-    "graph_edits": {"available": True, "needs": EDITS_NEED},
+    "does": "times the installed kernels on a GPU",
+    "kernel_timing": {"available": True, "needs": "hipblaslt-bench and a GPU"},
+    "runtime_edits": {"available": True, "needs": EDITS_NEED},
     "writes": "Equality logic YAML of measured winners",
 }
 WITH_A_TREE = {
+    "no_existing_logic": False,
     "modes": {
-        "analytical": {"available": True, "writes": "Equality logic YAML"},
-        "library": {"available": True, "writes": "Origami (Prediction) logic YAML"},
+        "analytical": {"available": True, "does": "chooses a kernel", "writes": "Equality"},
+        "library": {"available": True, "does": "builds a library", "writes": "Origami"},
         "gpu": GPU_MODE,
     },
     "backends": {**BACKENDS, "gpu": A_GPU},
     "logic_tree": {"root": "/logic", "files": 12, "unreadable_files": 0, "architectures": {}},
     "tensilelite_loader": {"available": True},
 }
-# The same host without origami-score: the GPU mode sweeps, but cannot measure graph edits.
+# The same host without origami-score: the GPU mode times kernels, but cannot measure edits.
 WITHOUT_A_SCORER = {
     **WITH_A_TREE,
     "modes": {
         **WITH_A_TREE["modes"],
-        "gpu": {**GPU_MODE, "graph_edits": {"available": False, "needs": EDITS_NEED}},
+        "gpu": {**GPU_MODE, "runtime_edits": {"available": False, "needs": EDITS_NEED}},
     },
     "backends": {
         "roofline": BACKENDS["roofline"],
         "origami-analytical": NO_SCORER,
         "formocast": NO_SCORER,
         "gpu": A_GPU,
-        "auto": {"resolves_to": "roofline", "detail": AUTO},
+        "auto": {"uses": "roofline", "does": "picks a backend", "detail": AUTO},
     },
 }
-# A logic-tree host without a GPU: the GPU mode is off, and so is each of its parts.
+# A logic-tree host without a GPU: the GPU mode is off and says what it needs.
 GPU_MODE_OFF = {
     **GPU_MODE,
     "available": False,
-    "sweep": {"available": False, "needs": "hipblaslt-bench and a GPU"},
-    "graph_edits": {"available": False, "needs": EDITS_NEED},
+    "kernel_timing": {"available": False, "needs": "hipblaslt-bench and a GPU"},
+    "runtime_edits": {"available": False, "needs": EDITS_NEED},
 }
 WITHOUT_A_GPU = {
     **WITH_A_TREE,
-    "modes": {**WITH_A_TREE["modes"], "gpu": GPU_MODE_OFF},
+    "modes": {
+        **WITH_A_TREE["modes"],
+        "gpu": {**GPU_MODE_OFF, "needs": "hipblaslt-bench and a GPU"},
+    },
     "backends": {**BACKENDS, "gpu": {**A_GPU, "available": False, "device_nodes": []}},
 }
 
@@ -794,12 +836,12 @@ WITHOUT_A_GPU = {
     "capabilities, said",
     [
         (
-            LIBRARY_FREE,
+            NO_EXISTING_LOGIC,
             [
-                f"capabilities: library-free: {TREE}",
+                f"capabilities: {TREE}",
                 "mode: library is available",
-                "mode: analytical is not available: it needs the logic tree",
-                "mode: gpu is not available: it needs the logic tree",
+                f"mode: analytical is not available: it needs {UNREAD}",
+                f"mode: gpu is not available: it needs {UNREAD}",
                 *SAID_OF_BACKENDS,
                 *SAID_OF_NO_GPU,
                 f"backend: auto is {AUTO}",
@@ -808,7 +850,7 @@ WITHOUT_A_GPU = {
         (
             WITH_A_TREE,
             [
-                "capabilities: the server does not say it is library-free",
+                "capabilities: this server reads existing logic",
                 "mode: analytical is available",
                 "mode: library is available",
                 "mode: gpu is available",
@@ -817,11 +859,11 @@ WITHOUT_A_GPU = {
                 f"backend: auto is {AUTO}",
             ],
         ),
-        # A part of a mode is not a mode: the GPU mode's graph edits are not reported.
+        # A part of a mode is not a mode: the GPU mode's runtime edits are not reported.
         (
             WITHOUT_A_SCORER,
             [
-                "capabilities: the server does not say it is library-free",
+                "capabilities: this server reads existing logic",
                 "mode: analytical is available",
                 "mode: library is available",
                 "mode: gpu is available",
@@ -835,17 +877,17 @@ WITHOUT_A_GPU = {
         (
             WITHOUT_A_GPU,
             [
-                "capabilities: the server does not say it is library-free",
+                "capabilities: this server reads existing logic",
                 "mode: analytical is available",
                 "mode: library is available",
-                "mode: gpu is not available",
+                "mode: gpu is not available: it needs hipblaslt-bench and a GPU",
                 *SAID_OF_BACKENDS,
                 "backend: gpu is not available: no GPU device node",
                 f"backend: auto is {AUTO}",
             ],
         ),
-        # A GPU the server sees but cannot use: each reason it states is one line. An ``auto``
-        # without its rule, as an older server may send it.
+        # A server of before the fields were renamed (``library_free``, ``resolves_to``, no rule
+        # for ``auto``), with a GPU it sees but cannot use: each reason it states is one line.
         (
             {
                 "library_free": True,
@@ -857,14 +899,28 @@ WITHOUT_A_GPU = {
                 },
             },
             [
-                "capabilities: library-free",
+                "capabilities: this server reads no existing logic",
                 "mode: library is available",
                 "backend: gpu is not available: masked by HIP_VISIBLE_DEVICES",
                 "backend: second-gpu is not available: no bench program",
-                "backend: auto resolves to roofline",
+                "backend: auto uses roofline",
             ],
         ),
-        # An older or odd server: what it does not state is left out, never read as "no".
+        # The new field wins over the former one; ``auto`` without its rule says what it uses.
+        (
+            {
+                "no_existing_logic": False,
+                "library_free": True,
+                "modes": {"library": {"available": True}},
+                "backends": {"auto": {"uses": "origami-analytical", "resolves_to": "roofline"}},
+            },
+            [
+                "capabilities: this server reads existing logic",
+                "mode: library is available",
+                "backend: auto uses origami-analytical",
+            ],
+        ),
+        # An odd server: what it does not state is left out, never read as "no".
         (
             {
                 "library_free": "yes",
@@ -879,7 +935,7 @@ WITHOUT_A_GPU = {
                 "note": ["no text"],
             },
             [
-                "capabilities: the server does not say it is library-free",
+                "capabilities: the server does not say whether it reads existing logic",
                 "mode: library is available",
                 "mode: analytical is listed without an availability",
                 "mode: gpu is listed without an availability",
@@ -890,12 +946,12 @@ WITHOUT_A_GPU = {
         (
             {"modes": {"library": {"available": True}}},
             [
-                "capabilities: the server does not say it is library-free",
+                "capabilities: the server does not say whether it reads existing logic",
                 "mode: library is available",
             ],
         ),
     ],
-    ids=["library-free", "logic-tree", "no-scorer", "no-gpu", "unusable-gpu", "odd", "sparse"],
+    ids=["no-logic", "logic-tree", "no-scorer", "no-gpu", "before", "both-names", "odd", "sparse"],
 )
 def test_client_says_what_the_server_offers(tmp_path, capabilities, said):
     """Modes and backends in words, the available ones first, with the server's own reasons."""
@@ -912,27 +968,30 @@ def test_client_says_what_the_server_offers(tmp_path, capabilities, said):
     assert "False" not in run.stdout and "None" not in "".join(lines[1:-2])
 
 
-NO_GENERATOR = {**LIBRARY_FREE["modes"]["library"], "available": False}
-NO_LOGIC = {"available": False, "writes": "Origami (Prediction) logic YAML"}
+NO_GENERATOR = {**NO_EXISTING_LOGIC["modes"]["library"], "available": False}
+NO_FILE = "a logic tree with a readable logic file"
+NO_LOGIC = {"available": False, "does": "builds a library", "writes": "Origami", "needs": NO_FILE}
 
 
 @pytest.mark.parametrize(
     "capabilities, said",
     [
-        # A library-free server without the generator: the long reason continues indented.
+        # No generator on a server that reads no existing logic: the long reason continues
+        # indented.
         (
             {
-                **LIBRARY_FREE,
-                "modes": {**LIBRARY_FREE["modes"], "library": NO_GENERATOR},
+                **NO_EXISTING_LOGIC,
+                "modes": {**NO_EXISTING_LOGIC["modes"], "library": NO_GENERATOR},
                 "tensilelite_loader": {"available": False, "detail": "ModuleNotFoundError"},
             },
             [
-                f"capabilities: library-free: {TREE}",
-                "mode: analytical is not available: it needs the logic tree",
-                "mode: gpu is not available: it needs the logic tree",
+                f"capabilities: {TREE}",
+                f"mode: analytical is not available: it needs {UNREAD}",
+                f"mode: gpu is not available: it needs {UNREAD}",
                 "mode: library is not available: it needs TensileLite's generator and "
-                "origami-score's runtime-parity module for the",
-                "  arch (zero_shot_native); promotion always needs a passing parity replay",
+                "origami-score's ranking module for the",
+                "  architecture (origami_ranking). The acceptance check after a GPU evaluation "
+                "needs a CPU replay",
                 *SAID_OF_BACKENDS,
                 *SAID_OF_NO_GPU,
                 f"backend: auto is {AUTO}",
@@ -940,22 +999,22 @@ NO_LOGIC = {"available": False, "writes": "Origami (Prediction) logic YAML"}
             ],
         ),
         # A logic tree without a readable file, on a host that has the GPU, the bench and the
-        # scorer: what a part of the GPU mode needs is not given as the reason. The note is.
+        # scorer: every mode says the one thing it needs, and the server's note follows.
         (
             {
                 **WITH_A_TREE,
                 "modes": {
-                    "analytical": {"available": False, "writes": "Equality logic YAML"},
+                    "analytical": {**NO_LOGIC, "does": "chooses a kernel", "writes": "Equality"},
                     "library": NO_LOGIC,
-                    "gpu": GPU_MODE_OFF,
+                    "gpu": {**GPU_MODE_OFF, "needs": NO_FILE},
                 },
                 "note": "The logic tree has no readable logic file: no mode can run.",
             },
             [
-                "capabilities: the server does not say it is library-free",
-                "mode: analytical is not available",
-                "mode: library is not available",
-                "mode: gpu is not available",
+                "capabilities: this server reads existing logic",
+                f"mode: analytical is not available: it needs {NO_FILE}",
+                f"mode: library is not available: it needs {NO_FILE}",
+                f"mode: gpu is not available: it needs {NO_FILE}",
                 *SAID_OF_BACKENDS,
                 "backend: gpu is available",
                 f"backend: auto is {AUTO}",
@@ -988,7 +1047,7 @@ def test_client_can_always_print_what_the_server_says(tmp_path, monkeypatch, enc
     assert run.status == 0, run.stderr
     assert run.stdout.splitlines() == [
         'server: {"name": "stand-in", "version": "0"}',
-        "capabilities: the server does not say it is library-free",
+        "capabilities: the server does not say whether it reads existing logic",
         "mode: library is available",
         "mode: gpu\\x1b[2J is not available: it needs a \\ud800 GPU",
         *(["note: caf\\xe9"] if note else []),
@@ -1326,7 +1385,7 @@ def library_mode(tmp_path):
     What it reports must be what this run has of them (``conftest.absent``), so a server that
     loses library mode with both present fails here."""
     capabilities = json.loads((tmp_path / "out" / "capabilities.json").read_text())
-    assert capabilities["library_free"] is True
+    assert capabilities["no_existing_logic"] is True
     assert capabilities["modes"]["analytical"]["available"] is False
     library = capabilities["modes"]["library"]
     assert library["available"] is (not conftest.absent()), (conftest.absent(), library)
@@ -1394,9 +1453,9 @@ def test_the_client_says_what_the_real_server_offers(another_mode):
     directory, process = another_mode
     said = process.stdout.replace("\n  ", " ").splitlines()  # a long line continues indented
     stated = json.loads((directory / "out" / "capabilities.json").read_text())
-    assert said[1] == f"capabilities: library-free: {TREE}"
+    assert said[1] == f"capabilities: {TREE}"
     for mode in ("analytical", "gpu"):
-        assert f"mode: {mode} is not available: it needs the logic tree" in said
+        assert f"mode: {mode} is not available: it needs {UNREAD}" in said
     needs = stated["modes"]["library"]["needs"]
     library = "available" if library_mode(directory) else f"not available: it needs {needs}"
     assert f"mode: library is {library}" in said
@@ -1422,3 +1481,48 @@ def test_client_ends_when_the_real_server_refuses_a_request_it_cannot_read(unrea
     _, process = unreadable
     assert "request too large" in process.stderr
     assert "server exit: 0" not in process.stdout  # the session ended on the error
+
+
+@pytest.mark.parametrize(
+    "offered, asked",
+    [
+        ("kintsugi_evaluation_sizes", "kintsugi_challenge_sizes"),  # a command line of before
+        ("kintsugi_challenge_sizes", "kintsugi_evaluation_sizes"),  # a server of before
+    ],
+    ids=["former-name-given", "former-name-offered"],
+)
+def test_client_calls_a_renamed_tool_by_the_name_the_server_offers(tmp_path, offered, asked):
+    tools = {name: rule for name, rule in TOOLS.items() if name != "kintsugi_challenge_sizes"}
+    tools[offered] = schema("job_id", job_id=TEXT, draws={"type": "integer"})
+    answers = {offered: [{"document": {**JOB, "cases": 4}}]}
+    run = Run(tmp_path, "--then", f'{asked}={{"draws": 4}}', tools=tools, **answers)
+    assert run.status == 0, run.stderr
+    assert run.calls()[-1] == (offered, {"job_id": "library-1", "draws": 4})
+    assert run.saved(f"{asked}.json") == {**JOB, "cases": 4}  # the record keeps the name given
+    # A tool the server offers under neither name is still refused before the build.
+    gone = {name: rule for name, rule in tools.items() if name != offered}
+    (tmp_path / "refused").mkdir()
+    refused = Run(tmp_path / "refused", "--then", asked, tools=gone)
+    assert refused.status == 1 and f"the server offers no tool named {asked}" in refused.stderr
+    assert refused.calls() == []
+
+
+def test_client_gives_a_renamed_argument_the_name_the_tool_advertises(tmp_path):
+    criteria = {"criteria": {"min_speedup": 1.0}}
+    plan = schema("job_id", job_id=TEXT, acceptance_criteria={})
+    tools = {**TOOLS, "kintsugi_evaluation_plan": plan}
+    given = json.dumps({"gates": criteria})
+    run = Run(tmp_path, "--then", f"kintsugi_evaluation_plan={given}", tools=tools)
+    assert run.status == 0, run.stderr
+    called = ("kintsugi_evaluation_plan", {"job_id": "library-1", "acceptance_criteria": criteria})
+    assert run.calls()[-1] == called
+    # A server of before, which advertises the former name, is called by that one.
+    older = {**TOOLS, "kintsugi_evaluation_plan": schema("job_id", job_id=TEXT, gates={})}
+    given = json.dumps({"acceptance_criteria": criteria})
+    (tmp_path / "older").mkdir()
+    run = Run(tmp_path / "older", "--then", f"kintsugi_evaluation_plan={given}", tools=older)
+    assert run.status == 0, run.stderr
+    assert run.calls()[-1] == (
+        "kintsugi_evaluation_plan",
+        {"job_id": "library-1", "gates": criteria},
+    )

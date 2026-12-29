@@ -1735,7 +1735,8 @@ def synthesize(
     the record's ``timing`` holds it.
 
     An error leaves ``error.partial_record``: the sizes the scorer had seen, for the challenge,
-    and the stages reached.
+    and the stages reached. An exit of the generator (``SystemExit``) is such an error, a
+    RuntimeError that names it: it fails this library, not the process or the job around it.
     """
     observed = {}
     stages = stages or stages_module.Stages()
@@ -1758,10 +1759,15 @@ def synthesize(
             helpers,
             stages,
         )
-    except Exception as error:
+    except (Exception, SystemExit) as error:
         sizes = {"axes": list(shape_module.AXES), "observed": [list(size) for size in observed]}
         stages.close()
-        error.partial_record = {"sizes": sizes, "timing": stages.record()}
+        partial = {"sizes": sizes, "timing": stages.record()}
+        if isinstance(error, SystemExit):
+            error = RuntimeError(f"SystemExit: {error}")
+            error.partial_record = partial
+            raise error from None
+        error.partial_record = partial
         raise
 
 
@@ -2035,10 +2041,12 @@ def _synthesize(
             holes_above_target=hunt["unique_holes"],
             missing_scores=missing_scores,
         )
-        rounds[-1]["certificate_reasons"] = verdict_["reasons"]
+        rounds[-1]["selection_check_reasons"] = verdict_["reasons"]
         passed = verdict_["passes"]
         if passed:
-            rounds[-1]["stop"] = "certificate passes"
+            # The round's own check; the selection check of the library also needs the
+            # final test sample, the loader and the floor (below).
+            rounds[-1]["stop"] = "round check passed"
             break
         if round_ == synth.targets["hole_rounds"]:
             rounds[-1]["stop"] = "resource cutoff: hole rounds exhausted (certificate fails)"
@@ -2169,7 +2177,7 @@ def _synthesize(
         record["withdrawn_by_loader"] = withdrawn
     if record["build_check"]["status"] != "accepted":
         verdict = dict(verdict, status="rejected", reason="build_check")
-    record["validation"] = verdict
+    record["loader_check"] = verdict
     stages.lap("publish")
     if verdict["status"] in ("accepted", "unchecked"):
         verdict["sha256"] = advisor_library.publish(target, data)
@@ -2202,7 +2210,7 @@ def _synthesize(
     record["selection_undecided"] = dict(synth.scorer.undecided)
     record["generator_derivations"] = synth.oracle.derived
     final = rounds[-1]
-    reasons = list(final.get("certificate_reasons", []))
+    reasons = list(final.get("selection_check_reasons", []))
     if not final_test["passes"]:
         reasons.append("final_test: " + "; ".join(final_test["reasons"]))
     if withdrawn:
@@ -2216,9 +2224,9 @@ def _synthesize(
     if unresolved:
         reasons.append(unresolved)
     reasons += floor_reasons
-    record["certificate"] = {
+    record["selection_check"] = {
         "domain": synth.domain,
-        "passes": final.get("stop") == "certificate passes"
+        "passes": final.get("stop") == "round check passed"
         and final_test["passes"]
         and not unresolved
         and not withdrawn
@@ -2262,10 +2270,11 @@ def _synthesize(
             else "the frontier's best kernel at each size (roofline; Origami cannot rank these)"
         ),
     }
+    # built: written, and TensileLite's loader accepts it; written_not_loaded: no loader here
     record["outcome"] = (
-        "accepted"
+        "built"
         if record["logic_file"] and verdict["status"] == "accepted"
-        else ("unchecked" if record["logic_file"] else "failed")
+        else ("written_not_loaded" if record["logic_file"] else "failed")
     )
     record["elapsed_s"] = round(time.monotonic() - started, 2)
     stages.close()

@@ -46,13 +46,18 @@ import re
 import sys
 from pathlib import Path
 
-from . import axes
+from . import axes, names
 from . import stages as stages_module
 
 # 3: every ProblemType key classified; forms per layout and class
 SCHEMA = "kintsugi.type-coverage/3"
 ALL_FORMS = "all"
-JOB_SCHEMAS = ("kintsugi.zero-shot-job/1", "kintsugi.zero-shot-job/2", "kintsugi.zero-shot-job/3")
+JOB_SCHEMAS = (
+    "kintsugi.zero-shot-job/1",
+    "kintsugi.zero-shot-job/2",
+    "kintsugi.zero-shot-job/3",
+    "kintsugi.zero-shot-job/4",
+)
 LAYOUTS = ("NN", "NT", "TN", "TT")
 CONJUGATE_LAYOUTS = ("NC", "CN", "TC", "CT", "CC")  # C: transposed and conjugated
 FAILING = ("gap", "inconclusive", "error")
@@ -85,7 +90,7 @@ VARIANT_SCOPE = (
     "refuses the problem type, or the target does not compute a storage type's encoding; "
     "'unreachable': the public API cannot request it in that layout; 'unresolved': no kernel "
     "assembled in the probe's search and nothing refused the form, so the architecture is "
-    "not complete. A form counts as covered only by an accepted library the runtime's "
+    "not complete. A form counts as covered only by a built library the runtime's "
     "predicates admit it to"
 )
 # TensileLite's printExit while it writes a kernel (oracle.Oracle._codegen).
@@ -942,7 +947,7 @@ def accepted_headers(libraries):
     TensileLite reads each logic file's header; a form's library is under its type."""
     out = {}
     for lib in libraries:
-        if lib.get("outcome") != "accepted" or not lib.get("logic_file"):
+        if lib.get("outcome") != "built" or not lib.get("logic_file"):
             continue
         try:
             state = axes.state(_header(lib["logic_file"])[1], header=True)
@@ -1392,6 +1397,12 @@ def variant_rows(arch, progress=None, workers=1):
 # --- jobs ----------------------------------------------------------------------------------
 
 
+def _job(record):
+    """The job record in ``record``, which is one or the answer of an MCP job that holds one
+    (``result``), under today's names."""
+    return names.current("job", record.get("result", record) if isinstance(record, dict) else None)
+
+
 def load_job(record, job_dir=None):
     """``(libraries, scope, out_dir, notes)`` of a zero-shot job record; JobError if malformed.
 
@@ -1400,7 +1411,7 @@ def load_job(record, job_dir=None):
     against the whole architecture. The job's MX libraries (``mx_libraries``: rows that name
     their ``mx`` case) follow the base ones.
     """
-    job = record.get("result", record) if isinstance(record, dict) else None
+    job = _job(record)
     if not isinstance(job, dict) or job.get("source") != "zero-shot":
         raise JobError("not a zero-shot job record")
     schema = job.get("schema")
@@ -1448,7 +1459,7 @@ def load_job(record, job_dir=None):
 
 def job_forms(record):
     """The ``form_selection`` a job record's scope names, or None."""
-    job = record.get("result", record) if isinstance(record, dict) else None
+    job = _job(record)
     scope = job.get("scope") if isinstance(job, dict) else None
     return form_selection(scope.get("variants")) if isinstance(scope, dict) else None
 
@@ -1457,7 +1468,7 @@ def job_mx_cases(record):
     """The MX restriction a job record's scope names (``mx.scope_cases``), or None; JobError
     if it is not two lists of case ids, or not the one its effective request records."""
     absent = object()  # a key that is there and null is not a key that is not there
-    job = record.get("result", record) if isinstance(record, dict) else None
+    job = _job(record)
     scope = job.get("scope") if isinstance(job, dict) else None
     found = scope.get("mx_cases", absent) if isinstance(scope, dict) else absent
     stated = isinstance(job, dict) and "effective_request" in job
@@ -1614,7 +1625,7 @@ def _admitted(accepted):
     from . import oracle as oracle_module
 
     headers = accepted_headers(
-        {"type": label, "layout": layout, "outcome": "accepted", "logic_file": logic}
+        {"type": label, "layout": layout, "outcome": "built", "logic_file": logic}
         for (label, layout), logic in accepted.items()
     )
 
@@ -1668,7 +1679,7 @@ def no_kernel(libraries, verified=True):
     kernel."""
     listed = []
     for lib in libraries:
-        if lib.get("outcome") != "accepted" or not lib.get("no_kernel"):
+        if lib.get("outcome") != "built" or not lib.get("no_kernel"):
             continue
         reasons = _floor_reasons(lib)
         if (reasons is None) == verified:
@@ -1774,7 +1785,7 @@ def report(
     selection = form_selection(forms)
     if libraries is not None:
         for lib in libraries:
-            if lib.get("outcome") != "accepted" or lib.get("mx"):
+            if lib.get("outcome") != "built" or lib.get("mx"):
                 continue
             pair = (lib.get("type"), lib.get("layout"))
             why = (
@@ -1900,7 +1911,7 @@ def report(
                 result["forms"].update(covered=len(wanted) - len(missing), uncovered=missing)
                 reasons += [
                     f"uncovered form: {u['type']} {u['layout']}: "
-                    + u.get("problem", f"{u['outcome']}; no accepted library admits it")
+                    + u.get("problem", f"{u['outcome']}; no built library admits it")
                     for u in missing
                 ]
         unserved = [
@@ -1913,7 +1924,7 @@ def report(
             "count": len(unserved),
             "examples": unserved[:20],
             "reason": (
-                "a kernel assembles for the form, and no accepted library of the job admits it"
+                "a kernel assembles for the form, and no built library of the job admits it"
                 if libraries is not None
                 else "a kernel assembles for the form; a probe has no library to admit it"
             )
@@ -2042,7 +2053,7 @@ def main(argv=None):
         if args.job:
             with open(args.job) as handle:
                 record = json.load(handle)
-            job = record.get("result", record) if isinstance(record, dict) else {}
+            job = _job(record)
             if not isinstance(job, dict) or job.get("arch") != args.arch:
                 raise JobError(
                     f"--job is for {job.get('arch') if isinstance(job, dict) else None}, not {args.arch}"

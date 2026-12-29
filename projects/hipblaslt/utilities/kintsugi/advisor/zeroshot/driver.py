@@ -7,15 +7,20 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import functools
 import hashlib
+import itertools
 import json
 import multiprocessing
 import os
 import re
+import signal
 import sys
 import threading
 import time
-from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout  # not the builtin before 3.11
+from concurrent.futures import as_completed
 from pathlib import Path
 
 from ..jobs import Cancelled
@@ -30,44 +35,58 @@ from . import helpers as helpers_module
 from . import mx as mx_module
 from . import provenance as provenance_module
 from . import stages as stages_module
+from . import support as support_module
 
-# 2: problem-type labels, a recorded scope and out_dir; 3: verdict
-SCHEMA = "kintsugi.zero-shot-job/3"
-VERDICT_STATES = {"complete": "succeeded", "incomplete": "incomplete", "failed": "failed"}
+# 2: problem-type labels, a recorded scope and out_dir; 3: verdict; 4: verdicts, outcomes and
+# checks in plain words (a record with the earlier ones is read through ``names``)
+SCHEMA = "kintsugi.zero-shot-job/4"
+# The state of a finished job, from its verdict. A job whose checks failed ran to its end.
+VERDICT_STATES = {
+    "checks_passed": "succeeded",
+    "checks_failed": "checks_failed",
+    "failed": "failed",
+}
 # Why a recorded floor is not verified (``floor_failures``) where no reason of its
-# certificate says so: one for each condition of that proof a record can fail in silence.
+# selection check says so: one for each condition of that proof a record can fail in silence.
 UNVOUCHED_FLOOR = (
-    "size domain: no certificate with a verdict is recorded with the floor: nothing vouches "
+    "size domain: no selection check with a result is recorded with the floor: nothing vouches "
     "for the sizes it leaves out"
 )
 UNLISTED_REASONS = (
-    "size domain: the certificate does not carry its reasons (reasons, a list): nothing "
+    "size domain: the selection check does not carry its reasons (reasons, a list): nothing "
     "says that it found no failure of the floor"
 )
 UNCHECKED_BREACHES = (
-    "size domain: the certificate does not carry the result of the floor's breach check "
+    "size domain: the selection check does not carry the result of the floor's breach check "
     "(floor_breaches, a list): nothing says that no kernel was derived below the floor"
 )
 UNCHECKED_PUBLISHED = (
-    "size domain: the certificate does not carry the result of the floor's published-type "
+    "size domain: the selection check does not carry the result of the floor's published-type "
     "check (floor_published, null or an object): nothing says that the floor is the "
     "published type's"
 )
 PUBLISHED_ELSEWHERE = (
-    "size domain: the certificate names a published problem type (floor_published): the "
+    "size domain: the selection check names a published problem type (floor_published): the "
     "library is published as another type than the floor was asked of, and the sizes left "
     "out are not established for it"
 )
 UNLIKE_FLOORS = (
-    "size domain: the floor the sizes were sampled with is not the floor of the certificate's "
-    "domain: the certificate does not vouch for what the samples left out"
+    "size domain: the floor the sizes were sampled with is not the floor of the selection check's "
+    "domain: the selection check does not vouch for what the samples left out"
 )
 UNASKED_FLOOR = (
     "size domain: the floor does not record the problem type it was asked of "
     "(evidence.asked_type): what it leaves out is not verified for the published type"
 )
-UNREADABLE_FLOOR = "size domain: the certificate cannot be read ({})"
+UNREADABLE_FLOOR = "size domain: the selection check cannot be read ({})"
 SEARCH_OPTIONS = ("seed", "generations", "offspring")
+# ``helpers``: instead of a count, the free CPU slots the budget lends each running library.
+SPARE = "spare"
+# The most helpers a library is lent: with its own process, twelve. A generation derives 48
+# candidates at once (``synthesize``'s offspring), four for each of twelve processes, and a
+# scoring request is cut into four blocks a process of at least 1,000 pairs (``score_helpers``),
+# which a generation's 48 kernels over a thousand sizes fill for twelve.
+SPARE_MOST = 11
 
 
 def slug(label):
@@ -127,15 +146,36 @@ def _guard(out_dir, deny, audit_path):
 
 
 _CANCELLED = None  # in a library worker: the event its job sets when it is cancelled
+_UNLED = None  # in a library worker: why it leads no reported process group, if it should
 
 
-def _start_worker(cancelled, initializer=None, initargs=()):
+def _start_worker(cancelled, initializer=None, initargs=(), started=None):
     """Initializer of a library worker process: keep the job's cancellation event, then run
-    ``initializer``, if any."""
-    global _CANCELLED
+    ``initializer``, if any.
+
+    With ``started`` (a worker of ``library_pool``) the process first leads a process group
+    of its own, which its helpers and tools join, and reports it with ``started(group)``:
+    what a worker that dies leaves behind is watched through that group (``_Library``). If
+    it can do neither, the failure is kept for ``_worker``, which raises it before anything
+    of the library runs. It is not raised here: a worker that ended before it took its call
+    could leave that call unread in the executor's pipe.
+    """
+    global _CANCELLED, _UNLED
+    _UNLED = None
+    if started is not None and multiprocessing.parent_process() is not None:
+        try:
+            os.setpgid(0, 0)
+            started(os.getpid())
+        except Exception as error:  # no process groups here, not allowed, not reported
+            _UNLED = error
     _CANCELLED = cancelled
     if initializer is not None:
         initializer(*initargs)
+
+
+def _unreported(group):
+    """What a worker reports its group with when its parent has no file for the report."""
+    raise OSError("no file to report a library worker's process group in")
 
 
 @contextlib.contextmanager
@@ -175,8 +215,14 @@ def _worker(arch, label, layout, out_dir, deny, options):
 
     ``options["helpers"]`` is the number of helper processes that derive candidates and score
     beside this one (``helpers.HelperPool``); they run under this guard's rules and their audits and
-    exits count in the library's ``library_free_audit``.
+    exits count in the library's ``library_free_audit``. With ``SPARE`` the pool starts without
+    a helper and grows to the slots the budget lends this process (``budget.lent``); a library
+    lent none has the record and the audit of one without helpers.
     """
+    if _UNLED is not None:  # no helper and no tool of a worker that cannot be watched
+        raise RuntimeError(
+            f"the library's worker leads no process group: {type(_UNLED).__name__}: {_UNLED}"
+        )
     os.environ.setdefault("HIP_VISIBLE_DEVICES", "-1")
     from . import axes, synth
 
@@ -197,8 +243,13 @@ def _worker(arch, label, layout, out_dir, deny, options):
     guard = _guard(out_dir, deny, audit_path)
     options = dict(options)
     count, pool = options.pop("helpers", 0), None
-    if count:
+    if count == SPARE:
+        pool = helpers_module.HelperPool(
+            SPARE_MOST, guard=guard, cancelled=_stopped, allowed=budget_module.lent
+        )
+    elif count:
         pool = helpers_module.HelperPool(count, guard=guard, cancelled=_stopped)
+    if pool is not None:
         options["helpers"] = pool
 
     def progress(message):
@@ -217,7 +268,7 @@ def _worker(arch, label, layout, out_dir, deny, options):
                 progress=progress,
                 **options,
             )
-        except Exception as error:  # one failed type must not stop the others
+        except (Exception, SystemExit) as error:  # one failed type must not stop the others
             record = {
                 "type": label,
                 "layout": layout,
@@ -235,7 +286,9 @@ def _worker(arch, label, layout, out_dir, deny, options):
         "pid": os.getpid(),
     }
     if pool is not None:
-        helpers_module.fold(record["library_free_audit"], pool.close())
+        report = pool.close()
+        if count != SPARE or report["expected"]:  # none tried: the audit of a library alone
+            helpers_module.fold(record["library_free_audit"], report)
     record["log"] = log
     if options.get("mx"):
         record.setdefault("mx", {"case": options["mx"]["case"]})
@@ -246,7 +299,7 @@ def _worker(arch, label, layout, out_dir, deny, options):
     # For the parent only, not in the file: the sha256 of each file as this process wrote it.
     files = {record_path: hashlib.sha256(data).hexdigest(), audit_path: guard.log_sha256}
     if record.get("logic_file"):
-        files[Path(record["logic_file"])] = (record.get("validation") or {}).get("sha256")
+        files[Path(record["logic_file"])] = (record.get("loader_check") or {}).get("sha256")
     for helper in record["library_free_audit"].get("helpers") or []:
         if helper.get("audit"):  # each helper sends the sha256 of the audit it wrote
             files[Path(helper["audit"]["file"])] = helper["audit"].get("sha256")
@@ -263,8 +316,8 @@ def _tag(layout, plan):
 
 def _recorded_floors(record):
     """``{"sampled": floor, "certified": floor}``: the floor recorded with the sizes a search
-    sampled and the one of its certificate's domain, each named only where it is there."""
-    certificate = record.get("certificate")
+    sampled and the one of its selection check's domain, each named only where it is there."""
+    certificate = record.get("selection_check")
     holders = {
         "sampled": record.get("sizes"),
         "certified": certificate.get("domain") if isinstance(certificate, dict) else None,
@@ -294,7 +347,7 @@ def floor_failures(record):
     recorded floor is verified only when every condition below holds, by type and by value.
     Anything else is a reason here, a record that cannot be read for them included.
 
-    1. The certificate is an object and states a verdict (``passes``, a boolean).
+    1. The selection check is an object and states its result (``passes``, a boolean).
     2. It carries its ``reasons``, a list, and none is one of the size domain.
     3. It carries the result of each check of the floor as the synthesis records it, and
        both are clean: ``floor_breaches`` is a list and empty (no kernel derived below the
@@ -317,7 +370,7 @@ def floor_failures(record):
 
 
 def _floor_failures(record):
-    certificate = record.get("certificate")
+    certificate = record.get("selection_check")
     held = certificate if isinstance(certificate, dict) else {}
     reasons = held.get("reasons")
     failures = [
@@ -348,8 +401,8 @@ def _floor_failures(record):
         failures.append(UNCHECKED_BREACHES)
     if "floor_published" not in held or not (published is None or isinstance(published, dict)):
         failures.append(UNCHECKED_PUBLISHED)
-    # A certificate vouches for the floor its domain holds. The sizes of the record, where
-    # it has them, were sampled with that floor, or the certificate says nothing of them.
+    # A selection check vouches for the floor its domain holds. The sizes of the record, where
+    # it has them, were sampled with that floor, or the check says nothing of them.
     texts = {json.dumps(floor, sort_keys=True, default=str) for floor in floors.values()}
     sampled = "sampled" in floors or "sizes" not in record
     if "certified" not in floors or not sampled or len(texts) > 1:
@@ -361,7 +414,7 @@ def _floor_failures(record):
 
 def _left_out(floors):
     """What the recorded floors say the domain leaves out (``no_kernel``): the list of the
-    certificate's floor, or that of the sampled sizes' where the certificate's states none.
+    selection check's floor, or that of the sampled sizes' where the selection check's states none.
     It is never dropped while a recorded floor states it."""
     for name in ("certified", "sampled"):
         floor = floors.get(name)
@@ -371,7 +424,7 @@ def _left_out(floors):
 
 
 def _summary(record):
-    certificate = record.get("certificate")
+    certificate = record.get("selection_check")
     certificate = certificate if isinstance(certificate, dict) else {}
     settings = record.get("always_on") or {}
     post = settings.get("post") or {}
@@ -395,8 +448,8 @@ def _summary(record):
         "origami_scoreable": (
             (record.get("seeding") or {}).get("mode") == "mi" if record.get("seeding") else None
         ),
-        # A floor that is not verified fails the certificate here, whatever it says itself.
-        "certificate_passes": False if failed else certificate.get("passes"),
+        # A floor that is not verified fails the selection check here, whatever it says itself.
+        "selection_check_passed": False if failed else certificate.get("passes"),
         "heldout_worst_regret": certificate.get("heldout_worst"),
         "heldout_p95_regret": certificate.get("heldout_p95"),
         "adversarial_worst_regret": certificate.get("adversarial_worst"),
@@ -411,7 +464,8 @@ def _summary(record):
         # Only with a floor that is not verified: why the sizes above may have a kernel.
         **({"floor_failures": failed} if failed else {}),
         "logic_file": record.get("logic_file"),
-        "validation": (record.get("validation") or {}).get("status"),
+        # what TensileLite's library loader said of the written logic file
+        "loader_check": (record.get("loader_check") or {}).get("status"),
         "library_free": (record.get("library_free_audit") or {}).get("library_free"),
         # what the worker ran with, for the check against the job's recorded configuration
         "search": dict(record.get("search") or {}, targets=record.get("targets")),
@@ -429,8 +483,10 @@ def _summary(record):
 
 
 def verdict(result):
-    """``{status, reasons}`` of a job, recomputed from its rows and gate; a recorded verdict is
-    never read. ``complete`` needs every check to pass; ``failed`` means no file was written.
+    """``{status, reasons}`` of a job, recomputed from its rows and checks; a recorded verdict
+    is never read. ``checks_passed``: every library was built and every build check passed.
+    ``checks_failed``: logic files were written and a check did not pass; ``reasons`` names
+    each one. ``failed``: no logic file was written, or the freeze was refused.
 
     This is the verdict the freeze seals. A finished job is published with ``final_verdict``.
     """
@@ -439,45 +495,52 @@ def verdict(result):
     if freeze is not None and freeze.get("status") != "frozen":
         return {"status": "failed", "reasons": [f"freeze: {freeze.get('reason', 'refused')}"]}
     if not any(row.get("logic_file") for row in rows):
-        return {"status": "failed", "reasons": ["no library file was written"]}
+        return {"status": "failed", "reasons": ["no logic file was written"]}
     reasons = []
-    if result.get("outcome") != "accepted":
-        reasons.append(f"outcome: {result.get('outcome') or 'not recorded'}")
+    if result.get("outcome") != "built":
+        reasons.append(f"job outcome: {result.get('outcome') or 'not recorded'}")
     gate = result.get("coverage") or {}
     if gate.get("passes") is not True:
-        reasons += [f"coverage: {why}" for why in gate.get("reasons") or ["gate not passed"]]
+        reasons += [
+            f"problem-type coverage: {why}" for why in gate.get("reasons") or ["check not passed"]
+        ]
     library_free = result.get("library_free") or {}
     if library_free.get("all_library_free") is not True:
-        reasons.append("library-free: a worker audit is missing or failed")
+        reasons.append("file-read audit: missing or failed for the build of a library")
     session = library_free.get("session") or {}
     if session.get("status") != "guarded":
         reasons.append(
-            f"library-free: no session audit ({session.get('status') or 'not recorded'})"
+            f"file-read audit: the session has none ({session.get('status') or 'not recorded'})"
         )
     elif type(session.get("violations")) is not int:
-        reasons.append("library-free: the session audit records no violation count")
+        reasons.append("file-read audit: the session's audit records no violation count")
     elif session["violations"]:
         reasons.append(
-            f"library-free: the session audit recorded {session['violations']} violations"
+            f"file-read audit: the session's audit recorded {session['violations']} violations"
         )
     search = (result.get("provenance") or {}).get("search") or {}
     targets = (result.get("provenance") or {}).get("certificate_targets") or {}
     expected = dict(search, targets={k: v for k, v in targets.items() if k != "overridable"})
     for row in rows:
         name = row.get("mx") or f"{row.get('type')} {row.get('layout')}"
-        if row.get("outcome") != "accepted":
+        if row.get("outcome") != "built":
             reasons.append(f"library {name}: {row.get('outcome')}")
-        if row.get("certificate_passes") is not True:
-            reasons.append(f"certificate {name}: not passed")
-        if row.get("validation") != "accepted":
-            reasons.append(f"loader {name}: {row.get('validation') or 'unchecked'}")
+        if row.get("selection_check_passed") is not True:
+            reasons.append(f"selection check {name}: not passed")
+        if row.get("loader_check") != "accepted":
+            reasons.append(f"loader check {name}: {row.get('loader_check') or 'not run'}")
         if row.get("logic_file") and row.get("search") != expected:
-            reasons.append(f"search {name}: the worker's settings are not the job's recorded ones")
+            reasons.append(f"search settings {name}: not the ones the job records")
     unmet = (result.get("always_on") or {}).get("unmet") or []
     if unmet:
-        reasons.append(f"always_on: {len(unmet)} libraries unmet")
+        reasons.append(f"required settings: {len(unmet)} libraries do not meet them")
     reasons += provenance_module.missing(result.get("provenance"))
-    return {"status": "incomplete" if reasons else "complete", "reasons": reasons}
+    return {"status": "checks_failed" if reasons else "checks_passed", "reasons": reasons}
+
+
+def printed(status):
+    """A verdict's status as a line shows it: ``CHECKS PASSED``, ``CHECKS FAILED``, ``FAILED``."""
+    return str(status).upper().replace("_", " ")
 
 
 def final_verdict(result):
@@ -504,7 +567,7 @@ def checked_verdict(result):
     if check["digest"] != issued.get("digest"):
         return {
             "status": "failed",
-            "reasons": ["freeze: not the digest the build issued"],
+            "reasons": ["freeze: its digest is not the one this build issued"],
         }, "failed"
     return found, "verified"
 
@@ -559,6 +622,230 @@ def _expected_cost(served):
     return lambda task: modelled.get(tuple(task[:2]), False)
 
 
+def helper_slots(helpers):
+    """The slots a library with ``helpers`` asks for: its own and one for each helper of a
+    count, one in ``SPARE`` mode. ValueError for anything else."""
+    if helpers == SPARE:
+        return 1
+    if type(helpers) is not int or helpers < 0:
+        raise ValueError(f"helpers must be a non-negative integer or {SPARE!r}")
+    return helpers + 1
+
+
+GROUP_WAIT_S = 10.0  # how long closing a library waits for what its worker left to be gone
+WORKER_END_S = 5.0  # how long a worker its executor left behind is given to end, twice
+
+
+def _occupied(group):
+    """Whether process group ``group``, whose leader has exited and been waited for, is not
+    known to be empty. It is empty only if the kernel says that no such group exists. A
+    query that succeeds, is refused or fails otherwise confirms nothing: a process of the
+    group may run, hidden or stopped by someone else, or the number may be another group's
+    by now. Nothing is signalled."""
+    try:
+        os.killpg(group, 0)  # asks only whether one is
+    except ProcessLookupError:
+        return False
+    except OSError:
+        pass
+    return True
+
+
+class _Spawned:
+    """A spawn context that keeps the processes made with it: the handles with which the
+    owner of an executor ends the workers a failed close or submit leaves behind."""
+
+    def __init__(self, context):
+        self._context, self.processes = context, []
+
+    def __getattr__(self, name):
+        return getattr(self._context, name)
+
+    def Process(self, *arguments, **options):
+        process = self._context.Process(*arguments, **options)
+        self.processes.append(process)
+        return process
+
+
+class _Library:
+    """The executor of one library's worker, which reports the process group it leads as it
+    starts (``_start_worker``; ``group()`` reads the report, 0 before there is one).
+
+    The library's slots are free when its worker has exited and nothing is left in the
+    worker's group. The executor's close confirms the exit; if the close fails, or a submit
+    failed after the worker was spawned, the worker is ended and waited for through its own
+    handle (``workers``). Nothing is in the group of a worker that returned; the helpers of
+    one that died end with it (``helpers._end_with_owner``), and a tool one of them ran
+    ends by itself. ``left`` tells the budget what still is, and the slots stay charged
+    until it is gone. Nothing in the group is signalled: its number may be another's by
+    then. A worker that leads no group runs nothing of its library (``_worker`` raises).
+    """
+
+    def __init__(self, pool, group=None, workers=None):
+        # ``workers``: the list its spawn context fills as the executor starts processes.
+        self._pool, self._group = pool, group
+        self._workers = [] if workers is None else workers
+
+    def __enter__(self):
+        self._pool.__enter__()
+        return self
+
+    def submit(self, function, *arguments):
+        return self._pool.submit(function, *arguments)
+
+    def __exit__(self, *details):
+        return self._pool.__exit__(*details)
+
+    def left(self):
+        """Once the executor has closed, or failed to: end the workers it left behind
+        (RuntimeError if one does not end: nothing then confirms its exit). Then None if
+        the group each worker led is empty, waiting ``GROUP_WAIT_S`` for it, else a
+        function that says whether it is empty now. The group is the worker's own number,
+        known from its handle, so a report that cannot be read hides nothing."""
+        for process in self._workers:
+            if _alive(process):
+                process.terminate()
+        groups = set()
+        for process in self._workers:
+            if _alive(process):
+                process.join(WORKER_END_S)
+            if _alive(process):
+                process.kill()
+                process.join(WORKER_END_S)
+            if _alive(process):
+                raise RuntimeError(f"a library worker (pid {process.pid}) did not end")
+            if process.pid:  # the group it led, if it got that far: no report is needed
+                groups.add(process.pid)
+            budget_module.let_go(process)
+        del self._workers[:]  # the handles are let go: closed where that is safe
+        with contextlib.suppress(OSError, ValueError):
+            if self._group is not None and self._group() > 0:
+                groups.add(self._group())
+        if not groups or not hasattr(os, "killpg"):
+            return None
+        deadline = time.monotonic() + GROUP_WAIT_S
+        while any(map(_occupied, groups)):
+            if time.monotonic() >= deadline:
+                return lambda: not any(map(_occupied, groups))
+            time.sleep(0.05)
+        return None
+
+
+def _alive(process):
+    """Whether the worker ``process`` of this process runs; one never started does not."""
+    try:
+        return process.is_alive()
+    except ValueError:  # closed: it had ended
+        return False
+
+
+@contextlib.contextmanager
+def library_pool(budget, limit=None, cancelled=None, helpers=0):
+    """Run libraries on ``budget``, each in a worker process of its own.
+
+    Yields ``submit(arch, label, layout, out_dir, deny, options)``, which returns a future of
+    the library's record (``_worker``). A library starts when its slots are free; ``limit`` is
+    the most slots the block holds, helpers included (None or 0: the budget's). ``helpers``
+    is the helper processes of each library, whatever ``options`` say: a count or ``SPARE``
+    (a worker without helpers is given no such option).
+
+    A count starts that many with the library, which asks for a slot for each and its own
+    (``helper_slots``). The request is cut to what the budget and ``limit`` can ever grant,
+    so a count they cannot hold still runs, alone and on more CPUs than it holds slots. A
+    ``SPARE`` library starts on one slot, and once ``submit.lend()`` has said that nothing
+    more is to be submitted the budget lends the running ones the slots nothing waits for,
+    ``SPARE_MOST`` each at most, as helpers: it never runs more processes than it holds
+    slots. A lent slot comes back when its library ends: call ``submit.lend(False)`` before
+    submitting again.
+
+    Leaving the block waits for the running libraries, and raises ``jobs.Cancelled`` once
+    ``cancelled()``, read twice a second, has turned true. The thread that reads it sets the
+    workers' event and nothing else; ``submit.stopped()`` says whether it has seen the
+    cancellation (a flag of this process: reading it takes no lock, unlike the workers'
+    event, in whose lock an interrupt could leave the caller). The
+    libraries still queued when the block is left are cancelled by the thread that leaves
+    it, as always: their callbacks run on that thread and must not block on what it holds
+    or on another library of the pool. So a caller that waits for its futures inside the
+    block leaves it once ``submit.stopped()`` (``_completed`` waits that way, for
+    ``build_all``): until then a queued library stays queued, also after a cancellation. A
+    library's slots are free once its worker has exited and nothing is left of what it
+    started; until then they stay charged to the budget, which does not hold up the block
+    (``_Library``).
+    """
+    slots = helper_slots(helpers)
+    most = SPARE_MOST if helpers == SPARE else 0
+    context = multiprocessing.get_context("spawn")
+    stop = context.Event()
+    groups, cell = budget_module.cells(), itertools.count()  # the workers' start-up reports
+
+    def executor(lent=None):
+        mine, spawned = next(cell), _Spawned(context)
+        # A worker that cannot report its group fails at start.
+        started = _unreported if groups is None else functools.partial(groups.write, mine)
+        group = None if groups is None else functools.partial(groups.read, mine)
+        initargs = budget.pool_options(lent)["initargs"]
+        start = (stop, budget_module.start_worker, initargs, started)
+        return _Library(
+            ProcessPoolExecutor(
+                max_workers=1, mp_context=spawned, initializer=_start_worker, initargs=start
+            ),
+            group,
+            spawned.processes,
+        )
+
+    def submit(arch, label, layout, out_dir, deny, options):
+        # What a worker is given; the job's recorded options hold the search settings only.
+        # The helpers are the pool's to decide: a count among the options is not passed on.
+        mine = {name: value for name, value in options.items() if name != "helpers"}
+        if helpers:
+            mine["helpers"] = helpers
+        arguments = (arch, label, layout, str(out_dir), list(deny), mine)
+        return pool.submit(_worker, *arguments, slots=slots, most=most)
+
+    halted = threading.Event()
+
+    def seen():  # what the watching thread reads: the caller's flag goes up with the workers'
+        if cancelled():
+            halted.set()
+            return True
+        return False
+
+    with budget.gate(executor, limit) as pool, _relay(cancelled and seen, stop):
+        submit.lend, submit.stopped = pool.lend, halted.is_set
+        yield submit
+
+
+def _completed(futures, stopped, period=0.5):
+    """``futures`` as they complete, until ``stopped()`` is true: it is read after each
+    future and after ``period`` seconds without one. Then what has completed by now is still
+    given, and the rest is not waited for. So a build that is cancelled leaves its pool's
+    block, which cancels the libraries still queued, instead of waiting for libraries that
+    slots which may not come back keep in the line.
+
+    The futures come from ``as_completed``, which is told of a future's end before the
+    future's callbacks run, asked again after each ``period``. The order is the order they
+    complete in while it waits, and no particular order for those that completed between two
+    of its waits: the weaker order is accepted, as it always held for those that had
+    completed before a single ``as_completed`` began. A future its caller cancelled while it
+    waited for a slot is given after the next wait: it is done, though whoever waits for it
+    is told only when its turn for a slot comes."""
+    pending = set(futures)
+    while pending and not stopped():
+        try:
+            with contextlib.closing(as_completed(pending, timeout=period)) as completed:
+                for future in completed:
+                    pending.discard(future)
+                    yield future
+                    if stopped():
+                        break
+        except FutureTimeout:  # none completed in time: look again
+            pass
+        for future in [found for found in pending if found.cancelled()]:
+            pending.discard(future)
+            yield future
+    yield from [future for future in pending if future.done()]
+
+
 def build_all(
     arch,
     out_dir,
@@ -585,15 +872,24 @@ def build_all(
 
     A library starts when ``budget`` (a ``budget.Budget``, shared by the builds of one process;
     made from ``workers`` if omitted) has a free CPU slot, the longest first, in a worker
-    process of its own. ``workers`` is the most this build runs at once. Neither changes a
-    library's record.
+    process of its own. ``workers`` is the most slots this build holds at once, for its
+    libraries and their helpers (None or 0: the budget's). Neither changes a library's record.
 
     No kernel budget and no time budget: each library stops on its regret certificate or when
     the hole search stalls or its rounds run out, and says which. ``helpers``: processes that
-    derive candidates and score beside each library's worker (it then runs on ``helpers + 1``
-    processes); the libraries and their records do not depend on it. ``cancelled``: a callable
+    derive candidates and score beside each library's worker. A count gives every library
+    exactly that many, and the library holds a slot for each as far as the budget has them;
+    ``SPARE`` lends the running libraries the slots no library waits for, so that the build
+    never runs more processes than it holds slots (``library_pool``). The libraries and
+    their records do not depend on it. ``cancelled``: a callable
     read twice a second; once true, unstarted libraries are skipped, running ones stop with
-    their helpers, and ``jobs.Cancelled`` is raised. ``options``: see
+    their helpers, and ``jobs.Cancelled`` is raised. A caller on the main thread that leaves
+    the interpreter's own handling of an interrupt in place can be interrupted in the middle
+    of the standard library's wait for the libraries (``as_completed`` installs its waiter
+    under the futures' locks, without a rollback) or of this build's clean-up: a library can
+    then stay charged and the build not end. The command takes its interrupts as a flag
+    instead and hands it in here (``_interrupts``); such a caller should do the same.
+    ``options``: see
     ``search_configuration``. ``always_on``: see ``always_on.parse``; omitted, the build is
     unchanged. ``session``: ``provenance.base`` taken before a guard started (collected here if
     omitted); ``probe``: the scorer probe of ``arch``; ``attestation``: returns the session's
@@ -615,10 +911,12 @@ def build_all(
     stages = stages or stages_module.Stages()
     stages.lap("discovery")
     settings = always_on_module.parse(always_on)
-    if type(helpers) is not int or helpers < 0:
-        raise ValueError("helpers must be a non-negative integer")
+    if helpers != SPARE and (type(helpers) is not int or helpers < 0):
+        raise ValueError(f"helpers must be a non-negative integer or {SPARE!r}")
     selection = coverage.form_selection(variants)  # ValueError before anything is written
     budget = budget or budget_module.Budget(workers)  # ValueError before anything is written
+    # The operator's cap on the slots of this build's libraries, helpers included.
+    limit = budget_module.cap(workers)
     out_dir = Path(out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     search = search_configuration(options)
@@ -693,39 +991,37 @@ def build_all(
         form_tasks, served_by = coverage.plan_forms(probed, selection, in_scope)
         tasks += form_tasks
     count = len(tasks) + len(mx_tasks)
-    workers = budget.workers(count, workers)
+    workers = budget.workers(count, limit)
+    # What the gate grants a library, and so how many run at once on the build's slots.
+    capacity = min(limit or budget.cpus, budget.cpus)
+    held = min(helper_slots(helpers), capacity)
     progress(
         f"zero-shot: {len(served)} problem types, {count} libraries "
-        f"({len(mx_tasks)} of MX cases) "
-        f"on {workers} worker processes: " + ", ".join(v["type"] for v in served)
+        f"({len(mx_tasks)} of MX cases), {max(1, min(count, capacity // held))} at a time "
+        f"on {capacity} CPU slots"
+        + (", spare slots lent to them as helpers" if helpers == SPARE else "")
+        + (f", {helpers} helpers each" if helpers and helpers != SPARE else "")
+        + ": "
+        + ", ".join(v["type"] for v in served)
     )
     stages.lap("synthesis", workers=workers, libraries=count)
     records = []
-    context = multiprocessing.get_context("spawn")
-    stop = context.Event()
-    start = {
-        "initializer": _start_worker,
-        "initargs": (stop, budget_module.start_worker, budget.pool_options()["initargs"]),
-    }
-    # What each worker is given; the job's recorded options hold the search settings only.
-    dispatch = dict(options, helpers=helpers) if helpers else options
 
     def run(batch):
-        with budget.gate(
-            lambda: ProcessPoolExecutor(max_workers=1, mp_context=context, **start), workers
-        ) as pool, _relay(cancelled, stop):
+        with library_pool(budget, limit, cancelled, helpers) as submit:
             futures = {}
             ordered = budget_module.longest_first(batch, _expected_cost(served))
             for label, layout, *given in ordered:
                 plan = given[0] if given else narrow.get((label, layout))
-                mine = dispatch
+                mine = options
                 if coverage.base(label) != label:
-                    mine = dict(dispatch, form=coverage.task_form(probed, label, layout))
+                    mine = dict(options, form=coverage.task_form(probed, label, layout))
                 if plan:
                     mine = dict(mine, mx=plan)
-                future = pool.submit(_worker, arch, label, layout, str(out_dir), list(deny), mine)
+                future = submit(arch, label, layout, out_dir, deny, mine)
                 futures[future] = (label, layout, plan)
-            for done, future in enumerate(as_completed(futures), 1):
+            submit.lend()  # the batch is in: what no library waits for goes to the running ones
+            for done, future in enumerate(_completed(futures, submit.stopped), 1):
                 label, layout, plan = futures[future]
                 try:
                     record = future.result()
@@ -779,19 +1075,19 @@ def build_all(
     for row in mx_rows:
         entry = per_type.setdefault(
             row["type"],
-            {"kernels": 0, "libraries": 0, "accepted": 0, "certified": 0, "layouts": {}},
+            {"kernels": 0, "libraries": 0, "built": 0, "selection_checks_passed": 0, "layouts": {}},
         )
         entry["mx_libraries"] = entry.get("mx_libraries", 0) + 1
-        entry["mx_accepted"] = entry.get("mx_accepted", 0) + (row["outcome"] == "accepted")
+        entry["mx_built"] = entry.get("mx_built", 0) + (row["outcome"] == "built")
     for row in rows:
         entry = per_type.setdefault(
             row["type"],
-            {"kernels": 0, "libraries": 0, "accepted": 0, "certified": 0, "layouts": {}},
+            {"kernels": 0, "libraries": 0, "built": 0, "selection_checks_passed": 0, "layouts": {}},
         )
         entry["kernels"] += row["kernels"] or 0
         entry["libraries"] += 1
-        entry["accepted"] += row["outcome"] == "accepted"
-        entry["certified"] += bool(row["certificate_passes"])
+        entry["built"] += row["outcome"] == "built"
+        entry["selection_checks_passed"] += bool(row["selection_check_passed"])
         entry["layouts"][row["layout"]] = row["kernels"]
         if row["origami_scoreable"] is not None:
             entry["origami_scoreable"] = row["origami_scoreable"]
@@ -815,7 +1111,7 @@ def build_all(
             if logic and Path(logic).is_file():
                 Path(logic).rename(quarantine / Path(logic).name)
                 record["logic_file"] = None
-                record["outcome"] = "withdrawn: library-free audit missing or failed"
+                record["outcome"] = "withdrawn: file-read audit missing or failed"
         rows, mx_rows = listed(False), listed(True)
     stages.lap("gate")
     gate = coverage.report(
@@ -843,8 +1139,8 @@ def build_all(
         forms["rows_file"] = freeze_module.FORMS
         forms["rows_sha256"] = hashlib.sha256(text.encode()).hexdigest()
     outcome = (
-        "accepted"
-        if built and all(r["outcome"] == "accepted" for r in built) and gate["passes"]
+        "built"
+        if built and all(r["outcome"] == "built" for r in built) and gate["passes"]
         else "failed" if not any(r["logic_file"] for r in built) else "partial"
     )
     stages.lap("record")
@@ -864,7 +1160,7 @@ def build_all(
         "libraries": rows,
         "mx_libraries": mx_rows,
         "library_free": {
-            "worker_audits": len(audits),
+            "worker_audits": sum(1 for audit in audits if audit),  # those that exist
             "violations": sum(a.get("violations", 0) for a in audits),
             "all_library_free": audited,
             "audit_dir": str(out_dir / "audit"),
@@ -894,12 +1190,14 @@ def build_all(
         "cpu_budget": budget.record,
         "elapsed_s": round(time.monotonic() - started, 2),
     }
+    # What the job built per data type and transpose, for the end summary and the MCP result.
+    result[support_module.KEY] = support_module.matrix(result, coverage.matrix(arch))
     if request is not None:
         result["effective_request"] = dict(request, types=scope["types"])
     failed = [
         f"{r['mx'] or r['type'] + ' ' + r['layout']}: {r['error']}" for r in built if r["error"]
     ]
-    if failed and outcome != "accepted":
+    if failed and outcome != "built":
         result["detail"] = "; ".join(failed)[:2000]
     result["verdict"] = verdict(result)  # sealed by the freeze; the published one follows it
     # The stages before this record; the result returned adds writing it, freeze and verify.
@@ -918,6 +1216,52 @@ def build_all(
             record.write_text(json.dumps(result, indent=1, default=str) + "\n")
     publish(result, stages)
     return result
+
+
+@contextlib.contextmanager
+def _interrupts():
+    """Take the interrupts of the main thread (Ctrl-C) as a flag while the block runs, instead
+    of a ``KeyboardInterrupt`` raised wherever that thread happens to be: inside a lock of
+    the standard library's, or in the middle of the build's own clean-up, which it could
+    leave half done. Yields ``interrupted()``, which a build takes as its ``cancelled``: the
+    build then ends as for any cancellation. When the block has ended, and so the build's
+    clean-up, ``KeyboardInterrupt`` is raised if an interrupt came.
+
+    A second interrupt puts the handler back that was there before: a third one raises at
+    once, as without this. In a thread that is not the main one nothing is changed (no
+    interrupt is delivered there): None is yielded."""
+    noted, ended = [], None
+
+    def note(signum, frame):
+        if noted:
+            signal.signal(signal.SIGINT, previous)
+        noted.append(signum)
+
+    try:
+        previous = signal.signal(signal.SIGINT, note)
+    except ValueError:  # not the main thread
+        yield None
+        return
+    try:
+        yield lambda: bool(noted)
+    except Cancelled as error:  # the build's answer to the flag
+        if not noted:
+            raise
+        ended = error
+    finally:
+        signal.signal(signal.SIGINT, previous)
+    if noted:
+        raise KeyboardInterrupt from ended
+
+
+def _helpers_argument(text):
+    """The value of ``--helpers``: a count or ``SPARE``."""
+    if text == SPARE:
+        return text
+    try:
+        return int(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"a count or {SPARE}, not {text!r}") from None
 
 
 def main(argv=None):
@@ -939,16 +1283,23 @@ def main(argv=None):
     parser.add_argument(
         "--workers",
         type=int,
-        help="processes: for the libraries (default: a third of the CPUs) and, when given, "
-        "for probing the types too",
+        help="the most CPU slots the build holds at once, for its libraries and their helpers "
+        "together (default, and 0: every CPU the process may use, within KINTSUGI_CPU_BUDGET, "
+        "its Slurm allocation, its memory and its open-file limit) and, when given, the "
+        "processes for probing the types too",
     )
     parser.add_argument(
         "--helpers",
-        type=int,
-        default=0,
-        metavar="N",
-        help="helper processes per library that derive candidates and score beside its worker "
-        "(default 0); the libraries are the same for any N",
+        type=_helpers_argument,
+        default=SPARE,
+        metavar=f"N|{SPARE}",
+        help="helper processes per library that derive candidates and score beside its worker. "
+        f"{SPARE} (the default): the CPU slots no library waits for are lent to the running "
+        f"libraries, {SPARE_MOST} each at most, until each ends, and the build never runs more "
+        "workers and helpers than it has slots (a tool a worker waits for holds none). "
+        "N: exactly N per library, which is charged N + 1 slots or, if the build has fewer, "
+        "all it has: such a count still starts, on more CPUs than the build was given. "
+        "The libraries are the same either way",
     )
     parser.add_argument(
         "--pin",
@@ -967,11 +1318,17 @@ def main(argv=None):
     )
     args = parser.parse_args(argv)
     budget_module.limit_threads()  # this process and every worker and tool it starts
+    budget_module.raise_file_limit()  # before the budget is detected
     out = Path(args.out)
     if out.exists() and (not out.is_dir() or any(out.iterdir())):
         parser.error(f"--out {out} exists and is not an empty directory")
-    if args.helpers < 0:
+    if args.helpers != SPARE and args.helpers < 0:
         parser.error("--helpers must not be negative")
+    try:  # a bad limit or setting is refused before the job directory is made
+        budget_module.cap(args.workers)
+        budget_module.settings(args.workers)
+    except ValueError as error:
+        parser.error(str(error))
     try:
         settings = always_on_module.from_cli(args.pin, args.attach)
     except always_on_module.AlwaysOnError as error:
@@ -988,7 +1345,8 @@ def main(argv=None):
     # The parent runs under the workers' rules, as an MCP session does under its guard.
     audit = out / "library-free-audit.json"
     guard = _guard(out, deny, audit)
-    with guard:
+    # An interrupt cancels the build like any caller's flag, and is raised once it has ended.
+    with guard, _interrupts() as interrupted:
         result = build_all(
             args.arch,
             out,
@@ -1001,13 +1359,16 @@ def main(argv=None):
             session=session,
             attestation=lambda: attest_module.session(guard, audit),
             variants=args.variants,
+            cancelled=interrupted,
         )
     status = result["verdict"]["status"]
     built = result["libraries"] + result["mx_libraries"]
     timing = result["timing"]
-    checked = "verified verdict" if timing["freeze_check"] == "verified" else "verdict"
+    checked = "freeze verified, verdict" if timing["freeze_check"] == "verified" else "verdict"
+    # The table first: the verdict stays the last line of the output.
+    print("\n".join(support_module.of(result)["text"]))
     print(
-        f"{status.upper()}: {len(built)} libraries in {result['out_dir']}, "
+        f"{printed(status)}: {len(built)} libraries in {result['out_dir']}, "
         f"{checked} after {timing['to_verdict_s']:.1f} s"
         + ("" if checked != "verdict" else f" (freeze verification {timing['freeze_check']})")
     )
@@ -1024,7 +1385,7 @@ def main(argv=None):
                     f"    leading refusal ({row['refusal'][1]}x): {row['refusal'][0]}",
                     file=sys.stderr,
                 )
-    return 0 if status == "complete" else 1
+    return 0 if status == "checks_passed" else 1
 
 
 if __name__ == "__main__":
