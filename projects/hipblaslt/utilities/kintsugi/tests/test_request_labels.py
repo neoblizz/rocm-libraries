@@ -1,0 +1,287 @@
+# Copyright Advanced Micro Devices, Inc., or its affiliates.
+# SPDX-License-Identifier: MIT
+
+"""A zero-shot request that names a problem type by its label gets that type or a question,
+never another type: in a description (``f8xb8->f16/f32``) and in the four type fields in the
+label's own words. The labels are those of TensileLite's typed-GEMM table as
+``coverage.candidates`` writes them; the server's matrix is a CPU fake that serves them all."""
+
+import pytest
+from kintsugi.advisor import spec
+from kintsugi.advisor.zeroshot import coverage, shapes
+
+from . import zeroshot_fakes as fakes
+from .advisor_cases import needs_generator
+
+pytestmark = needs_generator  # the labels are TensileLite's table
+
+ARCH = "gfx1201"  # a name a request can state; nothing here asks the toolchain about it
+INSTRUCTION = [16, 16, 4, 1]
+# Labels whose description was ready for fp32: b8, f8xb8 and b8xf8 were no words of a sentence.
+MISREAD = ("b8->f32/f32", "f8xb8->f32/f32", "b8xf8->f32/f32")
+OCP, FNUZ, TF32 = "f8->bf16/f32", "f8n->bf16/f32", "f32->f32/xf32"
+
+
+def sentence(label):
+    return f"Build an Origami library for {ARCH} for the problem type {label}."
+
+
+def stated(label):
+    """The four types a request states for a label: its typed-GEMM key, with TF32 math as the
+    ``X`` input type."""
+    a, b, d, compute, *math = coverage.candidates()[label]["key"]
+    return ("X", "X", d, compute) if math else (a, b, d, compute)
+
+
+def read(**arguments):
+    return spec.from_arguments({"mode": "library", **arguments}, zero_shot=True)
+
+
+def types_of(request):
+    return (request.spec.a, request.spec.b, request.spec.d, request.spec.compute)
+
+
+def verdict(label, layout):
+    """A served verdict as ``coverage.probe`` returns one."""
+    return dict(
+        type=label,
+        layout=layout,
+        key=coverage.candidates()[label]["key"],
+        status="served",
+        served=True,
+        reason="",
+        origami_scoreable=True,
+        problem_type=f"Cijk_{layout}",
+        epilogue=True,
+        notes=[],
+        seeding={"mode": "mi", "matrix_instruction": INSTRUCTION},
+        legal_matrix_instruction=INSTRUCTION,
+    )
+
+
+@pytest.fixture
+def server(tmp_path, monkeypatch):
+    """A library-free server under a session guard whose matrix serves every candidate in
+    every layout, on a target that computes the OCP 8-bit floats."""
+    fakes.install(monkeypatch, labels=(), arch=ARCH)
+    rows = [
+        coverage._row(label, {layout: verdict(label, layout) for layout in coverage.layouts(label)})
+        for label in coverage.candidates()
+    ]
+    monkeypatch.setattr(coverage, "_MATRIX", {ARCH: rows})
+    monkeypatch.setattr(coverage, "fp8_encodings", lambda arch: frozenset({"OCP"}))
+    domain = shapes.domain
+
+    def sampled(arch, label, **options):
+        # A request asks by label; a worker asks by types and keeps its own domain.
+        if isinstance(label, str):
+            return {"box": {"batch": [1, 16]}}
+        return domain(arch, label, **options)
+
+    monkeypatch.setattr(shapes, "domain", sampled)
+    with fakes.session(tmp_path):
+        yield fakes.server(tmp_path)
+
+
+def parse(server, **arguments):
+    return server.handlers.call("kintsugi_parse_request", dict(arguments, mode="library"))
+
+
+def served(parsed):
+    return (parsed.get("data_types") or {}).get("served", [])
+
+
+# --- the description ---------------------------------------------------------------------------
+
+
+def test_a_label_in_a_description_states_its_four_types():
+    labels = list(coverage.candidates())
+    assert set(MISREAD) <= set(labels) and len(labels) > 100
+    for label in labels:
+        request = read(description=sentence(label))
+        assert types_of(request) == stated(label), label
+        assert request.questions == [] and request.label == label, (label, request.questions)
+    # TF32 math is the label's compute word and the request's input type.
+    assert stated(TF32) == ("X", "X", "S", "S")
+    # In capitals, with other words around it or with blanks around its arrow, it is the
+    # same label.
+    shouted, spaced = "LIBRARY, TYPE F8XB8->F16/F32, please", "library f8xb8 -> f16/f32"
+    for text in (f"{ARCH} {shouted}", f"{ARCH} {spaced}"):
+        request = read(description=text)
+        assert types_of(request) == ("F8", "B8", "H", "S") and request.questions == [], text
+
+
+def test_a_request_for_a_label_previews_that_label(server):
+    for label in coverage.candidates():
+        parsed = parse(server, description=sentence(label))
+        assert parsed["ready"] and served(parsed) == [label], (label, parsed.get("questions"))
+        assert parsed["next_tool"] == "kintsugi_build_library"
+
+
+@pytest.mark.parametrize("label", MISREAD)
+def test_the_labels_once_read_as_fp32_are_read_as_themselves(server, label):
+    parsed = parse(server, description=sentence(label))
+    assert parsed["ready"] and served(parsed) == [label] != ["f32->f32/f32"]
+    assert parsed["effective_request"]["types"] == [label]
+
+
+@pytest.mark.parametrize(
+    "word",
+    [
+        "b9->f32/f32",  # a misspelled type
+        "fp8->bf16/fp32",  # the names of a sentence in the shape of a label
+        "f8->bf16/f64",  # type words, and no row of the table
+        "f8->bf16/f32->f32/f32",  # two arrows
+        "b8->/f32",  # no output
+        "->f32/f32",  # no input
+        "b8->",  # an arrow and nothing after it
+    ],
+)
+def test_a_word_with_an_arrow_that_is_no_label_is_asked_about(server, word):
+    assert word not in coverage.candidates()
+    request = read(description=sentence(word))
+    # None of the type words it joins is read on its own.
+    assert types_of(request) == (None, None, None, None) and request.label is None
+    asked = [q for q in request.questions if "Kintsugi cannot read" in q]
+    assert len(asked) == 1 and f"{word} as a problem type" in asked[0], request.questions
+    parsed = parse(server, description=sentence(word))
+    assert not parsed["ready"] and served(parsed) == [] and parsed["next_tool"] is None
+
+
+def test_an_arrow_between_blanks_that_joins_no_label_is_left_to_the_sentence():
+    request = read(description=f"library for {ARCH}: bf16 inputs -> fp32 output")
+    assert (request.spec.a, request.spec.d, request.label) == ("B", "S", None)
+    assert request.questions == []
+
+
+def test_a_type_beside_a_label_must_agree_with_it(server):
+    agreeing = f"{sentence(OCP)} That is fp8 inputs, bf16 output and fp32 accumulation."
+    request = read(description=agreeing)
+    assert types_of(request) == stated(OCP) and request.questions == []
+    assert served(parse(server, description=agreeing)) == [OCP]
+    for label, clause, name in (
+        (OCP, "with fp16 output", "d_type"),
+        (OCP, "with bf8 inputs", "a_type"),
+        (OCP, "with fp64 accumulation", "compute_type"),
+        (OCP, "with f8_fnuz inputs", "a_type"),  # another encoding than the label's
+        ("f8xb8->bf16/f32", "with both inputs fp8", "b_type"),  # B is bf8
+        ("f32->f32/f32", "with TF32 math", "compute_type"),  # the label computes in fp32
+    ):
+        request = read(description=f"{sentence(label)} {clause}")
+        asked = f"The description gives two values for {name}. Which type?"
+        assert asked in request.questions, (label, clause, request.questions)
+        parsed = parse(server, description=f"{sentence(label)} {clause}")
+        assert not parsed["ready"] and served(parsed) == []
+    # TF32 math restates the label that computes in TF32, whose storage is fp32.
+    for clause in ("with TF32 math", "with fp32 inputs and fp32 output"):
+        parsed = parse(server, description=f"{sentence(TF32)} {clause}")
+        assert parsed["ready"] and served(parsed) == [TF32], (clause, parsed.get("questions"))
+    # A type with no role beside the label is not the label's either.
+    stray = read(description=f"int8. {sentence(OCP)}")
+    assert any("no unambiguous role" in q for q in stray.questions)
+    # A type key the text names is still read: the label does not stand in for its value.
+    keyed = parse(server, description=f"{sentence(OCP)} with DataTypeB b8")
+    assert not keyed["ready"] and any("DataTypeB" in q for q in keyed["questions"])
+    # A structured field that differs from the label is a conflict, as with any description.
+    parsed = parse(server, description=sentence(OCP), d_type="fp16")
+    assert not parsed["ready"] and any("d_type conflicts" in q for q in parsed["questions"])
+
+
+def test_two_labels_in_one_description_are_asked_about(server):
+    text = f"Build an Origami library for {ARCH} for f8->bf16/f32 and f8->f16/f32."
+    request = read(description=text)
+    assert "The description names several problem types" in " ".join(request.questions)
+    assert types_of(request) == (None, None, None, None) and request.label is None
+    parsed = parse(server, description=text)
+    assert not parsed["ready"] and served(parsed) == []
+    # The same label twice is one label.
+    twice = read(description=f"{sentence(OCP)} Again: {OCP}")
+    assert types_of(twice) == stated(OCP) and twice.questions == []
+
+
+def test_a_label_names_its_8_bit_encodings(server, monkeypatch):
+    # A bare 8-bit float takes the encoding the target computes; a label states its own.
+    monkeypatch.setattr(coverage, "fp8_encodings", lambda arch: frozenset({"FNUZ"}))
+    bare = parse(server, description=f"library for {ARCH}", a_type="fp8", d_type="bf16")
+    assert served(bare) == [FNUZ]
+    for label in (OCP, FNUZ, "b8xf8->f16/f32", "f16->f8/f32"):
+        parsed = parse(server, description=sentence(label))
+        assert parsed["ready"] and served(parsed) == [label], label
+    # The selection uses the label the parser read, whatever else the text held.
+    noisy = f"library for {ARCH} {OCP}, HIPBLASLT_ORDER_COL->HIPBLASLT_ORDER_COL"
+    assert served(parse(server, description=noisy)) == [OCP]
+    # A bare word beside a label is the label's encoding of it.
+    restated = parse(server, description=f"{sentence(FNUZ)} That is fp8 inputs.")
+    assert restated["ready"] and served(restated) == [FNUZ], restated.get("questions")
+    # Where the target does not serve the label's own type, the answer is a question.
+    rows = coverage._MATRIX[ARCH]
+    at = next(i for i, row in enumerate(rows) if row["type"] == OCP)
+    excluded = dict(rows[at]["layouts"]["NN"], status="excluded", reason="FNUZ, not OCP")
+    rows[at] = dict(
+        rows[at],
+        status="excluded",
+        served=False,
+        reason="FNUZ, not OCP",
+        layouts={layout: dict(excluded) for layout in rows[at]["layouts"]},
+    )
+    parsed = parse(server, description=sentence(OCP))
+    assert not parsed["ready"] and served(parsed) == []
+    assert "FNUZ, not OCP" in " ".join(parsed["questions"])
+
+
+def test_a_label_selects_no_other_type_through_a_form(server, monkeypatch):
+    label, other = "f16->f16/f32", "f8n->f16/f32"
+    # A converted-input form of another type whose libraries hold the label's four types.
+    entry = {"layouts": list(coverage.LAYOUTS), "fields": {"DataTypeA": "H", "DataTypeB": "H"}}
+    form = {"fields": ["DataTypeA", "DataTypeB"], "types": {other: entry}}
+    asked = []
+
+    def buildable(arch, types=None, variant_list=None):
+        asked.append(types)
+        forms = {"DataTypeA=f16+DataTypeB=f16": form} if types is None or other in types else {}
+        classes = {"types": {"keys": [], "forms": forms}}
+        return {"arch": arch, "classes": classes, "not_buildable": {}}
+
+    monkeypatch.setattr(coverage, "buildable", buildable)
+    parsed = parse(server, description=f"{sentence(label)} UseBeta=true")
+    assert parsed["ready"] and served(parsed) == [label], parsed.get("questions")
+    assert asked[0] == [label]  # the forms of the label's own type, and of no other
+    # The same four types as fields are held by that form too: only a label names one row.
+    del asked[:]
+    fields = dict(a_type="f16", d_type="f16", compute_type="f32")
+    parsed = parse(server, description=f"library for {ARCH} UseBeta=true", **fields)
+    assert other in asked[0] and set(served(parsed)) == {label, other}, parsed.get("questions")
+
+
+# --- the four fields, in the words of the label ------------------------------------------------
+
+
+def test_the_words_of_a_label_are_values_of_the_type_fields(server):
+    table = [label for label, item in coverage.candidates().items() if len(item["key"]) == 4]
+    assert len(table) == len(coverage.candidates()) - 1  # all but fp32 with TF32 math
+    for label in table:
+        key = coverage.candidates()[label]["key"]
+        a, b, d, compute = (coverage._type_name(char) for char in key)
+        assert label == f"{a if a == b else f'{a}x{b}'}->{d}/{compute}"
+        fields = dict(a_type=a, b_type=b, d_type=d, compute_type=compute)
+        assert types_of(read(description=f"library for {ARCH}", **fields)) == tuple(key), label
+        parsed = parse(server, description=f"library for {ARCH}", **fields)
+        assert parsed["ready"] and served(parsed) == [label], (label, parsed.get("questions"))
+
+
+@pytest.mark.parametrize("word,char", [("f32c", "C"), ("f64c", "Z")])
+def test_the_complex_types_are_field_values_as_their_labels_spell_them(word, char):
+    assert spec.type_char(word) == spec.type_char(f"{word[:3]}_c") == char
+    assert spec.type_char(word.upper()) == spec.type_char(f"{word}_r") == char
+    field = read(description=f"library for {ARCH}", a_type=word, d_type=word, compute_type=word)
+    assert types_of(field) == (char, None, char, char)
+    assigned = read(description=f"library for {ARCH} a_type={word}, d_type={word}")
+    assert (assigned.spec.a, assigned.spec.d) == (char, char)
+    # They are no words of a sentence: one that names them outside a label is asked for its
+    # type, and a request that is not zero-shot reads the label's words as it did.
+    prose = read(description=f"library for {ARCH} with {word} inputs and {word} output")
+    assert types_of(prose) == (None, None, None, None)
+    assert any("Which input data type" in q for q in prose.questions)
+    plain = spec.parse_text(f"library for {ARCH} {word}->{word}/{word}")
+    assert plain.spec.a is None and plain.label is None
+    assert any("Which input data type" in q for q in plain.questions)

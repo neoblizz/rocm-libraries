@@ -10,7 +10,7 @@ an agent can ask the person instead of guessing.
 
 import re
 from dataclasses import asdict, dataclass, field, fields
-from typing import get_args
+from typing import ClassVar, get_args
 
 from . import problem_words
 
@@ -132,6 +132,9 @@ _TYPE_WORDS = [
     ("f64_c", "Z"),
 ]
 _TYPE_BY_WORD = dict(_TYPE_WORDS)
+# The complex types as a zero-shot job's labels spell them: values of a type field, not words
+# of a sentence.
+_LABEL_WORDS = {"f32c": "C", "f64c": "Z"}
 # One type word with the suffixes of hipBLASLt's type names ("f8_fnuz_r"), longest word first.
 _TYPE_PATTERN = (
     "(?:"
@@ -257,6 +260,9 @@ class Request:
     # Fields given or read from text, not defaulted; and "duration", "kernel_count" or
     # "dimensions" for a constraint the text states that no field holds.
     stated: list = field(default_factory=list)
+    # The problem type label a zero-shot description names (``_label``), for the selection. No
+    # argument states it and no reply shows it: it is not a field.
+    label: ClassVar[str | None] = None
 
     def as_dict(self):
         result = asdict(self)
@@ -346,7 +352,8 @@ def type_char(word):
     name = text.lower().removesuffix("_r")
     fnuz = name.endswith("_fnuz")
     name = name.removesuffix("_fnuz")
-    char = _TYPE_BY_WORD.get(name) or (name.upper() if name.upper() in TYPE_CODES else None)
+    char = _TYPE_BY_WORD.get(name) or _LABEL_WORDS.get(name)
+    char = char or (name.upper() if name.upper() in TYPE_CODES else None)
     if char is None or (fnuz and _fnuz(char) == char):
         raise ValueError(f"unknown data type {word!r}")
     return _fnuz(char) if fnuz else char
@@ -613,6 +620,80 @@ def _type_roles(low, questions=None):
             bind(role, found.start(1))
     free = [char for index, (_, _, char) in enumerate(mentions) if index not in used]
     return roles, free
+
+
+# An arrow and the words it joins: how a zero-shot job writes a problem type,
+# A[xB]->D/compute ("f8xb8->f16/f32").
+_ARROW = re.compile(r"[\w/>-]*\s*->\s*[\w/>-]*")
+
+
+def _label(low, questions):
+    """The problem type label a zero-shot description names, and the text without the words
+    its arrows join.
+
+    A label is a candidate of TensileLite's typed-GEMM table as ``coverage.candidates`` writes
+    it, with or without blanks around its arrow. Any other word that touches an arrow names
+    no type, and neither do two labels: both are asked about, and the words they join are not
+    read as types of their own. An arrow that stands between blanks and joins no label is
+    left to the sentence."""
+    if "->" not in low:
+        return low, None
+    try:
+        from .zeroshot import coverage
+
+        table = coverage.candidates()
+    except ImportError:  # no generator: nothing here says what a label is
+        table = {}
+    labels, unread = [], []
+
+    def blank(found):
+        word = re.sub(r"\s", "", found[0])
+        if word in table:
+            labels.append(word)
+        elif re.search(r"[\w/]->|->[\w/]", found[0]):
+            unread.append(word)
+        else:
+            return found[0]
+        return " " * len(found[0])
+
+    low = _ARROW.sub(blank, low)
+    if unread:
+        questions.append(
+            f"Kintsugi cannot read {', '.join(dict.fromkeys(unread))} as a problem type of "
+            "TensileLite's typed-GEMM table. Which a_type, b_type, d_type and compute_type "
+            "should the library use?"
+        )
+    elif len(set(labels)) > 1:
+        questions.append(
+            "The description names several problem types. Which one should the library use?"
+        )
+    elif labels:
+        return low, labels[0]
+    return low, None
+
+
+def _label_roles(label, roles, free, questions):
+    """The roles of a description that names ``label``, and its types without a role.
+
+    The label gives all four types (``models.Types``, as the selection compares them). A role
+    the rest of the text binds to another type is asked about; a type that is the label's is
+    not one more type."""
+    from . import models
+    from .zeroshot import coverage
+
+    types = models.Types.of(coverage.fields(label))
+    named = {"a": types.a, "b": types.b, "d": types.d, "compute": types.compute}
+
+    def same(char, mine):
+        # A bare 8-bit float is the label's encoding of it, and fp32 is the storage of TF32.
+        tf32 = types.a == "X" and {char, mine} <= {"S", "X"}
+        return char == mine or _fnuz(char) == mine or tf32
+
+    for role, char in roles.items():
+        for name in ("a", "b") if role == "inputs" else (role,):
+            if not same(char, named[name]):
+                questions.append(f"The description gives two values for {name}_type. Which type?")
+    return {**roles, **named}, [c for c in free if not any(same(c, n) for n in named.values())]
 
 
 def parse_text(text):
@@ -993,7 +1074,12 @@ def _read(text, request, *, zero_shot=False, properties=()):
 
     if _ALL_TYPES.search(low):
         request.all_types = True
-    roles, free = _type_roles(low, conflicts)
+    if zero_shot:
+        low, request.label = _label(low, conflicts)
+    stated_roles, free = _type_roles(low, conflicts)
+    roles = stated_roles
+    if request.label:
+        roles, free = _label_roles(request.label, stated_roles, free, conflicts)
     spec.a = roles.get("a") or spec.a
     spec.b = roles.get("b") or spec.b
     spec.d = roles.get("d") or spec.d
@@ -1028,7 +1114,7 @@ def _read(text, request, *, zero_shot=False, properties=()):
         elif re.search(positive, low):
             setattr(spec, name, True)
 
-    _read_problem_fields(low, request, roles, conflicts, marked)
+    _read_problem_fields(low, request, stated_roles, conflicts, marked)
     kinds = set(re.findall(r"(?<![a-z])d?(relu|gelu|swish|silu|clamp)(?![a-z])", low))
     other = set(re.findall(r"(?<![a-z])(sigmoid|tanh)(?![a-z])", low)) if zero_shot else set()
     if spec.activation is not False and spec.activation_type is None:
