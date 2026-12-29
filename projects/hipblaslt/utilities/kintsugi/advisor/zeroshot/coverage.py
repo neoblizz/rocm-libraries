@@ -2024,26 +2024,36 @@ def report(
 def headline(arch, result):
     """The first line the command prints of a report: what was checked, the data types by
     status, the libraries (and variants) the scope requires with how many are built, and
-    whether the check passed. Every count of the report is in it."""
+    whether the check passed. Every count of the report is in it: one without words here is
+    printed by its name, and one the report lacks is left out."""
     counts = dict(result["counts"])
     if result["kind"] == "probe":
         what = "support check (no job)"
     else:
         what = f"problem-type coverage check of the job ({result['scope']})"
-    statuses = ", ".join(f"{counts.pop(status)} {word}" for status, word in STATUS_WORDS.items())
-    parts = [f"{counts.pop('required_libraries')} libraries required"]
-    if "covered" in counts:
-        parts[0] += f", {counts.pop('covered')} built, {counts.pop('uncovered')} missing"
-    if "required_forms" in counts:
-        parts.append(f"{counts.pop('required_forms')} variants required")
-        if "covered_forms" in counts:
-            parts[
-                1
-            ] += f", {counts.pop('covered_forms')} covered, {counts.pop('uncovered_forms')} missing"
-    parts += [f"{name} {count}" for name, count in counts.items()]  # a count without words yet
+
+    def said(words):
+        return ", ".join(
+            f"{counts.pop(name)} {word}" for name, word in words.items() if name in counts
+        )
+
+    statuses = said(STATUS_WORDS)
+    libraries = said(
+        {"required_libraries": "libraries required", "covered": "built", "uncovered": "missing"}
+    )
+    variants = said(
+        {
+            "required_forms": "variants required",
+            "covered_forms": "covered",
+            "uncovered_forms": "missing",
+        }
+    )
+    rest = ", ".join(f"{name} {count}" for name, count in counts.items())
+    parts = "; ".join(filter(None, [libraries, variants, rest]))
     return (
-        f"{arch} {what}: {result['candidates']} data types ({statuses}); "
-        + "; ".join(parts)
+        f"{arch} {what}: {result['candidates']} data types"
+        + (f" ({statuses})" if statuses else "")
+        + (f"; {parts}" if parts else "")
         + f": {'PASS' if result['passes'] else 'FAIL'}"
     )
 

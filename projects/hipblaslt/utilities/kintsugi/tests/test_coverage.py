@@ -363,6 +363,55 @@ def test_the_cli_prints_the_report_it_writes_and_with_v_every_verdict(
     assert sorted(path.name for path in tmp_path.iterdir()) == ["gate.json", "job.json"]
 
 
+STATUS_COUNTS = {"served": 47, "gap": 1, "inconclusive": 2, "excluded": 85, "error": 3}
+STATUSES = "47 supported, 1 not buildable, 2 undetermined, 85 not supported, 3 check error"
+
+
+@pytest.mark.parametrize(
+    "report, line",
+    [
+        # Without a job: nothing is built or missing.
+        (
+            {"kind": "probe", "counts": {**STATUS_COUNTS, "required_libraries": 195}},
+            f"gfxX support check (no job): 138 data types ({STATUSES}); 195 libraries required: "
+            "PASS",
+        ),
+        (
+            {
+                "kind": "gate",
+                "scope": "subset",
+                "passes": False,
+                "counts": {
+                    **STATUS_COUNTS,
+                    "required_libraries": 195,
+                    "covered": 173,
+                    "uncovered": 22,
+                    "required_forms": 9,
+                    "covered_forms": 7,
+                    "uncovered_forms": 2,
+                },
+            },
+            f"gfxX problem-type coverage check of the job (subset): 138 data types ({STATUSES}); "
+            "195 libraries required, 173 built, 22 missing; 9 variants required, 7 covered, "
+            "2 missing: FAIL",
+        ),
+        # A count the line has no words for is printed by its name; one that is absent is left out.
+        (
+            {"kind": "gate", "scope": "architecture", "counts": {"served": 1, "later": 4}},
+            "gfxX problem-type coverage check of the job (architecture): 138 data types "
+            "(1 supported); later 4: PASS",
+        ),
+        (
+            {"kind": "gate", "scope": "architecture", "counts": {}},
+            "gfxX problem-type coverage check of the job (architecture): 138 data types: PASS",
+        ),
+    ],
+)
+def test_the_first_line_says_every_count_of_a_report_in_words(report, line):
+    assert coverage.headline("gfxX", {"candidates": 138, "passes": True, **report}) == line
+    assert list(coverage.STATUS_WORDS) == list(STATUS_COUNTS)  # one word per status, in order
+
+
 @needs_generator
 def test_a_schema_1_job_is_translated_and_still_checked(tmp_path):
     out = tmp_path / "work"

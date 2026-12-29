@@ -238,8 +238,13 @@ def test_verdicts_are_probed_once_and_read_back_equal_from_the_cache(
     assert mx.main([*command, "--output", str(tmp_path / "second.json")]) == 1
     assert capsys.readouterr().out == first and probes.probed == [gap, served, plain]
     assert (tmp_path / "second.json").read_text() == (tmp_path / "first.json").read_text()
-    assert first.splitlines()[0].endswith(
-        ", served 2, gap 1, inconclusive 0, error 0, excluded 0, conditional 0, custom_kernel 0"
+    head = first.splitlines()[0]
+    assert (
+        ": 2 supported, 1 not buildable, 0 undetermined, 0 not supported, 0 check error, " in head
+    )
+    assert head.endswith(
+        " refused by the hipBLASLt API, 0 accepted by the API under a condition, 0 left to a "
+        "hand-written kernel"
     )
     # The rows that were read back are the rows that were probed, case by case.
     said = []
