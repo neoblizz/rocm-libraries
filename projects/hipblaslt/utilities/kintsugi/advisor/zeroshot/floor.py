@@ -12,23 +12,51 @@ floor kernel refuses is refused by every kernel: the hipBLASLt API accepts the r
 kernel serves it. ``shapes.domain`` leaves such sizes out and records the floor with the
 generator's words.
 
-The generator is asked, never copied. Smaller values are requested in a fixed order through
-the library's own oracle and pins: each smaller macro tile of each kernel family at the depths
-a search starts from, each shallower loop, each narrower read on every kernel the narrow-read
-seeds use, each buffer turned off, and the seeds of the search themselves. What the generator
-derives or says decides, and the floor kernels are built from every kernel it derived, so
-none of those is below the floor. An enumeration that ran out of requests claims nothing.
+The generator is asked, never copied, and what a floor may claim is held to a standard:
 
-A kernel family is an instruction shape. Every shape TensileLite derives and the assembler
-takes is one, whether the search can rank its kernels or not: a size only an unranked shape
-serves has a kernel, so it stays in the domain and shows as uncovered. A vector library has
-the one family of its seeds; where TensileLite derives a matrix-instruction shape for its type
-that the search cannot use, a floor of the vector kernels would not bound those kernels, and
-no floor is claimed (``Synthesis.floor_families``).
+E1. Every exclusion rests on requests made of the generator, recorded with their counts and
+    the generator's refusal texts (``evidence``).
+E2. The requests, all of the oracle of the problem type the library is published with, cover
+    (a) every seed the search starts from, as the search asks it (``Synthesis.requests``),
+        the narrow-read ones also as a search without a floor asks them;
+    (b) reads: every registry width below the least a kernel family derives, of each operand,
+        on the family's smallest tile kernel, on its reference kernel and, for the family of
+        the seeds, on every kernel the narrow-read seeds are placed on; alone and beside
+        every registry width of the other operand;
+    (c) tiles: every pair of tile and group products of a family, from 1 x 1 up to the
+        reference kernel's (at least ``TILE_SIDE`` a side), that is not above a pair already
+        derived, in every factorization the gene space admits; at the reference kernel's
+        depth and twice it and, while none derives, at every depth of the seed lattice
+        (``genes.SEED_OCTAVES``) and every registry depth below it; as the generator reads
+        the tile by default and with each of the family's narrowest reads;
+    (d) depth: every registry depth below the least a family derives; the powers of two on
+        the seed lattice of tiles, with the smallest groups and the reference's, at the
+        prefetch of the seeds and at the reference's; then all of them on the family's
+        kernels;
+    (e) buffers: ``BufferLoad`` and ``BufferStore`` off beside every value of what the
+        generator ties to them (``LOAD_PREFETCH``, ``STORE_SPLITS``, a persistent kernel);
+    (f) every instruction shape of the generator's tables for the types, as a kernel family
+        of its own, ranked by the search or not: a shape is none only when the tables refuse
+        it, the assembler has no such instruction, or every kernel of it the coverage probe
+        tries is refused (``Synthesis.floor_families``).
+    The floor kernels are built from every kernel these requests derived, so none of those
+    is below the floor.
+E3. An enumeration that runs out of its request budget claims nothing of its field (a 1 x 1
+    tile, a read of one element), and a floor asked before the seeds are known claims
+    nothing of reads, tiles and depth.
+E4. A kernel the search derives or the library publishes that asserts less than every floor
+    kernel fails the certificate (``breaches``), and the job then reports what the floor
+    leaves out as unverified. The domain is not widened after its sizes were drawn.
+E5. A library published as another problem type than the floor was asked of fails the same
+    way: nothing was asked of that type.
 
-Nothing here reads what a search finds: ``breaches`` is the check that a search derived no
-kernel below the floor. A breach fails the certificate; the domain is not widened after its
-sizes were drawn.
+The limit: a kernel TensileLite derives only for a combination of genes outside E2 (a tile
+at a depth that is neither on the seed lattice nor below it, a read on a kernel no seed
+uses) is not excluded by evidence. E4 catches it if a search finds it.
+
+A vector library has the one family of its seeds. Where TensileLite derives a
+matrix-instruction shape for its type, the vector kernels do not bound those kernels, and no
+floor is claimed.
 """
 
 from __future__ import annotations
