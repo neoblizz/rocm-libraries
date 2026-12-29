@@ -2634,15 +2634,17 @@ driver --arch ARCH --out JOB --merge-shares N   # once, anywhere the shares can 
 In Python a share is `part = shares.Share(JOB, K, N)`, `part.reserve()`,
 `build_all(ARCH, JOB, shares=part)`, `part.finish()`; the merge is
 `build_all(ARCH, JOB, shares=shares.Merge(JOB, N))`. Only the command runs the session under a
-guard and gives `finish` its audit: a share built without one is merged, and the job's verdict then
-says that this share states no file-read audit of the session, so the checks of such a job never pass. A share or a
-merge is run in a process of its own, as the command is.
+guard and gives `finish` its audit: a share built without one is merged, and the checks of such a
+job never pass: its verdict says that this share states no file-read audit of the session, or,
+where no logic file is left in the job, that none was written (a verdict `failed`, given before
+the sessions are looked at). A share or a merge is run in a process of its own, as the command is.
 
 **A share** is an ordinary build on one host. It runs discovery and plans the whole job, as any
 build does: every library of the first pass (the base types, the forms planned before synthesis,
 the MX cases) in start order, longest first. The libraries are dealt like cards, library i of that
-order to share `i mod N + 1`, so every share holds long and short ones, and the share builds its
-own with the ordinary pool, workers, helpers and guards. It writes into a directory of its own,
+order (counted from 0) to share `i mod N + 1`, which spreads the long ones over the shares (with
+fewer libraries than shares a share holds none and still writes its outcome), and the share builds
+its own with the ordinary pool, workers, helpers and guards. It writes into a directory of its own,
 `JOB.shares/K-of-N/<attempt>/` (16 hex digits), made by one exclusive `mkdir` below real
 directories (never through a link), and nothing beside it. Its libraries are staged under
 `tree/<the job's own name>/`: the generator's logic check reads the names of the directories above
@@ -2714,8 +2716,12 @@ order of their names, that passes all of this, read and hashed before anything i
   setting out is refused;
 - every audit, parsed from the bytes that were hashed (no key twice), is the document a guard
   writes, of a guard that allowed the share's tree and denied the job and every root the plan
-  denies; and what a record says of its audit and of its helpers' audits (the process, the paths
-  opened, the reads refused, whether the library read no existing logic) is what those documents hold;
+  denies; and what a record says of its audit and of its helpers' audits is held to those
+  documents: the process of each, how many paths it opened and how many reads it was refused, and
+  what each helper sent of its own audit. Whether the library read no existing logic, the record
+  may deny where every document is clean (its helper pool knows what they do not show: a helper
+  that was not given all that was installed); it may not affirm it where a document holds a
+  refused read or a helper did not end well;
 - what the build reads of a record once the job is made (its rows, the coverage check, the freeze) has the
   kind it is read as, an object or a list of objects, and the job's row of it (`driver._summary`)
   is made here once;
@@ -2748,7 +2754,9 @@ problem-type coverage check, the job record, the freeze and its verification.
   why an attempt was passed over is told while the job is merged. Nothing of `JOB.shares` is
   inside JOB, so the freeze is unchanged, and the audits in JOB name the job's own paths.
 - **The verdict** counts the session of every share beside the merge's own: a share without a
-  file-read audit of the session, or one whose audit holds a refused read, is a reason. That a registered dataset was withheld from the build
+  file-read audit of the session, or one whose audit holds a refused read, is a reason in every
+  verdict that reaches the sessions (a job in which no logic file is left is `failed` before them,
+  as on one host). That a registered dataset was withheld from the build
   (`attest.denied_to_synthesis`) is not proven for a merged job: the guards of the shares' sessions
   are not in it.
 - **The fingerprint** (`shares.fingerprint`) states what a record depends on besides its task: the
@@ -2797,11 +2805,7 @@ problem-type coverage check, the job record, the freeze and its verification.
 in parallel and the merge once more. Rows a long-lived Python process already holds in memory
 (probed, or read from a cache earlier) are used by a share or a merge run in that process, as by
 any build of it: the command is a process of its own. Every host must resolve JOB to the same path:
-records name the job by it. The late form libraries are built by the merge alone. The merge hands
-the built libraries to the planning of the late forms in plan order; a build on one host hands
-them in the order they finished, so where two built libraries could both admit a form, which
-one serves it there can depend on which finished first (`driver.build_all`: the records are
-collected with `as_completed` and passed to `coverage.accepted_headers` as they are). A merge
+records name the job by it. The late form libraries are built by the merge alone. A merge
 whose command did not end with its verdict line (it failed, or was stopped) may leave JOB behind:
 part of a job, or a job that is frozen and verifies but whose command wrote the file-read audit of its session
 after that. In either case remove JOB and merge again; the shares are not changed by a merge. A

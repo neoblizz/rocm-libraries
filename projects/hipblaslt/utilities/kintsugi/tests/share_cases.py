@@ -823,5 +823,52 @@ def built(attempt):
     return stated
 
 
+# --- one library of the real generator, on one host and in shares ------------------------------
+
+
+def one_real_library(tmp_path, monkeypatch, name, arch=None):
+    """One library of the real generator in a job directory named ``name``, built on one
+    host and built as a share of two and merged: ``(merged, on one host)``, of each its
+    libraries' type, layout, outcome and whether it has a logic file. ``arch``: for
+    another architecture than that of ``test_budget_synthesis``."""
+    from concurrent.futures import ProcessPoolExecutor
+
+    from kintsugi.advisor.zeroshot import shares
+
+    from . import zeroshot_fakes as fakes
+    from .test_budget_synthesis import ARCH, LABEL, LAYOUTS
+
+    ARCH = arch or ARCH
+    fakes.install(monkeypatch, labels=(LABEL,), arch=ARCH)
+    for layout, verdict in coverage._MATRIX[ARCH][0]["layouts"].items():
+        verdict["ranked_by_origami"] = True
+        if layout != LAYOUTS[0]:
+            verdict["status"] = "excluded"
+    monkeypatch.setattr(driver, "ProcessPoolExecutor", ProcessPoolExecutor)
+    monkeypatch.setattr(shares, "fingerprint", lambda arch, job=None: dict(FINGERPRINT))
+    build = {
+        "workers": 1,
+        "options": {"generations": 1, "offspring": 8},
+        "progress": lambda _message: None,
+        "attestation": lambda: {"status": "guarded", "violations": 0},
+    }
+    alone, job = tmp_path / "alone" / name, tmp_path / "shared" / name
+    single = driver.build_all(ARCH, alone, **build)
+    for number in (1, 2):
+        share = shares.Share(job, number, 2)
+        share.reserve()
+        driver.build_all(ARCH, job, shares=share, **build)
+        share.finish()
+    merged = driver.build_all(ARCH, job, shares=shares.Merge(job, 2), **build)
+
+    def rows(found):
+        return [
+            (r["type"], r["layout"], r["outcome"], bool(r["logic_file"]))
+            for r in found["libraries"]
+        ]
+
+    return rows(merged), rows(single)
+
+
 if __name__ == "__main__":
     sys.exit(main())
