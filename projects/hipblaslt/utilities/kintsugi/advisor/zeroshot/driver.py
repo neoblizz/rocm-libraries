@@ -1319,9 +1319,13 @@ def main(argv=None):
     args = parser.parse_args(argv)
     budget_module.limit_threads()  # this process and every worker and tool it starts
     budget_module.raise_file_limit()  # before the budget is detected
-    out = Path(args.out)
+    given = Path(args.out)
+    # Resolved once: the directory judged here is the one the job is written to. As written,
+    # ".." after a name that does not exist hides the directory the path leads to.
+    out = given.resolve()
     if out.exists() and (not out.is_dir() or any(out.iterdir())):
-        parser.error(f"--out {out} exists and is not an empty directory")
+        seen = given if given.exists() else f"{given} leads to {out}, which"
+        parser.error(f"--out {seen} exists and is not an empty directory")
     if args.helpers != SPARE and args.helpers < 0:
         parser.error("--helpers must not be negative")
     try:  # a bad limit or setting is refused before the job directory is made
@@ -1337,7 +1341,6 @@ def main(argv=None):
         coverage.form_selection(args.variants)
     except ValueError as error:
         parser.error(str(error))
-    out = out.resolve()
     deny = [root for root in [os.environ.get("KINTSUGI_LOGIC_ROOT")] if root]
     # before any guard starts
     session = provenance_module.base(library_free=True, deny_roots=deny)
