@@ -276,6 +276,10 @@ def test_the_runbook_uses_only_options_its_commands_define(capsys, tmp_path):
         assert not advertised & server
         given.setdefault(WRAPPER, set()).update(taken)
     assert set(given) == {WRAPPER, CLIENT} and all(given.values()), given
+    # Every script the runbook names anywhere is one of those, and is a file.
+    named = set(re.findall(r"kintsugi/scripts/([\w.-]+)", runbook()))
+    assert named == set(given), named
+    assert all((PACKAGE / "scripts" / name).is_file() for name in named)
     assert given[WRAPPER] == advertised  # the runbook shows each option the wrapper has
     defined |= client | advertised
     assert set(OPTION.findall(runbook())) <= defined | EXTERNAL
