@@ -1850,6 +1850,53 @@ def test_a_coordinator_that_slept_through_its_lease_at_its_job_record_leaves_one
     _same(result, plain)
 
 
+def _listed(job):
+    """``{name: (size, time of the last write)}`` of the files of a job. A name that begins
+    with a dot is left out: a file a process makes and removes at once to ask a directory
+    anew."""
+    return {
+        path.relative_to(job).as_posix(): (path.stat().st_size, path.stat().st_mtime_ns)
+        for path in sorted(job.rglob("*"))
+        if path.is_file() and not path.name.startswith(".")
+    }
+
+
+@pytest.mark.parametrize("first", ["alive", "ended", "killed"])
+def test_a_second_coordinator_on_a_job_that_holds_a_plan_changes_no_file(
+    tmp_path, run, notes, plain, first
+):
+    """A job directory that holds a plan has its coordinator: one at work, one that ended
+    with the job built, or one that was killed. A second coordinator started there is
+    refused before it changes a file: each has the size and the time it had."""
+    release = tmp_path / "release"
+    steer = {"notes": str(notes), "hold": dict.fromkeys(NAMES, "before"), "release": str(release)}
+    job = tmp_path / "shards" / "job"
+    if first == "alive":
+        # An hour's lease: nothing is renewed while the test looks, and every library is held.
+        build = run.coordinate(job, steer=steer, shards={"lease_s": 3600.0})
+        failures.until(lambda: len(failures.held(notes, build.pid)) == 2, "the build to hold two")
+    elif first == "ended":
+        release.touch()
+        _built(run.build(job, steer=steer, shards={"lease_s": LEASE_S}))
+    else:
+        job, steer, release, _, _ = _interrupted(tmp_path, run, notes, False)
+    assert (job / "shards" / "plan.json").is_file()
+    before, started = _listed(job), failures.starts(notes)
+    second = run.coordinate(job, steer=steer, shards={"lease_s": LEASE_S})
+    refused = run.finish(second, timeout=60.0)
+    assert second.returncode == failures.REFUSED, refused
+    assert failures.starts(notes) == started
+    assert _listed(job) == before
+    if first == "alive":  # and the build that has the job goes on to the job of one host
+        release.touch()
+        result = _built(run.finish(build))
+        _started_once(job, notes, result)
+        assert failures.ran(notes) == dict.fromkeys(NAMES, 1)
+        _same(result, plain)
+    if first != "killed":
+        assert freeze.verify(job)["status"] == "verified"
+
+
 def test_two_builds_started_at_once_in_one_directory_are_one_build(tmp_path, run, notes, plain):
     """Both are held where they write the file that makes the directory theirs, each having
     found it free, and go on together."""
