@@ -1773,6 +1773,17 @@ For round r = 0 … `hole_rounds` (default 4, so at most 5 rounds):
    post-selection pattern: nothing was asked of that type. `certificate.floor_published` names
    both types and is `None` when the library is published as the type asked. The job then
    lists what that domain leaves out as unverified (§3.1).
+   An object in `certificate.floor_published` is a failure of the floor whatever it holds:
+   nothing is asked of the published type again, so nothing in it establishes what the floor
+   leaves out.
+   Every reader of a recorded floor takes one verdict, `driver.floor_failures`, and it is a
+   proof: the floor is verified only when (1) the certificate is an object that states a verdict
+   (`passes`, a boolean); (2) it carries its `reasons`, a list, and none starts `size domain:`;
+   (3) `floor_breaches` is a list and empty, and `floor_published` is present and `None`;
+   (4) the certificate's domain holds the floor and, where the record has its sampled `sizes`,
+   they hold the same floor by canonical JSON; (5) each recorded floor names the problem type
+   it was asked of (`evidence.asked_type`, an object that is not empty); anything else, a
+   record that cannot be read for these included, is a `size domain:` reason.
 5. **Stop labels:**
 
    | Label | Condition |
@@ -2040,6 +2051,11 @@ as much as round 0.
      library whose floor holds, is disclosed as without it. No row is stored; rows without
      integer sizes are counted as `unparsed`. A dataset that cannot be read is refused; one above 64 MiB is
      registered without counts and the plan says so.
+     Two more rows carry the `unverified: ` mark: one outside a library whose floor is not
+     verified only by a least size of M or N above 1, which only a floor raises; and one a floor
+     leaves out that also matches a library whose record states no domain, where
+     `outside_domain.unverified` names that library with that for its reason and the row is
+     counted under `domain_unknown` too.
 
 **Workers.** One spawn-context process per library, at most one per CPU slot of the budget (`budget.py`).
 Each one imports fresh, installs its own guard and exits when its library is done, so live workers never
