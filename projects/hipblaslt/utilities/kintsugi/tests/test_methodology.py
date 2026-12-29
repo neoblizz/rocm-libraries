@@ -272,7 +272,15 @@ def test_what_kintsugi_knows_of_the_bench_is_what_its_sources_say():
     assert all(char in TYPE_BYTES for table in bench.types.values() for char in table)
     if CLIENT is None or TYPE_STRINGS is None or INITIALIZATIONS is None or HOST is None:
         pytest.skip("the bench sources are not checked out")
-    assert f'getenv_impl("{bench.library}"' in HOST  # the library reads its directory from it
+
+    def bound(host):  # the library reads the variable and loads from the directory it names
+        return re.search(
+            r"const char\* (\w+) = \w+\(\"%s\", \w+\); if\(\1\) \{ "
+            r"(?:if\([^{}]*\) \{[^{}]*\} )?path = \1; \}" % bench.library,
+            " ".join(host.split()),
+        )
+
+    assert bound(HOST) and not bound(HOST.replace("path = env;", ""))
     options, _ = _options(CLIENT)
     long = {f"-{letter}": name for name, letter in re.findall(r'\("(\w+),(\w)"', CLIENT)}
     for option, placeholder in bench.options.items():

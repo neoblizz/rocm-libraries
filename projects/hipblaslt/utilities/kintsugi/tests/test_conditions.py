@@ -325,6 +325,8 @@ def test_stated_options_are_read_with_the_clients_own_layout_rule():
             "bench --activation_type relu --activation_arg1 1e-60",
             "--activation_arg1 1e-60 is not a value of the option",
         ),
+        ("bench --activation_arg1 1e-400", "--activation_arg1 1e-400 is not a value of the option"),
+        ("bench --beta 1e-400", "--beta 1e-400 is not a value of the option"),
         ("bench --iters 2147483648", "--iters 2147483648 is not a value of the option"),
         ("bench --workspace 18446744073709551616", "is not a value of the option"),
         ("bench --bet 1", "--bet abbreviates --beta: state the option in full"),

@@ -638,7 +638,9 @@ def _held(kind, word):
         return held[0] <= int(word) <= held[1]
     with numpy.errstate(over="ignore", under="ignore"):
         read = float(getattr(numpy, held)(float(word)))
-    return math.isfinite(read) and bool(read) == bool(float(word))
+    # Zero by its digits: float() itself reads 1e-400 as zero.
+    written = re.search(r"[1-9]", re.split(r"[eE]", word)[0]) is not None
+    return math.isfinite(read) and bool(read) == written
 
 
 def _occurrences(command, arguments=None):
