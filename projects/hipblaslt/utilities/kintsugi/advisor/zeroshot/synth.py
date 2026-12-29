@@ -76,8 +76,8 @@ LDS_BYTES_PER_CLOCK = 64
 # percentile of sizes, the mean gain below which selection adds no further kernel or routing
 # band, and the rounds a library may run after its first selection.
 DEFAULT_LIMITS = {"worst_loss": 0.05, "p95_loss": 0.03, "min_gain": 1e-3, "extra_rounds": 4}
-# Seed offset of the final test sample: far from the unseen sizes (7919), the routing sizes (31337) and
-# the worst-case search's samples (104729 + training size count).
+# Seed offset of the final test sample: far from the unseen sizes (7919), the routing sizes
+# (31337) and the worst-case search's samples (104729 + training size count).
 FINAL_TEST_SEED = 1000003
 READ_WIDTHS = ("GlobalReadVectorWidthA", "GlobalReadVectorWidthB")
 NARROW_FORMS = 8  # narrow-read kernels each Stream-K mode is seeded on
