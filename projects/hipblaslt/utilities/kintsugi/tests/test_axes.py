@@ -81,6 +81,7 @@ def test_every_problem_type_key_is_classified_once():
 def test_an_unclassified_key_stops_the_gate(tmp_path, monkeypatch):
     module, defaults = problem(), problem()._defaultProblemType
     logic = write_logic(tmp_path, "gfxX", F16, "NN")
+    forms = every_form(F16, coverage.LAYOUTS)
     # A copy, so the generator's own table keeps its order for every other test.
     monkeypatch.setattr(module, "_defaultProblemType", {**defaults, "BrandNewKey": False})
     with pytest.raises(axes.Unclassified, match="BrandNewKey"):
@@ -89,6 +90,19 @@ def test_an_unclassified_key_stops_the_gate(tmp_path, monkeypatch):
     assert not report["passes"] and not report["architecture_complete"]
     assert "BrandNewKey" in report["reasons"][0] and "BrandNewKey" in report["axes"]["unclassified"]
     assert "BrandNewKey" in coverage.artifact_problem("gfxX", F16, "NN", logic, tmp_path)
+    # The forms cannot be listed from such a table either (listed anew: the memo is from
+    # before the key): the rows of a job that names forms are not reconciled, and it fails.
+    axes._listed.cache_clear()
+    try:
+        named = coverage.report("gfxX", [row(F16, "served")], variant_list=forms, forms="all")
+    finally:
+        axes._listed.cache_clear()
+    assert not named["passes"] and not named["architecture_complete"]
+    assert "the job's forms were not reconciled with the classification" in named["reasons"]
+    assert any(
+        item.startswith("forms not reconciled with the classification:") and "BrandNewKey" in item
+        for item in named["incomplete"]
+    )
     # A key TensileLite drops is as unclassified as one it adds.
     dropped = {k: v for k, v in defaults.items() if k != "TileAwareSelection"}
     monkeypatch.setattr(module, "_defaultProblemType", dropped)
@@ -727,6 +741,34 @@ def test_the_gate_accepts_a_form_library_only_under_its_own_label(tmp_path):
     )
 
 
+def test_each_library_of_a_job_needs_a_readable_logic_file_of_its_own(tmp_path):
+    biased, rows = f"{F16}+UseBias=1", [row(F16, "served", layouts=("NN",))]
+    logic = write_logic(tmp_path, "gfxX", F16, "NN", **axes.state(oracle.problem_type(F16, "NN")))
+    # With the default epilogue the header of the type's library is also its bias form's.
+    for label in (F16, biased):
+        assert coverage.artifact_problem("gfxX", label, "NN", logic, tmp_path) is None
+
+    def gate(*libraries):
+        found = coverage.report("gfxX", rows, list(libraries), out_dir=tmp_path)
+        return found["passes"], found["uncovered"], found["reasons"]
+
+    assert gate(library(F16, "NN", logic)) == (True, [], [])
+    # A file counts for the first library that names it: here the form's, so the type has none.
+    why = f"logic file shared with another library: {logic}"
+    assert gate(library(biased, "NN", logic), library(F16, "NN", logic)) == (
+        False,
+        [{"type": F16, "layout": "NN", "outcome": "accepted", "problem": why}],
+        [f"uncovered: {F16} NN: {why}"],
+    )
+    # An accepted row that names no file, or one that does not read as a logic file.
+    assert gate(library(F16, "NN"))[1][0]["problem"] == "no logic file"
+    torn = tmp_path / "torn.yaml"
+    torn.write_text("ArchitectureName: gfxX\nProblemType: [\n")
+    passes, uncovered, reasons = gate(library(F16, "NN", str(torn)))
+    assert not passes and uncovered[0]["problem"].startswith(f"unreadable logic file {torn}: ")
+    assert reasons == [f"uncovered: {F16} NN: {uncovered[0]['problem']}"]
+
+
 def test_a_full_architecture_job_plans_complex_types_in_conjugate_layouts(tmp_path, monkeypatch):
     assert coverage.layouts(F32C) == coverage.LAYOUTS + coverage.CONJUGATE_LAYOUTS
     complex_labels = [
@@ -746,6 +788,11 @@ def test_a_full_architecture_job_plans_complex_types_in_conjugate_layouts(tmp_pa
         assert {(label, layout) for layout in coverage.CONJUGATE_LAYOUTS} <= planned
     assert len(planned) == 4 + 9 * len(complex_labels)
     assert result["scope"] == {"all_types": True, "types": sorted([F16, *complex_labels])}
+    # A target that computes none of its candidates has nothing to plan: no scope is written.
+    monkeypatch.setattr(coverage, "_MATRIX", {"gfx1201": [row(F16, "excluded")]})
+    with pytest.raises(ValueError, match="nothing to build on gfx1201: no served type in scope"):
+        driver.build_all("gfx1201", tmp_path / "none", progress=lambda _m: None)
+    assert not list((tmp_path / "none").glob("*"))
 
 
 def test_the_freeze_seals_the_form_rows_of_the_gate(tmp_path, monkeypatch):
