@@ -380,10 +380,11 @@ _NEGATION = (
     r"unable|lack(?:ing)?|instead\s+of|rather\s+than|avoid(?:ing)?)(?![a-z0-9])"
 )
 _NEG = _NEGATION + r"\s+(?:an?\s+|any\s+|the\s+|use\s+|using\s+|need\s+|want\s+)?"
-# Negations that follow a feature: "bias disabled", "gradient off", "bias: no", "swizzle no
-# longer allowed". A bare "no" with a feature word right after it on its line ("mxfp8 no
-# swizzle", "mxfp8 no longer swizzled") negates that feature and not the one before it. Any
-# other word after it leaves it the negation it was.
+# Negations that follow a feature: "bias disabled", "gradient off", "bias: no".
+_POST_NEG = (
+    r"\s*(?:is\s+|=\s*|:\s*)?(?:disabled|off|false|none|no|0|not\s+(?:needed|required|used|"
+    r"wanted|enabled))(?![a-z0-9])"
+)
 _SWIZZLE = r"(?:pre[ -]?)?swizzl(?:ed?|ing)"
 # Every word the English reader takes for a feature (``_flag``).
 _FEATURE = "|".join(
@@ -394,14 +395,12 @@ _FEATURE = "|".join(
         *(pattern for values in problem_words.VALUES.values() for pattern in values.values()),
     )
 )
+# What follows a bare "no" on its line when the "no" is that feature's: the feature word at
+# once, after "longer", "more" or an article at most, and not as the first part of a
+# hyphenated word.
 _REACHES = (
-    r"[ \t]+(?:(?:longer|more)[ \t]+)?(?:an?[ \t]+|any[ \t]+|the[ \t]+)?"
+    r"[^\S\n]+(?:(?:longer|more)[^\S\n]+)?(?:(?:an?|any|the)[^\S\n]+)?"
     rf"(?:{_FEATURE})(?![a-z0-9]|-[a-z])"
-)
-_POST_NEG = (
-    r"\s*(?:(?:is\s+|=\s*|:\s*)?(?:disabled|off|false|none|0|"
-    r"not\s+(?:needed|required|used|wanted|enabled))|(?:is\s+|=\s*|:\s*)no|"
-    rf"no(?!{_REACHES}))(?![a-z0-9])"
 )
 _WORD_NUMBERS = {
     "a": 1,
@@ -485,6 +484,15 @@ def _negated_in_clause(clause, position):
     return re.search(_NEGATION, clause[:position]) is not None
 
 
+def _moved(rest, found):
+    """Whether the "no" that ``found`` (``_POST_NEG``) matched at the start of ``rest`` negates
+    the feature word right after it and not the feature before it: a bare "no" on the line of
+    both ("mxfp8 no swizzle", "mxfp8 no longer swizzled"). ``rest`` has its line ends."""
+    if found[0].strip() != "no" or "\n" in found[0]:
+        return False
+    return re.match(_REACHES, rest[found.end() :].split("\n", 1)[0]) is not None
+
+
 def _flag(text, words, name, questions, marked=None):
     """True if a feature is present, False if it is negated, None if absent. ``marked``: the
     text with its line ends and removed selectors as line ends (``_read``), which a "no" does
@@ -497,8 +505,9 @@ def _flag(text, words, name, questions, marked=None):
         clause = text[start:end]
         for found in re.finditer(word, clause):
             before = re.search(rf"{_NEG}(?:[a-z0-9_-]+\s+)?$", clause[: found.start()])
-            after = re.match(_POST_NEG, marked[start + found.end() : end])
-            states.add(not (before or after))
+            rest = marked[start + found.end() : end]
+            after = re.match(_POST_NEG, rest)
+            states.add(not (before or (after and not _moved(rest, after))))
         start = boundary.end() if boundary else end
     if len(states) > 1 and questions is not None:
         questions.append(f"The description both requests and disables {name}. Which setting?")
@@ -759,6 +768,8 @@ def _selectors(text, request, zero_shot, properties):
 
     def bare(name, span):
         target = _target(name)
+        if target == "swizzle" and not zero_shot:
+            target = None  # no field outside a zero-shot request: an unknown option
         word, end = following(span[1])
         if target is None:
             extra["--" + name] = True
