@@ -728,6 +728,27 @@ def test_every_form_the_generator_supports_loads_and_passes_the_gate(
     judge_form(arch, wanted, *form_libraries(arch, wanted, ready))
 
 
+def no_size_without_a_kernel(record, name):
+    """What a library holds beside held-out coverage: no training, adversarial or final test
+    size is left without a kernel or to one the model cannot rank (the final test sample is
+    judged after the selected kernels are settled); its own kernels serve what its frontier
+    serves and the loader took each of them; and the search derived no kernel below the floor
+    its size domain rests on, which would mean the domain leaves out a size a kernel serves."""
+    certificate, last = record["certificate"], record["rounds"][-1]
+    assert last["heldout_unserved_by_set"] == 0, name
+    assert last["adversarial_unserved_by_set"] == 0, name
+    assert "withdrawn_by_loader" not in record, name
+    uncovered = certificate["uncovered"]
+    assert (uncovered["train"], uncovered["adversarial"]) == (0, 0), (name, uncovered)
+    final = certificate["final_test"]
+    assert (final["uncovered"], final["unserved"], final["missing_scores"]) == (0, 0, 0), (
+        name,
+        final,
+    )
+    assert certificate["missing_scores"] == 0, (name, certificate["missing_scores_by_split"])
+    assert certificate["floor_breaches"] == [], (name, certificate["floor_breaches"])
+
+
 def judge_form(arch, wanted, found, plan, directory, job):
     """What a form's verdict, plan and library must hold (``form_libraries``)."""
     stage = found["stages"]
@@ -750,6 +771,12 @@ def judge_form(arch, wanted, found, plan, directory, job):
     for split, sizes in record["sizes"]["splits"].items():
         on_lattice = all(size[i] % step == 0 for size in sizes for i, step in enumerate(steps))
         assert on_lattice, split
+    # No held-out size is left without a kernel, nor a size of any other sample.
+    assert record["certificate"]["uncovered"]["heldout"] == 0, (
+        plan["case"],
+        record["rounds"][-1]["heldout_uncovered_examples"],
+    )
+    no_size_without_a_kernel(record, plan["case"])
     assert mx.artifact_problem(arch, wanted, record["logic_file"], directory) is None
     # The same file is no base library, and no library of another scale mode.
     base = coverage.artifact_problem(
@@ -892,29 +919,12 @@ def test_every_case_of_the_catalog_has_a_verdict_with_its_evidence(arch, ready, 
         steps = [plan["lattice"][axis] for axis in "mnk"]
         for split, sizes in record["sizes"]["splits"].items():
             assert all(size[i] % step == 0 for size in sizes for i, step in enumerate(steps)), split
-        # No held-out size is left without a kernel: of the frontier, and of the library itself.
-        certificate, last = record["certificate"], record["rounds"][-1]
+        # No held-out size is left without a kernel, nor a size of any other sample.
         assert record["certificate"]["uncovered"]["heldout"] == 0, (
             name,
-            last["heldout_uncovered_examples"],
+            record["rounds"][-1]["heldout_uncovered_examples"],
         )
-        assert last["heldout_unserved_by_set"] == 0, name
-        assert "withdrawn_by_loader" not in record, name
-        # Nor a size of the other samples: the training and adversarial ones, and the final test
-        # sample, which is judged after the selected kernels are settled. None is left to a
-        # kernel the model cannot rank.
-        uncovered = certificate["uncovered"]
-        assert (uncovered["train"], uncovered["adversarial"]) == (0, 0), (name, uncovered)
-        assert last["adversarial_unserved_by_set"] == 0, name
-        final = certificate["final_test"]
-        assert (final["uncovered"], final["unserved"], final["missing_scores"]) == (0, 0, 0), (
-            name,
-            final,
-        )
-        assert certificate["missing_scores"] == 0, (name, certificate["missing_scores_by_split"])
-        # The sizes the domain leaves out are those no kernel serves: the search derived no
-        # kernel below the library's floor.
-        assert certificate["floor_breaches"] == [], (name, certificate["floor_breaches"])
+        no_size_without_a_kernel(record, name)
         logic = record["logic_file"]
         assert mx.artifact_problem(arch, wanted, logic, directory.resolve()) is None
         if mx.plain(wanted):
