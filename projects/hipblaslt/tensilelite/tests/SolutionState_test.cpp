@@ -771,6 +771,75 @@ TEST(SolutionState, SizeMappingOptionalsFollowTheState)
     EXPECT_EQ(size.WavefrontSize, 64);
 }
 
+// The beta path reads C with a buffer load through the store descriptor,
+// whatever BufferLoad says, so the check of that offset follows BufferStore. A
+// kernel that reads A and B with flat loads keeps it.
+TEST(SolutionState, BetaOffsetCheckFollowsBufferStore)
+{
+    using namespace Predicates::Contraction;
+    auto const load  = BufferLoadOffsetLimitCheck::Type();
+    auto const beta  = BufferLoadOffsetLimitCheck_Beta::Type();
+    auto const store = BufferStoreOffsetLimitCheck::Type();
+
+    // The offset checks of a state, in the order they are attached.
+    auto offsetChecks = [&](int64_t bufferLoad, int64_t bufferStore) {
+        StateOptions options;
+        options.extraIntegers = {{"BufferLoad", bufferLoad}, {"BufferStore", bufferStore}};
+        auto        solution  = build(options);
+        auto const& all       = conjunction<ContractionProblemGemm>(solution->problemPredicate);
+        std::vector<std::string> types;
+        for(auto const& child : all.value)
+            if(child->type() == load || child->type() == beta || child->type() == store)
+                types.push_back(child->type());
+        return types;
+    };
+    EXPECT_EQ(offsetChecks(1, 1), (std::vector<std::string>{load, beta, store}));
+    EXPECT_EQ(offsetChecks(0, 1), (std::vector<std::string>{beta, store}));
+    EXPECT_EQ(offsetChecks(1, 0), (std::vector<std::string>{load}));
+    EXPECT_EQ(offsetChecks(0, 0), (std::vector<std::string>{}));
+
+    StateOptions flatLoads;
+    flatLoads.extraIntegers = {{"BufferLoad", 0}, {"BufferStore", 1}};
+    auto        solution    = build(flatLoads);
+    auto const& predicate   = solution->problemPredicate;
+    auto const* betaCheck   = onlyDirect<BufferLoadOffsetLimitCheck_Beta>(predicate);
+    auto const* storeCheck  = onlyDirect<BufferStoreOffsetLimitCheck>(predicate);
+    ASSERT_NE(betaCheck, nullptr);
+    ASSERT_NE(storeCheck, nullptr);
+    EXPECT_EQ(betaCheck->value, size_t{8}); // MacroTile1
+
+    // Half C with a leading dimension of 2^31: column 1 starts 2^32 bytes past
+    // column 0, more than the 32-bit offset of the C read holds. D is packed,
+    // so the store check has nothing to refuse.
+    constexpr size_t ldc = size_t(1) << 31;
+    static_assert(ldc * 2 >= 4294967296ull, "column 1 of C starts past a 32-bit byte offset");
+    auto problem = [](double betaValue) {
+        return ContractionProblemGemm::GEMM_Strides(false,
+                                                    true,
+                                                    rocisa::DataType::Half,
+                                                    rocisa::DataType::Half,
+                                                    rocisa::DataType::Half,
+                                                    rocisa::DataType::Half,
+                                                    /*m=*/16,
+                                                    /*n=*/2,
+                                                    /*k=*/16,
+                                                    /*batchSize=*/1,
+                                                    /*lda=*/16,
+                                                    /*aStride=*/-1,
+                                                    /*ldb=*/2,
+                                                    /*bStride=*/-1,
+                                                    ldc,
+                                                    /*cStride=*/-1,
+                                                    /*ldd=*/16,
+                                                    /*dStride=*/-1,
+                                                    betaValue);
+    };
+    EXPECT_TRUE((*storeCheck)(problem(1.0)));
+    EXPECT_FALSE((*betaCheck)(problem(1.0)));
+    EXPECT_TRUE((*betaCheck)(problem(0.0)));
+    EXPECT_TRUE((*storeCheck)(problem(0.0)));
+}
+
 TEST(SolutionState, IdealsKeyNamesTheFailure)
 {
     for(auto const* key : {"nope", "12abc", "1.5", "0x10"})

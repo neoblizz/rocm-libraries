@@ -763,12 +763,14 @@ def _client_types(root, published):
     try:
         from tensilelite.Common.DataType import DataType
 
-        from ...launch import BENCH_TYPES
+        from ...launch import type_names
 
-        found = {}
+        found, known, compute = {}, type_names("storage"), type_names("compute")
         for pair, item in published.items():
             header = _library(root / item["file"])[0]
-            names = tuple(BENCH_TYPES.get(DataType(header[key]).toChar()) for key in HEADER_TYPES)
+            *storage, computed = (DataType(header[key]).toChar() for key in HEADER_TYPES)
+            # the compute type by its own table, where that names it (launch.problem)
+            names = (*map(known.get, storage), compute.get(computed, known.get(computed)))
             if all(names):
                 found.setdefault(names, set()).add(pair[0])
         return found

@@ -1552,12 +1552,14 @@ Only what the table `identity.RUN_DEPENDENT` lists, each entry with its reason, 
   against the sealed bytes first);
 - the helper rows of a library's audit and the time prefix of log lines (a signed time: the wall clock
   can be set back between its two readings);
-- the output lines kept of the build check: of the build check's retained output only its counts are
-  compared (`Total`, `Keep`, `Reject`; a count that the six kept lines no longer hold is the one the check
-  recorded). Progress output in any format, warnings and every other line are left out: which of them
-  are among the kept lines follows the load of the machine, so a warning or a diagnostic line alone
-  cannot change the result. The check's other fields (exit status, counts, chip-id failures, status,
-  command) are compared one by one;
+- the last output lines kept of the build check (`tail`): of them only the counts are compared (`Total`,
+  `Keep`, `Reject`; a count that the six kept lines no longer hold is the one the check recorded).
+  Progress output in any format, warnings and every other line of the tail are left out: which of them
+  are among the six kept lines follows the load of the machine, so such a line there alone cannot
+  change the result. The check's other fields are compared one by one: exit status, counts, chip-id
+  failures, status, command, and the lines in which the checker names what it rejects (`rejections`,
+  with the number of lines left out). Those lines are kept so that they do not follow the run: without
+  progress output, with `FILE` for the checked file and `UID` for a Solution UID;
 - the hosts of a multi-host build;
 - the job directory's path in the fields a build writes the paths of its own files to (`out_dir`, a
   library's `logic_file`, the audit directory and a worker's audit file): the directory itself or a path
@@ -2203,9 +2205,16 @@ as much as round 0.
      A frozen library outside the coverage gate's covered set is in the catalog too, with every
      condition excluded for that reason. So is, in a plan made from the shipped default for
      `hipblaslt-bench`, a condition whose parameters that default keeps at the client's default
-     request (alpha 1, padding 0, the default workspace; `conditions.BASE`): the base cases time
-     that request, and the row holds the parameter as its evidence (`conditions.left_to_base`,
-     §7). This turns rows the table calls planned into excluded ones. Without a batched
+     request (`conditions.client_defaults`): the default of `alpha` and the default of
+     `workspace` with the client's tuning mode off, both read from the client's option
+     table, and no padding, which is the packed layout the client raises a request to. The
+     base cases time that request, and the row holds the parameter as its evidence
+     (`conditions.left_to_base`, §7). This turns rows the table calls planned into excluded
+     ones. If the table writes one of the two defaults as an expression the reader does not
+     take (it takes a plain decimal number; for the size one integer literal, or a product
+     of them that stays inside a C++ `int`), a plan that has to make this comparison cannot
+     tell: it excludes nothing on that ground, reports the catalog as unavailable and is
+     `diagnostic`. Without a batched
      challenge size no case issues a strided batch, and the row of the batch strides says that
      instead. A replacement methodology or runner gets no such exclusion.
 
@@ -2851,7 +2860,7 @@ tool's inputs and what it does on a library-free server.
 | `kintsugi_parse_request` | `mode?` (gpu/analytical/library, can be inferred), `target_efficiency?`, `time_budget_s?`, `max_kernels?`, `basis?`, `required_settings?`, `variants?` and the other zero-shot fields | Structured request, assumptions, questions, `ready`, `next_tool`, `stated` | No target, basis, budget, cap, backend or CU-count field at top level (stated ones are under `stated_but_unused`). In library mode: `source: zero-shot`; `data_types {served, not_ranked_by_origami, not_served[status, reason]}`; a `coverage` probe block; the `effective_request` and assumptions the build returns; `ready=false` if a constraint cannot be enforced, with the same questions the build asks |
 | `kintsugi_find_logic` | `limit?` (default 10, 1–100) | Exact count, matching shipped logic files and pool family | **Refused** |
 | `kintsugi_rank_kernels` | `top?` (default 5, 1–50) | Per-size analytical forecasts for generator-checked kernels | **Refused** |
-| `kintsugi_optimize_gemm` | `mode` (gpu/analytical), `devices` (one 1–3 digit string), `edits` (0–10, default 3), `time_budget_s`, `wait_seconds`, `output_dir` | GPU timing or CPU logic YAML (job) | **Refused** |
+| `kintsugi_optimize_gemm` | `mode` (gpu/analytical), `devices` (one 1–3 digit string), `edits` (0–10, default 3), `workspace_bytes` (gpu mode: the workspace of every bench launch; default the evaluation methodology's), `time_budget_s`, `wait_seconds`, `output_dir` | GPU timing or CPU logic YAML (job) | **Refused** |
 | `kintsugi_build_library` | `target_efficiency?` (0, 1], `time_budget_s?` (1–604800), `max_kernels?` (1–10000), `basis` (pool/roofline), `required_settings?` (§6.1), `variants?`, `wait_seconds`, `output_dir` | Normal: build from shipped kernels to a target. Backend `gpu` is refused | **Zero-shot**; see the field effects below. The result carries `scope`, `out_dir`, `coverage`, `outcome`, `verdict`, `provenance`, `library_free.session`, `freeze`, `effective_request`, `origami_ranking`, the job's `always_on` (with `unmet`) and, on failure, `detail` |
 | `kintsugi_problem_type_support` | `arch?`, `job_id?` (one at least), `variants?` | `arch`: the probe report. `job_id`: the **gate** for a finished zero-shot job (refuses a running job, an arch mismatch, or a missing scope; accepts an incomplete one). `passes`, `counts`, `gaps`, `inconclusive`, `errors`, `architecture_complete`, `reasons`; `variants` on request | Available |
 | `kintsugi_freeze_check` | `job_id` | `verified`, `not frozen` or `mismatch` with the first differing file, also for a verified freeze that is not the one the build issued; writable frozen files are listed, not relied on | This session's jobs; earlier ones via `freeze verify DIR` |
