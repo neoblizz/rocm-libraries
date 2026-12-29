@@ -68,7 +68,7 @@ MCP request ─► kintsugi_parse_request ─► kintsugi_build_library (server 
                 → validate staged copy + `tensilelite logic --check-all` → publish
         ├─ audit check: any missing/unclean worker audit → every library moved to withdrawn-audit/
         ├─ coverage.report gate → outcome accepted | partial | failed
-        ├─ provenance + library_free.session → verdict complete | incomplete | failed
+        ├─ provenance + library_free.session → verdict checks_passed | checks_failed | failed
         └─ zero-shot-job.json (schema 3, with the effective request)
              → freeze: each file reconciled with its worker's record, audit and validated bytes,
                then libraries.sha256, freeze.json, FROZEN, read-only
@@ -89,11 +89,11 @@ Seven separate decisions are easy to conflate:
 | Decision | What the code does | Where |
 |---|---|---|
 | Loader and build check | Loads a staged copy with TensileLite's loader (no sample sizes) and runs `tensilelite logic --check-all`. A failed build check rejects the file | `synth.synthesize` (`advisor.library.validate`, `oracle.logic_check`) |
-| Publication | Publishes when the loader status is `accepted` **or** `unchecked` (loader unavailable) after the build check. Only `accepted` gives a library row with outcome `accepted` | `synth.synthesize` (`advisor.library.publish`, the record's `outcome`) |
-| Regret certificate | Controls **stopping** and records reasons. A resource cutoff, no-progress or stalled stop still publishes the library | `select.certificate_verdict`, `select.final_verdict`, `synth.synthesize` (the record's `certificate`) |
+| Publication | Publishes when the loader status is `accepted` **or** `unchecked` (loader unavailable) after the build check. Only `accepted` gives a library row with outcome `built`; `unchecked` gives `written_not_loaded` | `synth.synthesize` (`advisor.library.publish`, the record's `outcome`) |
+| Regret certificate | Controls **stopping** and records reasons. A resource cutoff, no-progress or stalled stop still publishes the library | `select.certificate_verdict`, `select.final_verdict`, `synth.synthesize` (the record's `selection_check`) |
 | Worker audit | A missing or unclean worker audit withdraws every library. The server audit and the external strace are reviewed separately | `driver.build_all` (`withdrawn-audit/`) |
-| Batch outcome | `accepted` needs every row accepted **and** a passing scoped coverage gate. Otherwise `partial` if any file was written, else `failed` | `driver.build_all` (the result's `outcome`) |
-| MCP job state | **Changed in the mechanization pass:** the job runner recomputes `driver.final_verdict` (the verdict, plus a freeze that verifies under the digest the build issued) and sets `succeeded` only for `complete`; otherwise `incomplete` or `failed`. The tool result's first text block is `COMPLETE`, `INCOMPLETE: reasons` or `FAILED: reasons` | `advisor/jobs.py`, `driver.verdict`, `driver.final_verdict`, `mcp/server.py` |
+| Batch outcome | `built` needs every row `built` **and** a passing scoped coverage gate. Otherwise `partial` if any file was written, else `failed` | `driver.build_all` (the result's `outcome`) |
+| MCP job state | **Changed in the mechanization pass:** the job runner recomputes `driver.final_verdict` (the verdict, plus a freeze that verifies under the digest the build issued) and sets `succeeded` only for `checks_passed`; otherwise `checks_failed` (libraries were written and a build check did not pass) or `failed`. The tool result's first text block is `CHECKS PASSED`, `CHECKS FAILED: reasons` or `FAILED: reasons` | `advisor/jobs.py`, `driver.verdict`, `driver.final_verdict`, `mcp/server.py` |
 | Promotion | **Changed in the mechanization pass:** `kintsugi_promotion_check` re-derives every check and reports each gate as pass, fail or unavailable; advisory, it changes nothing | `promotion.py` |
 
 Run 8 (built at `06aed4a`) produced **36 accepted libraries and 4,532 kernels with zero passing regret
@@ -102,8 +102,8 @@ with **36 of 138** required (type, layout) pairs covered.
 The retrospective gate does not change the historical job record.
 
 Before the mechanization pass a client had to read `result.outcome`, `result.scope`,
-`result.coverage`, the worker audits and each library's `certificate`, not the job state alone. Now
-`result.verdict` combines them. It is complete only if the outcome is `accepted`; every library is
+`result.coverage`, the worker audits and each library's `selection_check`, not the job state alone. Now
+`result.verdict` combines them. It is `checks_passed` only if the outcome is `built`; every library is
 loader-accepted with a passing certificate and ran with the job's recorded search settings; the gate
 passes; every worker audit is clean; the session ran under an active guard that recorded no violation;
 nothing always-on is unmet; and the provenance holds its values (commit, hashes, the fixed targets, the
@@ -594,7 +594,7 @@ argument names no type or case.
   not prove the floor) also carries `floor_failures`, the `size domain:` reasons of that
   verdict, and the gate lists what that domain leaves out under `no_kernel_unverified`, each
   library with those `reasons`: such a size may have a kernel. The gate's `passes` does not
-  change; in the row a floor that is not verified fails the certificate (`certificate_passes`
+  change; in the row a floor that is not verified fails the certificate (`selection_check_passed`
   false), which fails the job's verdict.
   A row whose record holds a floor states that verdict itself as `floor_verified` (true only when
   `driver.floor_failures` finds nothing against the recorded floor). The gate lists under
@@ -1088,7 +1088,7 @@ summary carries the searched genes and the selected usage per library, and each 
 ### 3.4 Shape sampling (`shapes.py`, `Synthesis.make_sizes`)
 
 **Domain.** `shapes.domain(arch, label)` returns the limits for one library. The job stores them
-in `sizes` and `certificate.domain` in each frozen library record. The four intervals in `sizes.box`
+in `sizes` and `selection_check.domain` in each frozen library record. The four intervals in `sizes.box`
 give the maximum of each axis with the other three at one. To check a complete problem, call
 `shapes.outside_reason(problem, sizes)`. It returns `None` for a fit and a reason otherwise.
 
@@ -1231,7 +1231,7 @@ logic carries (§6.1): TensileLite refuses a kernel without buffer loads for a b
 without a legal reference kernel has no floor. A floor that asserts nothing leaves the domain as
 it was, key for key, and every sample with it. The floor is built before the search and does
 not read what the search then finds. The certificate checks the other direction (§3.10): a
-kernel no floor kernel bounds field by field is listed in `certificate.floor_breaches` and
+kernel no floor kernel bounds field by field is listed in `selection_check.floor_breaches` and
 fails the certificate, and so does a library published as another type than the floor was
 asked of. The failed certificate says that the
 sizes left out may have a kernel.
@@ -1945,14 +1945,14 @@ For round r = 0 … `hole_rounds` (default 4, so at most 5 rounds):
    After the rounds, two checks of the size domain's floor (§3.4) fail the certificate with a
    reason that starts `size domain:`. One is a kernel that no floor kernel bounds, among every
    kernel the search's oracle and the floor's derived, scored or not, and those an always-on
-   attachment derived again and wrote in their place (`certificate.floor_breaches`, empty when
+   attachment derived again and wrote in their place (`selection_check.floor_breaches`, empty when
    there is none; a derived kernel below the floor that the assembler refuses is no kernel,
    and a note of the record counts those with the refusals). The other is a library published
    as another problem type than the floor was asked of, because TensileLite refused a planned
-   post-selection pattern: nothing was asked of that type. `certificate.floor_published` names
+   post-selection pattern: nothing was asked of that type. `selection_check.floor_published` names
    both types and is `None` when the library is published as the type asked. The job then
    lists what that domain leaves out as unverified (§3.1).
-   An object in `certificate.floor_published` is a failure of the floor whatever it holds:
+   An object in `selection_check.floor_published` is a failure of the floor whatever it holds:
    nothing is asked of the published type again, so nothing in it establishes what the floor
    leaves out.
    Every reader of a recorded floor takes one verdict, `driver.floor_failures`, and it is a
@@ -1967,7 +1967,7 @@ For round r = 0 … `hole_rounds` (default 4, so at most 5 rounds):
 
    | Label | Condition |
    |---|---|
-   | `certificate passes` | The verdict passes |
+   | `selection check passed` | The verdict passes |
    | `resource cutoff: hole rounds exhausted (certificate fails)` | Last round reached |
    | `no progress: adversarial worst regret flat for 2 rounds` | From round 2: over the last three adversarial worsts a₀, a₁, a₂, stop if min(a₁, a₂) > a₀ − 1e-3 (fixed constant, not `flat`) |
    | `stalled: hole-targeted search found no new kernel` | No new kernel and an unchanged frontier |
@@ -1984,8 +1984,8 @@ For round r = 0 … `hole_rounds` (default 4, so at most 5 rounds):
 
 7. **Final test** (after the loop stops): a Sobol sample with its own seed offset
    (`FINAL_TEST_SEED`), disjoint from train, held-out and validation and excluded from hole search, is
-   evaluated once on the final set (`certificate.final_test`). The certificate passes only if the loop
-   stopped on `certificate passes` and the final test meets the same targets with no unserved,
+   evaluated once on the final set (`selection_check.final_test`). The certificate passes only if the loop
+   stopped on `selection check passed` and the final test meets the same targets with no unserved,
    uncovered or unscored size.
 
 **Targets:** `DEFAULT_TARGETS = {worst: 0.05, p95: 0.03, flat: 1e-3, hole_rounds: 4}`. They are not
@@ -2047,7 +2047,7 @@ as much as round 0.
 4. **Driver checks.** If any worker audit is missing or unclean, `build_all` moves **every** library to
    `withdrawn-audit/` and marks each one withdrawn; a logic file no worker record names (its worker
    died after publishing it) is moved too. Then it runs the coverage gate (§3.1), computes the
-   verdict and writes `zero-shot-job.json`, schema `kintsugi.zero-shot-job/3`. The record holds the
+   verdict and writes `zero-shot-job.json`, schema `kintsugi.zero-shot-job/4`. The record holds the
    scope, `out_dir`, per-task outcomes, audit counts, violations, `all_library_free`, the session record
    (`library_free.session`), coverage, `provenance` (with `cwd`, the directory the session started
    in), `request_assumptions` (§3.10) and `verdict`, and `written`: the sha256 of each worker record,
@@ -2311,7 +2311,7 @@ agree in the stages, their order, their facts and their counters, and differ in 
 - **`to_verdict_s`** is the monotonic time from the start (the request's, through MCP) to the verdict
   that is published, and **`freeze_check`** says what the freeze verification behind that verdict did:
   `verified`, `failed`, or `skipped` (nothing was written, or the freeze was refused). The CLI prints
-  "verified verdict after N s" only for `verified`. `zero-shot-job.json` holds the stages up to `gate`
+  "freeze verified, verdict after N s" only for `verified`. `zero-shot-job.json` holds the stages up to `gate`
   and `discovery`, as the freeze seals it; the result `build_all` returns and MCP's `job.json` hold the
   rest. `elapsed_s` still stops before the freeze.
 - Process-wide figures include every thread of the process, so jobs running together in one MCP server
@@ -2419,7 +2419,7 @@ is checked by the driver or the server, and a failed precondition refuses the ne
 | **Stream-K** | **Code, in-process**: gene `sk` of MI and MAC kernels (`StreamK` 3, 4 or 5, else `GlobalSplitU=-1`); optional always-on pin `in_process.StreamK` | By default searched per kernel: base seeds off, each mode seeded on legal parents. With a pin: set on every candidate, checked on every selected kernel; a type that refuses it fails (§6.1) |
 | **Kernel features** | **Code** (`genes.py`): every catalog parameter is a gene, pinned or excluded; each feature value is probed on the target | A value TensileLite refuses or drops is recorded, not searched. The record lists the genes, domains, usage and where the model was blind (§3.3) |
 | Search, selection, hole loop, certificate | **Code** | Targets fixed in `DEFAULT_TARGETS`, recorded in the job as not overridable and refused as an option. Missing model scores (train, held-out, adversarial) count against the certificate and are reported apart from unadmitted sizes; holes are split dense/local; a final test sample is evaluated once after the rounds and must also pass. The dispatch replay ranks with the scorer's own CU count |
-| Job verdict | **Code** (`driver.verdict`, sealed by the freeze; `driver.final_verdict`, recomputed by the job runner) | `complete` / `incomplete` / `failed`. Complete needs an accepted outcome, a guarded session with no violation and workers that ran the recorded search settings, besides the rows, gate, audits and provenance. The published verdict also needs the freeze to verify under the digest the build issued. The job state and the first text line of the tool result follow it |
+| Job verdict | **Code** (`driver.verdict`, sealed by the freeze; `driver.final_verdict`, recomputed by the job runner) | `checks_passed` / `checks_failed` / `failed`. `checks_passed` needs the outcome `built`, a guarded session with no violation and workers that ran the recorded search settings, besides the rows, gate, audits and provenance. The published verdict also needs the freeze to verify under the digest the build issued. The job state and the first text line of the tool result follow it |
 | Provenance | **Code** (`provenance.py`) | Commit and dirty state (pathspec-limited git before the guard), source, scorer and toolchain hashes, targets, the search settings the workers ran with, always-on, masks and device nodes; anything unavailable, or recorded as a status without its values, makes the job incomplete |
 | Coverage gate | **Code** + **MCP tool** | Every ProblemType key of the header, read as TensileLite reads it (§3.1); an attached always-on field passes only if its pattern was requested and the target's evidence carries that value for the library's types (§6.1). A failing gate makes the job incomplete |
 | ProblemType key classification | **Code** (`axes.py`) + tests | An unclassified key stops the gate; evidence is checked against the sources by tests |
@@ -2855,7 +2855,7 @@ synchronously, which takes minutes on gfx1201.
 ## 9. Current limitations
 
 - **No run has passed its certificate,** yet every run 8 library was published and "accepted". The
-  certificate controls stopping and publication is unchanged, but a job is now `complete` (state
+  certificate controls stopping and publication is unchanged, but a job is now `checks_passed` (state
   `succeeded`) only if every certificate passes (§1.4).
 - **No approximation guarantee.** There is only the online bound and the MILP cover bound, both on the
   fixed best-member matrix.

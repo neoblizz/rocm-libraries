@@ -305,10 +305,10 @@ def _synthesize(
         os._exit(70)
     Path(marker.format(label, layout)).write_text("")
     record.update(
-        outcome="accepted",
+        outcome="built",
         logic_file=str(target),
-        validation={"status": "accepted", "sha256": sha},
-        certificate={"passes": True, "reasons": []},
+        loader_check={"status": "accepted", "sha256": sha},
+        selection_check={"passes": True, "reasons": []},
         kernel_count=len(chosen),
         kernels=[
             {
@@ -365,7 +365,7 @@ VOLATILE = (
     ("*", "library_free_audit", "pid"),
     ("*", "library_free_audit", "distinct_paths"),
     ("*", "kernels", "*", "solution_uid"),
-    ("*", "validation", "sha256"),  # of the logic file, which holds the UIDs
+    ("*", "loader_check", "sha256"),  # of the logic file, which holds the UIDs
     ("result", "written", "*"),  # of records, audits and logic files: UIDs, times, pids
     ("result", "freeze", "digest"),
     ("result", "freeze", "list_digest"),

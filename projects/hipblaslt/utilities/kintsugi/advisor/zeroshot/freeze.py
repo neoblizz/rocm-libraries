@@ -133,7 +133,7 @@ def _reconcile(root, row):
         or "the worker record is of another library",
         Path(str(record.get("logic_file"))).resolve() == path
         or "the worker record names another logic file",
-        (record.get("validation") or {}).get("sha256") == sha
+        (record.get("loader_check") or {}).get("sha256") == sha
         or "the file's bytes are not the ones the worker validated and published",
         (bool(uids) and all(is_uid(uid) for uid in uids) and len(set(uids)) == len(uids))
         or "the worker record lists no kernels, or kernels without distinct solution UIDs",

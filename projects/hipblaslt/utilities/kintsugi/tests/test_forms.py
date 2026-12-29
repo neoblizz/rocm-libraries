@@ -68,7 +68,7 @@ def write_header(record, arch, label, layout, epilogue=True):
     solutions = logic.read_text().split("Solutions:", 1)[1]
     text = f"ArchitectureName: {arch}\nProblemType:\n{body}Solutions:{solutions}"
     logic.write_text(text)
-    record["validation"]["sha256"] = hashlib.sha256(text.encode()).hexdigest()
+    record["loader_check"]["sha256"] = hashlib.sha256(text.encode()).hexdigest()
     stored = logic.parent / f"record_{layout}.json"
     stored.write_text(json.dumps({k: v for k, v in record.items() if k != "written"}))
     fakes.rewrote(record, logic, stored)
@@ -134,7 +134,7 @@ def test_a_job_builds_one_form_of_every_class(tmp_path, monkeypatch):
     forms = [scoped(F16, name) for name in ONE_PER_CLASS]
     install(monkeypatch, forms)
     result = build(tmp_path, variants="all")
-    assert result["verdict"] == {"status": "complete", "reasons": []}, result["verdict"]
+    assert result["verdict"] == {"status": "checks_passed", "reasons": []}, result["verdict"]
     assert result["scope"]["variants"] == {"all": True, "classes": [], "forms": []}
     assert json.loads((tmp_path / "job" / "scope.json").read_text()) == result["scope"]
     built = {(lib["type"], lib["layout"]) for lib in result["libraries"]}
@@ -181,7 +181,7 @@ def test_a_missing_form_library_fails_the_gate(tmp_path, monkeypatch):
         monkeypatch, [scoped(F16, "OutputAmaxD"), scoped(F16, "GroupedGemm")], fail=[(amax, "TN")]
     )
     result = build(tmp_path, variants="all")
-    assert result["verdict"]["status"] == "incomplete" and result["outcome"] == "partial"
+    assert result["verdict"]["status"] == "checks_failed" and result["outcome"] == "partial"
     gate = result["coverage"]
     assert gate["forms"]["uncovered"] == [{"type": amax, "layout": "TN", "outcome": "failed"}]
     assert f"uncovered form: {amax} TN: failed; no accepted library admits it" in gate["reasons"]
@@ -216,7 +216,7 @@ def test_a_form_left_to_the_base_library_is_built_when_synthesis_dropped_the_epi
     gate = result["coverage"]
     assert gate["passes"] and gate["forms"]["required"] == gate["forms"]["covered"] == 3
     assert gate["forms"]["served_by"] == []
-    assert result["verdict"]["status"] == "complete", result["verdict"]
+    assert result["verdict"]["status"] == "checks_passed", result["verdict"]
     # With the epilogue kept, the same job leaves both to the base library.
     install(monkeypatch, [scoped(F16, name) for name in names])
     kept = build(tmp_path, "kept", variants=["epilogue", "amax"])
@@ -332,7 +332,7 @@ def test_a_selection_builds_its_forms_only_and_refuses_unknown_names(tmp_path, m
     assert f"{BF16}+GroupedGemm" not in {lib["type"] for lib in named["libraries"]}
     assert f"{F16}+GroupedGemm" in {lib["type"] for lib in named["libraries"]}
     none = build(tmp_path, "none", variants=["swizzle", "peer"])
-    assert none["verdict"]["status"] == "incomplete"
+    assert none["verdict"]["status"] == "checks_failed"
     assert none["coverage"]["reasons"] == [
         "requested form not supported by any type in scope: peer",
         "requested form not supported by any type in scope: swizzle",

@@ -52,7 +52,12 @@ from . import stages as stages_module
 # 3: every ProblemType key classified; forms per layout and class
 SCHEMA = "kintsugi.type-coverage/3"
 ALL_FORMS = "all"
-JOB_SCHEMAS = ("kintsugi.zero-shot-job/1", "kintsugi.zero-shot-job/2", "kintsugi.zero-shot-job/3")
+JOB_SCHEMAS = (
+    "kintsugi.zero-shot-job/1",
+    "kintsugi.zero-shot-job/2",
+    "kintsugi.zero-shot-job/3",
+    "kintsugi.zero-shot-job/4",
+)
 LAYOUTS = ("NN", "NT", "TN", "TT")
 CONJUGATE_LAYOUTS = ("NC", "CN", "TC", "CT", "CC")  # C: transposed and conjugated
 FAILING = ("gap", "inconclusive", "error")
@@ -942,7 +947,7 @@ def accepted_headers(libraries):
     TensileLite reads each logic file's header; a form's library is under its type."""
     out = {}
     for lib in libraries:
-        if lib.get("outcome") != "accepted" or not lib.get("logic_file"):
+        if lib.get("outcome") != "built" or not lib.get("logic_file"):
             continue
         try:
             state = axes.state(_header(lib["logic_file"])[1], header=True)
@@ -1620,7 +1625,7 @@ def _admitted(accepted):
     from . import oracle as oracle_module
 
     headers = accepted_headers(
-        {"type": label, "layout": layout, "outcome": "accepted", "logic_file": logic}
+        {"type": label, "layout": layout, "outcome": "built", "logic_file": logic}
         for (label, layout), logic in accepted.items()
     )
 
@@ -1674,7 +1679,7 @@ def no_kernel(libraries, verified=True):
     kernel."""
     listed = []
     for lib in libraries:
-        if lib.get("outcome") != "accepted" or not lib.get("no_kernel"):
+        if lib.get("outcome") != "built" or not lib.get("no_kernel"):
             continue
         reasons = _floor_reasons(lib)
         if (reasons is None) == verified:
@@ -1780,7 +1785,7 @@ def report(
     selection = form_selection(forms)
     if libraries is not None:
         for lib in libraries:
-            if lib.get("outcome") != "accepted" or lib.get("mx"):
+            if lib.get("outcome") != "built" or lib.get("mx"):
                 continue
             pair = (lib.get("type"), lib.get("layout"))
             why = (
@@ -1906,7 +1911,7 @@ def report(
                 result["forms"].update(covered=len(wanted) - len(missing), uncovered=missing)
                 reasons += [
                     f"uncovered form: {u['type']} {u['layout']}: "
-                    + u.get("problem", f"{u['outcome']}; no accepted library admits it")
+                    + u.get("problem", f"{u['outcome']}; no built library admits it")
                     for u in missing
                 ]
         unserved = [

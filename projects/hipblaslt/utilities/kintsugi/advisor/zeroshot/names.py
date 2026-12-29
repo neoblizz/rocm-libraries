@@ -33,7 +33,34 @@ ROWS = ("libraries[]", "mx_libraries[]")  # the summary rows of a job record
 KINDS = ("job", "library", "freeze", "audit", "plan", "results", "criteria", "sizes")
 
 # Verdicts, outcomes and job states.
-VERDICTS = {}
+_STATUS = {"complete": "checks_passed", "incomplete": "checks_failed"}
+_OUTCOME = {
+    "accepted": "built",
+    "unchecked": "written_not_loaded",
+    "withdrawn: library-free audit missing or failed": "withdrawn: file-read audit missing or failed",
+}
+_STOP = {"certificate passes": "selection check passed"}
+VERDICTS = {
+    "job": (
+        ("verdict", "status", _STATUS),
+        ("", "outcome", {"accepted": "built"}),
+        (ROWS, "outcome", _OUTCOME),
+        (ROWS, "certificate_passes", "selection_check_passed"),
+        (ROWS, "validation", "loader_check"),
+        ("per_type{}", "accepted", "built"),
+        ("per_type{}", "certified", "selection_checks_passed"),
+        ("per_type{}", "mx_accepted", "mx_built"),
+    ),
+    "library": (
+        ("", "outcome", _OUTCOME),
+        ("", "certificate", "selection_check"),
+        ("", "validation", "loader_check"),
+        ("selection_check", "stop", _STOP),
+        ("rounds[]", "stop", _STOP),
+        ("rounds[]", "certificate_reasons", "selection_check_reasons"),
+    ),
+    "freeze": (("verdict", "status", _STATUS),),
+}
 
 # What the MCP server reports of itself and of a request.
 SERVER = {}
