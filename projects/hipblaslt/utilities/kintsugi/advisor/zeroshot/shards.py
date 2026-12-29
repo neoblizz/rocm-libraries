@@ -1284,9 +1284,12 @@ class Coordinator:
             mine = {"schema": SCHEMA, "coordinator": self.token}
             if self._resume and not _publish(self.files.takeover(self._resumes), mine):
                 raise ShardError(f"{self.files.job} has a coordinator at work")
-            self._state["mine"] = True
             # Before anything else is done as its coordinator: the file names this one.
             atomic_write(self.files.coordinator, _data(dict(document, beat=1)), overwrite=True)
+            if self._resume:
+                # A coordinator taken for stopped may have written the job record since.
+                startable(self.files.job, True)
+            self._state["mine"] = True
         except OSError as error:
             raise ShardError(f"{self.files.job} cannot be made this build's: {error}") from None
         self._state["heart"] = threading.Thread(
@@ -1631,12 +1634,26 @@ class Coordinator:
                 "its directory does not answer"
             )
 
-    def finish(self):
-        """End this coordinator's heartbeat: its build wrote the job record, or will not.
-        Until then a resume finds a coordinator at work."""
-        self._state["stop"].set()
-        if self._state["heart"] is not None:
-            self._state["heart"].join(self._wait_s)  # it leaves no file half written
+    def owned(self):
+        """ShardError unless the job is still this coordinator's, by what its heartbeat file
+        holds now: asked before the build writes the job record."""
+        self._mine(True)
+
+    def finish(self, record=None):
+        """End this coordinator's heartbeat: its build wrote the job record (``record``, its
+        file), or will not. Until then a resume finds a coordinator at work. ShardError, and
+        the record removed, if another coordinator took the job over while it was written."""
+        try:
+            if record is not None:
+                self._mine(True)
+        except _Superseded:
+            with contextlib.suppress(OSError):
+                os.unlink(record)
+            raise
+        finally:
+            self._state["stop"].set()
+            if self._state["heart"] is not None:
+                self._state["heart"].join(self._wait_s)  # it leaves no file half written
 
     def section(self):
         """The ``shards`` section of the job record: the attempts of each task (a published
@@ -1645,7 +1662,7 @@ class Coordinator:
         ended is waited for, for the lease at most, and is then listed as lost with its last
         heartbeat: a killed host, or the own host of a coordinator that was stopped.
         ShardError if another coordinator took the job over since synthesis ended."""
-        self._mine()
+        self._mine(True)
         with self._lock:
             tasks = list(self._tasks)
         published = {
