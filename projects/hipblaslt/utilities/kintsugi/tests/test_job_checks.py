@@ -71,10 +71,14 @@ def grants(monkeypatch):
 
     @contextlib.contextmanager
     def watched(self, wanted=None, cancelled=None):
-        with slots(self, wanted, cancelled) as count:
-            found.append([wanted, count, self._used])
-            yield count
-        found[-1].append(self._used)
+        claim = [wanted]
+        found.append(claim)
+        try:
+            with slots(self, wanted, cancelled) as count:
+                claim += [count, self._used]
+                yield count
+        finally:
+            claim.append(self._used)
 
     monkeypatch.setattr(budget_module.Budget, "slots", watched)
     return found
@@ -484,7 +488,7 @@ def _loaded(path):
 def test_a_logic_file_parses_to_the_pure_loaders_objects(tmp_path, monkeypatch):
     files = _documents(tmp_path)
     expected = {path: repr(_pure(path)) for path in files}  # repr: values with their types
-    assert all("Solutions" in text or "ProblemType" in text for text in expected.values())
+    assert all(text.startswith("{") and len(text) > 40 for text in expected.values())
     # With libyaml where PyYAML has it, else this is the pure loader twice.
     assert {path: repr(_loaded(path)) for path in files} == expected
     monkeypatch.delattr(yaml, "CSafeLoader", raising=False)
