@@ -2085,8 +2085,24 @@ task while its own CPU budget (`budget.Budget`: affinity, cgroup, Slurm allocati
 library, with the library's own guard and audit, as on one host. With `--helpers spare` each host lends
 the slots it has no library for to its own running libraries (`submit.lend`); an exact helper count is
 held per library, and a host too small for it refuses to work. Hosts may join at any time; a worker
-started before the coordinator waits for the plan. A host is named by a random word: no file of the
-job that the freeze seals holds a host name.
+started before the coordinator waits for the plan, and says so in `hosts/` with its slots once the
+coordinator has made the directory. A host is named by a random word: no file of the job that the
+freeze seals holds a host name.
+
+**Shares.** A host takes of each batch its share of the libraries: the tasks of the batch times its
+slots over the slots of the hosts that are there, rounded up. A host is there while its heartbeat
+says that it waits or works and its count rose within the lease, by the clock of the host that reads
+it (a host seen for the first time counts from then); the heartbeats are read again every quarter of
+the lease, every 15 s at most. At its share a host lends its free slots to the libraries it runs.
+Beyond its share it takes a library that no host has claimed since it first saw it open, the grace
+ago: a quarter of the lease, 15 s at most. So the share of a host that died or never came is built
+by the others, a late host takes what is open, and a build with fewer slots than libraries keeps
+every slot busy (what is left when a host reaches its share has been open for longer than the
+grace). A second attempt, and a task the host took before, are taken at once. The shares decide
+which host builds a library, never which libraries the job holds: claims are exclusive as before.
+A listing of `hosts/` that shows no other host leaves a host with what it has slots for. `share` in
+the plan carries the rule; `--shard-first-come` switches it off, and every host then takes as many
+libraries as it has slots for.
 
 **Files** under `<job>/shards` (schema `kintsugi.shards/1`). The directory is made with mode 0700 before
 discovery, and a file is read only if it is the user's, no one else can write it, it is JSON without a
@@ -2107,7 +2123,7 @@ text, number, boolean or null does not go: the attempt ends with the value named
 | `work/<n>.<k>/` | that host | The attempt's *stage*: `tree/`, the files of the library under the names they have in the job, and `record.json`, the record its worker returned |
 | `outcome/<n>.<k>` | that host, or the coordinator | How the attempt ended: `record`, or `dead` with the reason |
 | `published/<n>.<k>` | the coordinator | The journal of an accepted record: its claim and its files with their sha256, written before the first of them enters the job |
-| `hosts/<host>.json` | each host | Its heartbeat, replaced at a quarter of the lease: CPUs, running attempts; at its end, what its own guard recorded and the sha256 of the audit it wrote (`hosts/<host>.audit.json`) |
+| `hosts/<host>.json` | each host | Its heartbeat, replaced at a quarter of the lease (every second while it waits for the plan): CPUs, the slots it works on, running attempts; at its end, what its own guard recorded and the sha256 of the audit it wrote (`hosts/<host>.audit.json`) |
 | `closed` | the coordinator | It takes no more outcomes: every host stops |
 
 **Rules.**
@@ -2286,10 +2302,10 @@ coordinators wrote is sealed, and no mixed job is published (`tests/test_shards.
 changes a published file under a build and requires the refusal). A header that cannot be read when
 the forms are planned again (`coverage.accepted_headers` skips it, as on one host) plans a library
 that a resume will not plan; the resume is then refused, never merged differently.
-In the default helper mode a host takes as many libraries as it has slots, so where the hosts
-together have more slots than the build has libraries the first hosts are full and the last get
-none: give such a build an exact helper count, so that each host takes fewer libraries. A host does
-not yet size its claims by the capacity of the other hosts.
+A host takes its share of the libraries by the slots of the hosts it knows of when it claims. A
+worker that starts after the others have taken their shares gets what is open: start the workers
+before the coordinator publishes its plan (they wait for it), so that each is counted from the
+first claim. The shares are counted in libraries, longest first, not in the time they take.
 
 ---
 

@@ -213,10 +213,13 @@ python3 -m kintsugi.advisor.zeroshot.driver --arch ARCH --out <out_dir> --shards
 - A host that dies costs only the libraries it was building: they are offered to the other hosts after
   the lease (`--shard-lease SECONDS`, default 60), twice in all (`--shard-attempts N`; 1 gives the
   rule of one host: a dead worker fails the job).
-- When the hosts together have more slots than the build has libraries, give the build an exact
-  helper count (`--helpers N`), so that each host takes fewer libraries: with the default (`spare`) a
-  host takes as many libraries as it has slots, and the last hosts get none. A host does not yet size
-  its claims by the other hosts' capacity.
+- Each host takes its share of the libraries, by its slots among the slots of the hosts that are
+  there, and lends its other slots to the libraries it runs. Start the workers before the coordinator
+  publishes its plan: a worker that waits says so with its slots, and is counted from the first
+  claim; one that comes later takes what is open. A library no host claimed for the grace (a quarter
+  of the lease, 15 s at most) is taken by any host with a free slot, so the share of a host that
+  died is built by the others. `--shard-first-come` on the coordinator switches the shares off:
+  every host then takes as many libraries as it has slots for, and the first hosts hold them all.
 - `--mixed-cpus` on the coordinator accepts workers of another CPU model. The job records it; compare
   such a job with one built on a single CPU model before relying on it.
 - Resume a coordinator only after its process is gone (a resume is refused while its heartbeat still
