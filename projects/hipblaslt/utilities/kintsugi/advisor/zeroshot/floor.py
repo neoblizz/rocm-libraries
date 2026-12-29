@@ -19,10 +19,12 @@ E1. Every exclusion rests on requests made of the generator, recorded with their
 E2. The requests, all of the oracle of the problem type the library is published with, cover
     (a) every seed the search starts from, as the search asks it (``Synthesis.requests``),
         the narrow-read ones also as a search without a floor asks them;
-    (b) reads: every registry width below the least a kernel family derives, of each operand,
-        on the family's smallest tile kernel, on its reference kernel and, for the family of
-        the seeds, on every kernel the narrow-read seeds are placed on; alone and beside
-        every registry width of the other operand;
+    (b) reads, of each operand whose read bounds a size: every registry width below the
+        least a kernel family derives, on the family's smallest tile kernel, on its reference
+        kernel and, for the family of the seeds, on every kernel the narrow-read seeds are
+        placed on; alone and beside every registry width of the other operand. The read of
+        an operand that bounds no size excludes nothing: its narrower widths are asked on
+        the family's two kernels only, for the tiles they may allow;
     (c) tiles: every pair of tile and group products of a family, from 1 x 1 up to the
         reference kernel's (at least ``TILE_SIDE`` a side), that is not above a pair already
         derived, in every factorization the gene space admits; at the reference kernel's
@@ -522,7 +524,9 @@ def derive(search, references, oracle=None, seeds=None, unsearched=None, discard
     placed = _once([{key: genome[key] for key in genome if key != "grvw"} for genome in narrow])
     evidence = {}
     for name, other in zip(READS, reversed(READS)):
-        evidence[name] = _reads(probe, families, placed, name, other, default[name])
+        # A read that bounds no size excludes nothing: its widths matter for the tiles only.
+        seeded = placed if name in bounding else []
+        evidence[name] = _reads(probe, families, seeded, name, other, default[name])
 
     # A tile or a depth the default read refuses may be one a narrower read takes.
     evidence["families"] = []

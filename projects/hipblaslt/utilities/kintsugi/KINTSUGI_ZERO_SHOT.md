@@ -1099,10 +1099,12 @@ no size is listed by hand. What a floor may claim is held to a standard:
 - **E2.** The requests cover:
   - (a) every seed the search starts from, as `Synthesis.add` asks it (`Synthesis.requests`),
     the narrow-read ones also as a search without a floor asks them;
-  - (b) reads: every registry width below the least a kernel family derives, of each operand,
-    on the family's smallest tile kernel, on its reference kernel and, for the family of the
-    seeds, on every kernel the narrow-read seeds are placed on; alone and beside every registry
-    width of the other operand;
+  - (b) reads, of each operand whose read bounds a size: every registry width below the least
+    a kernel family derives, on the family's smallest tile kernel, on its reference kernel and,
+    for the family of the seeds, on every kernel the narrow-read seeds are placed on; alone and
+    beside every registry width of the other operand. The read of an operand that bounds no
+    size excludes nothing: its narrower widths are asked on the family's two kernels only, for
+    the tiles they may allow;
   - (c) tiles: every pair of tile and group products of a family, from 1×1 up to the reference
     kernel's (at least 4 a side), that is not above a pair already derived, in every
     factorization the gene space admits; at the reference kernel's depth and twice it and,
