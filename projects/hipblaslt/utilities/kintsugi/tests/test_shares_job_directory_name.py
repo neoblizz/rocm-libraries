@@ -8,11 +8,14 @@ A case of ``test_shares`` that takes minutes, in a file of its own: a runner tha
 test file one process runs it beside the others.
 """
 
+import pytest
+
 from .advisor_cases import needs_generator
 from .share_cases import one_real_library as _one_real_library
 from .test_zeroshot import needs_scorer
 
 
+@pytest.mark.slow
 @needs_generator
 @needs_scorer
 def test_a_job_named_like_a_directory_the_checker_skips_is_the_job_of_one_host(
