@@ -217,9 +217,11 @@ class Cells:
 def unreported(out_dir, results, how):
     """In a process of its own, which the test ends if it does not end by itself: a pool of
     two libraries on a machine of two slots. ``how``: "no file" (no worker has a file to
-    report its group in) or "first worker" (the first worker's report cannot be written).
-    What the pool gave is written to ``results`` (JSON): per library the type and text of
-    its error, or its outcome."""
+    report its group in; the pool holds one slot, and the second library is submitted once
+    the first has failed) or "first worker" (the first worker's report cannot be written;
+    the two run side by side). What the pool gave is written to ``results`` (JSON): per
+    library its outcome, or whether its error is a RuntimeError, the error's type and its
+    text."""
     from kintsugi.advisor.zeroshot import driver
 
     budget_module._available = lambda: 2
@@ -233,14 +235,20 @@ def unreported(out_dir, results, how):
     shared, found = budget_module.Budget(), {}
     # A call too large for the executor's pipe to hold: a worker reads it before it fails.
     deny = [os.path.join(out_dir, f"earlier-{index:05d}") for index in range(4000)]
-    with driver.library_pool(shared) as submit:
-        futures = [submit(harness.ARCH, label, "NN", out_dir, deny, {}) for label in "ab"]
-        for label, future in zip("ab", futures):
-            error = future.exception(PATIENCE)
-            if error is None:
-                found[label] = future.result()["outcome"]
-            else:
-                found[label] = [type(error).__name__, str(error)]
+
+    def gave(future):
+        error = future.exception(PATIENCE)
+        if error is None:
+            return future.result()["outcome"]
+        return [isinstance(error, RuntimeError), type(error).__name__, str(error)]
+
+    with driver.library_pool(shared, 1 if how == "no file" else None) as submit:
+        if how == "no file":  # the second is submitted once the first is seen to have failed
+            for label in "ab":
+                found[label] = gave(submit(harness.ARCH, label, "NN", out_dir, deny, {}))
+        else:
+            futures = [submit(harness.ARCH, label, "NN", out_dir, deny, {}) for label in "ab"]
+            found.update(zip("ab", map(gave, futures)))
         found["quarantined"] = shared.quarantined
     with shared.slots() as free:
         found["free"] = free

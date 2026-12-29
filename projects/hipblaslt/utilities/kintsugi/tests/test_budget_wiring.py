@@ -671,23 +671,30 @@ def test_a_real_worker_that_cannot_report_its_group_fails_its_library_and_no_oth
     found = json.loads(results.read_text())
     # A worker read its call, large as it is, and failed there, with an error of the
     # library and not a broken pool; the slots are free.
-    kind, text = found["a"]
-    assert kind == "RuntimeError" and "leads no process group: OSError: no " in text
+    real, kind, text = found["a"]
+    assert real is True and kind == "RuntimeError"
     assert found["quarantined"] == 0 and found["free"] == 2
-    if how == "no file":  # nowhere to report a group: no library runs anything
-        assert "no file to report" in text and found["b"] == found["a"]
-        assert found["written"] == []
+    if how == "no file":
+        # Nowhere to report a group: no library runs anything, and the one submitted once
+        # the first had failed, on the one slot the pool may hold, fails as the first did.
+        assert "leads no process group: OSError: no file to report" in text
+        assert found["b"] == found["a"] and found["written"] == []
     else:  # the first worker's report alone: the library beside it is built
-        assert "no space left" in text and found["b"] == "accepted"
+        assert "leads no process group: OSError: no space left" in text
+        assert found["b"] == "accepted"
         assert "b" in found["written"] and "a" not in found["written"]
 
 
 def test_a_withdrawn_future_holds_back_only_the_callbacks_its_own_cancel_calls():
-    future, ran = budget_module._Future(), []
+    future, ran, within = budget_module._Future(), [], []
     inside, go, lock = threading.Event(), threading.Event(), threading.RLock()
     real = future.set_running_or_notify_cancel
 
     def notify():  # the delivery is here between its cancel and its callbacks
+        # Added here, by the delivering thread itself, to the future it has cancelled: it
+        # runs at once as well, and is not held back with the one added before.
+        future.add_done_callback(note("within"))
+        within.extend(ran)
         inside.set()
         assert go.wait(WAIT)
         return real()
@@ -703,18 +710,21 @@ def test_a_withdrawn_future_holds_back_only_the_callbacks_its_own_cancel_calls()
     future.add_done_callback(note("before"))
     delivery = threading.Thread(target=future.withdrawn)
     delivery.start()
-    assert inside.wait(WAIT) and future.cancelled() and ran == []  # held back, not lost
+    assert inside.wait(WAIT) and future.cancelled()
+    # The one added before is held back, not lost; the one added within ran as it was added.
+    assert ran == within == [("within", delivery)]
     with lock:
         # Added to a future that is cancelled already: at once and here, as on a plain
         # future, not handed to the thread that delivers the cancellation.
         future.add_done_callback(during)
-        assert ran == [("during", threading.current_thread())]
+        assert ran[1:] == [("during", threading.current_thread())]
     go.set()
     delivery.join(WAIT)
     future.add_done_callback(note("after"))
     # Each ran once: the earlier one on the delivering thread, after its waiters were told.
-    assert not delivery.is_alive() and [name for name, _ in ran] == ["during", "before", "after"]
-    assert ran[1][1] is delivery and ran[2][1] is threading.current_thread()
+    assert not delivery.is_alive()
+    assert [name for name, _ in ran] == ["within", "during", "before", "after"]
+    assert ran[2][1] is delivery and ran[3][1] is threading.current_thread()
 
 
 @pytest.mark.parametrize("caller", ["leaves", "waits"])
@@ -837,6 +847,7 @@ def test_a_call_nothing_watches_holds_its_slot_until_it_has_ended(machine):
     class Unwatched(ThreadPoolExecutor):
         def submit(self, function, *arguments):
             inner = super().submit(function, *arguments)
+            calls.wait_started(1)  # it runs by now: it can no longer be cancelled instead
             inner.add_done_callback = refuse
             return inner
 
@@ -1742,8 +1753,12 @@ def test_a_late_helper_that_dies_fails_its_library_as_one_of_an_exact_count_does
 ):
     outcomes = {}
     for name, mode in (("exact", 1), ("spare", driver.SPARE)):
+        meet = tmp_path / f"meet-{name}"
+        meet.mkdir()
         shared = budget_module.Budget(8)
-        result = job(tmp_path, monkeypatch, name, shared, mode, {"die": "a NT"}, labels=("a",))
+        # The eight processes meet first: every library has started a helper by then.
+        steering = {"die": "a NT", "meet": [str(meet), 8]}
+        result = job(tmp_path, monkeypatch, name, shared, mode, steering, labels=("a",))
         root = Path(result["out_dir"])
         records = {
             path.name: json.loads(path.read_text()) for path in sorted(root.glob("a/record_*.json"))

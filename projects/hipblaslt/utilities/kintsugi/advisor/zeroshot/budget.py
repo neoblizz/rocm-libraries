@@ -869,10 +869,15 @@ class _Future(Future):
     _held = None  # (thread, callbacks) while ``withdrawn`` cancels it on that thread
 
     def add_done_callback(self, fn):
+        if self.done():
+            # Cancelled or finished already: it runs at once where it is added, as on a
+            # plain future, also on the thread that is delivering the cancellation.
+            return super().add_done_callback(fn)
+
         def deliver(future):
-            # Held back only when ``withdrawn``'s own cancel calls it, on its thread: the
-            # list is that thread's alone. A callback added to a future that is cancelled
-            # already runs at once where it is added, as on a plain future.
+            # Added while the future was pending. Held back only when ``withdrawn``'s own
+            # cancel calls it, on its thread: the list is that thread's alone. If another
+            # thread cancelled the future as this was added, it runs where it is added.
             held = self._held
             if held is not None and held[0] == threading.get_ident():
                 held[1].append(fn)
