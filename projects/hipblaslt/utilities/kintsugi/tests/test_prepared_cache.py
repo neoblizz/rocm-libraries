@@ -612,7 +612,7 @@ def test_a_build_that_names_no_cache_uses_the_environment_s_as_before(
     monkeypatch.setattr(coverage, "_CACHE_DIR_SET", False)
     monkeypatch.setenv(coverage.CACHE_ENV, str(named))
     assert run("--out", tmp_path / "jobs" / "job") == 0
-    assert "\nCOMPLETE: 4 libraries" in capsys.readouterr().out
+    assert "\nCHECKS PASSED: 4 libraries" in capsys.readouterr().out
     assert probed(target, 1) and kinds(named) == ["matrix", "variants"]
     assert coverage.CACHE_DIR is None and coverage.CACHE_READ_ONLY is False
 
@@ -645,7 +645,7 @@ def test_a_build_reads_a_prepared_cache_without_probing_or_writing(
     # A build that probes: four base libraries and the library of the served MX case.
     assert run("--out", tmp_path / "probing" / "job") == 0
     said = capsys.readouterr().out
-    assert "\nCOMPLETE: 5 libraries" in said and probes_said(said) and probed(target, 1)
+    assert "\nCHECKS PASSED: 5 libraries" in said and probes_said(said) and probed(target, 1)
     planned = list(handed)
     assert [given.get("mx", {}).get("case") for _, _, given in planned].count(
         mx.case_id(SCALED)
@@ -661,7 +661,7 @@ def test_a_build_reads_a_prepared_cache_without_probing_or_writing(
         out = tmp_path / name / "job"
         assert run("--out", out, "--coverage-cache", target.cache, *options) == 0
         said = capsys.readouterr().out
-        assert "\nCOMPLETE: 5 libraries" in said and not probes_said(said)
+        assert "\nCHECKS PASSED: 5 libraries" in said and not probes_said(said)
         assert probed(target, 2) and snapshot(target.cache) == held, name
         # Every library's process is given what the probing build gave it: the same
         # libraries in the same order, the MX library with the same kernel plan.
@@ -706,7 +706,7 @@ def test_a_job_planned_from_a_prepared_cache_is_the_job_planned_from_probes(
     harness.install(monkeypatch, (LABEL,))  # the libraries: stub synthesis in spawned processes
     fresh(monkeypatch)
     probing = harness.build(tmp_path / "probing" / "job", 2)
-    assert probed(target, 1) and probing["verdict"]["status"] == "complete"
+    assert probed(target, 1) and probing["verdict"]["status"] == "checks_passed"
     fresh(monkeypatch)
     coverage.set_cache_dir(target.cache)
     assert coverage.prepare(ARCH)["complete"] is True and probed(target, 2)
@@ -722,4 +722,4 @@ def test_a_job_planned_from_a_prepared_cache_is_the_job_planned_from_probes(
     assert harness.comparable(reading) == harness.comparable(probing)
     compared = identity.compare(Path(probing["out_dir"]), Path(reading["out_dir"]))
     assert compared["identical"] is True, compared["differences"]
-    assert compared["verdicts"] == ["complete", "complete"]
+    assert compared["verdicts"] == ["checks_passed", "checks_passed"]
