@@ -207,6 +207,7 @@ class Selection:
         self.variants = None
         self.mx_cases = None  # the MX restriction of the job (mx.scope_cases), once resolved
         self._mx = {}  # type -> its MX cases the job builds and leaves out
+        self._offending = {}  # type -> what the job would build for it against a stated field
         self.questions = []
         pending = dict(stated)
         # The MCP has already parsed the description and chosen the CPU library path.
@@ -359,9 +360,7 @@ class Selection:
                     elif hits:
                         near.append(f"{label}+{name} would include {', '.join(rest)}")
         try:
-            scaled, unserved = self._mx_matching(
-                served, base, meets, typed, defaults, near, partial, {*kept, *forms}
-            )
+            scaled, unserved = self._mx_matching(served, base, meets, typed)
         except (LookupError, ValueError, RuntimeError, ImportError, OSError) as error:
             return [], [], {}, f"the build cannot list its MX cases ({error})"
         if partial:
@@ -404,22 +403,24 @@ class Selection:
                 reason += f". {_sentence(NO_FORMS)}"
         return [], [], {}, reason or "no library the driver builds has these fields together"
 
-    def _mx_matching(self, served, base, meets, typed, defaults, near, partial, selected):
-        """Judge the MX cases of the served types by the stated fields an MX case sets.
+    def _mx_matching(self, served, base, meets, typed):
+        """Judge the MX cases of the served types by the stated fields.
 
-        Fills ``self._mx``: per type, the served cases whose library holds those fields (the
-        job builds them) and the cases a job answers for that do not (its scope leaves them
-        out). Returns ``(types, unserved)``: the types with a served case that holds every
-        stated field, built beside the type's base libraries as a form is, and the cases that
-        would hold them all but are not served. A type whose base libraries would contradict a
-        stated field is added to ``near``, as a form's is. A type that is ``selected`` by its
-        base libraries or a form, or by an MX case, and whose built MX cases would contradict
-        another stated field (a layout, say) is added to ``partial``: the driver builds them
-        whatever selects the type.
+        Fills ``self._mx``, per type: ``required``, the served cases whose library holds the
+        stated fields an MX case sets (the job builds them); ``excluded``, the cases the job's
+        scope leaves out: a served case that does not hold those fields, and a case that is not
+        served and does not hold every stated field (decision 3: such a case is not gated).
+        ``self._offending``, per type: what the job would build for it that contradicts a
+        stated field, its built MX cases and, for a type an MX case selects, its base
+        libraries; ``resolve`` refuses the request if a type it still selects has any.
+        Returns ``(types, unserved)``: the types with a served case that holds every stated
+        field, built beside the type's base libraries as a form is, and the cases that would
+        hold them all but are not served.
         """
         mx = coverage.mx_module()
         names = [name for name in self.problem if set(_keys(name)) & set(mx.PROBLEM_KEYS)]
-        self._mx = {}
+        others = [name for name in self.problem if name not in names]
+        self._mx, self._offending = {}, {}
         if not names:
             return set(), []
         found = coverage.mx_matrix(self.request.arch)
@@ -431,45 +432,47 @@ class Selection:
                 plain = base[label].get(case.layout) or _scheduled(label, case.layout)
                 if plain and not mx.plain(case):
                     every.append((verdict, {**plain, **mx.problem(case)}))
-            held = [(verdict, fields) for verdict, fields in every if meets(fields, names)]
-            built = [(verdict, fields) for verdict, fields in held if verdict["status"] == "served"]
-            kept = {verdict["case"] for verdict, _ in held}
+            built = [
+                (verdict, fields)
+                for verdict, fields in every
+                if verdict["status"] == "served" and meets(fields, names)
+            ]
+            gated = {verdict["case"] for verdict, _ in built} | {
+                verdict["case"]
+                for verdict, fields in every
+                if verdict["status"] != "served" and meets(fields)
+            }
             self._mx[label] = {
                 "required": [verdict["case"] for verdict, _ in built],
                 "excluded": [
                     verdict["case"]
                     for verdict, _ in every
-                    if verdict["status"] != "excluded" and verdict["case"] not in kept
+                    if verdict["status"] != "excluded" and verdict["case"] not in gated
                 ],
             }
             hits = [verdict["case"] for verdict, fields in built if meets(fields)]
-            varying = {
-                key
-                for key in self.problem
-                if len({repr(_value(key, f, defaults)) for f in base[label].values()}) > 1
-            }
-            rest = [verdict["case"] for verdict, fields in built if not meets(fields)]
-            contradicted = [
-                verdict["case"] for verdict, fields in built if typed(fields) and not meets(fields)
+            offending = [
+                f"MX {verdict['case']}"
+                for verdict, fields in built
+                if typed(fields) and not meets(fields)
             ]
-            if contradicted and (label in selected or hits):
-                partial.append(f"{label} would include MX {', '.join(contradicted[:3])}")
-                continue
-            rest += [
-                f"{label} {layout}"
-                for layout, fields in base[label].items()
-                if not meets(fields, varying)
-            ]
-            if hits and not rest:
+            if hits:
                 chosen.add(label)
-            elif hits:
-                near.append(f"the MX cases of {label} would include {', '.join(rest[:3])}")
+                # The base libraries are built beside the cases: they hold every stated field
+                # but the MX ones.
+                offending += [
+                    f"{label} {layout}"
+                    for layout, fields in base[label].items()
+                    if not meets(fields, others)
+                ]
             else:
                 unserved += [
                     verdict
-                    for verdict, fields in held
+                    for verdict, fields in every
                     if verdict["status"] != "served" and meets(fields)
                 ]
+            if offending:
+                self._offending[label] = offending
         return chosen, unserved
 
     def _mx_scope(self, served):
@@ -505,7 +508,7 @@ class Selection:
         request = self.request
         served, excluded = driver.served_types(request.arch)
         forms = {}
-        self.mx_cases, self._mx = None, {}
+        self.mx_cases, self._mx, self._offending = None, {}, {}
         if self.types or self.problem:
             served, excluded, forms, reason = self._matching(served, excluded)
             if reason:
@@ -519,6 +522,14 @@ class Selection:
                 else:
                     kept.append(row)
             served, excluded = kept, outside + excluded
+        # After every type-level filter: a type still selected builds all it would include.
+        offending = [
+            f"{row['type']} would include {', '.join(self._offending[row['type']][:3])}"
+            for row in served
+            if self._offending.get(row["type"])
+        ]
+        if offending:
+            return self._excluded(f"{EVERY_LAYOUT}. {'; '.join(offending[:3])}")
         if not served and not excluded:
             return self._excluded("no matching row of TensileLite's typed-GEMM table")
         names = {name for row in served for name in forms.get(row["type"], ())}

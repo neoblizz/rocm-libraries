@@ -1238,6 +1238,40 @@ def test_an_mx_case_that_contradicts_a_stated_layout_is_refused(server):
     assert swizzled["case"] in question[0]
     result = built(server, [FP4], a_type="fp4", mx=False)
     assert [row["mx"] for row in result["mx_libraries"]] == [swizzled["case"]]
+    server.jobs.jobs.clear()
+    # The case holds trans_a=true; the base library the job builds beside it does not.
+    question = refused(server, "every served layout", a_type="fp4", mx=False, trans_a=True)
+    assert f"{FP4} NN" in question[0] and swizzled["case"] not in question[0]
+
+
+@needs_generator
+def test_a_gap_that_contradicts_a_stated_layout_is_left_out_of_the_scope(server):
+    from .test_mx import PRE, case, mx_row
+
+    served, gap = mx_row(case(MIXED, "TN", PRE, PRE)), mx_row(case(MIXED, "NN", PRE, PRE), "gap")
+    mx_cases(served, gap)
+    rows = {row["type"]: row for row in coverage.matrix(ARCH)}
+    rows[MIXED]["layouts"] = {"TN": {"status": "served"}}
+    result = built(server, [MIXED], a_type="fp8", mx=True, trans_a=True)
+    assert [row["mx"] for row in result["mx_libraries"]] == [served["case"]]
+    assert result["scope"]["mx_cases"] == {"required": [served["case"]], "excluded": [gap["case"]]}
+
+
+@needs_generator
+def test_a_type_outside_the_batch_range_does_not_veto_the_others(server, monkeypatch):
+    serve(server, FP4, REAL_FIELDS(FP4))
+    _, swizzled, _, _ = _mx_rows()  # a TN case: it contradicts trans_a=false
+    mx_cases(swizzled)
+    for row in coverage.matrix(ARCH):
+        row["layouts"] = {"NN": {"status": "served"}}
+    sampler(monkeypatch, lambda label: {"batch": [1, 16 if label == FP4 else 32]})
+    words = {"all_types": True, "mx": False, "trans_a": False}
+    result = built(server, list(FIELDS), batch=32, **words)
+    assert result["mx_libraries"] == [] and "mx_cases" not in result["scope"]
+    server.jobs.jobs.clear()
+    # Within its range the type is selected, and its TN case refuses the request.
+    question = refused(server, "every served layout", batch=16, **words)
+    assert swizzled["case"] in question[0]
 
 
 @needs_generator
