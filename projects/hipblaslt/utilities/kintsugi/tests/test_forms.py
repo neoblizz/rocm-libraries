@@ -106,6 +106,8 @@ def install(monkeypatch, forms, labels=(F16,), fail=(), layouts=("NN", "TN"), ep
         coverage, "_MATRIX", {ARCH: [row(label, "served", layouts=layouts) for label in labels]}
     )
     monkeypatch.setattr(coverage, "_VARIANTS", {ARCH: rows})
+    # Listed for whatever owners are registered now: an earlier test's must not drop them.
+    monkeypatch.setattr(coverage, "_VARIANT_OWNERS", {})
     monkeypatch.setattr(driver, "ProcessPoolExecutor", fakes.Pool)
     fakes.Pool.worker = worker(fail, epilogue)
     monkeypatch.setattr(scoring, "probe_native", fakes.probe(True))
