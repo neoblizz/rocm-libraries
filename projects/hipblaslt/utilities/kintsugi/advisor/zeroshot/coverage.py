@@ -1450,11 +1450,12 @@ def job_mx_cases(record):
     job = record.get("result", record) if isinstance(record, dict) else None
     scope = job.get("scope") if isinstance(job, dict) else None
     found = scope.get("mx_cases") if isinstance(scope, dict) else None
-    effective = job.get("effective_request") if isinstance(job, dict) else None
-    if effective is not None and not isinstance(effective, dict):
+    stated = isinstance(job, dict) and "effective_request" in job
+    effective = job["effective_request"] if stated else None
+    if stated and not isinstance(effective, dict):
         raise JobError("effective_request must be an object")
     # A job built from a request records the restriction in both, or in neither.
-    if effective is not None and effective.get("mx_cases") != found:
+    if stated and effective.get("mx_cases") != found:
         raise JobError("scope.mx_cases is not the effective request's mx_cases")
     if found is None:
         return None
