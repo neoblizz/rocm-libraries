@@ -45,6 +45,8 @@ import pytest
 def test_work(name):
     for runtime in ("HIP", "ROCR", "CUDA"):
         assert os.environ[runtime + "_VISIBLE_DEVICES"] == "-1"
+    for library in ("OMP", "OPENBLAS", "MKL"):
+        assert os.environ[library + "_NUM_THREADS"] == "1"
     with open("ran", "a") as log:
         print(name, file=log)
     assert name != os.environ.get("FAIL_CASE"), "deliberate failure"
@@ -73,6 +75,10 @@ def test_work(name):
     assert result.returncode == 0, result.stdout + result.stderr
     log = utility.parent / "ran"
     assert log.read_text().splitlines() == ["clock", "memory", "slow", "quick"]
+    timed = run("--timing", "--coverage")
+    assert timed.returncode == 2 and "without coverage" in timed.stderr
+    duplicate = run("utility")
+    assert duplicate.returncode == 2 and "duplicate suite" in duplicate.stderr
     empty = run("--fast", "--", "-m", "slow")
     assert empty.returncode != 0
     env["FAIL_CASE"] = "quick"

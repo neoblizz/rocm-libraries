@@ -406,7 +406,9 @@ With a group flag, the runner intersects a pytest `-m` expression with that grou
 Install the utility's `test` extra for pytest-cov and parallel workers. With pytest-xdist
 the runner assigns whole files to workers and uses up to eight workers within the CPU
 allocation. Set `KINTSUGI_TEST_WORKERS` to override the count or to `1` for serial runs.
-`KINTSUGI_TEST_TIMEOUT` bounds each suite in seconds, 1,800 by default or 7,200 under coverage.
+`KINTSUGI_TEST_TIMEOUT` sets a time limit in seconds per suite, shared across its groups.
+Focused pytest invocations and `--timing` default to 1,800 seconds. Allowing for real
+library builds, the other runs default to 7,200 seconds, or 21,600 under coverage.
 
 For full coverage provide built rocisa, the shipped logic tree, origami-score and Chromium
 as described in the [utility test setup](../../../utilities/kintsugi/README.md#tests).
@@ -414,7 +416,8 @@ Each run starts with an empty coverage database. It measures Python in both tree
 subprocesses and the launcher, and omits the tests themselves. The full check requires
 **more than 95%** of executable lines and **more than 95%** of branch exits, before rounding.
 Request one suite, `--fast --coverage` or `--slow --coverage` for a partial report. Set
-`KINTSUGI_COVERAGE_JSON` to save the report to a file.
+`KINTSUGI_COVERAGE_JSON` to save the report to a file. Each requested group must select
+at least one test, including when you pass an additional pytest filter.
 
 `KINTSUGI_TEST_NO_SKIP=1` fails a selected test that skips for a known prerequisite.
 Coverage enables this by default. Use `KINTSUGI_TEST_NO_SKIP=all` to fail on every skip

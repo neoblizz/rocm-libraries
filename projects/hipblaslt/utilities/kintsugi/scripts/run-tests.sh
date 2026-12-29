@@ -6,7 +6,7 @@
 #
 # With no selection, run each suite in three disjoint groups. A focused pytest invocation
 # after -- runs once, as given. Keep time and memory budgets out of xdist and coverage.
-# KINTSUGI_TEST_TIMEOUT bounds each suite (1800 s, 7200 s under coverage).
+# KINTSUGI_TEST_TIMEOUT bounds the total time per suite, across all selected groups.
 # KINTSUGI_TEST_WORKERS=1 runs serially.
 
 set -u
@@ -18,7 +18,9 @@ mode=full
 trace=0
 while (( $# )); do
     case "$1" in
-        tensilelite | utility) suites+=("$1") ;;
+        tensilelite | utility)
+            if [[ " ${suites[*]} " == *" $1 "* ]]; then echo "duplicate suite: $1" >&2; exit 2; fi
+            suites+=("$1") ;;
         --fast | --slow | --timing)
             if [[ $mode != full ]]; then echo "choose one workload" >&2; exit 2; fi
             mode=${1#--} ;;
@@ -61,7 +63,10 @@ if [[ -z $workers ]]; then
         workers=$(( cpus > 16 ? 8 : cpus > 1 ? cpus / 2 : 1 ))
     fi
 fi
-limit=${KINTSUGI_TEST_TIMEOUT:-$((trace ? 7200 : 1800))}
+# The real library builds alone can take over 40 minutes on eight workers.
+limit=$((trace ? 21600 : 7200))
+if [[ $mode == custom || $mode == timing ]]; then limit=1800; fi
+limit=${KINTSUGI_TEST_TIMEOUT:-$limit}
 if [[ ! $workers =~ ^[1-9][0-9]*$ || ! $limit =~ ^[1-9][0-9]*$ ]]; then
     echo "KINTSUGI_TEST_WORKERS and KINTSUGI_TEST_TIMEOUT must be positive integers" >&2
     exit 2
