@@ -1348,7 +1348,11 @@ def _shared(kind, memo, arch, compute, progress, extra=None):
     from . import discovery
 
     def produce():
-        clean = lambda: discovery.unrefused(compute, f"{kind} of {arch}")  # noqa: E731
+        def clean():
+            if CACHE_READ_ONLY and progress and _cache_dir() is not None:
+                progress(f"the cache that is only read holds no {kind} of {arch}: probing")
+            return discovery.unrefused(compute, f"{kind} of {arch}")
+
         return _cached(kind, arch, clean, extra)
 
     return discovery.once(kind, memo, arch, produce, progress, CoverageError)

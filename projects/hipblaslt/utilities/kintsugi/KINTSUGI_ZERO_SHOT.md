@@ -264,13 +264,14 @@ hand.
   probed, in the cache's own encoding, where a tuple is no list. An entry that is not is removed, and so
   is every entry of a run in which the guard refused a read. With `--read-only-cache`
   (`coverage.set_cache_dir(path, read_only=True)`) a build reads the entries and creates or replaces
-  nothing in the directory, not even the directory: what the cache does not hold it probes for itself and
-  does not keep, and the MX probe processes it starts are given no cache. So any number of builds, on any
-  hosts, can plan from one prepared cache, and each plans from the rows it would have probed: the job is
-  the same (`tests/test_prepared_cache.py`). The cache must lie apart from the job's parent directory.
-  What stands beside a job is an earlier job to the build's guard, so every read of it would be refused;
-  the driver refuses such a directory, when the command names it or reads it only, before it makes
-  anything. A build that gives none of these options uses the environment's cache as before.
+  nothing in the directory, not even the directory: what the cache does not hold it names in its progress,
+  probes for itself and does not keep, and the MX probe processes it starts are given no cache. So any
+  number of builds, on any hosts, can plan from one prepared cache, and each plans from the rows it would
+  have probed: the job is the same (`tests/test_prepared_cache.py`). The cache must lie apart from the
+  job's parent directory. What stands beside a job is an earlier job to the build's guard, so every read
+  of it would be refused; the driver refuses such a directory, when the command names it or reads it
+  only, before it makes anything. A build that gives none of these options uses the environment's cache
+  as before.
 - A build probes the forms before it synthesizes any library, so a failure there leaves no library
   without a job record. Each type's forms still run in a process of their own, and one that dies is
   still isolated down to the form that killed it; that process is now a probe process like the

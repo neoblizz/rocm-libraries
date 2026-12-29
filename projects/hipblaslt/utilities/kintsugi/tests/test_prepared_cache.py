@@ -457,7 +457,10 @@ def test_a_build_reads_a_prepared_cache_without_probing_or_writing(
     target.keys["source"] = "another tree"
     fresh(monkeypatch)
     assert run("--out", jobs / "other", "--coverage-cache", target.cache, "--read-only-cache") == 0
-    assert "probing" in capsys.readouterr().out
+    said = capsys.readouterr().out
+    for kind in ("matrix", "variants"):  # the build says what it did not find
+        assert f"the cache that is only read holds no {kind} of {ARCH}: probing" in said
+    assert f"probing the MX cases of {LABEL} on {ARCH}" in said
     assert probed(target, 2) and snapshot(target.cache) == held
     job = json.loads((jobs / "other" / "zero-shot-job.json").read_text())
     assert job["timing"]["discovery"]["matrix"]["computed"] is True
