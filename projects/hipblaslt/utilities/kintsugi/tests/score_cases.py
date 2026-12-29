@@ -10,6 +10,7 @@ import multiprocessing
 import os
 import threading
 import time
+import types
 
 import numpy as np
 from kintsugi.advisor.zeroshot import oracle as oracle_module
@@ -63,6 +64,38 @@ class StubScorer:
         return np.array(
             [next((row for row in order if admitted[row][x]), -1) for x in range(len(shapes))]
         )
+
+
+class ScoredScorer(StubScorer):
+    """A scorer that ranks with a table of latencies (kernels x sizes; ``inf``: rejected), as
+    the runtime's order does: the scored members by latency, then the rejected ones by
+    descending tile intensity, each stable in the members' order.
+
+    The table is the scorer's profile, so a helper builds its equal from it (``recipe``).
+    """
+
+    def __init__(self, arch, problem_type, snapshot=None):
+        super().__init__(arch, problem_type)
+        self.table = np.array(snapshot["latency"], dtype=float)
+        self.profile = types.SimpleNamespace(snapshot=lambda: snapshot)
+
+    def picks(self, solutions, shapes, admitted, members=None):
+        members = range(len(solutions)) if members is None else list(members)
+        assert self.table.shape == (len(solutions), len(shapes))
+
+        def intensity(row):
+            m, n, k = (solutions[row][name] for name in ("MacroTile0", "MacroTile1", "DepthU"))
+            return 2.0 * m * n * k / (m * k + n * k + m * n)
+
+        self.calls += len(members) * len(shapes)
+        fallback = sorted(members, key=lambda row: -intensity(row))
+        out = []
+        for x in range(len(shapes)):
+            scored = [row for row in members if np.isfinite(self.table[row, x])]
+            order = sorted(scored, key=lambda row: self.table[row, x])
+            order += [row for row in fallback if row not in scored]
+            out.append(next((row for row in order if admitted[row][x]), -1))
+        return np.array(out)
 
 
 class ElsewhereScorer(StubScorer):

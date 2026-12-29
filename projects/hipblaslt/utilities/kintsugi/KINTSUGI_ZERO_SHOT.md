@@ -226,6 +226,12 @@ hand.
 - A layout-independent exclusion is copied to every layout.
 - For a type served in NN, each other layout re-derives and assembles NN's kind of kernel
   (`_same_kernel`). It falls back to a full probe only if that fails.
+- A type's row carries the details of **one layout** (`origami_scoreable`, `seeding`): those of the first
+  served layout Origami scores, else of the first served layout, else NN's (NN is the first layout), so
+  the form probes of every layout start from a matrix instruction whenever a served layout uses one; the
+  expanded grid search of a form still takes that one instruction, whatever the other layouts use. The
+  request preview lists a type as `origami_unscoreable` when any served layout of it is not
+  Origami-scoreable.
 - A full `Synthesis` per layout pushed gfx1201 past 20 minutes. The matrix now takes about 8 min of CPU on
   gfx1201 and about 2.5 min on gfx942. It is kept per process, and on disk with `--coverage-cache`.
 - Callers that ask for the same architecture at the same time share one enumeration (`discovery.once`):

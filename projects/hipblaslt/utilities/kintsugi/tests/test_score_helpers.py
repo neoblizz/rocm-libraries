@@ -6,16 +6,20 @@ refusal, launch and call counts and records with any number of helpers, and what
 failing helper does. The helpers are real spawned processes; the scorer is a stub, and
 Origami's where it is available. Nothing here tests what a kernel computes."""
 
+import copy
 import json
 import re
+import types
 from pathlib import Path
 
 import numpy as np
 import pytest
-from kintsugi.advisor.zeroshot import guard, helpers, score_helpers
+from kintsugi.advisor.zeroshot import guard, helpers, score_helpers, shapes
 
+from . import pick_cases
 from . import score_cases as cases
 from .advisor_cases import needs_generator
+from .parallel_harness import stage_facts
 from .test_zeroshot import needs_scorer
 
 ARCH = "gfx1201"
@@ -98,6 +102,7 @@ def test_scoring_is_the_same_with_any_number_of_helpers(count, every_request, mo
     assert report["clean"] and len(report["helpers"]) == count
     assert all(same_arrays(a, b) for a, b in zip(found, expected))
     assert found_kept == kept  # counts, and the order reasons and sizes first appeared in
+    assert shared.helpers is pool
     # three requests went to the helpers in blocks; the single kernel stayed in this process
     assert [name for name, _ in blocks] == ["score"] * 3
     assert all(len(arguments) > 4 for _, arguments in blocks)
@@ -162,11 +167,13 @@ def test_a_helper_that_dies_or_fails_while_scoring_fails_the_request(every_reque
         # no count of the failed request was kept, and the pool takes no more work
         assert (shared.refusals, shared.launch["kernel_sizes"]) == before
         assert shared.scorer.calls == 0 and shared._last_launchable is None
+        assert shared.helpers is pool
         with pytest.raises(helpers.HelperError):
             shared._utility(cases.kernels(TILES), cases.sizes(37))
     finally:
         report = pool.close()
-    assert tile == cases.BOOM or not report["clean"]
+    # a helper that reported an exception still exits cleanly; a dead one does not
+    assert report["clean"] is (tile == cases.BOOM)
 
 
 @pytest.mark.parametrize(
@@ -207,54 +214,149 @@ def test_a_helper_that_loaded_another_scorer_module_scores_nothing(every_request
 # --- the MAC fallback selection --------------------------------------------------------------
 
 
-def fallback(pool):
-    """A fallback selection over kernels Origami rejects: several greedy steps."""
+# What ranks the kernels: the stub's order by tile alone, or latencies at the scored sizes.
+RANKED = ("tile", "latency")
+
+
+def fallback_inputs(scored=6):
+    """``(latency, admitted, efficiency)`` of 23 kernels at 60 sizes. Origami scores the
+    first ``scored`` sizes and rejects every kernel at the others."""
     rng = np.random.default_rng(7)
+    shape = (len(TILES), 60)
+    latency = np.full(shape, np.inf)
+    drawn = rng.random((shape[0], 6))
+    latency[:, :scored] = drawn[:, :scored]
+    admitted = rng.random(shape) < 0.4
+    efficiency = np.where(admitted, rng.random(shape), 0.0)
+    return latency, admitted, efficiency
+
+
+def fallback(pool, ranked="tile", scored=6):
+    """A fallback selection over those kernels: several greedy steps. With ``latency`` the
+    scorer ranks with the latencies, in this process and, rebuilt from its profile, in every
+    helper."""
     stub = cases.StubSynthesis(pool)
     stub.kernels = cases.kernels(TILES)
     stub.train = cases.sizes(60)
-    shape = (len(stub.kernels), len(stub.train))
-    stub.lat = np.full(shape, np.inf)
-    stub.lat[:, :6] = rng.random((shape[0], 6))  # the sizes Origami does score
-    stub.adm = rng.random(shape) < 0.4
-    efficiency = np.where(stub.adm, rng.random(shape), 0.0)
-    chosen, _, trace, served = stub.choose_fallback(list(range(shape[0])), efficiency)
+    stub.lat, stub.adm, efficiency = fallback_inputs(scored)
+    if ranked == "latency":
+        table = {"latency": stub.lat.tolist()}
+        stub.scorer = cases.ScoredScorer(stub.arch, stub.logic_type, snapshot=table)
+    chosen, _, trace, served = stub.choose_fallback(list(range(len(TILES))), efficiency)
     return chosen, trace, served
 
 
-@pytest.mark.parametrize("count", (1, 3))
-def test_the_fallback_selection_is_the_same_with_trials_side_by_side(
-    count, every_request, monkeypatch
-):
-    chosen, trace, served = fallback(None)
-    assert len(chosen) > 3 and trace[-1].get("stop")
+def serves_the_fastest(chosen, served, latency, admitted, efficiency, tie=0.0, scored=6):
+    """Whether each scored size is served by an admitted kernel of ``chosen`` with the least
+    latency there (by nothing, if the set admits none). ``tie``: the latency difference
+    within which the ranking's tie-breaks, not the latency, order two kernels."""
+    for x in range(scored):
+        able = [k for k in chosen if admitted[k, x]]
+        least = min((latency[k, x] for k in able), default=None)
+        winners = [efficiency[k, x] for k in able if latency[k, x] <= least + tie]
+        if served[x] not in (winners or [0.0]):
+            return False
+    return True
 
-    blocks = mapped(monkeypatch)
-    pool = helpers.HelperPool(count)
-    try:
-        found = fallback(pool)
-    finally:
-        report = pool.close()
-    assert report["clean"]
-    assert found[0] == chosen and found[1] == trace and np.array_equal(found[2], served)
-    # one map per greedy step, the last one finding no kernel; each trial sent once, in order
+
+def same_trials(blocks, chosen, kernels):
+    """One map per greedy step, the last one finding no kernel; each trial sent once, in
+    the kernels' order."""
     assert [name for name, _ in blocks] == ["trial"] * (len(chosen) + 1)
     for step, (_, arguments) in enumerate(blocks):
         assert all(members == chosen[:step] for members, _ in arguments)
         trials = [kernel for _, candidates in arguments for kernel in candidates]
-        assert trials == [k for k in range(len(TILES)) if k not in chosen[:step]]
+        assert trials == [k for k in range(kernels) if k not in chosen[:step]]
 
 
-def test_small_steps_are_replayed_in_process(monkeypatch):
+@pytest.mark.parametrize("ranked", RANKED)
+@pytest.mark.parametrize("count", (1, 3))
+def test_the_fallback_selection_is_the_same_with_trials_side_by_side(
+    count, ranked, every_request, monkeypatch
+):
+    chosen, trace, served = fallback(None, ranked)
+    assert len(chosen) > 3 and trace[-1].get("stop")
+    if ranked == "latency":
+        # the latencies decide what each scored size is served by
+        assert serves_the_fastest(chosen, served, *fallback_inputs())
+        unscored = fallback(None, ranked, scored=0)
+        assert not np.array_equal(served[:6], unscored[2][:6])
+
+    blocks = mapped(monkeypatch)
+    pool = helpers.HelperPool(count)
+    try:
+        found = fallback(pool, ranked)
+    finally:
+        report = pool.close()
+    assert report["clean"]
+    assert found[0] == chosen and found[1] == trace and np.array_equal(found[2], served)
+    same_trials(blocks, chosen, len(TILES))
+
+
+@pytest.mark.parametrize("ranked", RANKED)
+def test_small_steps_are_replayed_in_process(ranked, monkeypatch):
     blocks = mapped(monkeypatch)
     pool = helpers.HelperPool(1)
     try:
         assert len(TILES) * 60 < score_helpers.SPLIT_PAIRS
-        found = fallback(pool)
+        found = fallback(pool, ranked)
     finally:
         assert pool.close()["helpers"] == []
-    expected = fallback(None)
+    expected = fallback(None, ranked)
     assert found[:2] == expected[:2] and np.array_equal(found[2], expected[2]) and not blocks
+
+
+@needs_generator
+@needs_scorer
+@pytest.mark.parametrize("count", (1, 3))
+def test_the_runtime_scorers_fallback_selection_is_the_same_with_trials_side_by_side(
+    count, every_request, monkeypatch
+):
+    """The selection above with ``RuntimeScorer.picks`` over stored kernels, in this process
+    and by scorers the helpers rebuild. Every kernel loads B non-temporally: Origami scores
+    such a kernel at a size of few rows, many columns and K a multiple of 64 FP16 elements,
+    and rejects it elsewhere. Six sizes are of that kind and 54 are not."""
+    rng = np.random.default_rng(7)
+    tiles = [(m, n, 64) for m in (16, 32, 64, 128) for n in (16, 32, 64, 128)]
+    tiles += [(m, n, 128) for m in (16, 32, 64) for n in (16, 32, 64)]
+    tiles = [tiles[index] for index in rng.permutation(len(tiles))[: len(TILES)]]
+    hints = {"NonTemporalB": 4, "TemporalHintB": 1}  # by either modifier of the assembler
+    states = [pick_cases.kernel(ARCH, index, tile, **hints) for index, tile in enumerate(tiles)]
+    scored = ((16, 128, 64), (16, 256, 128), (32, 256, 64), (32, 512, 192), (8, 64, 256))
+    scored += ((24, 192, 320),)
+    sizes = [{"m": m, "n": n, "k": k, "batch": 1} for m, n, k in scored] + cases.sizes(54, 1)
+    shape = (len(states), len(sizes))
+    admitted = rng.random(shape) < 0.4
+    efficiency = np.where(admitted, rng.random(shape), 0.0)
+
+    def select(pool):
+        search = copy.copy(pick_cases.synthesis(ARCH))
+        search.kernels = [types.SimpleNamespace(state=state) for state in states]
+        search.train, search.adm, search.helpers = sizes, admitted, pool
+        chosen, _, trace, served = search.choose_fallback(list(range(shape[0])), efficiency)
+        return chosen, trace, served, search
+
+    chosen, trace, served, search = select(None)
+    assert type(search.scorer).__name__ == "RuntimeScorer"
+    problems = shapes.to_problems(sizes)
+    latency, reasons = search.scorer.matrix(search.stored(range(shape[0])), problems)
+    assert np.isfinite(latency[:, :6]).all() and np.isinf(latency[:, 6:]).all()
+    # every other pair is one Origami's model rejects, not one the scorer cannot rank
+    assert reasons == {"the model rejected the launch": shape[0] * 54}
+    assert len(chosen) > 1 and trace[-1].get("stop")
+    # Origami takes latencies within 1e-9 cycles as tied; the matrix is in microseconds
+    tie = 1e-9 / (search.scorer.profile.hardware["compute_clock_ghz"] * 1000)
+    assert serves_the_fastest(chosen, served, latency, admitted, efficiency, tie)
+
+    blocks = mapped(monkeypatch)
+    pool = helpers.HelperPool(count)
+    try:
+        found = select(pool)
+    finally:
+        report = pool.close()
+    assert report["clean"] and len(report["helpers"]) == count
+    assert found[0] == chosen and found[1] == trace and np.array_equal(found[2], served)
+    same_trials(blocks, chosen, shape[0])
 
 
 # --- Origami's scorer and TensileLite's generator --------------------------------------------
@@ -350,8 +452,11 @@ def library(out, label, layout, rounds, count):
     uids = [str(kernel.pop("solution_uid")) for kernel in record["kernels"]]
     # every kernel's UID is on its solution, in the record's order, before the UIDs are masked
     assert len(set(uids)) == len(uids) and re.findall(r"SolutionUID: (\S+)", text) == uids
-    for volatile in ("elapsed_s", "logic_file", "timing"):
+    for volatile in ("elapsed_s", "logic_file"):
         record.pop(volatile)
+    # The stage record stays, without what it measured: the stages in order, their facts and
+    # the derivations and scorer calls of each.
+    record["timing"] = stage_facts(record["timing"])
     record["validation"].pop("sha256")  # covers the solution UIDs
     record["build_check"].pop("tail")  # the checker's progress bar prints a rate
     record = json.loads(json.dumps(record, default=str).replace(str(out), "OUT"))
