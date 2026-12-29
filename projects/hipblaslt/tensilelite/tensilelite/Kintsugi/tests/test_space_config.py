@@ -539,6 +539,8 @@ def test_activation_never_builds_or_benchmarks(monkeypatch):
 
 
 def test_bad_indexes_are_errors_not_states():
+    with pytest.raises(ValueError, match="one architecture"):
+        activate_config(GFX942, arch="")
     with pytest.raises(ValueError, match="no problem 1"):
         activate_config(GFX942, arch="gfx942", problem=1)
     with pytest.raises(ValueError, match="no 4"):
@@ -547,8 +549,26 @@ def test_bad_indexes_are_errors_not_states():
         activate_config(GFX942, arch="gfx942", permutations=[16])
     with pytest.raises(ValueError, match="chosen once"):
         activate_config(GFX942, arch="gfx942", permutations=[1, 1])
+    with pytest.raises(ValueError, match="integer ordinal"):
+        activate_config(GFX942, arch="gfx942", permutations=[True])
     with pytest.raises(ValueError, match="does not support"):
         activate_config(GFX942, arch="gfx000")
+
+
+@pytest.mark.parametrize(
+    "config, message",
+    [
+        ({}, "BenchmarkProblems list"),
+        ({"BenchmarkProblems": [[]]}, "has no problem type"),
+        ({"BenchmarkProblems": [[{}, []]]}, "is not a mapping"),
+        ({"BenchmarkProblems": [[{}, {}]], "GlobalParameters": [1]}, "GlobalParameters must be"),
+    ],
+)
+def test_malformed_json_config_identifies_the_bad_section(tmp_path, config, message):
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps(config))
+    with pytest.raises(ValueError, match=message):
+        activate_config(path, arch="gfx942")
 
 
 def test_witnesses_keep_the_order_they_were_asked_in(runs):

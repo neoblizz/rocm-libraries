@@ -200,6 +200,31 @@ def test_a_record_never_mints_a_witness(document):
     wrong_slot = witness_subject(witness, 1)
     with pytest.raises(SpaceError, match="stored witness"):
         attach(document, [record(wrong_slot, "reads", {}, producer=PRODUCER, source_digest=None)])
+    with pytest.raises(SpaceError, match="stored witness"):
+        attach(
+            document,
+            [
+                record(
+                    witness_subject(witness, False),
+                    "reads",
+                    reads([]),
+                    producer=PRODUCER,
+                    source_digest=None,
+                )
+            ],
+        )
+
+
+def test_an_unidentified_copy_cannot_claim_consumed_fields(document):
+    item = record(
+        witness_subject(stored(document), 0),
+        "reads",
+        dict(reads(["solution/DepthU"]), identified=False),
+        producer=PRODUCER,
+        source_digest=None,
+    )
+    with pytest.raises(SpaceError, match="unidentified copy consumes nothing"):
+        attach(document, [item])
 
 
 def test_records_are_checked_whole(document):
@@ -317,6 +342,14 @@ def test_a_saved_forecast_must_agree_with_its_times(document):
     )
     with pytest.raises(SpaceError, match="carries no number"):
         attach(document, [blind])
+    for times, reason in (
+        ({}, "an ok forecast has times"),
+        (dict(base_us=True, trial_us=1, delta_pct=0), "positive times"),
+    ):
+        item["payload"] = dict(status="ok", model="m", **times)
+        item["id"] = evidence.record_id(item)
+        with pytest.raises(SpaceError, match=reason):
+            attach(document, [item])
 
 
 def test_realization_options_follow_from_the_move(document):
@@ -329,6 +362,8 @@ def test_realization_options_follow_from_the_move(document):
     ]
     assert realization(launch, fields, kernel_changed=True) == ["rebuild_kernel"]
     assert realization({"launch/GlobalSplitU": 256}, fields, kernel_changed=None) == []
+    assert realization({"launch/GlobalSplitU": True}, fields, kernel_changed=None) == []
+    assert realization({"launch/M": 4}, fields, kernel_changed=None) == []
     assert realization(launch, fields, kernel_changed=None, supported=False) == []
     assert realization(launch, fields, kernel_changed=None, blocked="DisableOverride") == []
     assert realization({"solution/DepthU": 32}, fields, kernel_changed=True) == ["rebuild_kernel"]
@@ -384,6 +419,36 @@ def test_joins_find_records_by_slot_subject_alias_and_query_move(document):
     twice = made(records[1]["subject"], "alias", alias["payload"])
     with pytest.raises(SpaceError, match="names two subjects"):
         joins(attach(document, [alias, twice]))
+
+
+def test_query_joins_require_the_context_file_and_base_witness(document):
+    section = document["witnesses"][0]
+    mismatches = [
+        dict(section, context=dict(section["context"], id="0" * 32)),
+        dict(section, source=dict(section["source"], logic_sha256="0" * 64)),
+        dict(section, ids=list(reversed(section["ids"]))),
+    ]
+    combined = dict(asked(document), witnesses=[*mismatches, section])
+    assert evidence.query_requests(combined, section=0) == []
+    assert evidence.query_requests(combined) == [
+        dict(row, section=3) for row in evidence.query_requests(asked(document))
+    ]
+
+
+def test_effective_fields_match_the_selected_slot(document):
+    section = document["witnesses"][0]
+    target = {f"target/{name}": value for name, value in section["context"]["target"].items()}
+    for field in document["catalog"]["fields"]:
+        if field["namespace"] == "target" and "assumed" in field:
+            target.setdefault(field["id"], field["assumed"])
+    for slot in range(section["slots"]):
+        values = evidence.effective(section, slot)
+        assert target and target.keys().isdisjoint(values)
+        assert {**values, **target} == {
+            cell["field"]: cell["effective"]
+            for cell in light(document, slot)["fields"]
+            if "effective" in cell
+        }
 
 
 def test_phase3_queries_are_read_as_the_oracle_wrote_them(document):
