@@ -9,6 +9,7 @@ the others.
 
 from concurrent.futures import ProcessPoolExecutor
 
+import pytest
 from kintsugi.advisor.zeroshot import coverage, driver, freeze
 
 from . import share_cases as cases
@@ -17,6 +18,7 @@ from .advisor_cases import needs_generator
 from .test_zeroshot import needs_scorer
 
 
+@pytest.mark.slow
 @needs_generator
 @needs_scorer
 def test_real_libraries_built_in_two_shares_are_merged_into_one_job(tmp_path, monkeypatch):

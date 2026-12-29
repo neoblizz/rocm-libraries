@@ -10,11 +10,14 @@ test file one process runs it beside the others.
 
 import json
 
+import pytest
+
 from .advisor_cases import needs_generator
 from .share_cases import one_real_library as _one_real_library
 from .test_zeroshot import needs_scorer
 
 
+@pytest.mark.slow
 @needs_generator
 @needs_scorer
 def test_a_job_named_like_a_chip_of_the_architecture_is_the_job_of_one_host(tmp_path, monkeypatch):
