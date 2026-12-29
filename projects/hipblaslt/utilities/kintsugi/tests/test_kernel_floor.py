@@ -945,9 +945,20 @@ def test_the_kernel_families_of_a_synthesis(monkeypatch):
     assert vector.floor_families() == (synth.seed_genomes("mac")[:24], {})
     vector.unranked = [[16, 16, 32, 1]]
     assert vector.floor_families() == ([], {}) and vector.kernel_floor() is None
-    assert "no floor is claimed" in vector.notes[0] and "[16, 16, 32, 1]" in vector.notes[0]
+    assert vector.notes[0].startswith("no floor of the size domain is claimed")
+    assert "[16, 16, 32, 1]" in vector.notes[0]
     vector.make_sizes()
     assert shapes.FLOOR not in vector.domain
+    # A library without a floor failed nothing: no reason of the size domain, no breach, and
+    # its row in the job says nothing of a floor.
+    from kintsugi.advisor.zeroshot import driver
+
+    assert vector.floor_breaches() == [] and vector.floor_published(SimpleNamespace()) is None
+    assert not any(note.startswith("size domain:") for note in vector.notes)
+    certificate = {"passes": True, "reasons": [], "floor_breaches": [], "domain": vector.domain}
+    record = {"type": "any", "layout": "NN", "outcome": "accepted", "notes": vector.notes}
+    row = driver._summary(dict(record, certificate=certificate))
+    assert row["no_kernel"] is None and "floor_failures" not in row
 
 
 def test_narrow_read_seeds_ask_for_the_floors_width():

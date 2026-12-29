@@ -608,10 +608,11 @@ class Synthesis:
         if self.mode != "mi":
             if self.unranked:
                 shapes = ", ".join(str(shape) for shape in self.unranked)
+                # A note, not a certificate reason: a library without a floor failed nothing.
                 self.notes.append(
-                    "size domain: no floor is claimed: TensileLite derives matrix-instruction "
-                    f"kernels the search cannot use ({shapes}), and the vector kernels do "
-                    "not bound them"
+                    "no floor of the size domain is claimed: TensileLite derives "
+                    f"matrix-instruction kernels the search cannot use ({shapes}), and the "
+                    "vector kernels do not bound them"
                 )
                 return [], {}
             return seed_genomes("mac")[:24], {}
