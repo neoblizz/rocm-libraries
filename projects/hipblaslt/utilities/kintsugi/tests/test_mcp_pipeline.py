@@ -205,7 +205,8 @@ def test_two_jobs_are_compared_as_the_command_compares_them(tmp_path, monkeypatc
         assert identity.main(command) == (0 if identical else 1)
         assert as_json(found) == dict(printed(capsys), **ids)
         assert found["identical"] is identical
-        assert found["verdicts"] == ["complete", "complete"]
+        # The verdicts are the ones the two jobs were sealed with.
+        assert found["verdicts"] == [job["result"]["verdict"]["status"] for job in (first, other)]
     # The two digests are those each job has alone.
     alone = [call(server, IDENTITY, job_id=job["job_id"])["digest"] for job in (first, wider)]
     assert found["digests"] == alone and alone[0] != alone[1]
