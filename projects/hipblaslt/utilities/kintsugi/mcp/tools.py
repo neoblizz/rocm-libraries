@@ -98,6 +98,13 @@ whose precondition fails is refused, never skipped:
    nothing. Report a failed or unavailable gate as blocking, never as passed.
 kintsugi_type_coverage with the job_id gives the covered, uncovered and excluded lists.
 
+Beside the sequence, for a job of this session whose freeze verifies: kintsugi_strace_review
+reviews the strace log of a traced server against the job and writes the external audit that
+the attestation gate of kintsugi_promotion_check needs (without it that gate is unavailable,
+which blocks); kintsugi_job_identity gives the digest that two builds of one request share, or
+compares two jobs. kintsugi_mx_support gives the verdict of every stage for the MX cases of an
+architecture, or for one case.
+
 Workflow: call kintsugi_capabilities first, then kintsugi_parse_request on the person's words.
 If it returns questions, ask them; never invent an architecture, data type or mode. Long work runs
 as a job: poll kintsugi_job until it finishes. Report analytical numbers as forecasts, measured
@@ -289,6 +296,17 @@ def _always_on_schema():
     }
 
 
+def _identity_limit():
+    from ..advisor.zeroshot.identity import LIMIT
+
+    return {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 10000,
+        "description": f"The most differences a comparison lists (default {LIMIT})",
+    }
+
+
 # Fields only a zero-shot build can select by. The shipped-library tools do not take them.
 ZERO_SHOT_PROPERTIES = {
     **{name: {"type": "boolean"} for name in (*problem_words.PROBLEM_FLAGS, "mx")},
@@ -417,6 +435,41 @@ TOOLS = [
         },
     },
     {
+        "name": "kintsugi_mx_support",
+        "title": "MX cases of an architecture, stage by stage (CPU)",
+        "description": "The report of python -m kintsugi.advisor.zeroshot.mx (schema "
+        "kintsugi.mx-coverage/2): every MX block-scaling and 4-/6-bit case of the architecture "
+        "that the hipBLASLt API accepts, with one verdict per stage from the API to "
+        "publication (the launch stage needs a GPU and is never run), counted as served, gap, "
+        "inconclusive, error or excluded; the failing cases one by one, the exclusions grouped "
+        "by reason, and the catalog's axes with their sources. With types, the cases of those "
+        "data types only. With case, the full verdict of that one case, every attempt "
+        "included, and nothing else. kintsugi_type_coverage holds the same section for the "
+        "whole architecture and gates a job's MX libraries with it.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "arch": REQUEST_PROPERTIES["arch"],
+                "types": {
+                    "type": "array",
+                    "maxItems": 256,
+                    "items": {"type": "string", "minLength": 1, "maxLength": 64},
+                    "description": "Data type labels as kintsugi_type_coverage lists them, "
+                    "such as f8->bf16/f32 (default: every type with an MX case)",
+                },
+                "case": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "description": "A case id as the report lists it: 'TYPE LAYOUT "
+                    "SCALE_A+SCALE_B STORAGE_A/STORAGE_B'",
+                },
+            },
+            "required": ["arch"],
+            "additionalProperties": False,
+        },
+    },
+    {
         "name": "kintsugi_freeze_check",
         "title": "Verify a zero-shot job's freeze",
         "description": "Recompute every hash of a finished zero-shot job's freeze (the build "
@@ -427,6 +480,62 @@ TOOLS = [
             "type": "object",
             "properties": {"job_id": _JOB_ID},
             "required": ["job_id"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "kintsugi_job_identity",
+        "title": "Whether two frozen jobs are the same build",
+        "description": "What python -m kintsugi.advisor.zeroshot.identity answers, for finished "
+        "zero-shot jobs of this session whose freeze verifies. One job: the digest of its "
+        "canonical view (the job record, every library record, the scope, the gate's form "
+        "rows, the freeze record and every published logic file, each SolutionUID replaced by "
+        "its order of first appearance and only the run-dependent entries normalized). Two "
+        "builds of one request have the same digest whatever their worker, helper, CPU and "
+        "host counts were: keep it to compare with a build of another session. With "
+        "other_job_id: whether the two jobs are identical, both digests and verdicts, the "
+        "places that differ, and the two sessions' guard policies, which are compared apart "
+        "and are no part of the result. Either answer lists the libraries whose minimum-cover "
+        "solve stopped on its time limit. It attests neither job and writes nothing.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "job_id": _JOB_ID,
+                "other_job_id": dict(_JOB_ID, description="The job to compare it with"),
+                "limit": _identity_limit(),
+            },
+            "required": ["job_id"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "kintsugi_strace_review",
+        "title": "Review the server's strace log against a frozen job",
+        "description": "What python -m kintsugi.advisor.zeroshot.attest does, for a frozen "
+        "zero-shot job of this session: review an strace -f log of the server against the "
+        "deny roots the job recorded and write evaluation/external-audit.json (schema "
+        "kintsugi.external-audit/2) with a gzip copy of the reviewed trace beside it. "
+        "kintsugi_promotion_check needs that record for its attestation gate and reviews the "
+        "kept trace again. status is clean, violations (a denied path was opened or executed) "
+        "or inconclusive (a line that cannot be read or a path that cannot be resolved), "
+        "which never counts as clean. Refused: a job whose session did not run under a "
+        "tracer, and a trace that does not show this job's server, its job record and every "
+        "worker writing its record and exiting. The log of a server that is still running "
+        "is reviewed as far as it is written; a later review, also by the command line once "
+        "the server has exited, replaces the record.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "job_id": _JOB_ID,
+                "trace": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096,
+                    "description": "The strace -o file, as written or gzip (.gz), inside the "
+                    "work directory or an --evaluation-root",
+                },
+            },
+            "required": ["job_id", "trace"],
             "additionalProperties": False,
         },
     },
@@ -1515,17 +1624,20 @@ class Handlers:
             "manifest": drawn["manifest"],
         }
 
-    def _evaluation_input(self, name, value):
+    def _evaluation_input(self, name, value, instead=None):
         """An evaluation input the caller names, resolved: inside the work directory or one of
         the operator's evaluation roots, and not a path this session's guard denies (which is
-        checked without touching it). InvalidArguments otherwise."""
+        checked without touching it). InvalidArguments otherwise; ``instead`` is what it tells
+        the caller to do with a denied input (default: the evaluation command line)."""
         path = Path(os.path.abspath(os.path.expanduser(value)))
         guard = getattr(self.server, "session_guard", None)
         if guard is not None and guard.reason(str(path)):
-            raise InvalidArguments(
-                f"{name} is denied to this library-free server, which never reads it: register "
-                "or record it in a separate process, after the freeze, with "
+            instead = instead or (
+                "register or record it in a separate process, after the freeze, with "
                 "python -m kintsugi.advisor.zeroshot.evaluation"
+            )
+            raise InvalidArguments(
+                f"{name} is denied to this library-free server, which never reads it: {instead}"
             )
         resolved = path.resolve()
         roots = [self.server.work_dir, *getattr(self.server, "evaluation_roots", ())]
@@ -1686,6 +1798,64 @@ class Handlers:
                 ingest_sha256=self.server.recorded_ingests.get(arguments["job_id"]),
             )
         return dict(found, job_id=arguments["job_id"])
+
+    def mx_support(self, arguments, listener=None):
+        from ..advisor.zeroshot import coverage, mx
+
+        arch = arguments["arch"]
+        try:
+            coverage.preflight(arch)
+            if "case" in arguments:
+                return mx.verdict(arch, mx.parse_id(arguments["case"]))
+            found = mx.section(arch, mx.matrix(arch, only=arguments.get("types")))
+        except (coverage.CoverageError, ValueError) as error:
+            raise InvalidArguments(str(error)) from None
+        return dict(found, axes=mx.axes())
+
+    def job_identity(self, arguments, listener=None):
+        from ..advisor.zeroshot import identity
+
+        ids = {name: arguments[name] for name in ("job_id", "other_job_id") if name in arguments}
+        # The directory of each job must still hold the freeze its build issued: the digest
+        # of another job's files is never reported under this job's ID.
+        jobs = [self._frozen_job(job_id)[0]["out_dir"] for job_id in ids.values()]
+        try:
+            if len(jobs) == 1:
+                view = identity.view(jobs[0])
+                found = {
+                    "digest": identity.digest(view),
+                    "time_limited": identity.time_limited(view),
+                }
+            else:
+                found = identity.compare(*jobs, arguments.get("limit", identity.LIMIT))
+        except ValueError as error:
+            raise InvalidArguments(str(error)) from None
+        return dict(found, **ids)
+
+    def strace_review(self, arguments, listener=None):
+        import zlib
+
+        from ..advisor.zeroshot import attest, records
+
+        result, issued = self._frozen_job(arguments["job_id"])
+        trace = self._evaluation_input(
+            "trace",
+            arguments["trace"],
+            "review it with python -m kintsugi.advisor.zeroshot.attest once the server has "
+            "exited, or start the server with the trace under an --evaluation-root that is "
+            "not denied to it",
+        )
+        if trace.exists() and not trace.is_file():  # before it is opened: a pipe would block
+            raise InvalidArguments("trace is not a regular file")
+        # Under the evaluation lock: a promotion check never reads a record whose kept trace
+        # is being replaced.
+        with records.locked(result["out_dir"]):
+            try:
+                document = attest.attest(trace, result["out_dir"])
+            except (attest.AttestError, OSError, ValueError, EOFError, zlib.error) as error:
+                raise InvalidArguments(str(error)) from None
+        self._same_freeze(arguments["job_id"], issued, document["freeze_digest"])
+        return dict(document, job_id=arguments["job_id"])
 
     def job(self, arguments, listener=None):
         job = self.server.jobs.get(arguments["job_id"])
