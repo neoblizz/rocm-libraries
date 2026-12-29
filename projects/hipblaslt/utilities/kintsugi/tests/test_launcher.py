@@ -11,6 +11,7 @@ file the rules leave out, or put elsewhere, is missing here as it would be after
 import ast
 import fnmatch
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -121,6 +122,19 @@ def test_installed_launcher_without_generator(tmp_path):
     result = run("structure", "--logic", "logic.yaml")
     assert result.returncode == 2
     assert "requires the TensileLite generator" in decode(result.stdout)["error"]
+
+
+def test_launcher_in_a_checkout_finds_the_package_beside_it(tmp_path):
+    """From the source tree the launcher adds its own package; TensileLite is the caller's."""
+    result = subprocess.run(
+        [sys.executable, "-B", PACKAGE / "hipblaslt-kintsugi", "--help"],
+        cwd=tmp_path,
+        env=dict(os.environ, PYTHONPATH=str(GENERATOR)),
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.splitlines()[0].startswith("usage: hipblaslt-kintsugi ")
 
 
 def test_install_rules_cover_every_data_file(tmp_path):
