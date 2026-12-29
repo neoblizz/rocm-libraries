@@ -689,14 +689,19 @@ def test_a_share_shares_no_cache_and_writes_no_outcome_a_merge_could_not_take(
     tmp_path, stub, monkeypatch
 ):
     job = tmp_path / "job"
-    # The hosts of a job share nothing: no coverage cache, wherever it lies, and no job
-    # inside the package every host reads to say what it is.
-    for cache in (job / "cache", shares.home(job) / "cache", tmp_path / "cache"):
-        monkeypatch.setattr(coverage, "_cache_dir", lambda cache=cache: cache)
+    # The hosts of a job share nothing: a coverage cache inside the job or its shares is
+    # refused, any other is switched off for the build and the processes it starts; and no
+    # job lies inside the package every host reads to say what it is.
+    for cache in (job / "cache", shares.home(job), shares.home(job) / "1-of-2" / "cache"):
+        monkeypatch.setattr(coverage, "CACHE_DIR", cache)
         for make in (lambda: shares.Share(job, 1, 2), lambda: shares.Merge(job, 2)):
-            with pytest.raises(shares.ShareError, match="a coverage cache is set"):
+            with pytest.raises(shares.ShareError, match="the coverage cache .* lies inside"):
                 make()
-    monkeypatch.setattr(coverage, "_cache_dir", lambda: None)
+    for make in (lambda: shares.Share(job, 1, 2), lambda: shares.Merge(job, 2)):
+        monkeypatch.setattr(coverage, "CACHE_DIR", tmp_path / "cache")
+        monkeypatch.setenv(coverage.CACHE_ENV, str(tmp_path / "cache"))
+        assert make().uncached == str(tmp_path / "cache")
+        assert coverage._cache_dir() is None and coverage.CACHE_ENV not in os.environ
     with monkeypatch.context() as patch:
         patch.setattr(provenance, "PACKAGE", tmp_path)
         for make in (lambda: shares.Share(job, 1, 2), lambda: shares.Merge(job, 2)):
@@ -706,9 +711,13 @@ def test_a_share_shares_no_cache_and_writes_no_outcome_a_merge_could_not_take(
     with pytest.raises(ValueError, match="shares is of"):
         driver.build_all(harness.ARCH, tmp_path / "other", shares=shares.Merge(job, 1))
     assert not (tmp_path / "other").exists() and not job.exists()
-    part = shares.Share(job, 1, 1)
+    monkeypatch.setattr(coverage, "CACHE_DIR", tmp_path / "cache")
+    part, notes = shares.Share(job, 1, 1), []
     part.reserve()
-    driver.build_all(harness.ARCH, job, workers=2, progress=lambda _: None, shares=part)
+    driver.build_all(harness.ARCH, job, workers=2, progress=notes.append, shares=part)
+    said = [note for note in notes if "do not use the coverage cache" in note]
+    assert len(said) == 1 and f"{coverage.CACHE_ENV} is ignored" in said[0]
+    assert not (tmp_path / "cache").exists()
     part.records[0][1]["left"] = {1, 2}
     with pytest.raises(shares.ShareError, match="a record of the share cannot be written"):
         part.finish()
@@ -1021,15 +1030,22 @@ def test_the_driver_cli_builds_shares_and_merges_them(tmp_path, monkeypatch, cap
             driver.main([*common, *again])
         assert stopped.value.code == 2 and "a job is made once" in capsys.readouterr().err
     assert freeze.verify(out)["status"] == "verified"
-    # A coverage cache is refused before anything is made, by a share and by a merge.
-    monkeypatch.setattr(coverage, "_CACHE_DIR_SET", False)
-    monkeypatch.setenv(coverage.CACHE_ENV, str(tmp_path / "cache"))
-    cached = ["--arch", harness.ARCH, "--out", str(tmp_path / "cached" / "job")]
-    for again in (["--share", "1/2"], ["--merge-shares", "2"]):
-        with pytest.raises(SystemExit) as stopped:
-            driver.main([*cached, *again])
-        assert stopped.value.code == 2 and "a coverage cache is set" in capsys.readouterr().err
-    assert not (tmp_path / "cached").exists() and not (tmp_path / "cache").exists()
+    # A coverage cache inside the job is refused before anything is made; one elsewhere is
+    # ignored by a share and by a merge, which say so and write nothing there.
+    cached = tmp_path / "cached" / "job"
+    for where, said in ((cached / "cache", "lies inside"), (tmp_path / "cache", None)):
+        for again in (["--share", "1/1"], ["--merge-shares", "1"]):
+            monkeypatch.setattr(coverage, "_CACHE_DIR_SET", False)
+            monkeypatch.setenv(coverage.CACHE_ENV, str(where))
+            if said:
+                with pytest.raises(SystemExit) as stopped:
+                    driver.main(["--arch", harness.ARCH, "--out", str(cached), *again])
+                assert stopped.value.code == 2 and said in capsys.readouterr().err
+                assert not (tmp_path / "cached").exists()
+            else:
+                assert driver.main(["--arch", harness.ARCH, "--out", str(cached), *again]) == 0
+                assert f"{coverage.CACHE_ENV} is ignored" in capsys.readouterr().out
+    assert freeze.verify(cached)["status"] == "verified" and not (tmp_path / "cache").exists()
 
 
 def test_a_plain_build_makes_its_directory_itself_or_not_at_all(tmp_path, monkeypatch, capsys):

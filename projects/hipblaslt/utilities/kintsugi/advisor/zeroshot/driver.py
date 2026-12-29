@@ -503,6 +503,11 @@ def build_all(
     merge = shares if isinstance(shares, shares_module.Merge) else None
     if shares is not None and share is None and merge is None:
         raise ValueError("shares is a shares.Share or a shares.Merge")
+    if shares is not None and shares.uncached:
+        progress(
+            "zero-shot: a share and a merge do not use the coverage cache: "
+            f"{coverage.CACHE_ENV} is ignored"
+        )
     started = time.monotonic()
     stages = stages or stages_module.Stages()
     stages.lap("discovery")

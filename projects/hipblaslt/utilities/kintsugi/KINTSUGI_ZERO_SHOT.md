@@ -2084,10 +2084,12 @@ the audit rule, the gate, the job record, the freeze and its verification.
   (a host whose kernel names no CPU model, for one) refuses to build. The merge takes a share only
   if the fingerprints are equal; `--mixed-cpus` lets two named CPU models differ and the job says so
   (identical results across CPU models are not claimed).
-- **Nothing is shared.** A share and a merge refuse a coverage cache (`KINTSUGI_COVERAGE_CACHE`),
-  wherever it lies, and a job inside the installed package, which every host reads to say what it
-  is. Scratch files (probe journals, assembler and MX scratch) are in the system's temporary
-  directory and removed, as in any build.
+- **Nothing is shared.** A share and a merge do not use a coverage cache: a configured one
+  (`KINTSUGI_COVERAGE_CACHE`) is switched off for the build and the processes it starts, with one
+  progress line that says so, and one that lies inside JOB or `JOB.shares` is refused. A job inside
+  the installed package, which every host reads to say what it is, is refused too. Scratch files
+  (probe journals, assembler and MX scratch) are in the system's temporary directory and removed,
+  as in any build.
 - **A host that dies, an allocation that is cancelled, a share that is killed** before its outcome
   leave a directory without one. That share is built again (a new directory; the old one is never
   read) and the job is merged then: this is the retry and the resume of a job built this way. There

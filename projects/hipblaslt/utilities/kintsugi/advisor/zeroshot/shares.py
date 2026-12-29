@@ -530,7 +530,8 @@ def _written(arch, job, record):
 class _Plan:
     """What a share and the merge of a job have in common: the job, how many shares it has,
     and, once the build has planned it (``plan``), the libraries in the order they are
-    dealt, what each worker is given, and the digest of all that."""
+    dealt, what each worker is given, and the digest of all that. Making one switches a
+    configured coverage cache off (``uncached``): a share and a merge use none."""
 
     def __init__(self, job, shares):
         from . import coverage, provenance
@@ -539,11 +540,22 @@ class _Plan:
             raise ValueError("a job has one share or more")
         self.job, self.shares = Path(job).resolve(), shares
         self.arch = self.tasks = self.digest = self.fingerprint = None
-        if coverage._cache_dir() is not None:
-            raise ShareError(
-                f"a coverage cache is set ({coverage._cache_dir()}): the hosts of a job "
-                f"built as shares share nothing, so unset {coverage.CACHE_ENV}"
-            )
+        # The hosts of a job share nothing: a coverage cache is not used. One inside the
+        # job or its shares is refused; any other is switched off, for this process and
+        # the ones it starts (``uncached`` then says which it was).
+        self.uncached = None
+        cache = coverage._cache_dir()
+        if cache is not None:
+            cache = Path(cache).resolve()
+            for root in (self.job, home(self.job)):
+                if root == cache or root in cache.parents:
+                    raise ShareError(
+                        f"the coverage cache {cache} lies inside {root}: a share writes into "
+                        "its own directory only, and the job is its merge's to make"
+                    )
+            self.uncached = str(cache)
+            coverage.set_cache_dir(None)
+            os.environ.pop(coverage.CACHE_ENV, None)
         package = provenance.PACKAGE
         if package == self.job.parent or package in self.job.parents:
             raise ShareError(

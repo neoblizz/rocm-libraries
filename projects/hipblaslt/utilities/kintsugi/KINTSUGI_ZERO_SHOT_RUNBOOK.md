@@ -185,8 +185,9 @@ Every host needs the same checkout and Python environment at the same path, the 
 and HIP version, the CPU-only variables of step 4, and the same value of every variable Kintsugi
 and the generator read: every `KINTSUGI_*` variable except `KINTSUGI_CPU_BUDGET`,
 `KINTSUGI_WORKER_MEMORY_MB`, `KINTSUGI_MX_WORKERS` and `KINTSUGI_CACHE_DIR`, and the generator's own
-(`Tensile_*`, `TENSILE_*`, `ROCM_VERSION`, `ROCM_PATH`, `HIP_PATH`). `KINTSUGI_COVERAGE_CACHE` must
-be unset: hosts that build one job share nothing, and a share and the merge refuse a cache.
+(`Tensile_*`, `TENSILE_*`, `ROCM_VERSION`, `ROCM_PATH`, `HIP_PATH`). Hosts that build one job share
+nothing: a share and the merge ignore `KINTSUGI_COVERAGE_CACHE`, say so in one line, and refuse a
+cache directory inside `<out_dir>` or `<out_dir>.shares`.
 `<out_dir>` must not exist, must not lie inside the Kintsugi package, and every host must see it
 under one resolved path (its parent directory at the same path, with no symbolic link that hosts
 resolve differently): the records carry that path and the plan's digest covers it. A share built
@@ -237,8 +238,8 @@ python3 -m kintsugi.advisor.zeroshot.driver --arch ARCH --out <out_dir> --merge-
   plan, and reads each share's session audit itself. What it cannot know is whether a whole
   attempt was replaced by another consistent one: the `outcome sha256` each share printed is in
   the job's `shards` section (`outcome_sha256`) to compare.
-- Each share runs discovery, and so does the merge: N shares pay for the probes N times, in
-  parallel, and the merge once more.
+- Each share runs discovery, and so does the merge, without a coverage cache: N shares pay for
+  the probes N times, in parallel, and the merge once more.
 - `--mixed-cpus` on the merge takes shares built on another CPU model. The job records it; compare
   such a job with one built on a single CPU model before relying on it.
 - The job is checked with steps 6 and 7 like any other, except for the trace review: `attest`
