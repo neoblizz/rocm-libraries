@@ -189,8 +189,8 @@ def profile_check(profile, kernel_match_passed):
 def check(job_dir, plan_sha256=None, *, freeze_digest=None, result_set_sha256=None):
     """The advisory check of a frozen job. What the caller kept is held against the directory:
     ``freeze_digest`` (the digest the build issued), ``plan_sha256`` (the plan's sha256) and
-    ``result_set_sha256`` (what a record call returned). A freeze, a plan or a history of result sets
-    that is not the one issued under them fails."""
+    ``result_set_sha256`` (what a record call returned). A freeze, a plan or a history of
+    result sets that is not the one issued under them fails."""
     root = Path(job_dir).resolve()
     checks = {}
     frozen = freeze_module.verify(root)

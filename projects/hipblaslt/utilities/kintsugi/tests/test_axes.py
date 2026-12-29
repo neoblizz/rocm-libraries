@@ -718,11 +718,11 @@ def test_an_attachment_cannot_stand_in_for_the_request(tmp_path, monkeypatch):
         logic = write_logic(tmp_path, "gfxX", label, "TN", **fields)
         return coverage.artifact_problem("gfxX", label, "TN", logic, tmp_path, attached, requested)
 
-    # A field no always-on pattern sets is never an attachment, requested or not.
+    # A field no required epilogue feature sets is never an attachment, requested or not.
     for field_, value in (("GroupedGemm", True), ("OutputAmaxD", True), ("SwizzleTensorA", True)):
         assert field_ in gate(F16, {field_: value}, None)
         why = gate(F16, {field_: value}, {field_: value}, ("UseBias",))
-        assert why and "is not a field an always-on pattern sets" in why
+        assert why and "is not a field a required epilogue feature sets" in why
     # A pattern's field needs the job's request and the evidence of the library's own types.
     table = {"origami": {"gfxX": {}}, "arch": {"gfxX": {}}, "any": {}}
     shipped = {"UseBias": 1, "BiasDataTypeList": [0], "UseScaleAB": "Scalar"}

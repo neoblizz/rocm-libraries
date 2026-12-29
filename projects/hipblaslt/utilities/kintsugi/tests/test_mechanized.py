@@ -58,7 +58,7 @@ def _result(**changes):
             "all_clean": True,
             "session": {"status": "guarded", "violations": 0},
         },
-        "always_on": {"unmet": []},
+        "required_settings": {"unmet": []},
         "provenance": fakes.complete_provenance(),
     }
     for key, value in changes.items():
@@ -114,7 +114,10 @@ def _session(all_library_free=True, **session):
         ({"loader_check": "unchecked"}, "loader check a NN: unchecked"),
         ({"outcome": "written_not_loaded"}, "library a NN: written_not_loaded"),
         ({"search": {"seed": 1}}, "search settings a NN"),
-        ({"always_on": {"unmet": [{"type": "a"}]}}, "required settings"),
+        (
+            {"required_settings": {"unmet": [{"type": "a"}]}},
+            "required settings: 1 libraries do not meet them",
+        ),
     ],
 )
 def test_each_failing_input_makes_the_verdict_incomplete(change, words):
@@ -393,7 +396,7 @@ def test_the_job_records_complete_provenance_with_fixed_limits(tmp_path, monkeyp
     monkeypatch.setattr(coverage, "fp8_encodings", lambda arch: {"OCP"})
     job = build(Server(tmp_path, library_free=True))
     record = job["result"]["provenance"]
-    for key in ("git", "sources", "scorer", "toolchain", "search", "always_on", "server"):
+    for key in ("git", "sources", "scorer", "toolchain", "search", "required_settings", "server"):
         assert key in record, key
     limits = dict(record["limits"])
     assert limits.pop("overridable") is False

@@ -495,8 +495,8 @@ def _left_out(floors):
 def _summary(record):
     certificate = record.get("selection_check")
     certificate = certificate if isinstance(certificate, dict) else {}
-    settings = record.get("always_on") or {}
-    post = settings.get("post") or {}
+    settings = record.get("required_settings") or {}
+    post = settings.get("attachment") or {}
     refusals = record.get("refusals") or {}  # set only when every seed was refused
     space = record.get("search_space") or {}
     floors = _recorded_floors(record)
@@ -546,8 +546,8 @@ def _summary(record):
         "error": record.get("error")
         or (record.get("reason") if record.get("outcome") == "failed" else None),
         "refusal": next(iter(sorted(refusals.items(), key=lambda item: -item[1])), None),
-        "always_on": {
-            "pins_verified": settings.get("pins_verified"),
+        "required_settings": {
+            "kernel_parameters_verified": settings.get("kernel_parameters_verified"),
             "attached": post.get("attached"),
             "refused": post.get("refused"),
             "fields": post.get("fields"),
@@ -617,7 +617,7 @@ def verdict(result):
                 f"file-read audit: the session audit of share {part.get('share')} recorded "
                 f"{audit['violations']} violations"
             )
-    unmet = (result.get("always_on") or {}).get("unmet") or []
+    unmet = (result.get("required_settings") or {}).get("unmet") or []
     if unmet:
         reasons.append(f"required settings: {len(unmet)} libraries do not meet them")
     reasons += provenance_module.missing(result.get("provenance"))
@@ -995,7 +995,9 @@ def build_all(
     one if omitted).
     ``discovery_workers``: processes probing the types when they are not known yet (1: in
     this process; see ``coverage.matrix``), and the forms if above 1 (else the job's worker
-    count probes them); the job is the same for any count.
+    count probes them); the job is the same for any count. Where neither count is stated, a
+    build that made its budget here probes the forms with that budget's CPUs; under a
+    ``budget`` it was given, with a third of the machine's.
     ``shares``: a ``shares.Share`` builds its share of the job's first libraries into its own
     directory and returns once they have ended (the caller then writes the share's outcome);
     a ``shares.Merge`` takes those libraries from the shares of the job instead of building
@@ -1013,8 +1015,7 @@ def build_all(
         raise ValueError("shares is a shares.Share or a shares.Merge")
     if shares is not None and shares.uncached:
         progress(
-            "zero-shot: a share and a merge do not use the coverage cache: "
-            f"{coverage.CACHE_ENV} is ignored"
+            f"a share and a merge do not use the coverage cache: {coverage.CACHE_ENV} is ignored"
         )
     deny = list(deny)  # read once: every guard, the provenance and the plan get the same
     started = time.monotonic()
@@ -1024,6 +1025,7 @@ def build_all(
     if helpers != SPARE and (type(helpers) is not int or helpers < 0):
         raise ValueError(f"helpers must be a non-negative integer or {SPARE!r}")
     selection = coverage.form_selection(variants)  # ValueError before anything is written
+    own = budget is None  # a budget made here: no other build draws on its CPUs
     budget = budget or budget_module.Budget(workers)  # ValueError before anything is written
     # The operator's cap on the slots of this build's libraries, helpers included.
     limit = budget_module.cap(workers)
@@ -1074,9 +1076,12 @@ def build_all(
         )
     # The forms are probed with the job's worker count unless discovery was given its own,
     # and before any library is written: if they cannot be probed, nothing is left behind.
+    # Without either count they take the CPUs of a budget made here, not the machine's: an
+    # allocation can be a small part of it. A budget that was given is other builds' too, and
+    # probes hold none of its slots: a third of the machine's CPUs then.
     form_workers = discovery_workers
     if not callable(form_workers) and form_workers <= 1:
-        form_workers = workers or max(1, (os.cpu_count() or 2) // 3)
+        form_workers = workers or (budget.cpus if own else max(1, (os.cpu_count() or 2) // 3))
     if shares is not None and not callable(form_workers):
         form_workers = min(form_workers, budget.cpus)
     variant_list = coverage.variant_rows(arch, progress, form_workers)
@@ -1207,7 +1212,7 @@ def build_all(
         )
         if share is not None:
             mine = share.mine(first)
-            progress(f"zero-shot: share {share.share}/{share.shares} builds {len(mine)} of them")
+            progress(f"share {share.share}/{share.shares} builds {len(mine)} of them")
             run(mine, stage=str(share.tree))
             share.built(records)
             stages.close()
@@ -1305,18 +1310,23 @@ def build_all(
                 record["outcome"] = "withdrawn: file-read audit missing or failed"
         rows, mx_rows = listed(False), listed(True)
     stages.lap("gate")
-    gate = coverage.report(
-        arch,
-        coverage.matrix(arch),
-        rows + mx_rows,
-        types=None if scope["all_types"] else scope["types"],
-        out_dir=out_dir,
-        variant_list=variant_list,
-        always_on=settings.as_dict(),
-        forms=selection,
-        mx_rows=cases,
-        **({"mx_cases": scope["mx_cases"]} if "mx_cases" in scope else {}),
-    )
+    # Under the driver's command line (``coverage.beside``) the gate and the freeze read the
+    # logic files a few rows ahead of the row they judge and have them parsed meanwhile by
+    # check processes on the build's slots, within its worker count.
+    slots = (lambda most: budget.slots(min(most, workers))) if workers > 1 else None
+    with coverage.checking(slots, cancelled):
+        gate = coverage.report(
+            arch,
+            coverage.matrix(arch),
+            rows + mx_rows,
+            types=None if scope["all_types"] else scope["types"],
+            out_dir=out_dir,
+            variant_list=variant_list,
+            always_on=settings.as_dict(),
+            forms=selection,
+            mx_rows=cases,
+            **({"mx_cases": scope["mx_cases"]} if "mx_cases" in scope else {}),
+        )
     built = rows + mx_rows
     if "forms" in gate:
         gate["forms"]["served_by"] = [
@@ -1360,14 +1370,24 @@ def build_all(
         # {path in the job: sha256} of every record, audit and published logic file, as its
         # worker reported writing it; the freeze seals these bytes and no others.
         "written": written,
-        "options": options,
-        "always_on": {
+        # As the workers took them, but for the name of the required settings: ``always_on``
+        # is the keyword of ``synth.synthesize``, not a name of the record.
+        "options": {
+            ("required_settings" if name == "always_on" else name): value
+            for name, value in options.items()
+        },
+        "required_settings": {
             **settings.as_dict(),
-            # Refused patterns, and libraries that failed while pins were set (pins never drop).
+            # Refused epilogue features, and libraries that failed while kernel parameters
+            # were required (a required parameter is never dropped).
             "unmet": [
-                {"type": r["type"], "layout": r["layout"], "refused": r["always_on"]["refused"]}
+                {
+                    "type": r["type"],
+                    "layout": r["layout"],
+                    "refused": r["required_settings"]["refused"],
+                }
                 for r in built
-                if r["always_on"]["refused"]
+                if r["required_settings"]["refused"]
             ]
             + [
                 {"type": r["type"], "layout": r["layout"], "failed": r["error"]}
@@ -1403,7 +1423,8 @@ def build_all(
         # The last step, so it cannot be skipped: the freeze seals the sha256 of these bytes.
         try:
             sealed = hashlib.sha256(data).hexdigest()
-            result["freeze"] = freeze_module.freeze(out_dir, result, sealed)
+            with coverage.checking(slots, cancelled):
+                result["freeze"] = freeze_module.freeze(out_dir, result, sealed)
         except freeze_module.FreezeError as error:
             result["freeze"] = {"status": "refused", "reason": str(error)}
             record.write_text(json.dumps(result, indent=1, default=str) + "\n")
@@ -1524,8 +1545,9 @@ def main(argv=None):
         metavar="N",
         help="make the job --out names from its N shares (see --share): every share must "
         "have a complete attempt of this very plan, by a host like this one, with every "
-        "file as its records state; the late form libraries, the gate, the job record "
-        "and the freeze follow as in any build. --out must not exist",
+        "file as its records state; the libraries for problem-type variants that no built "
+        "library covers, the problem-type coverage check, the job record and the freeze "
+        "follow as in any build. --out must not exist",
     )
     parser.add_argument(
         "--mixed-cpus",
@@ -1537,15 +1559,15 @@ def main(argv=None):
         action="append",
         default=[],
         metavar="NAME=VALUE",
-        help="always-on in-process parameter, such as StreamK=3 (repeatable)",
+        help="a kernel parameter required of every kernel, such as StreamK=3 (repeatable)",
     )
     parser.add_argument(
         "--attach",
         action="append",
         default=[],
         metavar="PATTERN",
-        help="always-on post-selection pattern, or 'shipped' for all (repeatable): "
-        + ", ".join(always_on_module.PATTERNS),
+        help="an epilogue feature required of every library, attached after its kernels "
+        "are selected, or 'shipped' for all (repeatable): " + ", ".join(always_on_module.PATTERNS),
     )
     args = parser.parse_args(argv)
     budget_module.limit_threads()  # this process and every worker and tool it starts
@@ -1626,8 +1648,9 @@ def main(argv=None):
             audit = out / "library-free-audit.json"
             guard = _guard(out, deny, audit)
         # An interrupt cancels the build like any caller's flag, and is raised once it has
-        # ended.
-        with guard, _interrupts() as interrupted:
+        # ended. A build of this command line has its gate and freeze parsed beside their
+        # loops.
+        with guard, _interrupts() as interrupted, coverage.beside():
             result = build_all(
                 args.arch,
                 out,
