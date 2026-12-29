@@ -522,17 +522,23 @@ def test_gfx1201_scaled_fp8_and_int8_variants_are_legal_and_scoped(monkeypatch):
 
     real_search = coverage._search
     rows = {item["type"]: item for item in coverage.matrix("gfx1201")}
-    for label, name in (
-        ("f8->bf16/f32", "UseScaleAB=Scalar"),
-        ("f8->bf16/f32", "UseScaleAB=Vector+UseScaleCD"),
-        ("i8->i8/i32", "UseScaleAB=Vector"),
+    for label, name, scaling in (
+        ("f8->bf16/f32", "UseScaleAB=Scalar", {"UseScaleAB": "Scalar"}),
+        (
+            "f8->bf16/f32",
+            "UseScaleAB=Vector+UseScaleCD",
+            {"UseScaleAB": "Vector", "UseScaleCD": True},
+        ),
+        ("i8->i8/i32", "UseScaleAB=Vector", {"UseScaleAB": "Vector"}),
     ):
         instruction = rows[label]["seeding"]["matrix_instruction"]
         form = axes.form_of(f"{label}+{name}", "NN")
-        searches = []
+        assert form.fields == scaling and form.pins == {}
+        searches, problems = [], []
 
         def search(oracle_, shapes, fma, **options):
             found = real_search(oracle_, shapes, fma, **options)
+            problems.append((dict(oracle_.requested_type), fma))
             searches.append((list(shapes[:1]), options.get("grid"), options.get("pins"), found))
             return found
 
@@ -542,13 +548,17 @@ def test_gfx1201_scaled_fp8_and_int8_variants_are_legal_and_scoped(monkeypatch):
         assert verdict[0] == "scoped" and form.cls == "scale", verdict
         # The probe's one search starts with the type's own instruction, which assembles:
         # no other instruction and no grid stood in for it.
-        assert [call[:3] for call in searches] == [([instruction], False, form.pins)]
+        assert [call[:3] for call in searches] == [([instruction], False, {})]
+        # ... of the scaled problem, with no fused multiply-add kernel beside it.
+        assert problems == [(dict(oracle.problem_type(label, "NN", False), **scaling), False)]
+        plain = oracle.problem_type(label, "NN", False)
+        assert all(plain.get(key) != value for key, value in scaling.items())
         assert instruction and searches[0][3]["mi"] == instruction, (label, name, searches)
         # With the kernel the type itself is served with: no other instruction, and no
         # other tile or depth of the grid, stands in for it.
-        ptype = dict(oracle.problem_type(label, "NN", False), **form.fields)
+        ptype = dict(oracle.problem_type(label, "NN", False), **scaling)
         scaled = oracle.Oracle("gfx1201", ptype)
-        found = coverage._search(scaled, [instruction], False, grid=False, pins=form.pins)
+        found = coverage._search(scaled, [instruction], False, grid=False, pins={})
         assert instruction and found["mi"] == instruction, (label, name, found)
 
 

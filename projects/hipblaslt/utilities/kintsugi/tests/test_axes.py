@@ -796,6 +796,11 @@ def probed(arch, label, instruction, layouts, names=None):
     forms = coverage._forms_of(served)
     if names is None:
         rows = coverage._isolated(arch, served, forms, True)
+        # The rows themselves, before they are keyed by name: well formed, of this type
+        # only, none twice, and a verdict for every form in every layout.
+        assert coverage._valid_variants(rows)
+        assert {entry["type"] for entry in rows} == {label}
+        assert whole(rows, label, layouts)
     else:
         forms = {
             layout: [form for form in listed if form.name in names]
@@ -824,13 +829,8 @@ def whole(rows, label, layouts):
     )
 
 
-def typed(found, label):
-    return [dict(entry, type=entry.get("type", label)) for entry in found.values()]
-
-
 def test_forms_are_probed_in_every_served_layout_with_their_pins():
     found = probed("gfx942", BF16, [16, 16, 16, 1], ("NN", "TN"))  # every form of the type
-    assert whole(typed(found, BF16), BF16, ("NN", "TN"))
     assert found["OutputAmaxD"]["layouts"] == {"NN": "scoped", "TN": "scoped"}
     assert found["GroupedGemm"]["layouts"] == {"NN": "scoped", "TN": "scoped"}
     assert found["UseE"]["status"] == found["Gradient+BiasSrc=A"]["status"] == "scoped"
@@ -863,6 +863,7 @@ def test_worker_processes_probe_the_same_rows_under_a_guard():
     assert coverage.variants("gfx1201", rows, workers=2) == alone
     assert {entry["type"] for entry in alone} == {F16, BF16}
     # every form of both types, not a sample of them
+    assert coverage._valid_variants(alone)
     assert whole(alone, F16, ("NN",)) and whole(alone, BF16, ("NN",))
 
 
@@ -909,7 +910,6 @@ def test_a_form_whose_probe_kills_the_generator_is_unresolved_alone(monkeypatch)
 
 def test_every_storage_pair_is_probed_on_its_own():
     found = probed("gfx942", "f8n->f16/f32", [32, 32, 16, 1], ("TN",))  # every form
-    assert whole(typed(found, "f8n->f16/f32"), "f8n->f16/f32", ("TN",))
     assert found["DataTypeA=f16+DataTypeB=f16"]["layouts"] == {"TN": "scoped"}
     assert found["DataTypeA=f16+DataTypeB=f16"]["via"] == "compute mode f32_fast_f8_fnuz"
     # The target does not compute the other 8-bit encoding: refused, with that reason.
@@ -930,7 +930,6 @@ def test_every_storage_pair_is_probed_on_its_own():
 
 def test_a_generator_exit_refuses_a_form_and_a_crash_leaves_it_unresolved():
     found = probed("gfx1201", F16, [16, 16, 16, 1], ("TN",))  # every form of the type
-    assert whole(typed(found, F16), F16, ("TN",))
     wide = found["DataTypeA=f64"]
     assert wide["status"] == "refused" and "Unsupported combination" in wide["reasons"]["TN"]
     assert found["SwizzleTensorA"]["status"] == "unresolved"

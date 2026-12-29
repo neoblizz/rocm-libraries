@@ -861,6 +861,9 @@ def test_variants_split_by_row_are_the_serial_variants(monkeypatch):
     assert coverage.variants(ARCH, rows, 2, messages.append) == serial and dispatched()
     assert coverage.variants(ARCH, rows, 8) == serial and dispatched()
     assert threads_ == [1, 2, 3]  # the worker count, and no more than the types to probe
+    three = []
+    assert coverage.variants(ARCH, rows, 3, three.append) == serial and dispatched()
+    assert threads_.pop() == 3 and sorted(three) == sorted(messages)
     assert sorted(messages) == sorted(
         f"{word} the forms of {name} on {ARCH}" for name in "abd" for word in ("probing", "probed")
     )
@@ -921,21 +924,24 @@ def test_a_job_is_the_same_for_any_discovery_worker_count(
         return gate(arch, rows, libraries, **options)
 
     monkeypatch.setattr(coverage, "report", report)
-    jobs = {}
+    jobs, requested = {}, []
     for workers in (1, 3):
         fresh(monkeypatch)
         out = tmp_path / f"job-{workers}"
+        requested.append(list(scope) if scope else None)
         result = driver.build_all(
             ARCH,
             out,
             progress=lambda message: None,
-            types=list(scope) if scope else None,
+            types=requested[-1],
             workers=job_workers,
             discovery_workers=workers,
             attestation=lambda: {"status": "guarded", "violations": 0},
         )
         document = json.loads(json.dumps(result, default=str).replace(str(out), "<out>"))
         frozen = document.pop("freeze")
+        assert requested[-1] == (list(SCOPE) if scope else None)  # the request is not changed
+        assert document["scope"]["all_types"] is (scope is None)
         # Times; the freeze's own digest covers its timestamp.
         assert document.pop("elapsed_s") >= 0 and "discovery" in document.pop("timing")
         # Records and audits name their job directory: only the logic files hash the same.
@@ -955,6 +961,7 @@ def test_a_job_is_the_same_for_any_discovery_worker_count(
         assert pids and form_pids
         assert (pids == {os.getpid()}) is (workers == 1)  # the matrix, in this process or not
         assert (os.getpid() in pids) is (workers == 1)
+        assert (os.getpid() in (pids | form_pids)) is (workers == 1)  # any probe at all
         if job_workers == 1:  # and the forms
             assert (form_pids == {os.getpid()}) is (workers == 1)
             assert (os.getpid() in form_pids) is (workers == 1)
@@ -965,7 +972,6 @@ def test_a_job_is_the_same_for_any_discovery_worker_count(
     assert jobs[1] == jobs[3]
     document, _, files, forms, rows = jobs[3]
     assert document["verdict"] == {"status": "complete", "reasons": []}
-    assert SCOPE == ("served-2", "slow-served", "served")  # no build changed the request
     served = ["slow-served", "served", "mixed", "served-2", "served-3"]  # table order
     mine = ["slow-served", "served", "served-2"] if scope else served
     in_scope = ["served", "served-2", "slow-served"] if scope else sorted(served)
@@ -976,8 +982,7 @@ def test_a_job_is_the_same_for_any_discovery_worker_count(
         (label, variant, status) for label in served for variant, status in STUB_FORMS
     ]
     # four layouts of each type; "mixed" is served in NN only
-    libraries = 4 * len(mine) - 3 * ("mixed" in mine)
-    assert libraries == (3 * 4 if scope else 4 * 4 + 1)
+    libraries = 3 * 4 if scope else 4 * 4 + 1
     assert len(files) == len(document["libraries"]) == libraries
     assert sum(name.endswith(".yaml") for name in document["written"]) == libraries
     built = [(row["type"], row["layout"]) for row in document["libraries"]]
