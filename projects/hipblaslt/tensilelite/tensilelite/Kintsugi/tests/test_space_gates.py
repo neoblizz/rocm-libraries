@@ -8,15 +8,13 @@ import io
 
 import pytest
 
-from ..logic_loader import _load_with_metadata
+from .. import load_logic
 from ..space import gates
 from ..space.catalog import build_catalog
 from ..space.copies import derive_per_copy, plain_state
 from ..space.rules import rule_inventory
-from .space_cases import FIXTURES, SHIPPED, shipped
-from .test_space_oracle import incumbent_of
+from .space_cases import ARCHITECTURES, FIXTURES, SHIPPED, incumbent_of, shipped
 
-ARCHITECTURES = ("gfx942", "gfx950", "gfx1201")
 # A shipped file whose first kernel calls the layout selection twice and whose second
 # kernel, asked for a one-sided automatic prefetch pair, is refused once and retried.
 RETRY = SHIPPED / "gfx1250/gfx1250_96cu/Equality/gfx1250_Cijk_Alik_Bljk_BBS_BH_UserArgs.yaml"
@@ -24,7 +22,7 @@ RETRY = SHIPPED / "gfx1250/gfx1250_96cu/Equality/gfx1250_Cijk_Alik_Bljk_BBS_BH_U
 
 def solutions(path):
     with contextlib.redirect_stdout(io.StringIO()):
-        logic, _, _ = _load_with_metadata(path)
+        logic = load_logic(path)
     return logic.solutions
 
 
@@ -91,6 +89,7 @@ def mapped(kernels):
     return gates.measure_refusals(gates.refusals(kernels))
 
 
+@pytest.mark.slow
 def test_g5_every_sampled_refusal_reproduces_and_maps_to_its_call_site(mapped):
     assert mapped["refusals"] > 500 and mapped["sampled"] == gates.G5_SAMPLE
     assert mapped["reproduced"] == mapped["sampled"]
@@ -121,6 +120,7 @@ def test_g5_a_normalized_request_is_not_a_move(kernels):
     assert normalized
 
 
+@pytest.mark.slow
 def test_g5_the_default_star_reaches_depthu_only_as_a_released_companion(influence, kernels):
     """The default star never moves DepthU itself; only released closures re-derive it."""
     from ..space.probe import default_probes, evaluate
@@ -152,6 +152,7 @@ def test_g5_the_default_star_reaches_depthu_only_as_a_released_companion(influen
     assert gates.apply_g5(measured, fixed)["missed_couplings"] == ["DepthU"]
 
 
+@pytest.mark.slow
 def test_g5_influence_edges_recover_every_kernel_coupling(influence, kernels):
     _, (edges, accepted) = influence
     assert {("MIWaveTile", "MacroTile0"), ("MIWaveGroup", "MacroTile1")} <= edges
@@ -170,6 +171,7 @@ def test_g5_influence_edges_recover_every_kernel_coupling(influence, kernels):
     assert moved >= len(kernels)
 
 
+@pytest.mark.slow
 def test_g5_decision_records_reject_call_sites(mapped, influence):
     _, (edges, accepted) = influence
     decision = gates.apply_g5(mapped, gates.recovered(gates.KERNEL_QUANTITIES, edges, accepted))
@@ -204,11 +206,6 @@ def test_a_reject_call_site_names_one_inventory_entry(logic_file):
         filename, line = site
         assert isinstance(filename, str) and type(line) is int
 
-
-def test_a_site_names_only_the_call_whose_extent_holds_it(logic_file):
-    rules = rule_inventory()
-    incumbent = incumbent_of(logic_file)
-    _, sites = gates._sites(incumbent, {"DepthU": 128})
     filename, line = sites[-1]
     assert gates.site_rules((filename, 999999), rules) == []
     module = next(
@@ -233,7 +230,11 @@ def test_a_site_names_only_the_call_whose_extent_holds_it(logic_file):
         gates.site_rules(sites[-1], rules),
         [],
     ]
+
+
+def test_the_refusal_sample_spans_the_pool_without_padding_it():
     assert gates.sample(list(range(10)), 4) == [0, 2, 5, 7]
+    assert gates.sample(["first", "last"], 4) == ["first", "last"]
 
 
 def test_a_reject_with_no_calling_frame_records_an_empty_site():

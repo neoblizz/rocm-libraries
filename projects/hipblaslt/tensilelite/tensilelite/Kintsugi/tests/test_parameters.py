@@ -52,6 +52,7 @@ def test_unknown_parameter_names_supported_ones():
     "change, message",
     [
         (lambda entry: entry.pop("cache_column"), "Incomplete"),
+        (lambda entry: entry.update(range=[True, 255]), "must be integers"),
         (lambda entry: entry.update(range=[0, 255]), "invalid override range"),
         (lambda entry: entry.update(alternative=1), "alternative"),
         (lambda entry: entry.update(automatic=3), "automatic"),
@@ -84,6 +85,10 @@ def test_duplicates_and_schema_are_rejected(tmp_path):
     table.write_text(json.dumps(dict(document, schema="other/1")))
     with pytest.raises(ValueError, match=SCHEMA):
         tunable_parameters(table)
+    for entries, reason in (([], "lists no parameters"), ([None], "must be a JSON object")):
+        table.write_text(json.dumps(dict(document, parameters=entries)))
+        with pytest.raises(ValueError, match=reason):
+            tunable_parameters(table)
 
 
 def test_table_import_does_not_load_the_generator():
