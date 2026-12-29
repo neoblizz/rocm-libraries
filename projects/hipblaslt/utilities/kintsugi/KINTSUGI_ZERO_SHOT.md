@@ -1983,26 +1983,34 @@ driver --arch ARCH --out JOB --merge-shares N   # once, anywhere the shares can 
 
 In Python a share is `part = shares.Share(JOB, K, N)`, `part.reserve()`,
 `build_all(ARCH, JOB, shares=part)`, `part.finish()`; the merge is
-`build_all(ARCH, JOB, shares=shares.Merge(JOB, N))`. The command adds the session guard.
+`build_all(ARCH, JOB, shares=shares.Merge(JOB, N))`. Only the command runs the session under a
+guard and gives `finish` its audit: a share built without one is merged, and the job's verdict then
+says that this share states no session audit, so such a job is never complete. A share or a merge
+is run in a process of its own, as the command is.
 
 **A share** is an ordinary build on one host. It runs discovery and plans the whole job, as any
 build does: every library of the first pass (the base types, the forms planned before synthesis,
 the MX cases) in start order, longest first. The libraries are dealt like cards, library i of that
 order to share `i mod N + 1`, so every share holds long and short ones, and the share builds its
 own with the ordinary pool, workers, helpers and guards. It writes into a directory of its own,
-`JOB.shares/K-of-N/<nonce>/`, made by one exclusive `mkdir` below real directories (never through
-a link), and nothing beside it. Its libraries are staged under `tree/<the job's own name>/`: the
-generator's logic check reads the names of the directories above a file (it skips a file below an
-`Experimental` directory and takes the nearest architecture or chip-id directory), and with the
-job's name in its place it reads there what it reads in a plain build. The records name the job's
-paths (`driver._worker` with `options["stage"]`; the library's guard denies the job and every
-other share). When everything of the share has ended, the process writes its session audit there
-and, last, `outcome.json`, whole and never in place of another file:
+`JOB.shares/K-of-N/<attempt>/` (16 hex digits), made by one exclusive `mkdir` below real
+directories (never through a link), and nothing beside it. Its libraries are staged under
+`tree/<the job's own name>/`: the generator's logic check reads the names of the directories above
+a file (it skips a file below an `Experimental` directory and takes the nearest architecture or
+chip-id directory), and with the job's name in its place it reads there what it reads in a plain
+build. The records name the job's paths (`driver._worker` with `options["stage"]`), and so do the
+audits of the libraries' guards and of their helpers' (`guard.LibraryFree.write`: a guard that
+allows the tree of an attempt and denies the job names that tree's paths as they are in the job),
+so both read as they do in a job built on one host. In a share every record and every audit is
+written as a new file, never in place of anything and never through a link: a link or a pipe put
+where one is to be written makes that library end as one whose worker died. When everything of the
+share has ended, the process writes its session audit there and, last, `outcome.json`, whole and
+never in place of another file:
 
 | Part of `outcome.json` | Holds |
 |---|---|
-| `plan` | The sha256 of the plan in one canonical encoding: the architecture, the job's path, N, the scope, what the build has beside its tasks (the settings every worker gets, the roots it denies, the effective request), and every library of the first pass in start order with all its worker is given (search settings, pins and attachments, the scorer profile, its form, its MX plan) except what only a host decides (its helpers) |
-| `libraries` | For each library of the share, its number in the plan and the name of the file that holds its record as its worker returned it, with the sha256 of every file it wrote (`records/<number>.json`, a file of the share like the others) |
+| `plan` | The sha256 of the plan in one canonical encoding: the architecture, the job's path, N, the scope, what the build has beside its tasks (the settings every worker gets, the roots its guards deny, the effective request), and every library of the first pass in start order with all its worker is given (search settings, pins and attachments, the scorer profile, its form, its MX plan) except what only a host decides (its helpers) |
+| `libraries` | For each library of the share, its number in the plan, its type and layout, and the name of the file that holds its record as its worker returned it, with the sha256 of every file it wrote (`records/<number>.json`, a new file of the share, listed like the others) |
 | `files` | Every file the share's directory holds when the outcome is written (the session audit, whatever else is there), by its path there, with its sha256 and whether it is a library's own (`published`) |
 | `host`, `fingerprint` | The host's name for itself, and what the host is (below) |
 | `session` | What the command says of its session audit; a merge reads the audit itself |
@@ -2011,7 +2019,8 @@ The outcome holds no record, so it is about a kilobyte for each library, whateve
 it may hold 16 MiB (`shares.MOST_OUTCOME`) and a file of a share 256 MiB (`shares.MOST`). A share
 writes no outcome, and says why, if a library's file is not what its worker reported, if anything in
 its directory is no regular file with one name (a link, a pipe, a file that is also a file of
-something else), or if the outcome would be larger than a merge reads (then the job needs more
+something else), if it holds records already (an attempt is finished once: one whose `finish`
+failed is dead), or if the outcome would be larger than a merge reads (then the job needs more
 shares). A share without `outcome.json` is not complete, and nothing of it is ever read. A library
 whose worker died is in the outcome as it is in a build on one host: a failed row without an audit,
 which withdraws the job. A file no library reported (what a worker that died, or failed after it
@@ -2021,49 +2030,68 @@ freeze's refusal of a logic file that is no published library.
 
 **The merge** refuses a JOB that exists before it reads anything: a job is made once, by one
 merge. It runs discovery and plans the job itself, and it trusts no summary a share states of
-itself. For every share it takes, of the attempts that have an outcome, in the order of their
-directory names, the first one that passes all of this, read and hashed before anything is
-created:
+itself. An attempt of a share is a real directory in `K-of-N/` that has the name a share gives one
+and holds an outcome; anything else there (another name, a link, a file, a directory without an
+outcome) is not read and not counted, and the merge says so while it runs. For every share it takes
+the first attempt, in the order of their names, that passes all of this, read and hashed before
+anything is created:
 
-- the attempt is a real directory below real directories, reached from the job's parent directory
-  step by step through directory descriptors, so no link is followed, also not one put there
-  meanwhile; a pipe in place of a file is refused without waiting;
-- its outcome is of this job, plan and share, and of a host whose fingerprint equals the merge's;
+- its directory is reached from the job's parent directory step by step, each step a real
+  directory that is the entry of the one before it and the directory it was when the merge first
+  entered it, so no link is followed, also not one put there meanwhile; every file is opened by its
+  full path and every directory that is listed is told to the guard of the merging process, so
+  that guard checks what is read; a pipe in place of a file is refused without waiting;
+- its outcome is of this job, plan and share, lists exactly the libraries the merge's plan deals to
+  the share, and is of a host whose fingerprint equals the merge's;
 - its directory holds exactly the files the outcome lists, each a regular file with one name and
   the sha256 stated there: a file that is not listed, is missing or differs means the attempt is
-  not taken
-  (a second name of the outcome itself, which its writer leaves if it is killed between writing and
-  renaming, is the outcome);
-- every record, read from its file in the share as that file is hashed, names exactly the files
-  such a library writes (its record, its audit, its helpers' audits, its logic file in its own
-  directory, named after the problem type the record states),
-  serializes to its record file, states the sha256 its logic file and helper audits have, is of the
-  library the merge's own plan has at that number, and states the settings that plan gave its
-  worker (architecture, search, pins and attachments, form, MX plan);
-- a row without files is exactly the row a build writes for a library whose worker died;
-- every library's audit, parsed from the bytes that were hashed, is an audit of the process its
-  record names and is clean where the record says so.
+  not taken (a second name of the outcome itself, which its writer leaves if it is killed between
+  writing and renaming, is the outcome);
+- every record, read from its file in the share as that file is hashed (no key twice), is of the
+  library the merge's own plan has at that number, and is an MX library's exactly when the plan
+  says so; it names exactly the files such a library writes (its record, its audit, its helpers'
+  audits, its logic file in its own directory, named after the problem type the record states),
+  each marked in the outcome as a library's own; it serializes to its record file and states the
+  sha256 its logic file and helper audits have;
+- a record is of one of three kinds, and nothing else is taken: the row a build writes for a
+  library whose worker died (no files), the record a worker returns for a library that raised
+  (exactly its keys, no logic file), or the record of a synthesized library, which must state
+  every setting the plan gave its worker, equal by type and by value: the architecture, the search
+  settings, the pins and attachments, the scorer profile if the plan gives one, and the form and
+  the MX plan exactly when the plan gives one. A record that leaves a setting out is refused;
+- every audit, parsed from the bytes that were hashed (no key twice), is the document a guard
+  writes, of a guard that allowed the share's tree and denied the job and every root the plan
+  denies; and what a record says of its audit and of its helpers' audits (the process, the paths
+  opened, the reads refused, whether the library is library-free) is what those documents hold;
+- what the build reads of a record for the job's rows (`driver._summary`) is read here;
+- a file no record names lies where a library of the share leaves one: at the top of the tree, in
+  the directory of one of the share's own libraries, or under the name of an audit of one. A name
+  the build itself writes in the job (as a file or as a directory), a logic file at the top, and
+  a file anywhere else are refused;
+- it brings no file into the job under a name that a share taken before it brings, or has as a
+  directory: then the later share's next attempt is tried, and that share is named.
 
 What the job says of a share's session is derived from the session audit itself (its digest, the
-number of reads its guard refused); a share's own word of it must agree. A complete attempt stays
-the share until its directory is removed: to replace one (a library of it failed for a reason that
-is gone), remove it and build the share again. If a share has no such attempt the merge ends with an
-error that names every share to build again, with the reason, and has created nothing. Otherwise it
-makes JOB by one exclusive `mkdir`, copies the trees of the shares (the libraries' own files in plan
-order, then whatever else a tree holds), hashing the bytes it writes against the outcomes once more
-(a file that changed since ends the merge; never in place of a file, and no name twice), and goes on
-exactly as a build on one host does after its first pass, with the same code: the late form
-libraries (planned against the headers of the accepted libraries and built by the merge's own pool),
-the audit rule, the gate, the job record, the freeze and its verification.
+number of reads its guard refused), which must be the audit of a guard that allowed the attempt's
+own directory; a share's own word of it must agree. A complete attempt stays the share until its
+directory is removed: to replace one (a library of it failed for a reason that is gone), remove it
+and build the share again. If a share has no such attempt the merge ends with an error that names
+every share to build again, with the reason, and has created nothing. Otherwise it makes JOB by one
+exclusive `mkdir`, copies the trees of the shares (the libraries' own files in plan order, then
+whatever else a tree holds), hashing the bytes it writes against the outcomes once more (a file
+that changed since ends the merge; never in place of a file), and goes on exactly as a build on
+one host does after its first pass, with the same code: the late form libraries (planned against
+the headers of the accepted libraries and built by the merge's own pool), the audit rule, the
+gate, the job record, the freeze and its verification.
 
 - **The job record** of a merged job has one more section, `shards`, sealed with it: the number of
   shares, the plan's digest, the sha256 of the fingerprint and, per share, the attempt that was
-  taken (the name of its directory, the sha256 of its outcome, of its host's name and of its
-  fingerprint, its
-  session as its audit holds it, its CPU model, how many complete attempts there were and which
-  were passed over). It holds no host name, no path and no text of a share: what the guards deny is
-  in the fingerprint as digests, and why an attempt was passed over is told while the job is
-  merged. Nothing of `JOB.shares` is inside JOB, so the freeze is unchanged.
+  taken (the name of its directory, the sha256 of its outcome, of its host's name, of its
+  fingerprint and of its CPU model, its session as its audit holds it, how many complete attempts
+  there were and which were passed over). It holds no host name, no path and no text of a share:
+  an attempt's name is 16 hex digits, what the guards deny is in the fingerprint as digests, and
+  why an attempt was passed over is told while the job is merged. Nothing of `JOB.shares` is
+  inside JOB, so the freeze is unchanged, and the audits in JOB name the job's own paths.
 - **The verdict** counts the session of every share beside the merge's own: a share without a
   session audit, or one whose audit holds a refused read, is a reason. Dataset isolation
   (`attest.denied_to_synthesis`) is not proven for a merged job: the guards of the shares' sessions
@@ -2079,17 +2107,26 @@ the audit rule, the gate, the job record, the freeze and its verification.
   environment (`KINTSUGI_*` except those that only say what one host may use, which are
   `KINTSUGI_CPU_BUDGET`, `KINTSUGI_WORKER_MEMORY_MB`, `KINTSUGI_COVERAGE_CACHE`,
   `KINTSUGI_MX_WORKERS` and `KINTSUGI_CACHE_DIR`; `Tensile_*`, `TENSILE_*`; `ROCM_VERSION`,
-  `ROCM_PATH`, `HIP_PATH` and the other names of `shares.GENERATOR_ENV`); and the sha256 of what the
-  host's guards deny as the host resolves it. A share or a merge on a host that cannot state a part
-  (a host whose kernel names no CPU model, for one) refuses to build. The merge takes a share only
-  if the fingerprints are equal; `--mixed-cpus` lets two named CPU models differ and the job says so
-  (identical results across CPU models are not claimed).
-- **Nothing is shared.** A share and a merge do not use a coverage cache: a configured one
-  (`KINTSUGI_COVERAGE_CACHE`) is switched off for the build and the processes it starts, with one
-  progress line that says so, and one that lies inside JOB or `JOB.shares` is refused. A job inside
-  the installed package, which every host reads to say what it is, is refused too. Scratch files
-  (probe journals, assembler and MX scratch) are in the system's temporary directory and removed,
-  as in any build.
+  `ROCM_PATH`, `HIP_PATH` and the other names of `shares.GENERATOR_ENV`, the switches of the
+  generator's own tools among them); and the sha256 of what the host's guards deny as the host
+  resolves it. A share or a merge on a host that cannot state a part (a host whose kernel names no
+  CPU model, for one) refuses to build. The merge takes a share only if the fingerprints are equal;
+  `--mixed-cpus` lets two named CPU models differ and the job says so (identical results across
+  CPU models are not claimed).
+- **Nothing is shared, and nothing a fingerprint cannot state is used.** For the time its build
+  runs, a share or a merge switches a configured coverage cache (`KINTSUGI_COVERAGE_CACHE`) off for
+  its process and the ones it starts, says so in one progress line, and puts the setting back when
+  the build ends; making a `Share` or a `Merge` changes nothing in the process. A cache that lies
+  inside JOB or `JOB.shares` is refused, and so is one that is switched on while the build runs.
+  Its discovery probes within the CPU budget of the build. Refused before anything is made: a
+  compiler launcher (`Tensile_ASM_COMPILER_LAUNCHER`, `Tensile_CXX_COMPILER_LAUNCHER`: a program of
+  the host that runs in front of the compiler, which no fingerprint states); the generator's debug
+  output (`ENABLE_DEBUG_STINKYTOFU_ASM`, `ENABLE_DEBUG_STINKYTOFU_LOGICAL`: written into the working
+  directory, which hosts may share); a JOB inside the installed package, the generator or the
+  rocisa module, which every host reads whole to say what it is; and a share whose tree path, with
+  the 1024 bytes a library needs below it (`shares.ROOM`), would be longer than a path may be: on
+  one host the same library has a shorter path and would be built. Scratch files (probe journals,
+  assembler and MX scratch) are in the system's temporary directory and removed, as in any build.
 - **A host that dies, an allocation that is cancelled, a share that is killed** before its outcome
   leave a directory without one. That share is built again (a new directory; the old one is never
   read) and the job is merged then: this is the retry and the resume of a job built this way. There
@@ -2102,27 +2139,37 @@ the audit rule, the gate, the job record, the freeze and its verification.
   job.
 
 **What it does not do.** Each share, and the merge, runs discovery itself: N shares pay it N times
-in parallel and the merge once more. Every host must resolve JOB to the same path: records name the
-job by it. The late form libraries are built by the merge alone. The merge hands the accepted
-libraries to the planning of the late forms in plan order; a build on one host hands them in the
-order they finished, so where two accepted libraries could both admit a form, which one serves it
-there can depend on which finished first (`driver.build_all`: the records are collected with
-`as_completed` and passed to `coverage.accepted_headers` as they are). A merge that fails or is
-stopped after it made JOB and before its freeze leaves part of a job there, without a job record or
-a freeze: nothing takes it for a job, and it is to be removed before the merge is run again (one
-stopped after the freeze leaves a job that verifies, as a build on one host does). A share whose
-command is killed does what a build on one host does then: the library processes it started are not
-ended with it, finish the library they are building and stay until they are ended; a helper of a
-library that was killed can write its audit after the outcome, and the merge then refuses that
-attempt and names the file. A build and a merge do not both write one job: a build (the command, a
-Python caller, the MCP) makes a directory that is not there by one exclusive step, and is refused
-where the directory is there and has shares beside it, which is where a merge has made it. Two plain
-builds that both find one directory empty are not kept apart, as before this change. A share is
-trusted as a whole: an attempt replaced entirely by a consistent forgery is not told from a real
-one, and the digest each share's command prints, which the job seals as `outcome_sha256`, is what an
-operator compares. The fingerprint does not cover a shared library the compiler or the scorer loads,
-nor the path at which the scorer module is installed, which a record names: all hosts use one
-checkout at one path.
+in parallel and the merge once more. Rows a long-lived Python process already holds in memory
+(probed, or read from a cache earlier) are used by a share or a merge run in that process, as by
+any build of it: the command is a process of its own. Every host must resolve JOB to the same path:
+records name the job by it. The late form libraries are built by the merge alone. The merge hands
+the accepted libraries to the planning of the late forms in plan order; a build on one host hands
+them in the order they finished, so where two accepted libraries could both admit a form, which
+one serves it there can depend on which finished first (`driver.build_all`: the records are
+collected with `as_completed` and passed to `coverage.accepted_headers` as they are). A merge
+whose command did not end with its verdict line (it failed, or was stopped) may leave JOB behind:
+part of a job, or a job that is frozen and verifies but whose command wrote its session audit
+after that. In either case remove JOB and merge again; the shares are not changed by a merge. A
+share whose command is killed does what a build on one host does then: the processes it started
+are not ended with it and are to be ended before the share is built again; what they still write
+goes into the dead attempt, which nothing reads. A helper of a library that was killed can write
+its audit after the outcome: a merge that lists the attempt after that refuses it and names the
+file. A file with two names in a share (a library that was killed while it published) is refused,
+and that share is built again. A build and a merge do not both write one job: a build (the
+command, a Python caller, the MCP call, which leaves a named directory to its build) makes a
+directory that is not there by one exclusive step, and is refused where the directory is there and
+has shares beside it, which is where a merge has made it; a command's own directory is its own for
+that build only. Two plain builds that both find one directory empty are not kept apart, as before
+this change. A file a share's tree holds at a path a late form library writes later is written
+over by that library, as on one host. A share is trusted as a whole: an attempt replaced entirely
+by a consistent forgery is not told from a real one, and the digest each share's command prints,
+which the job seals as `outcome_sha256`, is what an operator compares. The fingerprint does not
+cover the shared libraries the compiler or the scorer loads, nor the path at which the scorer
+module is installed, which a record names: all hosts use one checkout and one toolchain
+installation at one path, since compilers that load different libraries can take different
+kernels and the search then selects others. A share and a merge write nothing outside their
+directories and the system's temporary directory, but for what any build of the checkout may
+write: Python's bytecode caches, and the index refresh of the `git status` its provenance runs.
 
 ---
 
