@@ -1240,7 +1240,7 @@ def test_a_job_with_a_pipe_or_a_link_in_place_of_a_file_is_refused_at_once(built
     kept = tmp_path / "scope-kept.json"
     kept.write_text((built(1) / identity.SCOPE).read_text())
     linked = replaced(identity.SCOPE, lambda path: path.symlink_to(kept))
-    with pytest.raises(ValueError, match="scope.json is not a regular file"):
+    with pytest.raises(ValueError, match="scope.json: a symbolic link, not a file or directory"):
         identity.view(linked)
     # A freeze that names another file as its job record would have that one read.
     forged = tmp_path / "another-record"
