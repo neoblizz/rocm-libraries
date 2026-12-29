@@ -302,7 +302,7 @@ def test_the_cli_prints_the_report_it_writes_and_with_v_every_verdict(
     counts, notes and reasons of the report it writes; ``-v`` adds a line per type and layout."""
     told = (("a", "served", "r"), ("g", "gap", "Origami does not model it"))
     rows = [row(label, status, reason) for label, status, reason in told]
-    monkeypatch.setattr(coverage, "_MATRIX", {"gfxX": rows})
+    monkeypatch.setattr(coverage, "matrix", lambda arch, progress=None, workers=1: rows)
     legacy = {
         "schema": coverage.JOB_SCHEMAS[0],
         "source": "zero-shot",
@@ -317,8 +317,7 @@ def test_the_cli_prints_the_report_it_writes_and_with_v_every_verdict(
     assert not gate["passes"] and gate["kind"] == "gate" and "schema 1 job" in gate["notes"][0]
     counts = ", ".join(f"{name} {count}" for name, count in gate["counts"].items())
     head = [f"gfxX gate ({gate['scope']}): {gate['candidates']} candidates, {counts}: FAIL"]
-    if "mx" in gate:
-        head.append("  MX: " + ", ".join(f"{k} {v}" for k, v in gate["mx"]["counts"].items()))
+    head.append("  MX: " + ", ".join(f"{k} {v}" for k, v in gate["mx"]["counts"].items()))
     head += [f"  note: {note}" for note in gate["notes"]]
     tail = [f"  architecture incomplete: {item}" for item in gate["incomplete"]]
     tail += [f"  {reason}" for reason in gate["reasons"]]
@@ -434,15 +433,14 @@ def test_build_gate_job_mcp_and_cli_agree(tmp_path, monkeypatch, capsys):
     }
     capsys.readouterr()
     with monkeypatch.context() as patch:
-        patch.setattr(coverage, "_VARIANTS", {"gfxX": [form]})
-        patch.setattr(coverage, "_VARIANT_OWNERS", {})
+        patch.setattr(coverage, "variant_rows", lambda arch, progress=None, workers=1: [form])
         probe_out = tmp_path / "probe.json"
         code = coverage.main(["--arch", "gfxX", "--variants", "-v", "--output", str(probe_out)])
     probe = json.loads(probe_out.read_text())
     assert probe["kind"] == "probe" and probe["variants"]["rows"] == [form]
-    assert code == (0 if probe["passes"] else 1)
+    assert code == 1 and not probe["passes"]  # one type is a gap
     lines = capsys.readouterr().out.splitlines()
-    assert lines[0].startswith(f"gfxX probe (no job gated): {probe['candidates']} candidates, ")
+    assert lines[0].startswith("gfxX probe (no job gated): 2 candidates, ")
     at = lines.index(f"  form {'refused':11} {F16}+OutputAmaxD NN: TensileLite refuses it")
     assert lines[at + 1] == f"  form {'scoped':11} {F16}+OutputAmaxD TN: legal on gfxX"
     last = coverage.LAYOUTS[-1]
@@ -720,7 +718,7 @@ def scripted(patch, legal=lambda kernel, index: True, assembles=lambda kernel: N
 
 @needs_generator
 def test_a_probe_says_what_stopped_it(monkeypatch):
-    from kintsugi.advisor.zeroshot import oracle, synth
+    from kintsugi.advisor.zeroshot import oracle, scoring, synth
 
     fp32 = next(
         label for label, found in coverage.candidates().items() if found["key"] == ["S"] * 4
@@ -768,7 +766,11 @@ def test_a_probe_says_what_stopped_it(monkeypatch):
     # A kernel assembles, and the scorer cannot rank for the target: a gap, not a served type.
     with monkeypatch.context() as patch:
         scripted(patch)
-        patch.setitem(coverage._SCORER, "gfx1201", {"available": False, "detail": "no scorer"})
+        patch.setattr(coverage, "_SCORER", {})  # what preflight records ends with this block
+        patch.setattr(
+            scoring, "probe_native", lambda arch: {"available": False, "detail": "no scorer"}
+        )
+        coverage.preflight("gfx1201")  # asks the scorer, as an enumeration does first
         verdict = coverage.probe("gfx1201", F16)
     assert (verdict["status"], verdict["legal_matrix_instruction"]) == ("gap", shapes[0])
     assert verdict["reason"] == (
@@ -781,7 +783,7 @@ def test_a_probe_says_what_stopped_it(monkeypatch):
 
     with monkeypatch.context() as patch:
         scripted(patch)
-        patch.setitem(coverage._SCORER, "gfx1201", {"available": True})
+        patch.setattr(coverage, "_SCORER", {})  # no recorded answer: taken as available
         patch.setattr(synth, "Synthesis", launcher_died)
         verdict = coverage.probe("gfx1201", F16)
     assert (verdict["status"], verdict["reason"]) == (
