@@ -1257,16 +1257,21 @@ def test_an_outcome_the_coordinator_could_not_read_once_is_read_again(tmp_path, 
     _same(result, plain)
 
 
+@pytest.mark.parametrize(
+    "crash",
+    [failures.PUBLICATION, "shards/published/"],
+    ids=["after-its-first-file", "after-its-journal"],
+)
 def test_a_coordinator_that_dies_while_it_publishes_a_library_is_resumed(
-    tmp_path, run, notes, plain
+    tmp_path, run, notes, plain, crash
 ):
-    """It ends after the first file of the first record it accepted entered the job; the
-    build that resumes the job publishes the rest of that record's files."""
+    """It ends after the first file of the first record it accepted entered the job, or
+    after it noted that publication in its journal; the build that resumes the job
+    publishes the files of that record which are not in the job."""
     release = tmp_path / "release"
     steer = {"notes": str(notes), "hold": dict.fromkeys(LAST, "before"), "release": str(release)}
     # Its own host builds nothing: the record it publishes is the worker host's.
-    crash = {"crash": failures.PUBLICATION}
-    dying = dict(steer, hold=dict.fromkeys(NAMES, "before"), host=crash)
+    dying = dict(steer, hold=dict.fromkeys(NAMES, "before"), host={"crash": crash})
     job = tmp_path / "shards" / "job"
     worker = run.host(job, steer=steer)
     build = run.coordinate(job, steer=dying, shards={"lease_s": LEASE_S})
@@ -1472,6 +1477,51 @@ def test_a_resume_does_not_hide_what_the_guard_of_the_stopped_coordinator_record
         assert freeze.verify(job)["status"] == "verified"
 
 
+def test_a_resume_does_not_hide_what_the_guard_of_a_cancelled_coordinator_recorded(
+    tmp_path, run, notes, plain
+):
+    """The own host of a coordinator builds eight libraries while the guard of its session
+    has recorded nothing. Then that guard records a violation and the build is cancelled:
+    its host says how it ended, with an audit that is not clean. The build that resumes
+    the job has a clean session of its own. If libraries are in its job as that host built
+    them, the verdict says why the job is not library-free; else they were built again, or
+    the job failed closed."""
+    release, now, cancel = tmp_path / "release", tmp_path / "violate", tmp_path / "cancel"
+    steer = {"notes": str(notes), "hold": dict.fromkeys(LAST, "before"), "release": str(release)}
+    job = tmp_path / "shards" / "job"
+    violating = dict(steer, host={"violate": str(now)})
+    first = run.coordinate(job, steer=violating, cancel=str(cancel), shards={"lease_s": LEASE_S})
+    built = set(NAMES) - set(LAST)
+    failures.until(
+        lambda: len(failures.held(notes, first.pid)) == 2
+        and all(_record(job, name).is_file() for name in built),
+        "the coordinator's own host to hold two libraries after it built eight",
+    )
+    now.touch()
+    failures.until((notes / "violated-host").exists, "the guard of the session to record it")
+    cancel.touch()
+    cancelled = run.finish(first)
+    assert first.returncode == failures.CANCELLED, cancelled
+    # Its own host said how it ended, and what the guard of its session had recorded.
+    said = json.loads((job / "shards" / "hosts" / f"{_hosts(job)[first.pid]}.json").read_text())
+    assert said["state"] != "working" and said["audit"]["violations"] >= 1, said
+    # The eight it built; the two it held went on when their pool stopped them.
+    by = {note["library"]: note["pid"] for note in failures.ended(notes)}
+    assert built <= set(by)
+    result = _resume(run, job, {"notes": str(notes)})
+    if result["verdict"]["status"] != "failed":
+        _started_once(job, notes, result)
+        kept = [
+            name
+            for name in sorted(built)
+            if json.loads(_record(job, name).read_text())["library_free_audit"]["pid"] == by[name]
+        ]
+        known = _parted(plain)[1][0]["reasons"]
+        more = [reason for reason in result["verdict"]["reasons"] if reason not in known]
+        assert not kept or any("library-free" in reason for reason in more), (kept, more)
+        assert freeze.verify(job)["status"] == "verified"
+
+
 def test_two_resumes_started_at_once_are_one_build(tmp_path, run, notes, plain):
     """Both are held at their first task, each having found the stopped coordinator quiet,
     and go on together."""
@@ -1600,6 +1650,74 @@ def test_a_job_is_not_resumed_while_its_coordinator_is_about_to_write_the_job_re
     assert second.pid not in {note["session"] for note in failures.starts(notes)}
     go.touch()
     result = _built(run.finish(build))
+    _started_once(job, notes, result)
+    assert failures.ran(notes) == dict.fromkeys(NAMES, 1)
+    _same(result, plain)
+    assert freeze.verify(job)["status"] == "verified"
+
+
+@pytest.mark.parametrize(
+    "ended", [True, False], ids=["the-resume-ended", "the-resume-at-its-job-record"]
+)
+def test_a_coordinator_that_slept_through_its_lease_at_its_job_record_leaves_one_build(
+    tmp_path, run, notes, plain, ended
+):
+    """Synthesis is over and the coordinator, about to write the job record, is stopped as
+    a suspended job is, for longer than its lease. A resume may take the job over (it then
+    ends, or without ``ended`` is held where it writes its own job record) or be refused
+    all along. Then the first coordinator wakes. However the layer decides between them,
+    one of the two builds ends built, the job is that build's and is the job of a build
+    that was not disturbed; a build that had ended is not changed by the one that woke."""
+    go, late = tmp_path / "go", tmp_path / "late"
+    steer = {"notes": str(notes)}
+    job = tmp_path / "shards" / "job"
+    worker = run.host(job, steer=steer)
+    held = dict(steer, host={"pause": ["zero-shot-job.json", str(go)]})
+    first = run.coordinate(job, steer=held, shards={"lease_s": LEASE_S})
+    failures.until(
+        lambda: first.pid in failures.paused(notes), "the build to come to its job record"
+    )
+    assert worker.wait(timeout=120) == 0  # the job closed for it
+    os.kill(first.pid, signal.SIGSTOP)
+    failures.until(lambda: failures.stopped(first.pid), "the coordinator to stop")
+    go.touch()  # once it wakes it goes on to write its job record
+    waits = steer if ended else dict(steer, host={"pause": ["zero-shot-job.json", str(late)]})
+
+    def resumed():
+        """The resume and what it returned, None while it is held at its job record. It
+        is started again while it is refused for a coordinator at work, five leases long."""
+        deadline = time.monotonic() + 5 * LEASE_S
+        while True:
+            build = run.coordinate(job, steer=waits, shards={"lease_s": LEASE_S, "resume": True})
+            failures.until(
+                lambda: build.poll() is not None or build.pid in failures.paused(notes),
+                "the resume to end or to come to its job record",
+            )
+            if build.poll() is None:
+                return build, None
+            found = run.finish(build)
+            busy = build.returncode == failures.REFUSED and "coordinator" in found["raised"][1]
+            if not busy or time.monotonic() > deadline:
+                return build, found
+            time.sleep(0.5)
+
+    second, other = resumed()
+    before = failures.snapshot(job) if other is not None and "raised" not in other else None
+    os.kill(first.pid, signal.SIGCONT)
+    woken = run.finish(first)
+    if other is None:
+        late.touch()
+        other = run.finish(second)
+    built = [found for found in (woken, other) if "raised" not in found]
+    assert len(built) == 1, (woken.get("raised"), other.get("raised"))
+    if before is not None:  # the resume had ended: nothing of its job is written again
+        after = failures.snapshot(job)
+        assert {
+            name: (before.get(name), after.get(name))
+            for name in before.keys() | after.keys()
+            if before.get(name) != after.get(name) and name.split("/")[0] != "shards"
+        } == {}
+    (result,) = built
     _started_once(job, notes, result)
     assert failures.ran(notes) == dict.fromkeys(NAMES, 1)
     _same(result, plain)
