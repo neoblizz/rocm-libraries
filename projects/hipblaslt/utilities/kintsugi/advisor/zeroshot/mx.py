@@ -1404,7 +1404,7 @@ def _scoring(arch, case, oracle, found, plan_):
             problem_type=synthesis.oracle.problem_name,
             epilogue=synthesis.epilogue,
             notes=synthesis.notes,
-            seeding=seeding,
+            kernel_family=seeding,
         ),
     )
 
@@ -2074,7 +2074,7 @@ def section(arch, found, libraries=None, types=None, out_dir=None, always_on=Non
         accepted, problems = {}, {}
         for lib in libraries:
             name = lib.get("mx")
-            if not name or lib.get("outcome") != "accepted":
+            if not name or lib.get("outcome") != "built":
                 continue
             if name not in by_case:
                 problems[name] = "not an MX case of the job's scope"
