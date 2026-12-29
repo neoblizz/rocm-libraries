@@ -117,8 +117,9 @@ def _reconcile(root, row):
         logic_bytes, record_bytes, audit_bytes = (
             found.read_bytes() for found in (path, record_path, audit_path)
         )
-        record = json.loads(record_bytes)
-        audit = json.loads(audit_bytes)
+        # Read under today's names; the bytes that are hashed are the ones that were read.
+        record = names_module.current("library", json.loads(record_bytes))
+        audit = names_module.current("audit", json.loads(audit_bytes))
         in_file = _solutions_in(logic_bytes)
     except (OSError, ValueError, TypeError) as error:
         raise FreezeError(f"{name}: unreadable record, audit or logic file: {error}") from None
@@ -133,7 +134,7 @@ def _reconcile(root, row):
         or "the worker record is of another library",
         Path(str(record.get("logic_file"))).resolve() == path
         or "the worker record names another logic file",
-        (record.get("validation") or {}).get("sha256") == sha
+        (record.get("loader_check") or {}).get("sha256") == sha
         or "the file's bytes are not the ones the worker validated and published",
         (bool(uids) and all(is_uid(uid) for uid in uids) and len(set(uids)) == len(uids))
         or "the worker record lists no kernels, or kernels without distinct solution UIDs",

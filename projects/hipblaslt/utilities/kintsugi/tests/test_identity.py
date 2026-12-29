@@ -11,6 +11,7 @@ No test depends on timing: a build proves how many libraries it ran at one time 
 each of them until that many have started (``gated``).
 """
 
+import contextlib
 import fcntl
 import hashlib
 import io
@@ -167,7 +168,7 @@ def built(tmp_path_factory, monkeypatch):
             assert freeze.verify(root)["status"] == "verified"
             outcomes = [row["outcome"] for row in result["libraries"]]
             refused = [label == harness.REFUSE_ALL for label in labels for _ in range(4)]
-            assert outcomes == ["failed" if no else "accepted" for no in refused]
+            assert outcomes == ["failed" if no else "built" for no in refused]
             # The build was as wide as asked, in its record and in fact: every library passed
             # the gate, which opens only when ``workers`` libraries are in flight at once,
             # and never more than ``workers`` were.
@@ -222,7 +223,7 @@ def _edited(job, target, edit=None):
     for path in sorted(root.glob("*/record_*.json")):
         library = json.loads(path.read_text())
         if library.get("logic_file"):
-            library["validation"]["sha256"] = _sha(library["logic_file"])
+            library["loader_check"]["sha256"] = _sha(library["logic_file"])
         for row in library["library_free_audit"].get("helpers") or []:
             row["audit"]["sha256"] = _sha(row["audit"]["file"])
         path.write_text(json.dumps(library, indent=1) + "\n")
@@ -313,7 +314,7 @@ def test_builds_with_other_worker_and_helper_counts_are_identical(built, tmp_pat
         result = identity.compare(reference, other)
         assert result["differences"] == [] and result["difference_count"] == 0
         assert result["identical"] is True and result["digests"] == [digest, digest]
-        assert result["verdicts"] == ["incomplete", "incomplete"]  # the all-refused type
+        assert result["verdicts"] == ["checks_failed", "checks_failed"]  # the all-refused type
         assert result["time_limited"] == [] and result["normalized"] == identity.normalized()
         assert result["guard_policy"] == {"equal": True, "differences": []}
         # No two builds give the same bytes.
@@ -519,20 +520,20 @@ def test_a_changed_job_is_different_and_the_difference_names_library_and_path(
 
 def test_two_valid_verdicts_are_a_difference(built, tmp_path):
     def complete(root, job):
-        job["verdict"] = {"status": "complete", "reasons": []}
+        job["verdict"] = {"status": "checks_passed", "reasons": []}
 
     reference = built(1)
     result = identity.compare(reference, _edited(reference, tmp_path / "complete", complete))
-    assert result["identical"] is False and result["verdicts"] == ["incomplete", "complete"]
+    assert result["identical"] is False and result["verdicts"] == ["checks_failed", "checks_passed"]
     places = _places(result)
     assert (JOB, None, "verdict.status") in places and (FROZEN, None, "verdict.status") in places
-    # A build of the accepted type alone has the driver's own verdict "complete": against the
+    # A build of the accepted type alone has the driver's own verdict "checks_passed": against the
     # build with a refused type it is another build, and its verdict is the one reported.
     accepted = built(1, labels=("b",))
     verdict = json.loads((accepted / JOB).read_text())["verdict"]
-    assert verdict["status"] == "complete", verdict["reasons"]
+    assert verdict["status"] == "checks_passed", verdict["reasons"]
     result = identity.compare(reference, accepted)
-    assert result["identical"] is False and result["verdicts"] == ["incomplete", "complete"]
+    assert result["identical"] is False and result["verdicts"] == ["checks_failed", "checks_passed"]
     assert identity.compare(accepted, built(3, labels=("b",)))["identical"] is True
 
 
@@ -785,10 +786,10 @@ def test_an_mx_library_and_the_form_rows_of_the_gate_are_compared(built, tmp_pat
 
     def other_case(root, job):
         _with_mx_and_forms(root, job)
-        job["mx_libraries"][0]["certificate_passes"] = False
+        job["mx_libraries"][0]["selection_check_passed"] = False
 
     result = identity.compare(one, _edited(reference, tmp_path / "case", other_case))
-    assert _places(result) == [(JOB, MX_CASE, "mx_libraries[0].certificate_passes")]
+    assert _places(result) == [(JOB, MX_CASE, "mx_libraries[0].selection_check_passed")]
 
     def other_form(root, job):
         _with_mx_and_forms(root, job, [FORM_ROWS[0], dict(FORM_ROWS[1], served=False)])
@@ -1635,6 +1636,130 @@ def test_the_freeze_check_made_here_agrees_with_the_freezes_own(built, tmp_path,
             with pytest.raises(ValueError, match=refusal):
                 identity.view(path)
 
+    # A refusal says which name answered and what is required: lookups that agree exactly
+    # with the listed spellings. How the directory comes to answer is not known to the tool.
+    # The case the requirement guards against follows as an example, in the words the
+    # refusal had before every fixed name was asked. Each refusal is required whole, from
+    # the view and from the command line.
+    def refused(path, name):
+        """The view of ``path`` and the command line refuse it because ``name`` answers."""
+        whole = (
+            f"{path}: {name!r} answers without being listed, so the job is refused: lookups "
+            "must agree exactly with the listed spellings. How this directory comes to answer "
+            "otherwise is not known to the tool; case folding and compatibility normalization "
+            "are two ways. The requirement guards against this case: a job spells 'audit' or "
+            "'coverage-forms.json', which the freeze's check writes out in a pattern and finds "
+            "by a lookup under one interpreter and only in the listing under another, another "
+            "way; its directory answers to names it does not list (case-insensitive lookups); "
+            "the freeze's own check differs between interpreters there, so this job is not "
+            "compared"
+        )
+        assert re.search(refusal, whole)  # the words the first refusal had are in it
+        with pytest.raises(ValueError) as error:
+            identity.view(path)
+        assert str(error.value) == whole
+        written = io.StringIO()
+        with contextlib.redirect_stderr(written):
+            assert identity.main([str(path)]) == 2
+        assert written.getvalue() == f"identity: {whole}\n"
+
+    @contextlib.contextmanager
+    def folding(*only):
+        """Lookups below a directory's descriptor that ignore case: for the names ``only``,
+        or for every name."""
+        with monkeypatch.context() as patched:
+            patched.setattr(os, "stat", whatever_its_case(stat_, only or None))
+            patched.setattr(os, "open", whatever_its_case(open_, only or None))
+            yield
+
+    # Every fixed name of a job's directory is asked as it is written. Where only the list,
+    # only the job record or only the scope is found whatever its case, a job that spells
+    # that name another way is refused and the sound job is viewed. In the case-sensitive
+    # directory of the tests such a job has lost that file: without its list or its job
+    # record the freeze verifies for neither check; the scope is not sealed, so both checks
+    # verify and the view alone misses it.
+    lost = ((freeze.LIST, "mismatch"), (JOB, "mismatch"), (identity.SCOPE, "verified"))
+    for fixed, status in lost:
+        aliased = tmp_path / f"aliased {fixed}"
+        shutil.copytree(job, aliased, symlinks=True)
+        aliased.chmod(0o755)
+        (aliased / fixed).rename(aliased / fixed.capitalize())
+        assert freeze.verify(aliased)["status"] == _checked(aliased)[0]["status"] == status, fixed
+        assert identity.main([str(aliased)]) == 2, fixed
+        with folding(fixed):
+            assert identity.digest(identity.view(job)) == digest, fixed
+            refused(aliased, fixed)
+    # The mark and the freeze record, each alone: where only that name is found whatever its
+    # case, another spelling of it answers without being listed, the first that is asked and
+    # not listed, and the job is refused: each of the four other spellings in one case.
+    with folding(freeze.MARK.lower()):
+        refused(job, "frozen")
+        refused(respelled, "Frozen")
+    with folding(FROZEN.lower()):
+        refused(job, "FREEZE.JSON")
+        refused(respelled, "Freeze.json")
+    # A pattern name alone, as it is written; and every name found whatever its case.
+    with folding("audit"):
+        refused(renamed, "audit")
+    with folding(identity.FORMS):
+        refused(cased, identity.FORMS)
+    with folding():
+        refused(job, "frozen")
+        refused(respelled, "Frozen")
+        refused(renamed, "audit")
+        refused(cased, identity.FORMS)
+
+    # An alias need not be one of case: a directory can find a name by a compatibility form
+    # of it, full-width letters for the plain ones. Simulated with plain names on disk: two
+    # names are one name here if they are the same once "wide-" is taken off the front. A
+    # job is refused for each of its fixed names that is listed in the other form and so
+    # answers as it is written without being listed. The sound job is viewed.
+    def plain(name):
+        return name[len("wide-") :] if name.startswith("wide-") else name
+
+    def whatever_its_form(real):
+        """``real`` with a lookup below a directory's descriptor that finds a name by its
+        plain form."""
+
+        def call(path, *given, **named):
+            try:
+                return real(path, *given, **named)
+            except FileNotFoundError:
+                if isinstance(path, str) and "dir_fd" in named:
+                    for listed in os.listdir(named["dir_fd"]):
+                        if plain(listed) == plain(path):
+                            return real(listed, *given, **named)
+                raise
+
+        return call
+
+    # The seven names, written out here: the loop takes them from the module, which must
+    # name exactly these, so that none of them can be exchanged for another unnoticed.
+    seven = (
+        "audit",
+        "coverage-forms.json",
+        "FROZEN",
+        "freeze.json",
+        "libraries.sha256",
+        "zero-shot-job.json",
+        "scope.json",
+    )
+    assert sorted(identity._FIXED) == sorted(seven)
+    assert len(identity._FIXED) == len(set(identity._FIXED)) == 7
+    for fixed in identity._FIXED:
+        other = tmp_path / f"another form of {fixed}"
+        shutil.copytree(job, other, symlinks=True)
+        other.chmod(0o755)
+        if fixed == identity.FORMS:  # the job has no form rows: an unsealed file of that name
+            (other / f"wide-{fixed}").write_text("[]\n")
+        else:
+            (other / fixed).rename(other / f"wide-{fixed}")
+        with monkeypatch.context() as patched:
+            patched.setattr(os, "stat", whatever_its_form(stat_))
+            patched.setattr(os, "open", whatever_its_form(open_))
+            assert identity.digest(identity.view(job)) == digest, fixed
+            refused(other, fixed)
+
     # The mark is read as the freeze reads it, in the encoding its Python reads text in. Two
     # bytes after the digest are a space in one encoding, no text in another and a letter in
     # a third: in each the tool says of that mark, and of a clean one, what the freeze says.
@@ -2109,7 +2234,7 @@ def test_a_job_whose_audits_or_records_do_not_account_for_it_is_refused(built, t
         identity.view(changed)
 
     def unpublished(root, job):  # a failed library that claims a validated file
-        _rewrite(root / FAILED, lambda record: record.update(validation={"sha256": "0" * 64}))
+        _rewrite(root / FAILED, lambda record: record.update(loader_check={"sha256": "0" * 64}))
 
     changed = _edited(built(1), tmp_path / "unpublished", unpublished)
     with pytest.raises(ValueError, match=f"{FAILED}: it names a logic file that the job does not"):
@@ -2135,7 +2260,7 @@ def test_a_freeze_that_verifies_but_does_not_account_for_its_libraries_is_refuse
         document["published"][0]["audit"] = document["published"][1]["audit"]
 
     def another_verdict(root, document):
-        document["verdict"] = {"status": "complete", "reasons": []}
+        document["verdict"] = {"status": "checks_passed", "reasons": []}
 
     def no_manifest(root, document):  # the files the workers reported writing
         _rewrite(root / JOB, lambda record: record.update(written={}))
@@ -2280,7 +2405,7 @@ def _everything(root, job):
         record["build_check"] = check
         record["log"] = ["     2.5s b NN: 24 seeds", "   12.25s b NN: written"]
         record["error"] = failed
-        record["validation"]["detail"] = f"checked in {root}/b/.staging-k3_9zq0a/x.yaml"
+        record["loader_check"]["detail"] = f"checked in {root}/b/.staging-k3_9zq0a/x.yaml"
 
     _rewrite(root / FIRST, check)
 

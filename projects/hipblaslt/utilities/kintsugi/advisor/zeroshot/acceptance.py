@@ -205,7 +205,8 @@ def check(job_dir, plan_sha256=None, *, freeze_digest=None, ingest_sha256=None):
     else:
         verdict = driver.verdict(dict(job, freeze={"status": "frozen"}))
         checks["verdict"] = _entry(
-            "pass" if verdict["status"] == "complete" else "fail", "; ".join(verdict["reasons"])
+            "pass" if verdict["status"] == "checks_passed" else "fail",
+            "; ".join(verdict["reasons"]),
         )
         coverage = job.get("coverage") or {}
         checks["problem_type_coverage"] = _entry(
