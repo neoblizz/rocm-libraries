@@ -1794,7 +1794,8 @@ def synthesize(
     the record's ``timing`` holds it.
 
     An error leaves ``error.partial_record``: the sizes the scorer had seen, for the challenge,
-    and the stages reached.
+    and the stages reached. An exit of the generator (``SystemExit``) is such an error, a
+    RuntimeError that names it: it fails this library, not the process or the job around it.
     """
     observed = {}
     stages = stages or stages_module.Stages()
@@ -1817,10 +1818,15 @@ def synthesize(
             helpers,
             stages,
         )
-    except Exception as error:
+    except (Exception, SystemExit) as error:
         sizes = {"axes": list(shape_module.AXES), "observed": [list(size) for size in observed]}
         stages.close()
-        error.partial_record = {"sizes": sizes, "timing": stages.record()}
+        partial = {"sizes": sizes, "timing": stages.record()}
+        if isinstance(error, SystemExit):
+            error = RuntimeError(f"SystemExit: {error}")
+            error.partial_record = partial
+            raise error from None
+        error.partial_record = partial
         raise
 
 
