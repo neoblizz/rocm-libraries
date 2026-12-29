@@ -15,7 +15,14 @@ import subprocess
 import sys
 import threading
 import time
-from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor, as_completed, wait
+from concurrent.futures import (
+    CancelledError,
+    Future,
+    ProcessPoolExecutor,
+    ThreadPoolExecutor,
+    as_completed,
+    wait,
+)
 from concurrent.futures.process import BrokenProcessPool
 from pathlib import Path
 
@@ -364,6 +371,26 @@ def test_a_call_can_hold_several_slots(machine):
         assert pool.submit(calls.run, "all", slots=99).result(WAIT) == "all"
 
 
+def test_a_call_that_does_not_fit_keeps_the_calls_behind_it_waiting(machine):
+    """Three slots are free and "wide" needs four: "b", behind it, would fit and does not
+    start, and a block of slots takes one only, leaving the others to the build that waits."""
+    calls, shared = Calls(), budget_module.Budget(4)
+    with ThreadPoolExecutor(8) as threads, shared.gate(threads) as pool:
+        first = pool.submit(calls.run, "a")
+        calls.wait_started(1)
+        wide = pool.submit(calls.run, "wide", slots=4)
+        behind = pool.submit(calls.run, "b")
+        with shared.slots() as free:
+            assert free == 1
+            assert calls.started == ["a"] and not wide.running() and not behind.running()
+        calls.release("a")
+        assert calls.wait_started(2) == ["a", "wide"]
+        assert first.result(WAIT) == "a" and not behind.running()
+        calls.release("wide", "b")
+        assert [future.result(WAIT) for future in (wide, behind)] == ["wide", "b"]
+    assert calls.started == ["a", "wide", "b"] and calls.peak == 1
+
+
 def test_a_failed_call_reports_its_error_and_frees_its_slot(machine):
     calls, shared = Calls(), budget_module.Budget(1)
     calls.release("bad", "good")
@@ -374,15 +401,28 @@ def test_a_failed_call_reports_its_error_and_frees_its_slot(machine):
         assert good.result(WAIT) == "good"
 
 
-def test_a_pool_that_refuses_a_call_fails_that_call_only(machine):
+@pytest.mark.parametrize("own", [False, True], ids=["one executor", "one per call"])
+def test_a_pool_that_refuses_a_call_fails_that_call_only(machine, own):
+    closed = []
+
     class Broken:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            closed.append(self)
+            return False
+
         def submit(self, function, *args):
             raise BrokenProcessPool("a worker died")
 
     shared = budget_module.Budget(1)
-    with shared.gate(Broken()) as pool:
+    with shared.gate(Broken if own else Broken()) as pool:
         futures = [pool.submit(print, index) for index in range(3)]
         assert all(isinstance(f.exception(WAIT), BrokenProcessPool) for f in futures)
+    # An executor the gate made for a call is closed when it refuses the call; the caller's
+    # own executor is the caller's to close.
+    assert len(closed) == (3 if own else 0)
     with shared.slots() as free:  # every slot came back
         assert free == 1
 
@@ -405,6 +445,44 @@ def test_leaving_a_gate_cancels_what_has_not_started_and_tells_who_waits(machine
     assert calls.started == ["running"]
     with shared.slots() as free:
         assert free == 1
+
+
+def test_a_call_cancelled_while_it_waits_never_runs_and_passes_its_slot_on(machine):
+    calls, shared = Calls(), budget_module.Budget(1)
+    with ThreadPoolExecutor(2) as threads, shared.gate(threads) as pool:
+        running, dropped, last = (pool.submit(calls.run, name) for name in "abc")
+        calls.wait_started(1)
+        assert dropped.cancel()  # it has no slot yet: its caller may take it back
+        calls.release(*"abc")
+        assert (running.result(WAIT), last.result(WAIT)) == ("a", "c")
+        assert dropped.cancelled()
+    assert calls.started == ["a", "c"]
+    with shared.slots() as free:  # the slot granted to the cancelled call came back
+        assert free == 1
+
+
+def test_a_call_its_executor_drops_reports_that_and_frees_its_slot(machine):
+    """Both calls hold a slot, and the executor has one thread: closed with its queue
+    cancelled, it drops the second call, whose future must end and whose slot must come back."""
+    calls, shared, queued = Calls(), budget_module.Budget(2), threading.Event()
+
+    class OneThread(ThreadPoolExecutor):
+        def submit(self, function, name):
+            future = super().submit(function, name)
+            if name == "b":
+                queued.set()
+            return future
+
+    with OneThread(1) as threads, shared.gate(threads) as pool:
+        first, second = pool.submit(calls.run, "a"), pool.submit(calls.run, "b")
+        assert queued.wait(WAIT) and calls.wait_started(1) == ["a"]
+        threads.shutdown(wait=False, cancel_futures=True)
+        assert isinstance(second.exception(WAIT), CancelledError)
+        calls.release("a")
+        assert first.result(WAIT) == "a"
+    assert calls.started == ["a"]
+    with shared.slots() as free:  # the thread has ended: both slots are back
+        assert free == 2
 
 
 def test_slots_feed_a_plain_worker_count(machine):
