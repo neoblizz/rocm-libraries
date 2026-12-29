@@ -476,7 +476,7 @@ def library(out, label, layout, rounds, count):
             )
     finally:
         report = pool.close() if pool else None
-    assert not owner.violations and record["outcome"] == "accepted", record.get("validation")
+    assert not owner.violations and record["outcome"] == "built", record.get("loader_check")
     text = Path(record["logic_file"]).read_text()
     uids = [str(kernel.pop("solution_uid")) for kernel in record["kernels"]]
     # every kernel's UID is on its solution, in the record's order, before the UIDs are masked
@@ -486,7 +486,7 @@ def library(out, label, layout, rounds, count):
     # The stage record stays, without what it measured: the stages in order, their facts and
     # the derivations and scorer calls of each.
     record["timing"] = stage_facts(record["timing"])
-    record["validation"].pop("sha256")  # covers the solution UIDs
+    record["loader_check"].pop("sha256")  # covers the solution UIDs
     record["build_check"].pop("tail")  # the checker's progress bar prints a rate
     record = json.loads(json.dumps(record, default=str).replace(str(out), "OUT"))
     return record, re.sub(r"SolutionUID: \S+", "SolutionUID: X", text), report

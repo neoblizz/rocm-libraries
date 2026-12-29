@@ -580,21 +580,21 @@ def test_a_librarys_helpers_compute_only_on_spare_slots_of_its_budget(tmp_path, 
             assert [value for value, _ in found] == [3 * value for value in range(40)]
             rounds += bool(pool._helpers) and all(helper.ready for helper in pool._helpers)
             assert time.monotonic() < deadline, "timed out"
-        return {"type": label, "layout": layout, "outcome": "accepted"}
+        return {"type": label, "layout": layout, "outcome": "built"}
 
     monkeypatch.setattr(synth, "synthesize", synthesize)
     # No slot of the budget is spare: the library's helper is offered calls and computes
     # none, and no second one starts. The worker handed its pool the budget's slots.
     cells.write(SPARE, 0)
     record = driver._worker("stub", "a->a/a", "NN", str(out), [], {"helpers": driver.SPARE})
-    assert record["outcome"] == "accepted" and cases.traced(log) == []
+    assert record["outcome"] == "built" and cases.traced(log) == []
     assert record["library_free_audit"]["helpers_expected"] == 1
     assert record["library_free_audit"]["library_free"] is True
     # One slot is spare: its helpers compute, one at a time.
     cells.write(SPARE, 1)
     record = driver._worker("stub", "a->a/a", "NT", str(out), [], {"helpers": driver.SPARE})
     lines = cases.traced(log)
-    assert record["outcome"] == "accepted" and cases.most_at_once(lines) == 1
+    assert record["outcome"] == "built" and cases.most_at_once(lines) == 1
     assert 1 <= record["library_free_audit"]["helpers_expected"] <= 2
     assert {line[1] for line in lines} <= {
         str(row["pid"]) for row in record["library_free_audit"]["helpers"]
@@ -754,7 +754,7 @@ def test_a_job_whose_helpers_share_the_spare_slots_is_the_job_without_helpers(
     steering = {"meet": [str(meet), 12]}
     result = job(tmp_path, monkeypatch, "shared", shared, driver.SPARE, steering, labels=("b",))
     root = Path(result["out_dir"])
-    assert result["verdict"]["status"] == "complete" and len(result["libraries"]) == 4
+    assert result["verdict"]["status"] == "checks_passed" and len(result["libraries"]) == 4
     assert len(os.listdir(meet)) >= 12 and len(spans(root, helper=False)) == 4
     assert 12 <= most_alive(spans(root)) <= 2 * 8
     alone = job(tmp_path, monkeypatch, "alone", budget_module.Budget(4), 0, labels=("b",))
@@ -788,7 +788,7 @@ def test_the_processes_of_a_job_that_compute_never_outnumber_its_slots(
         attestation=lambda: GUARDED,
     )
     root = Path(result["out_dir"])
-    assert result["verdict"]["status"] == "complete" and len(result["libraries"]) == 4
+    assert result["verdict"]["status"] == "checks_passed" and len(result["libraries"]) == 4
     records = [json.loads(path.read_text()) for path in sorted(root.glob("*/record_*.json"))]
     workers = {str(record["library_free_audit"]["pid"]) for record in records}
     lines = cases.traced(log)

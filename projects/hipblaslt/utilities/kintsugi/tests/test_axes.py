@@ -785,7 +785,7 @@ def test_each_library_of_a_job_needs_a_readable_logic_file_of_its_own(tmp_path):
     why = f"logic file shared with another library: {logic}"
     assert gate(library(biased, "NN", logic), library(F16, "NN", logic)) == (
         False,
-        [{"type": F16, "layout": "NN", "outcome": "accepted", "problem": why}],
+        [{"type": F16, "layout": "NN", "outcome": "built", "problem": why}],
         [f"uncovered: {F16} NN: {why}"],
     )
     # An accepted row that names no file, or one that does not read as a logic file.
