@@ -125,6 +125,58 @@ def test_an_instruction_without_a_model_is_refused(line, message):
     assert str(error.value).startswith("line ")
 
 
+def test_an_operand_is_a_whole_expression():
+    """The words of an expression are one operand: ``4 + 4`` is 8, not 4 and two words left over."""
+    assert _value("s_mov_b32 s4, 4 + 4", "s4") == 8
+    assert _value(".set sgprX, 6\ns_mov_b32 s[sgprX + 1], 2 * (3 + 4) - 1", "s7") == 13
+
+
+@pytest.mark.parametrize("line, message", [
+    ("v_mfma_frobnicate v4, v0", "no model for v_mfma_frobnicate"),
+    ("ds_read_b16 v4, v0", "no model for ds_read_b16"),
+    ("s_mov_b32 s4, 4 frobnicate", "no model for the modifier frobnicate"),
+    ("s_mov_b32 s4, 4 offset:8", "no model for the modifier offset:8"),
+    ("v_mfma_f64_16x16x4_f64 acc[0:7], v[6:7], v[6:7], acc[0:7] cbsz:1", "no model for the modifier cbsz:1"),
+    ("ds_read_b64 v[8:9], v5 offset:0 frobnicate:1", "no model for the modifier frobnicate:1"),
+    ("global_load_dword v4, v[6:7], off glc", "no model for the modifier glc"),
+])
+def test_a_family_member_or_a_modifier_without_a_model_is_refused(line, message):
+    """A name that looks like a modelled family's, and a word behind an operand, are not passed over."""
+    with pytest.raises(TraceError, match=message) as error:
+        _run("v_mov_b32 v5, 0\nv_mov_b32 v6, 0x1000\nv_mov_b32 v7, 0\n" + line)
+    assert str(error.value).startswith("line ")
+
+
+def test_a_descriptor_field_without_a_model_is_refused():
+    """The kernel descriptor says how a wave starts: a field the launch has no model for is not passed over."""
+    head = _HEAD % {"user": 2, "preload": 0}
+    assert ".end_amdhsa_kernel" in head
+    with pytest.raises(TraceError, match="no model for .amdhsa_frobnicate 1 in the kernel descriptor"):
+        Kernel(head.replace(".end_amdhsa_kernel", ".amdhsa_frobnicate 1\n.end_amdhsa_kernel") + _TAIL)
+    for field in ("next_free_vgpr 160", "group_segment_fixed_size 99328", "float_denorm_mode_32 3"):
+        kernel = Kernel(head.replace(".end_amdhsa_kernel", ".amdhsa_%s\n.end_amdhsa_kernel" % field) + _TAIL)
+        assert trace_wave(kernel, _KERNARG).end == "summation end"
+
+
+def test_a_select_does_not_read_the_source_it_does_not_take():
+    """D = SCC ? S0 : S1: a register never written on the side SCC does not select leaves D known."""
+    assert _value("s_cmp_eq_u32 s0, s0\ns_cselect_b32 s6, 7, s90", "s6") == 7
+    assert _value("s_cmp_lg_u32 s0, s0\ns_cselect_b32 s6, s90, 9", "s6") == 9
+    with pytest.raises(TraceError, match="the address of a read is UNKNOWN"):
+        _value("s_cmp_lg_u32 s0, s0\ns_cselect_b32 s6, 7, s90", "s6")
+
+
+def test_operand_data_reaches_only_the_lanes_that_are_on():
+    """A read of LDS writes the lanes that are on: with none on, every lane keeps what it holds."""
+    body = "v_mov_b32 v6, 0x1000\nv_mov_b32 v7, 0\ns_mov_b64 s[4:5], exec\n%s\nds_read_b32 v6, v7 offset:0\n"
+    restore = "s_mov_b64 exec, s[4:5]"
+    assert _value(body % "s_mov_b64 exec, 0" + restore, "v[6:7]") == 0x1000
+    read = _run(body % "s_mov_b64 exec, 5" + "s_mov_b64 exec, 2\nglobal_load_dword v8, v[6:7], off").reads[0]
+    assert (read.addresses[0], read.addresses[1], sum(read.active)) == (UNKNOWN, 0x1000, 1)
+    with pytest.raises(TraceError, match="the address of a read is UNKNOWN"):
+        _run(body % "s_mov_b64 exec, 5" + "global_load_dword v8, v[6:7], off")
+
+
 @pytest.mark.parametrize("directive", [".macro GLOBAL_OFFSET_A vgprAddr:req", ".if 1", ".endm"])
 def test_a_directive_without_a_model_is_refused(directive):
     """The text TensileLite writes holds no macro and no conditional (rocisa expands them)."""

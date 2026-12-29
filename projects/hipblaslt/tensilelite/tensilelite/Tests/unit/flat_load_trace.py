@@ -10,6 +10,12 @@ Operand data is opaque: a register that holds it, or was never written, is ``UNK
 interpreter is strict. It raises ``TraceError`` for an instruction it has no model for and
 when an UNKNOWN reaches a branch, EXEC or the address of a read.
 
+Known limits. The trace ends at a label KernelWriter names (``Kernel.END_PREFIX``), the preload
+entry is one too (``Kernel.PRELOAD_ENTRY``), and the operand of a read is taken from the name
+of its address register: a kernel that names them otherwise is refused or reads no operand,
+which the oracle reports. ``Trace.stray_carries`` and ``masks_under_partial_exec`` are
+diagnostics of how the code is written now, not part of an address.
+
 Instruction semantics are the AMD ISA's for gfx9 under the LLVM assembler's names. Reference:
 gem5's model of that ISA (github.com/gem5/gem5, src/arch/amdgpu/vega/insts): the description
 it quotes for each instruction and its execute() body. The state at launch is LLVM's "Initial
@@ -62,6 +68,14 @@ _WORD = re.compile(r"^(off|[a-z]+cnt\(\d+\))$")
 _NAMED_REGISTERS = ("vcc", "exec", "m0", "vcc_lo", "vcc_hi", "exec_lo", "exec_hi")
 # Directives that place or describe code and do not change what a wave computes.
 _IGNORED_DIRECTIVES = {".text", ".globl", ".p2align", ".align", ".type", ".section", ".protected", ".amdgcn_target"}
+# Fields of the kernel descriptor (.amdhsa_<field>): the launch state ``trace_wave`` sets up, and
+# those that size memory and registers or set how denormals are handled, which change no
+# integer a wave computes. Any other field is refused.
+_LAUNCH_STATE = {"user_sgpr_kernarg_segment_ptr", "user_sgpr_kernarg_preload_length",
+                 "user_sgpr_kernarg_preload_offset", "user_sgpr_count", "system_sgpr_workgroup_id_x",
+                 "system_sgpr_workgroup_id_y", "system_sgpr_workgroup_id_z", "system_vgpr_workitem_id"}
+_NO_LAUNCH_STATE = {"group_segment_fixed_size", "private_segment_fixed_size", "next_free_vgpr", "next_free_sgpr",
+                    "accum_offset", "float_denorm_mode_32", "float_denorm_mode_16_64"}
 
 
 def evaluate(expression, symbols, used=None):
@@ -205,7 +219,7 @@ class Kernel:
                 pass
             elif block == "descriptor":
                 key, _, value = line.partition(" ")
-                if not key.startswith(".amdhsa_"):
+                if not key.startswith(".amdhsa_") or key[len(".amdhsa_"):] not in _LAUNCH_STATE | _NO_LAUNCH_STATE:
                     raise TraceError("line %d: no model for %s in the kernel descriptor" % (number + 1, line))
                 self.hsa[key[len(".amdhsa_"):]] = evaluate(value, {})
             elif line.startswith(".amdhsa_kernel "):
@@ -262,18 +276,24 @@ class Kernel:
         instruction = Instruction(number, line, mnemonic)
         for part in _split_operands(rest):
             words, used = part.split(), []
+            # An operand is a whole expression: its words go on while an operator joins them.
+            # The words behind it are modifiers, refused where the instruction has no model for them.
+            count = 1
+            while count < len(words) and (words[count][0] in "+-*)" or words[count - 1][-1] in "+-*("):
+                count += 1
+            operand = " ".join(words[:count])
             try:
-                instruction.operands.append(_parse_operand(words[0], symbols, labels, used))
+                instruction.operands.append(_parse_operand(operand, symbols, labels, used))
             except UndefinedSymbol as error:
                 instruction.operands.append(("undefined", error.symbol))
                 instruction.error = instruction.error or str(error)
-                if _REGISTER.match(words[0]):
+                if _REGISTER.match(operand):
                     self.undefined.append((number, error.symbol, line))
             except TraceError as error:
-                instruction.operands.append(("unread", words[0]))
+                instruction.operands.append(("unread", operand))
                 instruction.error = instruction.error or str(error)
             instruction.names.append(tuple(used))
-            instruction.modifiers.extend(words[1:])
+            instruction.modifiers.extend(words[count:])
         return instruction
 
     def reads_after_summation(self):
@@ -417,7 +437,6 @@ _SCALAR = {
                   lambda d, a, b, c: int(_signed(a, 32) < _signed(b, 32))),
     "s_max_i32": (32, (32, 32), lambda a, b, c: max(_signed(a, 32), _signed(b, 32)) & M32,
                   lambda d, a, b, c: int(_signed(a, 32) > _signed(b, 32))),
-    "s_cselect_b32": (32, (32, 32), lambda a, b, c: a if c else b, None),
     "s_and_b32": (32, (32, 32), lambda a, b, c: a & b, _nonzero),
     "s_or_b32": (32, (32, 32), lambda a, b, c: a | b, _nonzero),
     "s_xor_b32": (32, (32, 32), lambda a, b, c: a ^ b, _nonzero),
@@ -432,7 +451,7 @@ _SCALAR = {
     "s_bfm_b32": (32, (32, 32), lambda a, b, c: (((1 << (a & 31)) - 1) << (b & 31)) & M32, None),
     "s_bfe_u32": (32, (32, 32), lambda a, b, c: (a >> (b & 31)) & ((1 << (b >> 16 & 0x7F)) - 1), _nonzero),
 }
-_READS_SCC = {"s_addc_u32", "s_subb_u32", "s_cselect_b32"}
+_READS_SCC = {"s_addc_u32", "s_subb_u32"}
 
 # name: (destination bits, source bits, value(sources...)). A lane that is off keeps its value.
 _VECTOR = {
@@ -470,14 +489,22 @@ _COMPARISONS = {"lt": operator.lt, "eq": operator.eq, "le": operator.le, "gt": o
                 "lg": operator.ne, "ne": operator.ne, "ge": operator.ge}
 _INTEGER_TYPES = {"i32": (32, True), "u32": (32, False), "i64": (64, True), "u64": (64, False)}
 
-# Instructions whose result is operand data: (mnemonic, index of the destination or None, why).
-# The destination becomes UNKNOWN, nothing else happens.
-DATA_PATH = (
-    (re.compile(r"v_mfma_\w+"), 0, "matrix multiply-accumulate of operand values"),
-    (re.compile(r"ds_read_b(32|64|128)"), 0, "LDS holds operand values and is not modelled"),
-    (re.compile(r"ds_write_b(32|64|128)"), None, "LDS holds operand values and is not modelled"),
-    (re.compile(r"v_accvgpr_write"), 0, "the accumulator holds operand values"),
-)
+# Instructions whose result is operand data, each by its name: mnemonic -> (index of the
+# destination or None, why). The lanes of the destination that are on become UNKNOWN, nothing
+# else happens.
+DATA_PATH = {
+    "v_mfma_f64_16x16x4_f64": (0, "matrix multiply-accumulate of operand values"),
+    "v_mfma_f32_16x16x4_f32": (0, "matrix multiply-accumulate of operand values"),
+    "ds_read_b32": (0, "LDS holds operand values and is not modelled"),
+    "ds_read_b64": (0, "LDS holds operand values and is not modelled"),
+    "ds_read_b128": (0, "LDS holds operand values and is not modelled"),
+    "ds_write_b32": (None, "LDS holds operand values and is not modelled"),
+    "ds_write_b64": (None, "LDS holds operand values and is not modelled"),
+    "ds_write_b128": (None, "LDS holds operand values and is not modelled"),
+    "v_accvgpr_write": (0, "the accumulator holds operand values"),
+}
+# The instructions that take the one modifier with a model, ``offset:<integer>``.
+_TAKES_OFFSET = ("global_load_dword", "ds_read_b", "ds_write_b")
 # One wave is traced and what the others write (LDS) is not read, so waiting for them does nothing.
 NO_OPERATION = ("s_nop", "s_waitcnt", "s_barrier")
 _LOAD_WORDS = {"": 1, "x2": 2, "x4": 4, "x8": 8, "x16": 16}
@@ -599,6 +626,16 @@ class _Wave:
         self.set_scalar(destination, result, destination_bits)
         if scc:
             self.scc = flag
+
+    def s_cselect_b32(self, instruction):
+        """D = SCC ? S0 : S1. The source SCC does not select is not read: it may be UNKNOWN."""
+        destination, if_set, if_clear = instruction.operands
+        value = UNKNOWN
+        if self.scc is not UNKNOWN:
+            _integers(self.scc)
+            value = self.scalar(if_set if self.scc else if_clear)
+            _integers(*[value] if value is not UNKNOWN else [])
+        self.set_scalar(destination, value)
 
     def _code_address(self, instruction):
         """The arithmetic of the long branch; False when the instruction is not part of one."""
@@ -820,11 +857,7 @@ class _Wave:
     def global_load(self, instruction, words):
         """Read operand memory at the 64-bit address of each lane that is on; the data is UNKNOWN."""
         destination, address, base = instruction.operands
-        offset = 0
-        for modifier in instruction.modifiers:
-            if not modifier.startswith("offset:"):
-                raise TraceError("no model for the modifier %s" % modifier)
-            offset = _signed(evaluate(modifier[len("offset:"):], {}) & 0x1FFF, 13)
+        offset = _signed(self.offset(instruction) & 0x1FFF, 13)
         if base != ("word", "off") or address[0] != "v" or address[2] != 2:
             raise TraceError("only a 64-bit VGPR address without an SGPR base has a model")
         if destination[0] != "v" or destination[2] != words:
@@ -839,7 +872,17 @@ class _Wave:
         for register in range(destination[1], destination[1] + words):
             self._store(register, [UNKNOWN] * LANES)
 
+    def offset(self, instruction):
+        """The value of ``offset:<integer>``, 0 without one; any other modifier is refused."""
+        offset = 0
+        for modifier in instruction.modifiers:
+            if not modifier.startswith("offset:"):
+                raise TraceError("no model for the modifier %s" % modifier)
+            offset = evaluate(modifier[len("offset:"):], {})
+        return offset
+
     def data_path(self, instruction, destination):
+        self.offset(instruction)
         if destination is None:
             return
         kind, first, count = instruction.operands[destination]
@@ -847,7 +890,8 @@ class _Wave:
         if registers is None:
             raise TraceError("the destination is not a vector register")
         for register in range(first, first + count):
-            registers[register] = [UNKNOWN] * LANES
+            # A lane that is off keeps what it holds.
+            registers[register] = [UNKNOWN if on else old for old, on in zip(registers[register], self.active)]
 
     # -- the run --
 
@@ -877,12 +921,11 @@ class _Wave:
     def execute(self, instruction):
         name = instruction.mnemonic
         handler = _HANDLERS.get(name)
-        if handler:
-            return handler(self, instruction)
-        for pattern, destination, _ in DATA_PATH:
-            if pattern.fullmatch(name):
-                return self.data_path(instruction, destination)
-        raise TraceError("no model for %s" % name)
+        if not handler and name not in DATA_PATH:
+            raise TraceError("no model for %s" % name)
+        if instruction.modifiers and not name.startswith(_TAKES_OFFSET):
+            raise TraceError("no model for the modifier %s" % instruction.modifiers[0])
+        return handler(self, instruction) if handler else self.data_path(instruction, DATA_PATH[name][0])
 
 
 def _end(wave, instruction):
@@ -895,6 +938,7 @@ _HANDLERS.update({name: _Wave.vector_operation for name in _VECTOR})
 _HANDLERS.update({
     "s_mov_b64": _Wave.s_mov_b64,
     "s_cmov_b32": _Wave.s_cmov_b32,
+    "s_cselect_b32": _Wave.s_cselect_b32,
     "s_or_saveexec_b64": lambda wave, instruction: wave.saveexec(instruction, operator.or_),
     "s_and_saveexec_b64": lambda wave, instruction: wave.saveexec(instruction, operator.and_),
     "s_getpc_b64": _Wave.s_getpc_b64,
@@ -1005,7 +1049,7 @@ def trace_wave(kernel, kernarg, work_group=0, wave=0, entry="symbol", kernarg_ad
     if hsa.pop("system_vgpr_workitem_id", 0) != 0:
         raise TraceError("only the work-item id of the first dimension has a model")
     state.v[0] = [wave * LANES + lane for lane in range(LANES)]
-    unmodelled = [key for key, value in hsa.items() if key.startswith(("user_sgpr_", "system_")) and value]
+    unmodelled = set(hsa) - _NO_LAUNCH_STATE
     if unmodelled:
         raise TraceError("no model for the launch state %s" % ", ".join(sorted(unmodelled)))
 
