@@ -106,6 +106,23 @@ def test_plan_is_valid_and_summarized():
             "duplicate structural candidate",
         ),
         (lambda plan: plan.update(prediction_note=3), "invalid prediction_note"),
+        (lambda plan: plan["solutions"][0].update(reason=3), "invalid reason"),
+        (
+            lambda plan: plan["solutions"][0]["parameters"].append(
+                by_name(plan, "WorkGroupMappingXCCGroup")
+            ),
+            "lists a parameter twice",
+        ),
+        (
+            lambda plan: by_name(plan, "StaggerU")["candidates"][0].update(removed=[""]),
+            "invalid structural removed",
+        ),
+        (
+            lambda plan: by_name(plan, "MIWaveTile")["candidates"][1].update(
+                lds=dict(used=-1, limit=65536)
+            ),
+            "invalid LDS usage",
+        ),
     ],
 )
 def test_plan_that_breaks_its_contract_is_refused(change, message):
@@ -206,7 +223,7 @@ def test_saved_forecasts_must_belong_to_the_plan():
     by_name(other, "StaggerU")["candidates"][0]["kernel_changed"] = True
     structure.validate(other)
     by_name(other, "StaggerU")["candidates"][0]["changes"]["StaggerU"] = [32, 8]
-    with pytest.raises(SchemaError):
+    with pytest.raises(SchemaError, match="another plan"):
         structure.validate(other)
     other = deepcopy(plan)
     other["predictions"]["predictions"].pop()
@@ -233,7 +250,7 @@ def test_planning_reports_generator_failures_as_input_errors(monkeypatch, tmp_pa
     with pytest.raises(ValueError, match="broken.yaml: LibraryIO exit"):
         structure.plan(tmp_path / "broken.yaml")
     module.plan_structure = lambda path: dict(expected, schema="other")
-    with pytest.raises(SchemaError):
+    with pytest.raises(SchemaError, match="expected kintsugi.structure/1"):
         structure.plan(tmp_path / "logic.yaml")
     monkeypatch.setitem(sys.modules, "tensilelite.Kintsugi", SimpleNamespace())
     with pytest.raises(ValueError, match="requires the TensileLite generator"):

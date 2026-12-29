@@ -40,6 +40,8 @@ LARGE = {
 }
 EPILOGUE_ONLY = "epilogue_only"
 FLOOR = "floor"
+# How ``outside_reason`` starts the reason of a size every floor kernel refuses.
+NO_KERNEL = "no kernel: "
 FAR = "far"
 # The far strata: the Halton stream of the first (the next takes the next), and how many of
 # their draws go by before one sits at the limit itself.
@@ -131,19 +133,23 @@ def least_sizes(floor):
 
 
 def outside_reason(shape, domain):
-    """Why a packed problem is outside a live or recorded domain, or None if it fits."""
-    floor, beyond = domain.get(FLOOR), None
+    """Why a packed problem is outside a live or recorded domain, or None if it fits.
+
+    A domain with a floor refuses what the same domain without it refuses (``unfloored``),
+    for the same reason but for the lower bound an interval names, and what every floor
+    kernel refuses (``no_kernel_reason``), and nothing else. A positive size below a lower
+    bound the floor raised is one of the latter: its reason is the floor's.
+    """
+    floor, below = domain.get(FLOOR), None
     for axis in AXES:
         lo, hi = domain["box"][axis]
         value = shape.get(axis)
         if axis == "k" and type(value) is int and value == 0 and EPILOGUE_ONLY in domain:
             continue
         if type(value) is not int or not lo <= value <= hi:
-            if floor is None or type(value) is not int or value <= 0:
+            if floor is None or type(value) is not int or not 0 < value < lo:
                 return f"{axis} outside [{lo}, {hi}]"
-            # A floored box ends where the kernels do: past it, the joint limits and then
-            # the floor's own predicates name the reason, else the box does.
-            beyond = beyond or f"{axis} outside [{lo}, {hi}]"
+            below = below or f"{axis} outside [{lo}, {hi}]"
     m, n, k, batch = key(shape)
     if batch > 1 and max(m * k, k * n, m * n) > domain["index"]["stride_max"]:
         return "packed batch stride exceeds the kernel index limit"
@@ -156,8 +162,8 @@ def outside_reason(shape, domain):
     if floor is not None:
         refused = no_kernel_reason(shape, floor)
         if refused:
-            return f"no kernel: {refused}"
-    return beyond
+            return NO_KERNEL + refused
+    return below
 
 
 def _upper(domain, minimum, axis, high):
@@ -231,8 +237,11 @@ def floored(domain, floor):
     in it.
 
     The narrowest read of an operand whose leading size is free raises that axis's lower
-    bound; the buffer offset limits are joint and stay with ``outside_reason``. A floor that
-    asserts nothing leaves the domain as it is: no key, the same samples.
+    bound, so that no draw starts below it. The ceilings stay those of the domain without
+    the floor: projected through the floor they would cut off sizes a kernel serves, such
+    as K = 0 beside a raised N. The buffer offset limits are joint and stay with
+    ``outside_reason``. A floor that asserts nothing leaves the domain as it is: no key,
+    the same samples.
     """
     if not floor:
         return domain
@@ -250,7 +259,18 @@ def floored(domain, floor):
     reason = outside_reason(_corner(result), result)
     if reason:
         raise ValueError(f"the kernel floor leaves no size in the domain ({reason})")
-    return _project(result)
+    return result
+
+
+def unfloored(domain):
+    """``domain`` as it is without its floor: no floor, and the least sizes it raised at 1."""
+    if FLOOR not in domain:
+        return domain
+    result = {name: value for name, value in domain.items() if name != FLOOR}
+    result["box"] = {
+        axis: [1 if axis in READS else low, high] for axis, (low, high) in domain["box"].items()
+    }
+    return result
 
 
 def with_far(domain, far):
@@ -276,25 +296,32 @@ def _corner(domain):
 
 
 def _project(domain):
-    corner = _corner(domain)
+    """The ceiling of each axis with the other sizes at 1, of a domain without a floor."""
+    unit = dict.fromkeys(AXES, 1)
     for axis in AXES:
-        domain["box"][axis][1] = _upper(domain, corner, axis, domain["box"][axis][1])
+        domain["box"][axis][1] = _upper(domain, unit, axis, domain["box"][axis][1])
     return domain
 
 
 def capped(domain, **caps):
     """``domain`` with joint caps on M*N*K*batch (``max_mnk``) and on the element count of
-    A, B and D (``max_elements``), so that a sampler draws inside them."""
+    A, B and D (``max_elements``), so that a sampler draws inside them. The ceilings are
+    those the caps leave the domain without its floor; the floor and its least sizes stay."""
     unknown = set(caps) - {"max_mnk", "max_elements"}
     if unknown:
         raise ValueError(f"unknown caps {sorted(unknown)}")
     result = copy.deepcopy(domain)
     result["caps"] = caps
+    plain = unfloored(result)
+    if outside_reason(dict.fromkeys(AXES, 1), plain):
+        raise ValueError("the caps cannot hold a 1x1x1 GEMM")
+    for axis, (_, high) in _project(plain)["box"].items():
+        result["box"][axis][1] = high
     corner = _corner(result)
     if outside_reason(corner, result):
         least = "x".join(str(corner[axis]) for axis in "mnk")
         raise ValueError(f"the caps cannot hold a {least} GEMM")
-    return _project(result)
+    return result
 
 
 def _sample(sampler, count, low, high, domain, stratum, adjust=None):
@@ -410,9 +437,18 @@ def boundary_strata(seed, per_stratum, domain, *, excluded=None, far=False):
         16383, math.isqrt(8 * memory["budget_bytes"] // sum(memory["element_bits"].values()))
     )
 
+    # The primes of a side whose least size a floor raised start there and end where that
+    # side does beside the least primes of the others: the common ceiling may lie below.
+    corner = {axis: max(2, box[axis][0]) for axis in ("m", "n", "k")}
+    corner["batch"] = box["batch"][0]
+    spans = {axis: (2, prime_max) for axis in corner if axis != "batch"}
+    for axis in spans:
+        if box[axis][0] > 1:
+            spans[axis] = (box[axis][0], _upper(domain, corner, axis, 16383))
+
     def primes(shape):
-        for axis in ("m", "n", "k"):
-            shape[axis] = _prime(prime_max, rng, max(2, box[axis][0]))
+        for axis, (low, high) in spans.items():
+            shape[axis] = _prime(high, rng, low)
 
     def odd(shape):
         for axis in ("m", "n", "k"):

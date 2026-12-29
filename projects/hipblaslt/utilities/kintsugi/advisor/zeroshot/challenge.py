@@ -141,8 +141,10 @@ def _evidence(root, check):
             if any(record["sizes"][field] != domain[field] for field in fields):
                 raise ValueError("the certificate and sampling domains differ")
             # The floor from both sides: a domain without it would draw sizes no kernel serves.
+            # By its JSON: the predicates read ``true``, which ``==`` takes a 1 for.
             floor = shape_module.FLOOR
-            if record["sizes"].get(floor) != domain.get(floor):
+            both = [side[floor] for side in (record["sizes"], domain) if floor in side]
+            if len(both) == 1 or len({json.dumps(found, sort_keys=True) for found in both}) > 1:
                 raise ValueError("the certificate and sampling domains differ in their floor")
             domains[label, layout] = domain
             holes[label, layout] = _residual_holes(record, domain)
