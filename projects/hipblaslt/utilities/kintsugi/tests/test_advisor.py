@@ -301,17 +301,45 @@ def test_without_the_generator_stored_fields_tell_two_problem_types_apart():
 
 
 @needs_generator
-def test_the_generator_and_the_stored_fields_agree_on_the_shipped_families(root):
-    spec = parse_text("fp16 NN gfx942").spec.resolved("gfx942")
-    exact = [item for item in corpus.match(spec, "gfx942", root) if item.exact]
-    assert len(exact) >= 2
-    for first in exact:
-        for second in exact:
-            same = corpus.dispatch_identity(first.entry.problem_type) == corpus.dispatch_identity(
-                second.entry.problem_type
-            )
-            alike = corpus.stored_alike(first.entry.problem_type, second.entry.problem_type)
-            assert same == alike, (first.entry.path.name, second.entry.path.name)
+def test_the_generator_and_the_stored_fields_agree_on_every_shipped_family(tmp_path, monkeypatch):
+    # Every pair of shipped files the advisor can put in one family (one architecture, device
+    # directory and variant): what the stored fields say without the generator is what
+    # TensileLite's ProblemType says with it. A false join or a false split fails here.
+    if not SHIPPED.is_dir():
+        pytest.skip("requires the shipped logic tree")
+    isolate_cache(monkeypatch, tmp_path)
+    groups = {}
+    for entry in corpus.scan(SHIPPED):
+        groups.setdefault((entry.arch, entry.device, entry.variant), []).append(entry)
+    assert len(groups) > 10 and any(arch == "gfx942" for arch, _, _ in groups)
+    pairs, joined, wrong = 0, 0, []
+    for members in groups.values():
+        identities = [corpus.dispatch_identity(entry.problem_type) for entry in members]
+        assert None not in identities
+        for i, first in enumerate(members):
+            for j in range(i + 1, len(members)):
+                second = members[j]
+                same = identities[i] == identities[j]
+                alike = corpus.stored_alike(first.problem_type, second.problem_type)
+                pairs += 1
+                joined += same
+                if alike != same:
+                    a, b = first.problem_type, second.problem_type
+                    wrong.append(
+                        {
+                            "files": [str(e.path.relative_to(SHIPPED)) for e in (first, second)],
+                            "generator": "one family" if same else "two families",
+                            "features": corpus.features(a) == corpus.features(b),
+                            "stated by both and different": sorted(
+                                name for name in a.keys() & b.keys() if a[name] != b[name]
+                            ),
+                            "stated by one": {
+                                name: (a.get(name), b.get(name)) for name in a.keys() ^ b.keys()
+                            },
+                        }
+                    )
+    assert pairs > 1000 and 10 < joined < pairs  # both answers occur
+    assert not wrong, (len(wrong), wrong[:8])
 
 
 def test_a_missing_problem_type_names_the_nearest_files(root):
