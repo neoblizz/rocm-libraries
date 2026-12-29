@@ -180,14 +180,14 @@ class Profiled:
 
 @pytest.fixture
 def profiles(monkeypatch):
-    """A recorded ``runtime_profile`` of each status the scorer side gives, by status."""
+    """A recorded ``device_profile`` of each status the scorer side gives, by status."""
     monkeypatch.delenv(scoring.DEVICE_ENV, raising=False)
     modules = (Profiled("properties"), Profiled("nominal"), object())
     found = {}
     for module in modules:
         record = scoring.runtime_profile(module, "arch")
         found[record["status"]] = record
-    assert sorted(found) == ["nominal", "reported", "unknown"]
+    assert sorted(found) == ["matches_runtime", "nominal", "unknown"]
     return found
 
 
@@ -205,8 +205,8 @@ def replay(agree):
 
 
 def test_the_profile_gate_passes_alone_only_for_a_reported_profile(profiles):
-    alone = acceptance.profile_check(profiles["reported"], False)
-    assert alone["status"] == "pass" and alone["detail"] == profiles["reported"]["source"]
+    alone = acceptance.profile_check(profiles["matches_runtime"], False)
+    assert alone["status"] == "pass" and alone["detail"] == profiles["matches_runtime"]["source"]
     others = [profiles["nominal"], profiles["unknown"], {}, {"status": "another"}]
     for profile in others:
         assert acceptance.profile_check(profile, False)["status"] == "unavailable"
@@ -221,7 +221,7 @@ def test_the_profile_gate_passes_alone_only_for_a_reported_profile(profiles):
 # The record reads each planned request with the generator's type table: without it the parity
 # check is unavailable and no result is complete.
 @pytest.mark.generator
-@pytest.mark.parametrize("status", ["reported", "nominal", "unknown"])
+@pytest.mark.parametrize("status", ["matches_runtime", "nominal", "unknown"])
 def test_promotion_always_needs_the_replay_whatever_profile_the_job_recorded(
     tmp_path, monkeypatch, session_guard, profiles, status
 ):
@@ -235,7 +235,7 @@ def test_promotion_always_needs_the_replay_whatever_profile_the_job_recorded(
 
     monkeypatch.setattr(fakes, "complete_provenance", recorded)
     server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
-    frozen = fakes.load(out / freeze.JOB)["provenance"]["scorer"]["probe"]["runtime_profile"]
+    frozen = fakes.load(out / freeze.JOB)["provenance"]["scorer"]["probe"]["device_profile"]
     assert frozen == profiles[status]
     monkeypatch.setattr(evaluation, "predict", replay(agree=True))
     receipt = plan["plan_sha256"]
@@ -245,7 +245,7 @@ def test_promotion_always_needs_the_replay_whatever_profile_the_job_recorded(
     def check():
         return server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
 
-    alone = status == "reported"
+    alone = status == "matches_runtime"
     agreed = check()
     assert agreed["passes"], agreed["checks"]
     gate = agreed["checks"]["device_profile"]

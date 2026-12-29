@@ -1291,8 +1291,9 @@ class Handlers:
                     "needs": "TensileLite's generator and origami-score's ranking module for "
                     "the architecture (origami_ranking). The acceptance check after a GPU "
                     "evaluation always needs a passing CPU replay of hipBLASLt's kernel "
-                    "selection, and only a device profile (runtime_profile) with status "
-                    "'reported' passes its own check without one ('nominal' and 'unknown' do not)",
+                    "selection, and only a device profile (device_profile) with status "
+                    "'matches_runtime' passes its own check without one ('nominal' and "
+                    "'unknown' do not)",
                     "writes": "Origami (Prediction) logic YAML: one base library per supported "
                     "transA/transB of each data type, and one per variant and MX case the "
                     "request needs; each with the record of its selection check and a file-read "
@@ -1958,7 +1959,7 @@ def _unranked(row):
     (vector kernels, where the architecture has no matrix instruction it models). A
     transA/transB that carries no flag has the row's."""
     return any(
-        not (v["origami_scoreable"] if "origami_scoreable" in v else row["origami_scoreable"])
+        not (v["ranked_by_origami"] if "ranked_by_origami" in v else row["ranked_by_origami"])
         for v in row["layouts"].values()
         if v["status"] == "served"
     )

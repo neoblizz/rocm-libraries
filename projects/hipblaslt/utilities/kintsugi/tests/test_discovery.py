@@ -254,7 +254,7 @@ def test_matrix_and_variant_callers_share_one_enumeration(monkeypatch):
         calls["probe"] += 1
         assert release.wait(PATIENCE)
         verdict = {"type": label, "layout": layout, "key": labels[label]["key"]}
-        return dict(verdict, status="served", served=True, reason="", origami_scoreable=True)
+        return dict(verdict, status="served", served=True, reason="", ranked_by_origami=True)
 
     def variants(arch, rows):
         calls["variants"] += 1
@@ -373,7 +373,7 @@ def test_a_type_served_outside_nn_has_one_row_for_any_worker_count(stubbed, monk
     )
     assert (row["status"], row["served"]) == ("gap", True)
     # The details of NT, the first served layout, not of NN's gap.
-    assert row.get("origami_scoreable") is True
+    assert row.get("ranked_by_origami") is True
     assert row.get("kernel_family") == {"family": "mi", "matrix_instruction": [16, 16, 4, 1]}
 
 
@@ -492,7 +492,7 @@ def test_probe_processes_run_under_the_callers_rules_and_count_in_its_audit(
     assert all(child["complete"] is True for child in children)
     probed = [child for child in children if child["pid"] in pids]
     assert all(c["events_checked"] > 0 and c["distinct_paths"] > 0 for c in probed)
-    assert report["library_free"] is True and report["violations"] == []
+    assert report["clean"] is True and report["violations"] == []
     assert report["events_checked"] >= sum(child["events_checked"] for child in children)
     assert str(opened) in report["paths"]  # opened by the probe processes only
     # a serial enumeration leaves the audit as it was: no child processes
@@ -546,7 +546,7 @@ def test_a_refused_read_fails_the_enumeration_for_any_worker_count(
     assert {refused["path"] for refused in active.violations} == {str(library)}
     assert all(("pid" in refused) is (workers == 2) for refused in active.violations)
     assert in_probe_processes(active.violations) is (workers == 2)
-    assert active.report()["library_free"] is False
+    assert active.report()["clean"] is False
     assert multiprocessing.active_children() == []
     # A clean enumeration is cached, and a caller with another count then reads it: no probe.
     monkeypatch.delenv(stubs.OPEN)
@@ -593,7 +593,7 @@ def test_a_refusal_is_counted_when_its_process_dies_or_is_stopped(
     assert session["status"] == "guarded" and session["violations"] == 1
     assert active.children[culprit]["violations"] == 1
     assert all(child["complete"] is False for child in active.children.values())
-    assert active.report()["library_free"] is False
+    assert active.report()["clean"] is False
     assert coverage._MATRIX == {} and gone({culprit})
     assert multiprocessing.active_children() == []
 
@@ -817,7 +817,7 @@ def test_variants_split_by_row_are_the_serial_variants(monkeypatch):
         return {
             "type": name,
             "key": [name.upper()] * 4,
-            "origami_scoreable": name == "a",
+            "ranked_by_origami": name == "a",
             "kernel_family": {"matrix_instruction": [16, 16, 4, 1]},
             "layouts": {layout: {"status": status} for layout, status in layouts.items()},
         }

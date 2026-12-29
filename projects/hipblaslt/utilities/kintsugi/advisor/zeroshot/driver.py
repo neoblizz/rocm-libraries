@@ -231,7 +231,7 @@ def _worker(arch, label, layout, out_dir, deny, options):
 
     ``options["helpers"]`` is the number of helper processes that derive candidates and score
     beside this one (``helpers.HelperPool``); they run under this guard's rules and their audits and
-    exits count in the library's ``library_free_audit``. With ``SPARE`` the pool starts without
+    exits count in the library's ``file_read_audit``. With ``SPARE`` the pool starts without
     a helper and grows to the slots the budget lends this process (``budget.lent``); a library
     lent none has the record and the audit of one without helpers. ``options["stage"]`` (a
     library of a share, ``shares.Share``) is the directory every file is written under instead
@@ -302,17 +302,17 @@ def _worker(arch, label, layout, out_dir, deny, options):
             }
     stages.close()
     record.setdefault("timing", stages.record())  # of a library that failed without one
-    record["library_free_audit"] = {
+    record["file_read_audit"] = {
         "file": str(audit_path),
         "violations": len(guard.violations),
         "distinct_paths": len(guard.accessed),
-        "library_free": not guard.violations,
+        "clean": not guard.violations,
         "pid": os.getpid(),
     }
     if pool is not None:
         report = pool.close()
         if count != SPARE or report["expected"]:  # none tried: the audit of a library alone
-            helpers_module.fold(record["library_free_audit"], report)
+            helpers_module.fold(record["file_read_audit"], report)
     record["log"] = log
     if options.get("mx"):
         record.setdefault("mx", {"case": options["mx"]["case"]})
@@ -329,7 +329,7 @@ def _worker(arch, label, layout, out_dir, deny, options):
     files = {record_path: hashlib.sha256(data).hexdigest(), audit_path: guard.log_sha256}
     if record.get("logic_file"):
         files[Path(record["logic_file"])] = (record.get("loader_check") or {}).get("sha256")
-    for helper in record["library_free_audit"].get("helpers") or []:
+    for helper in record["file_read_audit"].get("helpers") or []:
         if helper.get("audit"):  # each helper sends the sha256 of the audit it wrote
             files[Path(helper["audit"]["file"])] = helper["audit"].get("sha256")
     record["written"] = {
@@ -477,7 +477,7 @@ def _summary(record):
             ),
             "selected": (space.get("usage") or {}).get("selected"),
         },
-        "origami_scoreable": (
+        "ranked_by_origami": (
             (record.get("kernel_family") or {}).get("family") == "mi"
             if record.get("kernel_family")
             else None
@@ -500,7 +500,7 @@ def _summary(record):
         "logic_file": record.get("logic_file"),
         # what TensileLite's library loader said of the written logic file
         "loader_check": (record.get("loader_check") or {}).get("status"),
-        "library_free": (record.get("library_free_audit") or {}).get("library_free"),
+        "file_read_audit_clean": (record.get("file_read_audit") or {}).get("clean"),
         # what the worker ran with, for the check against the job's recorded configuration
         "search": dict(record.get("search") or {}, limits=record.get("limits")),
         "elapsed_s": record.get("elapsed_s"),
@@ -521,6 +521,8 @@ def verdict(result):
     is never read. ``checks_passed``: every library was built and every build check passed.
     ``checks_failed``: logic files were written and a check did not pass; ``reasons`` names
     each one. ``failed``: no logic file was written, or the freeze was refused.
+    ``result`` has today's names: a record read from disk goes through ``names.current``
+    first, and one that did not passes none of the checks.
 
     This is the verdict the freeze seals. A finished job is published with ``final_verdict``.
     """
@@ -538,10 +540,10 @@ def verdict(result):
         reasons += [
             f"problem-type coverage: {why}" for why in gate.get("reasons") or ["check not passed"]
         ]
-    library_free = result.get("library_free") or {}
-    if library_free.get("all_library_free") is not True:
+    audit = result.get("file_read_audit") or {}
+    if audit.get("all_clean") is not True:
         reasons.append("file-read audit: missing or failed for the build of a library")
-    session = library_free.get("session") or {}
+    session = audit.get("session") or {}
     if session.get("status") != "guarded":
         reasons.append(
             f"file-read audit: the session has none ({session.get('status') or 'not recorded'})"
@@ -660,7 +662,7 @@ def _expected_cost(served):
     """The order key that starts the libraries expected to take longest first: those of
     matrix-instruction kernels, which a (type, layout) the scorer models gets."""
     modelled = {
-        (row["type"], layout): bool(found.get("origami_scoreable"))
+        (row["type"], layout): bool(found.get("ranked_by_origami"))
         for row in served
         for layout, found in row["layouts"].items()
     }
@@ -940,7 +942,7 @@ def build_all(
     ``search_configuration``. ``always_on``: see ``always_on.parse``; omitted, the build is
     unchanged. ``session``: ``provenance.base`` taken before a guard started (collected here if
     omitted); ``probe``: the scorer probe of ``arch``; ``attestation``: returns the session's
-    library-free record at job end (``attest.session``); ``request``: the effective request,
+    part of the file-read audit at job end (``attest.session``); ``request``: the effective request,
     recorded in the job with the scope's types before the freeze seals it. ``variants``: the
     forms to build beside the base types (``coverage.form_selection``: ``"all"`` or class and
     form names; ``coverage.buildable`` lists them). Each named form with a kernel gets a
@@ -1043,7 +1045,7 @@ def build_all(
     provenance = provenance_module.collect(
         arch, session=session, probe=probe, settings=settings, deny_roots=deny, search=search
     )
-    resolved = ((provenance.get("scorer") or {}).get("probe") or {}).get("runtime_profile") or {}
+    resolved = ((provenance.get("scorer") or {}).get("probe") or {}).get("device_profile") or {}
     if resolved.get("device"):
         from .scoring import POLICY_FIELDS
 
@@ -1237,20 +1239,20 @@ def build_all(
         entry["built"] += row["outcome"] == "built"
         entry["selection_checks_passed"] += bool(row["selection_check_passed"])
         entry["layouts"][row["layout"]] = row["kernels"]
-        if row["origami_scoreable"] is not None:
-            entry["origami_scoreable"] = row["origami_scoreable"]
-    audits = [r.get("library_free_audit") or {} for r in records]
+        if row["ranked_by_origami"] is not None:
+            entry["ranked_by_origami"] = row["ranked_by_origami"]
+    audits = [r.get("file_read_audit") or {} for r in records]
     # Straight from the workers, never read back from the job directory.
     written = {name: sha256 for r in records for name, sha256 in (r.get("written") or {}).items()}
     audited = len(audits) == len(tasks) + len(mx_tasks) and all(
-        a.get("library_free") is True
+        a.get("clean") is True
         and Path(a.get("file", "")).is_file()
         and helpers_module.unaccounted(a) is None
         for a in audits
     )
     if not audited:
         # A missing or failed audit withdraws every library of the job: nothing is published
-        # whose synthesis cannot be shown library-free.
+        # whose synthesis has no clean file-read audit.
         quarantine = out_dir / "withdrawn-audit"
         quarantine.mkdir(exist_ok=True)
         _withdraw_unreported(out_dir, quarantine, records)
@@ -1307,10 +1309,10 @@ def build_all(
         "per_type": per_type,
         "libraries": rows,
         "mx_libraries": mx_rows,
-        "library_free": {
+        "file_read_audit": {
             "worker_audits": sum(1 for audit in audits if audit),  # those that exist
             "violations": sum(a.get("violations", 0) for a in audits),
-            "all_library_free": audited,
+            "all_clean": audited,
             "audit_dir": str(out_dir / "audit"),
             "session": (attestation or (lambda: attest_module.session(None)))(),
         },
@@ -1599,7 +1601,7 @@ def main(argv=None):
             said = {
                 "sha256": guard.log_sha256,
                 "violations": len(guard.violations),
-                "library_free": not guard.violations,
+                "clean": not guard.violations,
             }
             done = part.finish(said)
     except shares_module.ShareError as error:

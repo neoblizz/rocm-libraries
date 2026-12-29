@@ -54,8 +54,8 @@ def _result(**changes):
         "outcome": "built",
         "libraries": rows,
         "coverage": {"passes": True, "reasons": []},
-        "library_free": {
-            "all_library_free": True,
+        "file_read_audit": {
+            "all_clean": True,
             "session": {"status": "guarded", "violations": 0},
         },
         "always_on": {"unmet": []},
@@ -72,7 +72,7 @@ def _result(**changes):
 
 
 def _session(all_library_free=True, **session):
-    return {"library_free": {"all_library_free": all_library_free, "session": session}}
+    return {"file_read_audit": {"all_clean": all_library_free, "session": session}}
 
 
 @pytest.mark.parametrize(
@@ -83,7 +83,7 @@ def _session(all_library_free=True, **session):
             "problem-type coverage: gap: b NN",
         ),
         (
-            {"library_free": {"all_library_free": False}},
+            {"file_read_audit": {"all_clean": False}},
             "file-read audit: missing or failed for the build of a library",
         ),
         # A failed worker audit alone, under a clean session audit.
@@ -92,7 +92,7 @@ def _session(all_library_free=True, **session):
             "file-read audit: missing or failed for the build of a library",
         ),
         (
-            {"library_free": {"all_library_free": True}},
+            {"file_read_audit": {"all_clean": True}},
             "file-read audit: the session has none (not recorded)",
         ),
         (
@@ -206,7 +206,7 @@ def test_a_forged_verdict_is_recomputed_by_the_job_runner(tmp_path, monkeypatch)
 def test_the_job_runner_needs_the_outcome_the_session_audit_and_the_freeze(tmp_path, monkeypatch):
     # Rows that pass are not enough: no accepted outcome, no session audit, no freeze.
     bare = dict(_result(job_outcome="failed"), source="zero-shot", schema=driver.SCHEMA)
-    bare["library_free"] = {"all_library_free": True}
+    bare["file_read_audit"] = {"all_clean": True}
     job = _run(tmp_path, bare)
     assert job.state == "failed" and "not frozen" in job.error["message"]
     unfrozen = dict(_result(), source="zero-shot", schema=driver.SCHEMA)
@@ -338,7 +338,7 @@ def test_capabilities_probe_every_modelled_arch_without_a_default(tmp_path, monk
     seen.clear()
     one = server.handlers.call("kintsugi_capabilities", {"arch": "gfx942"})["modes"]["library"]
     assert seen == ["gfx942"] and not one["available"]
-    assert one["origami_ranking"]["gfx942"]["runtime_profile"]["status"] == "unknown"
+    assert one["origami_ranking"]["gfx942"]["device_profile"]["status"] == "unknown"
 
 
 def test_an_unavailable_scorer_stops_the_build(tmp_path, monkeypatch):
@@ -365,7 +365,10 @@ def test_a_module_without_the_profile_field_reports_unknown():
             return "exact"
 
     assert scoring.runtime_profile(Module(), "gfxX")["status"] == "unknown"
-    assert scoring.runtime_profile(Reporting(), "gfxX") == {"status": "reported", "source": "exact"}
+    assert scoring.runtime_profile(Reporting(), "gfxX") == {
+        "status": "matches_runtime",
+        "source": "exact",
+    }
 
 
 # --- 4. provenance ---------------------------------------------------------------------------
@@ -575,7 +578,7 @@ def test_the_freeze_needs_every_worker_record_and_audit(tmp_path, monkeypatch, m
         if layout == "TT" and missing == "record":
             (Path(record["logic_file"]).parent / "record_TT.json").unlink()
         elif layout == "TT":
-            Path(record["library_free_audit"]["file"]).write_text('{"library_free": false}')
+            Path(record["file_read_audit"]["file"]).write_text('{"clean": false}')
 
     reason = _refused_freeze(tmp_path, monkeypatch, remove)
     assert "a TT" in reason and ("unreadable record" in reason or "audit is not clean" in reason)
@@ -653,7 +656,7 @@ def test_the_job_records_the_session_and_a_missing_audit_or_violation_is_incompl
 
     fakes.install(monkeypatch)
     job = build(Server(tmp_path, library_free=True))
-    session = job["result"]["library_free"]["session"]
+    session = job["result"]["file_read_audit"]["session"]
     assert session["status"] == "no session guard" and "device_masks" in session
     assert session["external_trace"]["status"] in ("pending", "not traced")
     assert job["state"] == "checks_failed"
@@ -664,17 +667,17 @@ def test_the_job_records_the_session_and_a_missing_audit_or_violation_is_incompl
     idle = Server(tmp_path, library_free=True)
     idle.session_guard = guard.LibraryFree()  # a guard that is not the one checking the process
     job = build(idle)
-    assert job["result"]["library_free"]["session"]["status"] == "session guard not active"
+    assert job["result"]["file_read_audit"]["session"]["status"] == "session guard not active"
     assert job["state"] == "checks_failed"
     server = fakes.server(tmp_path)
     job = build(server)
-    session = job["result"]["library_free"]["session"]
+    session = job["result"]["file_read_audit"]["session"]
     assert session["status"] == "guarded" and session["violations"] == 0
     assert session["pid"] == os.getpid() and str(tmp_path) in session["allowed_roots"]
     assert str(tmp_path / "denied") in session["deny_roots"] and job["state"] == "succeeded"
     session_guard.violations.append({"path": "x"})
     job = build(server)
-    session = job["result"]["library_free"]["session"]
+    session = job["result"]["file_read_audit"]["session"]
     assert session["status"] == "guarded" and session["violations"] == 1
     assert str(tmp_path / "denied") in session["deny_roots"]
     assert job["state"] == "checks_failed"
@@ -686,7 +689,7 @@ def test_the_job_records_the_session_and_a_missing_audit_or_violation_is_incompl
     # trace is pending its review.
     tracer = {"status": "ok", "traced": True, "pid": 99, "comm": "strace"}
     monkeypatch.setattr(attest, "tracer", lambda _path=None: tracer)
-    session = build(server)["result"]["library_free"]["session"]
+    session = build(server)["result"]["file_read_audit"]["session"]
     assert session["tracer"] == tracer and session["external_trace"]["status"] == "pending"
 
 
@@ -991,7 +994,7 @@ def test_attest_refuses_a_job_that_was_not_traced(tmp_path, monkeypatch, capsys)
     from kintsugi.advisor.zeroshot import attest
 
     _, job, out = _traced_job(tmp_path, monkeypatch, traced=False)
-    assert job["result"]["library_free"]["session"]["external_trace"]["status"] == "not traced"
+    assert job["result"]["file_read_audit"]["session"]["external_trace"]["status"] == "not traced"
     assert attest.main([_trace(out), "--job", str(out)]) == 2
     assert "did not run under a tracer" in capsys.readouterr().err
     assert attest.load(out, job["result"]["freeze"]["digest"])["status"] == "unavailable"
@@ -1297,7 +1300,7 @@ def _job_with_guards(tmp_path, session, workers):
         (tmp_path / "audit" / f"a_{index}.json").write_text(json.dumps(document))
     denied, allowed = session
     record = {"status": "guarded", "deny_roots": denied, "allowed_roots": allowed}
-    return {"library_free": {"session": record}}
+    return {"file_read_audit": {"session": record}}
 
 
 def test_a_dataset_is_isolated_only_if_every_guard_refused_it(tmp_path, monkeypatch):
@@ -1341,10 +1344,10 @@ def test_one_workers_deny_root_does_not_prove_isolation(tmp_path):
     assert (
         found["withheld_from_build"] == "unproven" and "the session was allowed" in found["detail"]
     )
-    job["library_free"]["session"]["deny_roots"] = [str(sibling)]
+    job["file_read_audit"]["session"]["deny_roots"] = [str(sibling)]
     found = evaluation.register_dataset(sibling / "suite.csv", tmp_path, job)
     assert found["withheld_from_build"] == "unproven" and "worker of a_1.json" in found["detail"]
-    job["library_free"]["session"]["status"] = "no session guard"
+    job["file_read_audit"]["session"]["status"] = "no session guard"
     found = evaluation.register_dataset(sibling / "suite.csv", tmp_path, job)
     assert found["detail"] == "the job records no session guard"
 

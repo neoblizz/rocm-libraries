@@ -373,7 +373,7 @@ def test_build_gate_job_mcp_and_cli_agree(tmp_path, monkeypatch, capsys):
             "layout": layout,
             "outcome": "built",
             "logic_file": write_logic(out_dir, arch, label, layout),
-            "library_free_audit": {"file": str(audit), "library_free": True, "violations": 0},
+            "file_read_audit": {"file": str(audit), "clean": True, "violations": 0},
         }
 
     class Pool:
@@ -502,7 +502,7 @@ def _stated_server(tmp_path, monkeypatch, typed):
         for label in STATED
     ]
     for item in rows:
-        item["origami_scoreable"] = True
+        item["ranked_by_origami"] = True
         if typed:
             item["key"] = list(coverage.candidates()[item["type"]]["key"])
     monkeypatch.setattr(coverage, "_MATRIX", {"gfx1201": rows, "gfx942": rows})
@@ -1009,7 +1009,7 @@ def test_gfx942_matrix_takes_fnuz_fp8_and_serves_tf32():
     # TF32 is served by the XF32 MFMA Origami's table lists (32x32x4 or 16x16x8), which the
     # assembler accepts; a shape the table does not list is never taken.
     tf32 = verdicts["f32->f32/xf32"]
-    assert tf32["status"] == "served" and tf32["origami_scoreable"], tf32
+    assert tf32["status"] == "served" and tf32["ranked_by_origami"], tf32
     assert tf32["kernel_family"]["matrix_instruction"][:3] in ([32, 32, 4], [16, 16, 8])
     report = coverage.report("gfx942")
     assert report["passes"] and not report["gaps"], report["reasons"]
