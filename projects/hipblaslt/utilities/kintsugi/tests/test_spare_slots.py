@@ -460,6 +460,7 @@ def test_the_helpers_of_two_pools_never_compute_on_more_slots_than_are_spare(tmp
 
     def run(_index):
         with helpers.HelperPool(3, allowed=lambda: 3, slots=budget_module.Spare(cells)) as pool:
+            up(pool, 1)  # a helper of each pool is up before the calls that are traced
             pool.install("scale", cases.scaled, 3, log, 0.002)
             for _ in range(8):
                 found = pool.map("scale", range(60), local=slow)
