@@ -452,6 +452,8 @@ def test_a_recorded_workspace_is_one_size_that_every_probe_states():
     for decision in ("skipped", "win", "loss", "unresolved"):
         assert graph._recorded_workspace([good, dict(BEFORE_PROBE, decision=decision)]) == unknown
     assert graph._recorded_workspace([good, dict(BEFORE_PROBE, incumbent={})]) == unknown
+    unbound = {key: value for key, value in BEFORE_PROBE.items() if key != "incumbent"}
+    assert graph._recorded_workspace([good, unbound]) == unknown  # the field is written
     assert graph._recorded_workspace([good, {"commands": {}}]) == unknown
     shapes = ("probe", ["probe"], {"probe": "--workspace 7"}, {"baseline": ["-m", "8"]})
     for commands in (*shapes, [], "", False, 0, None):
@@ -734,6 +736,32 @@ def test_an_option_declared_in_a_second_group_has_no_default(monkeypatch):
     _patched(monkeypatch, {"bench": lambda text: text + late})
     assert conditions.bench_options()["late_option"]["flag"] is True
     assert conditions.client_defaults() == VALUES
+
+
+@pytest.mark.parametrize(
+    ("added", "problem"),
+    [
+        # the group's call in parentheses: its options are not walked
+        (
+            '\n    (more.add_options())(\n        "workspace",\n'
+            '        value<size_t>(&other)->default_value(4096), "second");\n',
+            "an option group without a readable option",
+        ),
+        ("\n    more.add_options();\n", "an option group without a readable option"),
+        # a name in two adjacent literals is not read as its first part
+        (
+            '\n    more.add_options()\n        ("work" "space", value<size_t>(&other), "x");\n',
+            "an option without a name",
+        ),
+    ],
+)
+def test_an_option_group_the_reader_cannot_walk_is_refused(monkeypatch, added, problem):
+    """Such a group could declare an option again: the table is not read past it, and no
+    default is taken from the part that could be read."""
+    _patched(monkeypatch, {"bench": lambda text: text + added})
+    for read in (conditions.bench_options, conditions.client_defaults):
+        with pytest.raises(conditions.CatalogError, match=problem):
+            read()
 
 
 def test_only_the_clients_default_leaves_a_condition_to_the_base_cases(monkeypatch):

@@ -415,14 +415,18 @@ def bench_options():
     text, code = _text("bench"), _code("bench")
     out, repeated = {}, set()
     for group in re.finditer(r"\badd_options\s*\(\s*\)", code):
-        position = group.end()
+        position, first = group.end(), True
         while True:
             position += len(code[position:]) - len(code[position:].lstrip())
             if code[position : position + 1] != "(":
+                if first:  # a group written another way: what it declares is not read
+                    where = f"{SOURCES['bench']}:{_line(text, group.start())}"
+                    raise CatalogError(f"{where}: an option group without a readable option")
                 break
+            first = False
             end = _closing(code, position, "bench", "()")
             entry, bare = text[position : end + 1], code[position : end + 1]
-            name = re.match(r'\(\s*"([\w-]+)(?:,(\w))?"', entry)
+            name = re.match(r'\(\s*"([\w-]+)(?:,(\w))?"\s*[,)]', entry)
             if not name:
                 raise CatalogError(
                     f"{SOURCES['bench']}:{_line(text, position)}: an option without a name"

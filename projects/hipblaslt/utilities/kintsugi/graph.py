@@ -643,8 +643,8 @@ def _recorded_workspace(records):
     """
 
     def before_probe(record):
-        failed = record.get("decision") == "error" and record.get("incumbent") is None
-        return failed and record.get("commands") == {}
+        failed = record.get("decision") == "error" and record.get("commands") == {}
+        return failed and "incumbent" in record and record["incumbent"] is None
 
     stated = {_workspace_of(record) for record in records if not before_probe(record)}
     if not stated:
