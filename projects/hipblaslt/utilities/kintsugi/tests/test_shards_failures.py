@@ -325,6 +325,9 @@ def test_what_a_dead_host_was_building_is_built_again_by_another(
         assert not published & {p.stat().st_ino for p in tree.rglob("*") if p.is_file()}
     _same(result, plain)
     assert freeze.verify(job)["status"] == "verified"
+    # The host that said no last word is in the sealed record as lost.
+    listed = {host["host"]: host for host in sealed["shards"]["hosts"]}
+    assert (listed[token]["state"], listed[token]["published"]) == ("lost", built)
 
 
 @pytest.mark.parametrize("every", [False, True], ids=["the-host", "every-process"])
@@ -360,6 +363,39 @@ def test_a_host_that_is_told_to_stop_gives_its_libraries_back_at_once(
         assert first["host"] == token != second["host"], name
     assert all(_outcomes(entries) == ["published"] for entries in attempts.values())
     assert stopped.pid not in {note["session"] for note in started if note not in lost}
+    _same(result, plain)
+    assert freeze.verify(job)["status"] == "verified"
+
+
+def test_a_host_that_is_told_to_stop_does_not_wait_for_a_library_that_does_not_listen(
+    tmp_path, run, notes, plain
+):
+    """Its libraries do not look at the event that stops them, as a library deep in a
+    derivation does not for a long time. The host must still give them back and be gone
+    well within the time a scheduler leaves a cancelled allocation; the lease is an hour."""
+    release = tmp_path / "release"
+    steer = {"notes": str(notes), "hold": dict.fromkeys(NAMES, "before"), "release": str(release)}
+    job = tmp_path / "shards" / "job"
+    deaf = dict(steer, hold=dict.fromkeys(NAMES, "deaf"), release=str(tmp_path / "never"))
+    stopped = run.host(job, steer=deaf)
+    build = run.coordinate(job, steer=steer, shards={"lease_s": 3600.0})
+    failures.until(
+        lambda: len(failures.held(notes, stopped.pid)) == 2, "the host to hold two libraries"
+    )
+    lost = failures.held(notes, stopped.pid)
+    os.kill(stopped.pid, signal.SIGTERM)
+    failures.until(lambda: stopped.poll() is not None, "the host to stop its libraries", 20)
+    assert stopped.returncode == 4, stopped.log.read_text()[-400:]
+    _ended(stopped)
+    release.touch()
+    result = _built(run.finish(build))
+    _started_once(job, notes, result)
+    names = {note["library"] for note in lost}
+    assert failures.ran(notes) == {name: 1 + (name in names) for name in NAMES}
+    attempts = _attempts(result)
+    for name in names:
+        assert _outcomes(attempts.pop(name)) == ["dead", "published"], name
+    assert all(_outcomes(entries) == ["published"] for entries in attempts.values())
     _same(result, plain)
     assert freeze.verify(job)["status"] == "verified"
 
@@ -511,6 +547,10 @@ def test_a_killed_coordinator_resumes_and_starts_no_finished_library_again(
     assert all(_outcomes(entries) == ["published"] for entries in attempts.values())
     _same(result, plain)
     assert freeze.verify(job)["status"] == "verified"
+    # The killed coordinator's own host said no last word: the sealed record lists it as lost.
+    listed = {host["host"]: host for host in result["shards"]["hosts"]}
+    gone = listed[_hosts(job)[dead.pid]]
+    assert (gone["state"], gone["published"]) == ("lost", built)
 
 
 REQUESTS = {
@@ -1182,6 +1222,43 @@ def test_a_job_is_not_resumed_while_its_coordinator_lives(tmp_path, run, notes, 
     _started_once(job, notes, result)
     assert failures.ran(notes) == dict.fromkeys(NAMES, 1)
     assert all(_outcomes(entries) == ["published"] for entries in _attempts(result).values())
+    _same(result, plain)
+    assert freeze.verify(job)["status"] == "verified"
+
+
+def test_a_job_is_not_resumed_while_its_coordinator_is_about_to_write_the_job_record(
+    tmp_path, run, notes, plain
+):
+    """Synthesis is over (``closed`` says so) and the coordinator waits for the last word of
+    a worker host whose libraries are in the job, here a host that is stopped: the
+    coordinator is alive, and a resume must be refused."""
+    release = tmp_path / "release"
+    steer = {"notes": str(notes), "hold": {}, "release": str(release)}
+    every = dict(steer, hold=dict.fromkeys(NAMES, "before"))
+    job = tmp_path / "shards" / "job"
+    worker = run.host(job, steer=steer)
+    # The coordinator's own host holds two libraries: the worker host builds the other ten.
+    # The lease leaves the coordinator waiting long enough for the resume to be answered.
+    settings = {"lease_s": 20.0}
+    build = run.coordinate(job, steer=every, shards=settings)
+
+    def reached():
+        held = {note["library"] for note in failures.held(notes, build.pid)}
+        return len(held) == 2 and all(_record(job, name).is_file() for name in set(NAMES) - held)
+
+    failures.until(reached, "ten libraries of the worker host to be published")
+    os.kill(worker.pid, signal.SIGSTOP)  # it cannot say how it ended
+    release.touch()
+    failures.until((job / "shards" / "closed").exists, "synthesis to end")
+    second = run.coordinate(job, steer=steer, shards=dict(settings, resume=True))
+    refused = run.finish(second, timeout=60.0)
+    assert second.returncode == failures.REFUSED, refused
+    assert second.pid not in {note["session"] for note in failures.starts(notes)}
+    os.kill(worker.pid, signal.SIGCONT)
+    result = _built(run.finish(build))
+    assert worker.wait(timeout=120) == 0
+    _started_once(job, notes, result)
+    assert failures.ran(notes) == dict.fromkeys(NAMES, 1)
     _same(result, plain)
     assert freeze.verify(job)["status"] == "verified"
 

@@ -9,8 +9,10 @@ process started here: it notes each start and, where ``STEER`` says, dies on its
 attempt, holds until a test releases it, or returns a record that must not be believed.
 ``start`` runs a worker host and ``coordinate`` a build, each in a session of its own that a
 test can kill (``python -m kintsugi.tests.shard_failure_cases work|build ...``).
-``STEER["host"]`` makes such a process list stale directories, garble a file it publishes,
-or state the manifest the module computes with parts read differently.
+``STEER["host"]`` makes such a process fail in a chosen way (``_inject``): stale listings, a
+garbled claim or outcome, a write or a read that fails once, an end in the middle of a
+publication, a violation of its own guard, lookups remembered as a network filesystem's
+client remembers them, or the manifest the module computes with parts read differently.
 """
 
 import contextlib
@@ -36,7 +38,7 @@ from . import parallel_harness as harness
 from . import shard_cases as cases
 
 # JSON, see ``worker`` and ``_inject``: {"notes": directory, "die_first": [library],
-# "die_one": true, "hold": {library: "before" | "after"}, "release": file,
+# "die_one": true, "hold": {library: "before" | "after" | "deaf"}, "release": file,
 # "cheat_first": {library: how}, "host": {"stale": {directory: "always" | "flaky"},
 # "garble": [file, how], "unreadable": true, "crash": file, "violate": file, "cached": true,
 # "pause": [file, release], "manifest": "real", "reads": {part: value}}}
@@ -79,14 +81,16 @@ def _first(steer, mark):
     return True
 
 
-def _hold(steer, mark, mine):
+def _hold(steer, mark, mine, deaf=False):
     """Wait until the test releases this library (the file ``release``, or that name with
-    ``-label-layout`` for this library alone), its pool stops it, or its host is gone."""
+    ``-label-layout`` for this library alone), its pool stops it, or its host is gone.
+    ``deaf``: it does not listen to its pool, as a library deep in a derivation does not."""
     parent, deadline = os.getppid(), time.monotonic() + HOLD_S
     files = [steer["release"], f"{steer['release']}-{mine['library'].replace(' ', '-')}"]
     _note(steer, f"held-{mark}", mine)
     while not any(os.path.exists(file) for file in files):
-        if driver._stopped() or os.getppid() != parent or time.monotonic() > deadline:
+        stopped = driver._stopped() and not deaf
+        if stopped or os.getppid() != parent or time.monotonic() > deadline:
             return
         time.sleep(0.02)
 
@@ -156,7 +160,8 @@ def worker(arch, label, layout, out_dir, deny, options):
     happens once. ``die_first``: libraries whose first process (over all hosts) dies as the
     stub's ``die`` failure does, before it publishes; ``die_one``: the first library process
     that is not held does. ``hold``: libraries that wait, before
-    synthesis or after writing every file, until the test releases them (``_hold``).
+    synthesis (``deaf``: without listening to their pool) or after writing every file, until
+    the test releases them (``_hold``).
     ``cheat_first``: ``{library: how}``, a record that must not be believed (``_cheated``),
     once.
     """
@@ -172,8 +177,8 @@ def worker(arch, label, layout, out_dir, deny, options):
     mark = f"{label}-{layout}.{os.getpid()}"
     _note(steer, f"start-{mark}", mine)
     how = steer.get("hold", {}).get(name)
-    if how == "before":
-        _hold(steer, mark, mine)
+    if how in ("before", "deaf"):
+        _hold(steer, mark, mine, deaf=how == "deaf")
     if (name in steer.get("die_first", ()) and _first(steer, f"died-{label}-{layout}")) or (
         steer.get("die_one") and _first(steer, "died-one")
     ):
@@ -457,8 +462,8 @@ def _inject(patch, host, steer, job=None):
     ``PUBLICATION`` the first file of a library that enters the job from a stage, in the
     middle of that library's publication. ``violate``: once this file exists, the guard of
     this process records a violation. ``cached``: a lookup under the shard directory that
-    finds nothing is remembered, and answered from memory, until this process itself creates
-    or removes an entry of that directory, as the client of a network filesystem does.
+    finds nothing is remembered, and answered from memory, until this process itself changes
+    that directory, as the client of a network filesystem does (``_remember``).
     ``pause``: ``[file, release]``, this process writes the file of that name in the job
     only once the file ``release`` exists. ``manifest: "real"``: the manifest is the one
     ``shards.manifest`` computes, with fixed digests for what the stub does not have, and
