@@ -1501,10 +1501,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     budget_module.limit_threads()  # this process and every worker and tool it starts
     budget_module.raise_file_limit()  # before the budget is detected
-    given = Path(args.out)
-    # Resolved once: the directory judged here is the one the job is written to. As written,
-    # ".." after a name that does not exist hides the directory the path leads to.
-    out = given.resolve()
+    out = Path(args.out)
     if args.share and args.merge_shares is not None:
         parser.error("--share builds one share and --merge-shares merges them: give one")
     if args.merge_shares is not None and args.merge_shares < 1:
@@ -1512,11 +1509,10 @@ def main(argv=None):
     if args.mixed_cpus and args.merge_shares is None:
         parser.error("--mixed-cpus needs --merge-shares")
     if args.share or args.merge_shares is not None:
-        if os.path.lexists(given):  # before anything is read or written
-            parser.error(f"--out {given} exists: a job is made once, by the merge of its shares")
+        if os.path.lexists(out):  # before anything is read or written
+            parser.error(f"--out {out} exists: a job is made once, by the merge of its shares")
     elif out.exists() and (not out.is_dir() or any(out.iterdir())):
-        seen = given if given.exists() else f"{given} leads to {out}, which"
-        parser.error(f"--out {seen} exists and is not an empty directory")
+        parser.error(f"--out {out} exists and is not an empty directory")
     if args.helpers != SPARE and args.helpers < 0:
         parser.error("--helpers must not be negative")
     try:  # a bad limit or setting is refused before the job directory is made
@@ -1532,8 +1528,14 @@ def main(argv=None):
         coverage.form_selection(args.variants)
     except ValueError as error:
         parser.error(str(error))
+    out = out.resolve()
     # Decided once, on the path the build writes to: a link that leads nowhere is not there.
     existed = os.path.lexists(out)
+    # The check above read the path as written, where ".." after a name that does not exist
+    # hides the directory the path leads to: a plain build is judged again where it writes.
+    plain = not (args.share or args.merge_shares is not None)
+    if plain and existed and (not out.is_dir() or any(out.iterdir())):
+        parser.error(f"--out {args.out} leads to {out}, which exists and is not an empty directory")
     deny = [root for root in [os.environ.get("KINTSUGI_LOGIC_ROOT")] if root]
     part = None
     try:  # refused before anything is scanned: what a job built as shares may not be
