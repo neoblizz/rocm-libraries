@@ -1085,8 +1085,9 @@ def _cache_dir():
 
 
 def _pending():
-    """``{path: bytes}`` of the records this thread's ``prepare`` keeps until its probes have
-    ended, or None for a thread that prepares nothing."""
+    """``{path: (bytes, digest)}`` of the records this thread's ``prepare`` keeps until its
+    probes have ended, each with the digest of its rows in the order they were probed, or
+    None for a thread that prepares nothing."""
     return getattr(_HELD, "pending", None)
 
 
@@ -1433,7 +1434,7 @@ def _cache_store(path, kind, key, rows):
         }
         if pending is not None:
             record["prepared"] = _order_digest(encoded)
-            pending[path] = (json.dumps(record) + "\n").encode()
+            pending[path] = ((json.dumps(record) + "\n").encode(), record["prepared"])
             return
         _publish(path, (json.dumps(record) + "\n").encode())
     except (OSError, TypeError, ValueError):
@@ -1627,9 +1628,12 @@ def prepare(arch, workers=1, progress=None, mx_workers=None):
     Nothing is written while the target is probed: each record is kept in memory at the
     point where a build would have stored it, before its rows can be reached through this
     process's memory. The records are published once the probes have ended, the guard active
-    here has refused no read meanwhile (a probe turns a refusal into a verdict), and the key,
-    the form owners and the cache settings are those the probes started under: each whole,
-    under its final name, marked as a prepare step's (``prepared``). Nothing is ever removed.
+    here has refused no read meanwhile (a probe turns a refusal into a verdict), the key,
+    the form owners and the cache settings are those the probes started under, and the rows
+    this process holds are still the ones that were kept or read (later probes were given
+    them): each whole, under its final name, marked as a prepare step's (``prepared``). The
+    form rows are published only with the matrix they were probed from, published now or
+    kept. Nothing is ever removed.
     Each entry is then read back as a process that only reads the cache takes it. Returns
     ``{"arch", "directory", "entries", "complete"}``; an entry is ``{"name", "file", "rows",
     "state"}`` with the state
@@ -1652,8 +1656,9 @@ def prepare(arch, workers=1, progress=None, mx_workers=None):
     write; without a key for ``arch``; while another ``prepare`` runs in this process; in a
     process that has probed or prepared ``arch`` before (what is published is what one
     process probed under one key: prepare in a new process); and when the guard refused a
-    read, or the key, the form owners or the cache settings changed, while it probed. What
-    this process holds of the probes of ``arch`` is forgotten after a refused read.
+    read, or the key, the form owners, the cache settings or the rows in this process's
+    memory changed, while it probed. What this process holds of the probes of ``arch`` is
+    forgotten after a refused read.
     """
     if not _PREPARING.acquire(blocking=False):
         raise CoverageError(
@@ -1723,6 +1728,33 @@ def _prepare(arch, workers, progress, mx_workers):
                 f"the cache key or the form owners of {arch} changed while it was probed: "
                 "nothing is published"
             )
+
+        def taken(name):
+            """The entry of ``name`` as the cache holds it for a reader, or None."""
+            path, key = places[name]
+            if name in scaled:
+                return mx._read(path, key, name[3:], True)
+            return _prepared(path, name, key)
+
+        def held(name):
+            """Whether the rows this process holds of ``name`` are still the ones that were
+            kept when they were probed or, without a record, the ones the cache holds."""
+            rows, kept = probed[name], pending.get(places[name][0])
+            if kept is None:
+                read = taken(name)
+                return read is None or _read_back(rows, read)
+            try:
+                digest = mx._digest(*rows) if name in scaled else _order_digest(_encode(rows))
+            except (TypeError, ValueError):
+                return False
+            return digest == kept[1]
+
+        changed = [name for name in probed if not held(name)]
+        if changed:  # later probes were given these rows: the form probes the matrix
+            raise CoverageError(
+                f"rows of {arch} were changed in this process while it was probed "
+                f"({', '.join(changed[:3])}): nothing is published"
+            )
         # A tool failure is no fact about the target: neither such rows are published nor
         # the form rows that were probed from a matrix with one.
         failed = {
@@ -1736,18 +1768,19 @@ def _prepare(arch, workers, progress, mx_workers):
             failed.add("variants")
         for name in failed:
             pending.pop(places[name][0], None)
-        for path, data in pending.items():
+        if places["matrix"][0] not in pending and taken("matrix") is None:
+            pending.pop(places["variants"][0], None)  # no form rows without their matrix
+        unwritten = set()
+        for path, (data, _) in pending.items():  # the matrix first, then the form rows
+            if path == places["variants"][0] and places["matrix"][0] in unwritten:
+                continue
             try:
                 _publish(path, data)
             except OSError:
-                pass  # it reads back as missing
+                unwritten.add(path)  # it reads back as missing
     entries = []
     for name, rows in probed.items():
-        path, key = places[name]
-        if name in scaled:
-            read = mx._read(path, key, name[3:], True)
-        else:
-            read = _prepared(path, name, key)
+        path, read = places[name][0], taken(name)
         if name in failed:
             state = "failed"
         elif read is None:

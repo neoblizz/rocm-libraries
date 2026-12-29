@@ -751,19 +751,18 @@ def test_prepare_publishes_the_rows_it_probed_under_the_key_it_started_with(
             with pytest.raises(coverage.CoverageError, match="another prepare step runs"):
                 coverage.prepare(ARCH)
 
-    report = prepared(target, monkeypatch, progress=meddles)
+    # What the process holds is no longer what was probed: nothing is published. The record
+    # of the first type was kept before its rows could be reached, so a step that is left
+    # alone publishes it as probed.
+    with pytest.raises(coverage.CoverageError, match="were changed in this process") as stopped:
+        prepared(target, monkeypatch, progress=meddles)
+    assert f"mx {LABEL}" in str(stopped.value) and not target.cache.exists()
     assert f"probing the MX cases of c on {ARCH}" in heard
-    assert len(mx.matrix(ARCH)[LABEL][0]) == 1  # what the process holds by now
+    report = prepared(target, monkeypatch)
+    assert report["complete"] is True and set(states(report).values()) == {"written"}
     path, key = places(target)[f"mx {LABEL}"]
-    assert mx._read(path, key, LABEL, True) == target.mx[LABEL]  # published as probed
-    assert report["complete"] is False and states(report) == {
-        "matrix": "written",
-        "variants": "written",
-        f"mx {LABEL}": "differs",  # from what the process holds
-        "mx c": "written",
-    }
-    again = prepared(target, monkeypatch)  # a new process finds every entry
-    assert again["complete"] is True and set(states(again).values()) == {"kept"}
+    assert mx._read(path, key, LABEL, True) == target.mx[LABEL]
+    held = snapshot(target.cache)
     # The same where the types are probed in processes of their own.
     monkeypatch.setattr(mx, "ProcessPoolExecutor", fakes.Pool)
     monkeypatch.setattr(
@@ -776,11 +775,26 @@ def test_prepare_publishes_the_rows_it_probed_under_the_key_it_started_with(
         if line == f"MX cases of c on {ARCH} (2/3)":
             mx.matrix(ARCH, only=[LABEL])[LABEL][0].pop()
 
-    report = prepared(target, monkeypatch, progress=meddles, mx_workers=2)
-    path, key = places(target)[f"mx {LABEL}"]
-    assert mx._read(path, key, LABEL, True) == target.mx[LABEL]
-    assert states(report)[f"mx {LABEL}"] == "differs" and states(report)["mx d"] == "written"
-    held = snapshot(target.cache)
+    with pytest.raises(coverage.CoverageError, match="were changed in this process"):
+        prepared(target, monkeypatch, progress=meddles, mx_workers=2)
+    assert snapshot(target.cache) == held
+
+    # The matrix this process holds is what the forms are probed from. Changed while they
+    # are probed, it stops the publication, whether it was probed in this call or read from
+    # the cache: the form rows would not be the ones of the matrix that is published.
+    def spoils(line):
+        if line == f"probing the forms of every served type on {ARCH}":
+            coverage.matrix(ARCH)[0]["layouts"].pop("TT")
+
+    for read in (False, True):
+        target.keys["source"] = f"tree {read}"
+        if read:  # the matrix is in the cache, the form rows are not
+            assert prepared(target, monkeypatch)["complete"] is True
+            places(target)["variants"][0].unlink()
+        held = snapshot(target.cache)
+        with pytest.raises(coverage.CoverageError, match="were changed in this process") as stopped:
+            prepared(target, monkeypatch, progress=spoils)
+        assert "(matrix)" in str(stopped.value) and snapshot(target.cache) == held
     # The form owners are part of the form rows' key. Registered while the MX cases are
     # probed, an owner stops the publication: the form rows were listed without it.
     target.keys["source"] = "a third tree"
@@ -807,6 +821,24 @@ def test_prepare_publishes_the_rows_it_probed_under_the_key_it_started_with(
         with pytest.raises(coverage.CoverageError, match="the cache settings changed"):
             prepared(target, monkeypatch, progress=switches)
         assert snapshot(target.cache) == held and not elsewhere.exists()
+    # An entry that cannot be written is missing, and the form rows are not published
+    # without the matrix they were probed from.
+    publish = coverage._publish
+
+    def fails(path, data):
+        if path.name.startswith("matrix-"):
+            raise OSError("no space left on the device")
+        return publish(path, data)
+
+    monkeypatch.setattr(coverage, "_publish", fails)
+    report = prepared(target, monkeypatch)
+    assert report["complete"] is False and states(report) == {
+        "matrix": "missing",
+        "variants": "missing",
+        f"mx {LABEL}": "written",
+        "mx c": "written",
+        "mx d": "written",
+    }
 
 
 def test_prepare_probes_the_mx_cases_in_no_more_processes_than_a_build(target, monkeypatch):

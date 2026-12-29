@@ -1887,7 +1887,7 @@ def _store(arch, label, rows, refused):
             return  # a reader would not get these rows back: not stored, as in coverage's cache
         if pending is not None:  # published by ``coverage.prepare`` once the probes have ended
             record["prepared"] = record["rows_sha256"]
-            pending[path] = json.dumps(record).encode()
+            pending[path] = (json.dumps(record).encode(), record["prepared"])
             return
         with coverage._CACHE_LOCK:  # in the directory, and in the mode, that are set now
             if not coverage.cache_writable() or path.parent != coverage._cache_dir():
