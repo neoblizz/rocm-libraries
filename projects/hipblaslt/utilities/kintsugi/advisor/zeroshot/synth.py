@@ -496,8 +496,11 @@ class Synthesis:
         meet the failure a helper reports). The probe is then asked again one request at a
         time by this process alone, with the oracle and the space as they were before it: it
         fails with the error, and after the derivations, of a library without helpers. An
-        error that way of asking does not meet stands as it was raised. A failure of the
-        helpers themselves and the end of the job are not asked again.
+        error that way of asking does not meet stands as it was raised, with one exception:
+        where the tool or its files failed for the batches only (``oracle.UNASSEMBLED``), the
+        probe stands as this process asked it, and the library goes on with its helpers if
+        their pool still takes work. A failure of the helpers themselves and the end of the
+        job are not asked again.
         """
         oracle, space = self.oracle, self.space
         if self.helpers is None:
@@ -523,11 +526,21 @@ class Synthesis:
             )
         except (helpers_module.HelperError, Cancelled):
             raise
-        except (Exception, SystemExit):  # an exit of the generator fails a library like an error
-            oracle.rewind(start, counters)
+        except (Exception, SystemExit) as error:  # an exit of the generator fails like an error
+            pool = oracle.rewind(start, counters)
             space.census, space.companions = census, companions
             space.probe(references, self._derive, self._assembles, wider=wider)
-            raise
+            if not isinstance(error, oracle_module.UNASSEMBLED):
+                raise
+            self.progress(
+                f"{self.label} {self.layout}: the assembler failed while the feature probe was "
+                f"answered in batches ({error}); asked again one request at a time, it did not"
+            )
+            if pool is not None:
+                try:
+                    oracle.use_helpers(pool)
+                except helpers_module.HelperError:
+                    raise error from None
 
     def audit_pins(self, references=2, sizes=32, names=None, isolate=False):
         """``genes.audit_pins`` on this target: every other value of each pinned parameter on

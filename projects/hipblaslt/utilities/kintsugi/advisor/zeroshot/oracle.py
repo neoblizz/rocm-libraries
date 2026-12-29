@@ -383,7 +383,9 @@ class Oracle:
         A failure of the tool or of its files (``UNASSEMBLED``) comes back from wherever a
         kernel was assembled, and that kernel is assembled again here, alone, in the order
         asked. A failure of the moment (too many processes at once) passes; one that stays is
-        raised as this process alone raises it, whichever process met it first.
+        raised as this process alone raises it, whichever process met it first. Anything else
+        a call raises has this process assemble the batch alone, in the order asked: the
+        first failure there is the one raised.
         """
         assembles = assembles or self.assembles
         certificates = list(certificates)
@@ -398,6 +400,13 @@ class Oracle:
                 except UNASSEMBLED as error:
                     return error
 
+            def alone():
+                """The batch as this process alone assembles it: what a call raised beside
+                the others is then the failure of a library without helpers."""
+                for certificate in unique.values():
+                    assembles(certificate)
+
+            local.replay = alone
             requests = [(ASSEMBLE, certificate.genome) for certificate in unique.values()]
             found = self._helpers.map("derive", requests, local=local)
             found = [
@@ -426,11 +435,13 @@ class Oracle:
     def rewind(self, start, counters):
         """Go back to the first ``start`` certificates and to ``counters`` (``derived``,
         ``codegens``), and derive without helpers from here on: where a request that failed
-        while it was answered in batches is asked again from, by this process alone."""
+        while it was answered in batches is asked again from, by this process alone. Returns
+        the pool this oracle derived with, or None (``use_helpers`` takes it back)."""
         for key in list(itertools.islice(self.cache, start, None)):
             del self.cache[key]
         self.derived, self.codegens = counters
-        self._helpers = None
+        pool, self._helpers = self._helpers, None
+        return pool
 
     def instruction(self, shape, mx_block=0):
         """``(mnemonic, refusal)`` of the matrix instruction ``shape`` emits for these types
@@ -495,19 +506,19 @@ def _helper(cls, arch, ptype, toolchain, isa_data):
     oracle = cls(arch, ptype, toolchain=toolchain)
 
     def derive(genome):
-        assemble = type(genome) is tuple
-        if assemble:
+        if type(genome) is tuple:
             tag, genome = genome
             if tag != ASSEMBLE:
                 raise ValueError(f"a helper of an oracle has no request {tag!r}")
-        before = oracle.codegens
-        with oracle._generator():
-            found = oracle._derive(genome)
-        if assemble:
             try:
+                with oracle._generator():
+                    found = oracle._derive(genome)
                 return oracle.assembles(found)
             except UNASSEMBLED as error:
                 return error
+        before = oracle.codegens
+        with oracle._generator():
+            found = oracle._derive(genome)
         return found.legal, found.reasons, found.state, found.digest, oracle.codegens - before
 
     return derive

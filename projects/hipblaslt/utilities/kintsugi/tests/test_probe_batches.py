@@ -92,6 +92,7 @@ def search_of(mode, pool=None, batched=False):
     state = object.__new__(synth.Synthesis)
     state.mode, state.instruction = mode, cases.SHAPES[0] if mode == "mi" else None
     state.pins, state.train = {}, []
+    state.label, state.layout, state.progress = "stub", "NN", lambda message: None
     state.kernels, state.index, state.refused, state.refusals = [], {}, 0, {}
     state.lat = state.adm = state.can = state.util = np.zeros((0, 0))
     state.params = lambda genomes, instruction, search=False: [dict(g) for g in genomes]
@@ -466,6 +467,66 @@ def test_a_tool_that_fails_beside_others_only_does_not_fail_the_probe(monkeypatc
     assert not rewound and pool.report()["clean"] and pool.report()["failed"] is None
 
 
+def test_a_tool_that_fails_until_the_probe_is_asked_again_does_not_fail_the_library(monkeypatch):
+    """The assembler fails in a helper and once more when the library's process assembles the
+    kernel again after the batch; asked one request at a time, the probe meets no failure.
+    It stands as that process asked it, and the library goes on with its helpers."""
+    space, oracle = space_of("mac"), cases.oracle()
+    references, wider = trapped(*pools(space), 0, ["flaky", "dtva", True])
+    cases.serial_probe(space, references, oracle.derive_many, oracle.assembles, wider)
+    expected = outcome(space, oracle)
+    monkeypatch.setattr(cases.ProbeOracle, "owner_failures", 1)
+    rewound, maps = rewinds(monkeypatch), mapped(monkeypatch)
+    told = []
+    with helpers.HelperPool(2) as pool:
+        search = search_of("mac", pool)
+        search.progress = told.append
+        search._probe_space(references, wider)
+        same(outcome(search.space, search.oracle), expected)
+        assert len(rewound) == 1 and cases.ProbeOracle.owner_failures == 0
+        assert len(told) == 1 and "asked again one request at a time" in told[0]
+        # the helpers derive again: the pool was taken back
+        shared = len(maps)
+        later = search._derive([dict(genome, later=True) for genome in wider[:8]])
+        assert search.oracle._helpers is pool and len(maps) == shared + 1
+        assert any(certificate.solution is None for certificate in later)
+    assert pool.report()["clean"] and pool.report()["failed"] is None
+
+
+class StubPool:
+    """A pool that only says whether it takes what an oracle installs."""
+
+    def __init__(self, works):
+        self.works = works
+
+    def install(self, *_arguments):
+        if not self.works:
+            raise helpers.HelperError("the helper pool takes no more work (stopped)")
+
+
+@pytest.mark.parametrize("works", (True, False))
+def test_a_probe_asked_again_goes_on_only_with_a_pool_that_takes_work(works):
+    """After a tool failure that the probe asked one request at a time does not meet: the
+    library goes on with its helpers, or fails with that failure if their pool is done."""
+    search = search_of("mac")
+    asked = []
+
+    def probe(references, derive, assembles=None, wider=(), **hooks):
+        asked.append(sorted(hooks))
+        if hooks:
+            raise oracle_module.ToolError("the assembler could not run: too many processes")
+
+    search.space = SimpleNamespace(probe=probe, census={"mi": {}}, companions={})
+    search.helpers = search.oracle._helpers = StubPool(works)
+    if works:
+        search._probe_space([], [])
+        assert search.oracle._helpers is search.helpers
+    else:
+        with pytest.raises(oracle_module.ToolError, match="too many processes"):
+            search._probe_space([], [])
+    assert asked == [["many", "settle"], []] and search.space.census == {"mi": {}}
+
+
 def test_a_failure_of_the_helpers_or_the_end_of_the_job_is_not_asked_again(monkeypatch):
     references, wider = trapped(*pools(space_of("mac")), 0, "helper")
     rewound = rewinds(monkeypatch)
@@ -696,13 +757,16 @@ def test_fragile_kernels_of_a_batch_are_assembled_side_by_side(count, grows, mon
     assert all(len(mine) < len(batch) for mine, batch in zip(local, kernels))
 
 
-TOOL, FILES = ["assemble", "swap", True], ["files", "swap", True]
+TOOL, FILES, EXITS = (["assemble", "swap", True], ["files", "swap", True], ["exit", "swap", True])
 
 
 # The first kernel of an assembly batch is given to a helper and the last is the library's
-# own. The tool fails on the first; or on the first while the last cannot be written; or the
-# other way round.
-@pytest.mark.parametrize("first, last", [(TOOL, None), (TOOL, FILES), (FILES, TOOL)])
+# own. The tool fails on the first; or on the first while the last cannot be written, or the
+# generator exits on the last; or the other way round.
+@pytest.mark.parametrize(
+    "first, last",
+    [(TOOL, None), (TOOL, FILES), (FILES, TOOL), (FILES, EXITS), (TOOL, EXITS), (EXITS, TOOL)],
+)
 def test_a_failure_in_a_helper_is_the_error_of_the_library_without_helpers(
     first, last, monkeypatch
 ):

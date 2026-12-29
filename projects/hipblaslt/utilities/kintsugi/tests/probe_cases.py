@@ -107,11 +107,14 @@ class ProbeOracle(helper_cases.StubOracle):
 
     - ``[how, gene, value]`` when its kernel with that value of the gene is assembled:
       ``"assemble"`` the tool fails without a diagnostic, ``"files"`` its source cannot be
-      written, ``"exit"`` the generator exits while the kernel is written again, and
-      ``"crowded"`` the tool fails in a helper only, as when too many run at once;
+      written, ``"exit"`` the generator exits while the kernel is written again,
+      ``"crowded"`` the tool fails in a helper only, as when too many run at once, and
+      ``"flaky"`` it fails in a helper and, in the owner, ``owner_failures`` more times;
     - ``"derive"`` when it is derived with ``ldstr`` beside ``sk`` (``"derive-exit"``: the
       generator exits there);
     - ``"helper"`` when a helper derives it at all."""
+
+    owner_failures = 0  # how often a ``"flaky"`` kernel still fails in the owner's process
 
     def __init__(self, *arguments, **options):
         super().__init__(*arguments, **options)
@@ -144,7 +147,11 @@ class ProbeOracle(helper_cases.StubOracle):
                 raise SystemExit("the stub generator exited on a trapped kernel")
             if trap[0] == "files":
                 raise OSError(28, "No space left on device for a trapped kernel")
-            if trap[0] != "crowded" or helper_cases.in_helper():
+            failing = trap[0] == "assemble" or helper_cases.in_helper()
+            if trap[0] == "flaky" and not failing and type(self).owner_failures > 0:
+                type(self).owner_failures -= 1
+                failing = True
+            if failing:
                 raise oracle_module.ToolError("the assembler failed without a diagnostic: trapped")
         return refusal(certificate.state)
 
