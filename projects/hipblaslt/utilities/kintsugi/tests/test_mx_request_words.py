@@ -110,6 +110,11 @@ def test_a_no_before_the_next_feature_does_not_disable_the_one_before_it(
         ("fp16 library\nbias no more\ngradient off", {"bias": False, "gradient": False}),
         ("fp16 library, bias no\tarch=gfx1201\tgradient off", {"bias": False, "gradient": False}),
         ("fp16 library, turn off bias\nno gradient", {"bias": False, "gradient": False}),
+        ("fp16 library, turn off bias no\rgradient", {"bias": False, "gradient": False}),
+        (
+            "fp16 library, turn off vector\nalpha no gradient",
+            {"scale_alpha_vector": False, "gradient": False},
+        ),
         (
             "fp16 library, turn off bias no vector\nalpha",
             {"bias": False, "scale_alpha_vector": False},
