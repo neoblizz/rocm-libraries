@@ -22,12 +22,15 @@ and without waiting for the writer of a pipe, and compares those bytes: what is 
 what was verified. "Verified" here means that the freeze's rules hold for the bytes read
 through the pinned descriptors: the mark, the record's digest, the list, the sha256 of
 every sealed file, and no logic file or record that is not sealed. The product's own check
-is ``freeze.verify``; this module does not call it. A job is viewed only if that holds and
-its rows, records, published files and audits account for each other: one record and one
-sealed clean audit per row, one per helper a record lists, no other audit, and the same
-SolutionUIDs in a library's record, logic file and freeze entry. The audits' contents,
-``evaluation/``, ``withdrawn-audit/`` and ``shards/`` are not part of a view. A job is read
-against the build directory its record states, wherever it is read from. Nothing is written.
+is ``freeze.verify``; this module does not call it. A job must stand on a file system with
+case-sensitive name lookups: one whose directory answers to a name that it does not list is
+refused, since the freeze's own check has no one answer there. A job is viewed only if the
+freeze's rules hold and its rows, records, published files and audits account for each
+other: one record and one sealed clean audit per row, one per helper a record lists, no
+other audit, and the same SolutionUIDs in a library's record, logic file and freeze entry.
+The audits' contents, ``evaluation/``, ``withdrawn-audit/`` and ``shards/`` are not part of
+a view. A job is read against the build directory its record states, wherever it is read
+from. Nothing is written.
 
 The guard policy of a job's session (the roots it allowed and denied, where it kept its audit,
 how many roots it denied) is no result of the build: it names the job's own directory and
@@ -218,6 +221,12 @@ _PINS = (
     and os.stat in os.supports_follow_symlinks
 )
 _PLAIN = re.compile(r"[A-Za-z_][\w-]*\Z")
+# Asked of a job's directory, which may answer to none that it does not list: the names the
+# freeze's check writes out in a pattern, as written, and the mark and the freeze record in
+# two other spellings each (a directory that ignores case lists one of them at most).
+_ASKED = ("audit", FORMS) + tuple(
+    spelled for name in (freeze.MARK, FROZEN) for spelled in (name.swapcase(), name.capitalize())
+)
 _HELPER_ROWS = ("helpers", "helpers_expected")  # with them: "helpers_failed", which names one
 
 
@@ -610,26 +619,28 @@ def _is_logic(name):
 
 def _plain(name):
     """Whether ``name`` is the one way to write a relative path to a place inside a job."""
-    parts = PurePosixPath(name).parts if isinstance(name, str) else ()
+    parts = PurePosixPath(name).parts if isinstance(name, str) and "\0" not in name else ()
     return bool(parts) and "/".join(parts) == name and not {".", "..", "/"} & set(parts)
 
 
 class _Tree:
     """A job directory, pinned: one descriptor of the directory the job was when the view
-    began, and one of each directory below it that is listed or read from, opened from its
-    parent's without following a link and kept while it is needed. Every name is looked up,
-    and every byte read, through these descriptors; a link is never looked through, not even
-    to see what it leads to.
+    began, and one of each directory below it that is listed or read from, opened once, from
+    its parent's without following a link, and kept while it is needed. Every name is
+    looked up, and every byte read, through these descriptors; a link is never looked
+    through, not even to see what it leads to.
 
-    What this establishes: every byte that is compared was read below the pinned root. A
-    directory is pinned when it is first opened, so a job that someone changes while it is
-    read can give a verified collection of bytes that never stood there together: a view
-    is of a job at rest. At its peak the reader holds one descriptor for the job; one for
-    each directory that holds a listed logic file, until the job is listed; one for each
-    top directory that holds a record or an audit; one for each directory on the way down
-    in which something is left to examine; and two more, for the directory it lists and
-    for the listing or the file it reads. A job with more of these than the process may
-    hold descriptors is refused.
+    What this establishes: every byte that is compared was read below the pinned root, and
+    a directory is one directory for the whole view: it is opened once, and what is listed
+    in it and what is read from it come through that one descriptor. The directories are
+    opened one after another, so a job that someone changes while it is read can give a
+    verified collection of bytes that never stood there together: a view is of a job at
+    rest. At its peak the reader holds one descriptor for the job; one for each directory
+    that holds a listed logic file and for each directory above it, until it has been
+    listed; one for each top directory that holds a record or an audit, from its listing
+    on; one for each directory on the way down in which something is left to examine; and
+    two more, for the directory it lists and for the listing or the file it reads. A job
+    with more of these than the process may hold descriptors is refused.
 
     The reader needs a procfs with ``/proc/thread-self``: how the kernel spells the pinned
     directory is read there, and a job is refused where it cannot be read.
@@ -642,6 +653,7 @@ class _Tree:
             raise ValueError("this platform cannot open below a directory without following links")
         # The one walk of the name as it is given: a link given as the job is followed here.
         self.fds = {(): os.open(os.fspath(path), os.O_RDONLY | os.O_DIRECTORY)}
+        self.top = None  # the entries of the job's directory, once they are listed
         try:
             # How the kernel spells the directory that was opened: no path is walked for it.
             # The freeze check opens each file by its path below this one: a path it cannot
@@ -689,41 +701,31 @@ class _Tree:
     def directory(self, parts):
         """The descriptor of the directory ``parts`` below the root. It is opened from the
         nearest directory above it that is open, level by level and without following a
-        link, and kept; a level opened only on the way is closed again."""
+        link. Every level is the tree's from its open on, also one that is only on the way:
+        it is listed later through the same descriptor, not opened again, and whatever
+        fails next, ``close`` closes it."""
         parts = tuple(parts)
-        if parts in self.fds:
-            return self.fds[parts]
         known = len(parts)
-        while parts[:known] not in self.fds:
+        while known and parts[:known] not in self.fds:
             known -= 1
-        fd, mine = self.fds[parts[:known]], False
         for depth in range(known, len(parts)):
             try:
-                below = os.open(parts[depth], os.O_RDONLY | _DIRECTORY, dir_fd=fd)
+                self.fds[parts[: depth + 1]] = os.open(
+                    parts[depth], os.O_RDONLY | _DIRECTORY, dir_fd=self.fds[parts[:depth]]
+                )
             except OSError as error:
-                if mine:
-                    self._drop(fd)
                 if error.errno in (errno.ELOOP, errno.ENOTDIR):  # a link, or no directory
                     name = "/".join(parts[: depth + 1])
                     raise ValueError(f"{name} is not a directory of the job") from None
                 raise
-            if mine:
-                try:
-                    os.close(fd)
-                except OSError:
-                    self._drop(below)  # not kept yet: nobody else would close it
-                    raise
-            fd, mine = below, True
-        self.fds[parts] = fd
-        return fd
+        return self.fds[parts]
 
-    @staticmethod
-    def _drop(fd):
-        """Close a descriptor on the way out of a failure, whatever the close says."""
-        try:
-            os.close(fd)
-        except OSError:
-            pass
+    def inventory(self):
+        """The entries of the job's directory itself, listed once: what is asked about its
+        names and what is found in it are said of one listing."""
+        if self.top is None:
+            self.top = self.entries()
+        return self.top
 
     def entries(self, parts=()):
         """``{name: "file" | "directory" | "link" | "other"}`` of a directory, no link followed.
@@ -788,11 +790,13 @@ def _names(tree, skipped, transport):
     link with such a name included; and ``<directory>/record_*.json``, ``audit/*.json`` and
     the form rows outside the top directories ``transport``.
 
-    The freeze's check finds a name in one of two ways, and so does this search. A pattern
-    is matched against the names a directory lists, as they are spelled there. A name the
-    check writes out (the ``audit`` directory, the form rows) is looked up, and the kernel
-    decides what answers to it; here it is looked up from the pinned directory's
-    descriptor, without following a link.
+    The freeze's check finds a name in one of two ways. A pattern is matched against the
+    names a directory lists, as they are spelled there. A name the check writes out in a
+    pattern (the ``audit`` directory, the form rows) is looked up under one interpreter
+    and matched like a pattern under another. This module views a job only where the two
+    are one question (``_spelled_as_listed``); here the form rows are looked up from the
+    pinned directory's descriptor without following a link, and ``audit`` is the top
+    directory that is listed by that name.
 
     That check lists every directory of the job by its path, those it leaves out afterwards
     too, and asks about every name with a logic suffix by its path. ValueError, with the
@@ -803,8 +807,10 @@ def _names(tree, skipped, transport):
     descriptor, without following.
 
     The names are examined in sorted order, a directory when its name is met, without
-    recursion. A directory is closed before the last thing in it that needs it is entered,
-    unless it is a top directory that holds a record: the records are read from it later."""
+    recursion, so the first refusal is the first in that order. A directory is closed
+    before the last thing in it that needs it is entered, unless it is a top directory
+    that holds a record or an audit: those are read later, through the descriptor it was
+    listed through."""
     logic, records, kept = [], set(), set()
 
     def candidate(parts, name):
@@ -834,7 +840,9 @@ def _names(tree, skipped, transport):
         kept.add((directory,))
 
     def shaped(parts, name):
-        return len(parts) == 1 and name.startswith("record_") and name.endswith(".json")
+        """Whether a name in a top directory is a record's, or in ``audit`` an audit's."""
+        wanted = name.startswith("record_") or parts[0] == "audit"
+        return len(parts) == 1 and wanted and name.endswith(".json")
 
     def search(top, searched, sealed):
         """The top directory ``top`` and everything below it. ``searched``: logic files are
@@ -875,7 +883,7 @@ def _names(tree, skipped, transport):
                     frames.pop()
                 frames.append(listed(inner))
 
-    for name, kind in sorted(tree.entries().items()):
+    for name, kind in sorted(tree.inventory().items()):
         searched = not (name in skipped or name.startswith(".staging-"))
         if searched and Path(name).suffix in freeze.LOGIC:
             candidate((), name)
@@ -896,14 +904,7 @@ def _names(tree, skipped, transport):
         except FileNotFoundError:
             return None
 
-    # The names the freeze's check writes out: the audit directory, with every JSON file in
-    # it, and the form rows.
-    if "audit" not in transport and looked_up("audit") == "directory":
-        for name in sorted(tree.entries(("audit",))):
-            if name.endswith(".json"):
-                record("audit", name)
-        if ("audit",) not in kept:
-            tree.release(("audit",))
+    # The form rows: a name the freeze's check writes out, looked up as it is written.
     forms = looked_up(FORMS)
     if forms == "link":
         raise ValueError(f"{FORMS}: a symbolic link, not a file a worker wrote")
@@ -1029,6 +1030,27 @@ def guard_policy(job_dir):
     return _viewed(job_dir)[1]
 
 
+def _spelled_as_listed(tree, given):
+    """ValueError if the pinned directory answers to a name that it does not list, as one
+    with case-insensitive lookups does. The freeze's own check finds the names it writes
+    out in a pattern (``audit``, the form rows) by a lookup under one interpreter and among
+    the listed spellings under another: where the two differ its answer is not one answer,
+    and this module gives none. The names asked are ``_ASKED``."""
+    listed = tree.inventory()
+    for name in _ASKED:
+        if name in listed:
+            continue
+        try:
+            tree.kind((), name)
+        except FileNotFoundError:
+            continue
+        raise ValueError(
+            f"{given}: its directory answers to names it does not list (case-insensitive "
+            "lookups); the freeze's own check differs between interpreters there, so this "
+            "job is not compared"
+        )
+
+
 def _viewed(job_dir):
     """``(view, guard policy)`` of the job in ``job_dir``."""
     given = Path(job_dir)
@@ -1038,6 +1060,7 @@ def _viewed(job_dir):
         # for another, changes nothing of what is read.
         tree, failed = _Tree(job_dir), True
         try:
+            _spelled_as_listed(tree, given)
             try:
                 present = tree.kind((), JOB) == "file"
             except FileNotFoundError:

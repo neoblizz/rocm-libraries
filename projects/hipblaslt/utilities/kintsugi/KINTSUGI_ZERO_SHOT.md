@@ -1231,22 +1231,31 @@ the tool does not call it.
 A link is never looked through, not even to see what it leads to: a link in place of a sealed file, of a
 directory on the way to one, or anywhere at the top of the job (the transport of a multi-host job apart,
 which is not looked into) is a refusal, and what a name stands for is asked of its directory's descriptor
-without following. A name the freeze's check writes out (the form rows, the `audit` directory) is looked
-up from the pinned directory, so that the kernel decides what answers to it, as it does for that check;
-a pattern is matched against the names a directory lists.
+without following.
+A job must stand on a file system with case-sensitive name lookups; any other job is refused (exit status
+2), not compared. The reason: the freeze's check finds the names it writes out in a pattern (the form
+rows, the `audit` directory) by a lookup under one Python and among the listed spellings under another,
+so in a directory that answers to a name it does not list that check has no one answer for the tool to
+agree with. The tool asks the job's directory for those two names as they are written, and for the mark
+and the freeze record in two other spellings each (a directory that ignores case lists one of them at
+most); a name that answers without being listed is the refusal, which says
+`its directory answers to names it does not list (case-insensitive lookups)`. Where every name answers
+only as it is listed, a lookup and a match against the listing are one question.
 A tree that only a reader by path cannot examine is refused where the tool can see the
 reason: a file it reads, a directory, or a name with a logic suffix, whose path below the job's directory
 would be too long for a path (the freeze's check lists every directory, and asks about every such name,
 by its path), and such a name that cannot be examined. Any other such tree is outside what the tool
 decides.
 What the reader establishes is this: every byte it compares was read through descriptors below the root
-it pinned, and those are the bytes it verified. It establishes no more. A directory is pinned when it is
-first opened, so a job that someone changes while the tool reads it can yield a verified collection of
-bytes that never stood there together: the tool compares jobs at rest. At its peak the reader holds one
-descriptor for the job; one for each directory that holds a listed logic file, until the job is listed;
-one for each top directory that holds a record or an audit; one for each directory on the way down in
-which something is left to examine; and two more, for the directory it lists and for the listing or the
-file it reads. A directory is released before the last thing in it that needs it is entered.
+it pinned, and those are the bytes it verified; and each directory is one directory for the whole view:
+it is opened once, and what is listed in it and what is read from it come through that one descriptor.
+It establishes no more. The directories are opened one after another, so a job that someone changes while
+the tool reads it can yield a verified collection of bytes that never stood there together: the tool
+compares jobs at rest. At its peak the reader holds one descriptor for the job; one for each directory
+that holds a listed logic file and for each directory above it, until it has been listed; one for each
+top directory that holds a record or an audit, from its listing on; one for each directory on the way
+down in which something is left to examine; and two more, for the directory it lists and for the listing
+or the file it reads. A directory is released before the last thing in it that needs it is entered.
 A job with more of these than the process may hold descriptors is refused (exit status 2), like every
 other job the tool cannot read. The tool never waits for the writer of a pipe; it asks the kernel for
 every name, so a file system that does not answer makes it wait like any other program.

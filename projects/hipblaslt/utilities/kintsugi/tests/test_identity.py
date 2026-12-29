@@ -277,6 +277,17 @@ def _checked(root):
         tree.close()
 
 
+def _open_paths():
+    """What each open descriptor of this process stands for."""
+    found = set()
+    for fd in os.listdir("/proc/self/fd"):
+        try:
+            found.add(os.readlink(f"/proc/self/fd/{fd}"))
+        except OSError:  # the descriptor of this very listing
+            pass
+    return found
+
+
 def _asking_raises(path):
     """Whether asking this Python if ``path`` is a file raises, as the freeze's search for
     logic files asks: it does where the path cannot be looked up, unless the interpreter
@@ -1356,6 +1367,33 @@ def test_a_link_led_elsewhere_or_a_file_exchanged_during_a_view_is_never_waited_
     with pytest.raises(ValueError, match="does not verify: audit/b_NN.json: content changed"):
         identity.view(copy)
     assert (copy / "audit").is_symlink()
+    # Exchanged right after it was listed, for a real directory with the clean audits and a
+    # logic file that nobody sealed: neither directory is one of a sound job. A directory is
+    # opened once, so the one that was listed is the one that is read: the spoiled audit is
+    # found, and the other directory is neither listed nor read.
+    monkeypatch.setattr(identity, "_read", read)
+    copy = spoiled("exchanged-once-listed")
+    other = tmp_path / "another-audit"
+    shutil.copytree(job / "audit", other)
+    other.chmod(0o755)
+    (other / "unsealed.yaml").write_text("- nobody sealed this\n")
+    entries, listings = identity._Tree.entries, []
+
+    def exchanging_once_listed(tree, parts=()):
+        found = entries(tree, parts)
+        if tuple(parts) == ("audit",):
+            listings.append(sorted(found))
+            if len(listings) == 1:
+                (copy / "audit").rename(copy / "audit-moved")
+                other.rename(copy / "audit")
+        return found
+
+    monkeypatch.setattr(identity._Tree, "entries", exchanging_once_listed)
+    with pytest.raises(ValueError, match="does not verify: audit/b_NN.json: content changed"):
+        identity.view(copy)
+    monkeypatch.setattr(identity._Tree, "entries", entries)
+    assert len(listings) == 1 and "unsealed.yaml" not in listings[0]
+    assert freeze.verify(copy)["detail"] == "audit/unsealed.yaml: not in the frozen list"
     # The job's name is walked once, by the one open of it: no other call walks a path, so a
     # name that Python would resolve otherwise than the kernel leads nowhere else. Here the
     # name goes through a link and back up: by its text it is a directory that is not there.
@@ -1493,45 +1531,102 @@ def test_the_freeze_check_made_here_agrees_with_the_freezes_own(built, tmp_path,
         patched.setattr(freeze, "verified", lambda root: pytest.fail("the tool called it"))
         assert identity.digest(identity.view(job)) == digest
 
-    # A name the freeze's check writes out (the form rows, the audit directory) is looked up,
-    # not matched against a listing: what answers to it is the kernel's to say. Where names
-    # are found whatever their case, an unsealed "Coverage-forms.json" answers to the form
-    # rows' name, for the freeze and for the tool; elsewhere it is a file of no concern.
+    # The freeze's check finds the names it writes out in a pattern (the form rows, the
+    # audit directory) by a lookup under one interpreter and among the listed spellings
+    # under another. Where names are case-sensitive, as in the temporary directory of these
+    # tests, the two are one question and that check is the oracle as it stands, for both
+    # spellings: an unsealed "Coverage-forms.json" is a file of no concern to either check,
+    # and a job whose audit directory is spelled "Audit" has lost its audits for both.
     cased = tmp_path / "cased"
     shutil.copytree(job, cased, symlinks=True)
     cased.chmod(0o755)
+    assert not (tmp_path / "CASED").exists()  # the condition the tool states holds here
     (cased / "Coverage-forms.json").write_text("[]\n")
     assert freeze.verify(cased)["status"] == _checked(cased)[0]["status"] == "verified"
-    assert identity.digest(identity.view(cased)) == identity.digest(identity.view(job))
+    assert identity.digest(identity.view(cased)) == digest
+    renamed = tmp_path / "renamed"
+    shutil.copytree(job, renamed, symlinks=True)
+    renamed.chmod(0o755)
+    (renamed / "audit").rename(renamed / "Audit")
+    theirs, mine = freeze.verify(renamed), _checked(renamed)[0]
+    assert (mine["status"], mine["detail"]) == (theirs["status"], theirs["detail"])
+    assert mine["status"] == "mismatch" and re.fullmatch(r"audit/\S+: missing", mine["detail"])
+    with pytest.raises(ValueError, match="does not verify: audit/"):
+        identity.view(renamed)
+    # Entries that really are spelled the other way do not make a directory one that ignores
+    # case: a job that holds "frozen", "Frozen", "FREEZE.JSON" and "Freeze.json" beside its
+    # mark and its freeze record is viewed; one that holds two of them in their place is not
+    # frozen, for the freeze and for the tool.
+    spelled = tmp_path / "spelled"
+    shutil.copytree(job, spelled, symlinks=True)
+    spelled.chmod(0o755)
+    for name in ("frozen", "FREEZE.JSON", "Freeze.json"):
+        (spelled / name).write_text("")
+    (spelled / "Frozen").mkdir()
+    assert freeze.verify(spelled)["status"] == "verified"
+    assert identity.digest(identity.view(spelled)) == digest
+    respelled = tmp_path / "respelled"
+    shutil.copytree(job, respelled, symlinks=True)
+    respelled.chmod(0o755)
+    (respelled / freeze.MARK).rename(respelled / "frozen")
+    (respelled / FROZEN).rename(respelled / "FREEZE.JSON")
+    assert freeze.verify(respelled)["status"] == "not frozen"
+    with pytest.raises(ValueError, match=f"does not verify: no {freeze.MARK} in"):
+        identity.view(respelled)
+    # A directory that answers to a name it does not list has case-insensitive lookups, and
+    # there the freeze's own check has no one answer. The tool refuses such a job and says
+    # so: a sound one, one with its audit directory or an unsealed file spelled the other
+    # way, and one whose mark and freeze record are spelled the other way (of two other
+    # spellings of a name such a directory lists one at most). The answers are simulated: a
+    # lookup below a directory's descriptor that fails is repeated with the listed spelling.
+    # The oracle is no longer given a hard link to answer for such a file system: there is
+    # no comparison left to make with it there.
     stat_, open_ = os.stat, os.open
 
-    def whatever_its_case(real):
+    def whatever_its_case(real, only=None):
         """``real`` with a lookup below a directory's descriptor that ignores case, as a
-        directory with case-insensitive names answers it."""
+        directory with case-insensitive names answers it: for every name, or for ``only``."""
 
         def call(path, *given, **named):
             try:
                 return real(path, *given, **named)
             except FileNotFoundError:
-                if isinstance(path, str) and "dir_fd" in named:
-                    for spelled in os.listdir(named["dir_fd"]):
-                        if spelled.lower() == path.lower():
-                            return real(spelled, *given, **named)
+                folded = isinstance(path, str) and "dir_fd" in named
+                if folded and (only is None or path.lower() in only):
+                    for listed in os.listdir(named["dir_fd"]):
+                        if listed.lower() == path.lower():
+                            return real(listed, *given, **named)
                 raise
 
         return call
 
+    refusal = re.escape(
+        "its directory answers to names it does not list (case-insensitive lookups); the "
+        "freeze's own check differs between interpreters there, so this job is not compared"
+    )
     with monkeypatch.context() as patched:
         patched.setattr(os, "stat", whatever_its_case(stat_))
         patched.setattr(os, "open", whatever_its_case(open_))
-        mine = _checked(cased)[0]
-        with pytest.raises(ValueError, match="coverage-forms.json: not in the frozen records"):
-            identity.view(cased)
-    # The oracle with the same answer from its file system: the name does answer there.
-    os.link(cased / "Coverage-forms.json", cased / identity.FORMS)
-    theirs = freeze.verify(cased)
-    assert (mine["status"], mine["detail"]) == (theirs["status"], theirs["detail"])
-    assert theirs["detail"] == "coverage-forms.json: not in the frozen records"
+        for path in (job, renamed, cased, respelled):
+            with pytest.raises(ValueError, match=refusal):
+                identity.view(path)
+            with pytest.raises(ValueError, match=refusal):
+                identity.guard_policy(path)
+            assert identity.main([str(path)]) == 2
+        with pytest.raises(ValueError, match=refusal):
+            identity.compare(job, job)
+        assert identity.main([str(job), str(job)]) == 2
+    # A directory in which only some names are found whatever their case is refused where
+    # that matters: where a name the freeze's check writes out in a pattern answers without
+    # being listed. The sound job, whose names are the listed ones, is viewed there.
+    with monkeypatch.context() as patched:
+        only = ("audit", identity.FORMS)
+        patched.setattr(os, "stat", whatever_its_case(stat_, only))
+        patched.setattr(os, "open", whatever_its_case(open_, only))
+        assert identity.digest(identity.view(job)) == digest
+        for path in (renamed, cased):
+            with pytest.raises(ValueError, match=refusal):
+                identity.view(path)
 
     # The mark is read as the freeze reads it, in the encoding its Python reads text in. Two
     # bytes after the digest are a space in one encoding, no text in another and a letter in
@@ -1653,7 +1748,8 @@ def test_a_pinned_job_holds_few_descriptors_and_closes_every_one(built, tmp_path
     for index in range(40):  # directories that hold nothing sealed
         (wide / f"empty {index}" / "below").mkdir(parents=True)
     read, held, open_, while_listing = identity._read, [], [], {}
-    read_bytes, scan = os.read, os.scandir
+    read_bytes, scan, open_directory = os.read, os.scandir, os.open
+    scanned, open_then, directories = [], {}, []
 
     def counting(tree, name):
         held.append(len(tree.fds))
@@ -1667,8 +1763,17 @@ def test_a_pinned_job_holds_few_descriptors_and_closes_every_one(built, tmp_path
         listing = scan(*target)
         if target and isinstance(target[0], int):
             open_.append(len(os.listdir("/proc/self/fd")))
-            while_listing[os.readlink(f"/proc/self/fd/{target[0]}")] = open_[-1]
+            scanned.append(os.readlink(f"/proc/self/fd/{target[0]}"))
+            while_listing[scanned[-1]] = open_[-1]
+            if scanned[-1].endswith("/leaf"):
+                open_then[scanned[-1]] = _open_paths()
         return listing
+
+    def opening_a_directory(path, flags, **named):  # below a directory of the job
+        fd = open_directory(path, flags, **named)
+        if "dir_fd" in named and flags & os.O_DIRECTORY:
+            directories.append(os.readlink(f"/proc/self/fd/{fd}"))
+        return fd
 
     monkeypatch.setattr(identity, "_read", counting)
     monkeypatch.setattr(os, "read", reading)
@@ -1703,66 +1808,127 @@ def test_a_pinned_job_holds_few_descriptors_and_closes_every_one(built, tmp_path
     monkeypatch.setattr(os, "scandir", scan)
     assert open_ and max(open_) - before <= 1 + len(sealed) + 2 + 1
     assert len(os.listdir("/proc/self/fd")) == before
+    # Of two refusals in one job the first in sorted order is given: a directory with an
+    # audit's name before one with a record's.
+    both = tmp_path / "both"
+    shutil.copytree(job, both, symlinks=True)
+    for path in (both, both / "audit", both / "b"):
+        path.chmod(0o755)
+    (both / "audit" / "a.json").mkdir()
+    (both / "b" / "record_X.json").mkdir()
+    with pytest.raises(ValueError, match="audit/a.json is not a regular file"):
+        identity.view(both)
+    assert len(os.listdir("/proc/self/fd")) == before
     # A top directory without a record is not kept for what stands below it: while the last
-    # directory of "az/only/leaf" is listed, the job, the directory of its logic files, that
-    # directory and the listing are open, and no more. And names are examined in sorted
-    # order, a directory when its name is met: "order/a/x.yaml" before "order/b.yaml".
+    # directory of "az/only/leaf" is listed, the job, its audit directory (kept from its
+    # listing on: its audits are read from it later), the directory of its logic files, that
+    # directory and the listing are open, and neither "az" nor "az/only". Names are examined
+    # in sorted order, a directory when its name is met, also two levels down:
+    # "order/n/a/x.yaml" before "order/n/b.yaml". The length of a directory's path is checked
+    # before the directory is opened, and every directory is opened once and listed once.
     deep = tmp_path / "deep"
     shutil.copytree(job, deep, symlinks=True)
     deep.chmod(0o755)
     (deep / "az" / "only" / "leaf").mkdir(parents=True)
-    (deep / "order" / "a" / "x.yaml").mkdir(parents=True)  # directories: no logic files
-    (deep / "order" / "b.yaml").mkdir()
-    kind, examined = identity._Tree.kind, []
+    for below in ("order", "order/n"):  # directories with such names: no logic files
+        (deep / below / "a" / "x.yaml").mkdir(parents=True)
+        (deep / below / "b.yaml").mkdir()
+    kind, examined, events = identity._Tree.kind, [], []
+    spelled, directory = identity._Tree.spelled, identity._Tree.directory
 
     def examining(tree, parts, name):
         examined.append("/".join((*parts, name)))
         return kind(tree, parts, name)
 
+    def measuring(tree, name):
+        events.append(("length", name))
+        return spelled(tree, name)
+
+    def entering(tree, parts):
+        if tuple(parts) not in tree.fds:
+            events.append(("open", "/".join(parts)))
+        return directory(tree, parts)
+
     open_.clear()
     while_listing.clear()
+    scanned.clear()
     monkeypatch.setattr(identity._Tree, "kind", examining)
+    monkeypatch.setattr(identity._Tree, "spelled", measuring)
+    monkeypatch.setattr(identity._Tree, "directory", entering)
     monkeypatch.setattr(os, "read", reading)
     monkeypatch.setattr(os, "scandir", scanning)
+    monkeypatch.setattr(os, "open", opening_a_directory)
     try:
         assert identity.digest(identity.view(deep)) == identity.digest(identity.view(job))
     finally:
         monkeypatch.setattr(identity._Tree, "kind", kind)
+        monkeypatch.setattr(identity._Tree, "spelled", spelled)
+        monkeypatch.setattr(identity._Tree, "directory", directory)
         monkeypatch.setattr(os, "read", read_bytes)
         monkeypatch.setattr(os, "scandir", scan)
+        monkeypatch.setattr(os, "open", open_directory)
     logic_directories = {name.split("/")[0] for name in sealed_logic}
-    assert (
-        while_listing[str(deep / "az" / "only" / "leaf")] - before == 1 + len(logic_directories) + 2
-    )
+    leaf = str(deep / "az" / "only" / "leaf")
+    assert while_listing[leaf] - before == 1 + 1 + len(logic_directories) + 2
+    assert str(deep / "audit") in open_then[leaf]
+    assert not {str(deep / "az"), str(deep / "az" / "only")} & open_then[leaf]
     assert [name for name in examined if name.startswith("order/")] == [
         "order/a/x.yaml",
         "order/b.yaml",
+        "order/n/a/x.yaml",
+        "order/n/b.yaml",
     ]
+    for name in ("az", "az/only", "az/only/leaf", "order", "order/a", "order/n", "order/n/a"):
+        assert events.index(("length", name)) < events.index(("open", name)), name
+    assert len(directories) == len(set(directories)) and len(scanned) == len(set(scanned))
+    assert {str(deep / "audit"), leaf, str(deep / "order" / "n" / "a")} <= set(directories)
+    assert {str(deep), str(job), *directories} == set(scanned)
     assert len(os.listdir("/proc/self/fd")) == before
-    # A directory opened on the way to another is closed again; if that close fails, the
-    # directory that was just opened is closed too, since nobody else would close it.
-    tree = identity._Tree(deep)
-    open_directory, close, opened = os.open, os.close, []
+    # A directory opened on the way to another is the tree's from its open on. When the next
+    # open fails, here with an error that is not the system's, it is not lost: it is listed
+    # later through the same descriptor, and closing the tree closes it.
+    assert identity._plain("az/only") and not identity._plain("az/only\0")
+    tree, opened = identity._Tree(deep), []
 
     def opening(path, flags, **named):
         opened.append(open_directory(path, flags, **named))
         return opened[-1]
 
-    def closing(fd):
-        close(fd)
-        if opened and fd == opened[0]:
-            raise OSError(5, "Input/output error")
-
     with monkeypatch.context() as patched:
         patched.setattr(os, "open", opening)
-        patched.setattr(os, "close", closing)
-        with pytest.raises(OSError, match="Input/output error"):
-            tree.directory(("az", "only", "leaf"))
-    assert len(opened) == 2 and set(tree.fds) == {()}  # "az" and "only"; nothing was kept
+        with pytest.raises(ValueError, match="embedded null"):
+            tree.directory(("az", "only\0"))
+        assert len(opened) == 1 and tree.fds[("az",)] == opened[0] and len(tree.fds) == 2
+        assert tree.directory(("az", "only", "leaf")) == opened[-1] and len(opened) == 3
+        assert sorted(tree.entries(("az",))) == ["only"] and len(opened) == 3  # not opened again
+        assert set(tree.fds) == {(), ("az",), ("az", "only"), ("az", "only", "leaf")}
+    tree.close()
     for fd in opened:
         with pytest.raises(OSError):
             os.fstat(fd)
-    tree.close()
+    assert len(os.listdir("/proc/self/fd")) == before
+
+    # A sealed logic file two directories down (a freeze made by hand: no build writes one).
+    # The directories above it are opened once, on the way to it, and listed later through
+    # those descriptors; for the freeze's own check and for the tool's it is a sound freeze.
+    def moved_down(root, document):
+        old, new = LOGIC, f"moved/down/{Path(LOGIC).name}"
+        (root / new).parent.mkdir(parents=True)
+        (root / old).rename(root / new)
+        listing = (root / freeze.LIST).read_text()
+        assert listing.count(f"  {old}\n") == 1
+        (root / freeze.LIST).write_text(listing.replace(f"  {old}\n", f"  {new}\n"))
+        document["list_digest"] = _sha(root / freeze.LIST)
+        for item in document["published"]:
+            item["file"] = new if item["file"] == old else item["file"]
+
+    down = _forged(job, tmp_path / "down", moved_down)
+    directories.clear()
+    with monkeypatch.context() as patched:
+        patched.setattr(os, "open", opening_a_directory)
+        assert _checked(down)[0]["status"] == "verified"
+    assert {str(down / "moved"), str(down / "moved" / "down")} <= set(directories)
+    assert len(directories) == len(set(directories))
     assert len(os.listdir("/proc/self/fd")) == before
     # A chain of 1,100 directories in a directory the freeze leaves out: the job is viewed,
     # without recursion and without a descriptor for every level of the chain.
