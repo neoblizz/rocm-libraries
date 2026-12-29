@@ -1851,15 +1851,16 @@ def _store(arch, label, rows, refused):
 
 
 def _compute(arch, label):
-    """A label's rows, stored unless the library-free guard active here refused a read while
-    they were probed: a probe turns the refusal into a verdict like any failure of its own,
-    and such rows are not TensileLite's answer (``discovery.unrefused``)."""
+    """A label's rows, stored unless the library-free guard active here has refused a read.
+
+    A probe turns a refused read into a verdict like any failure of its own, and a verdict
+    this process keeps (``_LIBRARY``) answers a later probe without a new refusal: the rows
+    of a session whose audit is not clean are not TensileLite's answer."""
     from . import guard
 
-    active = guard.active()
-    before = len(active.violations) if active is not None else 0
     found = _label_rows(arch, label)
-    if active is None or len(active.violations) == before:
+    active = guard.active()
+    if active is None or not active.violations:
         _store(arch, label, *found)
     return found
 
