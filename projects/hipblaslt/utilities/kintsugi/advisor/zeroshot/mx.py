@@ -1879,27 +1879,13 @@ def _pooled(arch, label, cache_dir, rules):
     return found, {"violations": active.violations, "accessed": active.accessed}
 
 
-def default_workers(cpus=None):
-    """The processes ``matrix`` probes the labels in when its caller states no count:
-    ``WORKERS_ENV``, else a third of the machine's CPUs. ``cpus``: the CPUs of a budget no
-    other build draws on (``driver.build_all``); the pool is then as wide as that budget."""
-    stated = os.environ.get(WORKERS_ENV)
-    if stated:
-        return int(stated)
-    third = (os.cpu_count() or 2) // 3
-    # A pool reports less to the guard active here than a probe in this process does
-    # (``_pooled``): a budget sets the width of the pool, it never starts one.
-    return cpus if cpus and third > 1 else third
-
-
 def matrix(arch, only=None, progress=None, workers=None):
     """``{label: (rows, api_refused)}`` of ``arch``: the verdict of every case the API accepts,
     and per label how many cases each API rule refuses. Cached per label.
 
-    More than two unprobed labels are probed in ``workers`` spawned processes
-    (``default_workers`` if omitted: ``WORKERS_ENV``, else a third of the CPUs), each under the
-    library-free guard of this process if it has one: their accesses and violations are added
-    to it, and a violation raises CoverageError.
+    More than two unprobed labels are probed in ``workers`` spawned processes (``WORKERS_ENV``,
+    else a third of the CPUs), each under the library-free guard of this process if it has
+    one: their accesses and violations are added to it, and a violation raises CoverageError.
     A script that calls this needs the ``__main__`` guard. ValueError for a label that is no
     MX label.
     """
@@ -1913,7 +1899,7 @@ def matrix(arch, only=None, progress=None, workers=None):
             if cached is not None:
                 memo[label] = cached
     missing = [label for label in wanted if label not in memo]
-    workers = workers or default_workers()
+    workers = workers or int(os.environ.get(WORKERS_ENV) or (os.cpu_count() or 2) // 3)
     if len(missing) > 2 and workers > 1:
         active = guard.active()
         rules = {"denied": list(active.denied), "allowed": list(active.allowed)} if active else None

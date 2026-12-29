@@ -2279,17 +2279,16 @@ outnumber the slots and a worker that dies fails its own library only.
 - **Build checks.** `logic_check` starts a thread per supported ISA (24), so the checks take turns: one at
   a time per 24 CPUs of the budget. A check waits for its turn as long as it takes and none is skipped;
   the slot of a worker that died is free at once (a byte-range lock the kernel releases).
-- **Probes.** The types, the forms and the MX cases are probed before any library starts, and their
-  processes hold no slot. A stated count is the most of them at once, as it is: `--workers N` on the
-  driver CLI for all three, `build_all(workers=N)` for the forms and the MX cases,
-  `discovery_workers=N` for the types and, above 1, the forms. Without a count the types are probed in
-  the calling process. A build that made its own budget (the driver CLI, a direct call) probes the
-  forms with that budget's CPUs, not with a third of the machine's, of which an allocation can be a
-  small part; so it does the MX cases (`mx.default_workers`), after `KINTSUGI_MX_WORKERS`, and only
-  where a third of the machine's CPUs is a pool at all: the budget sets the width of that pool and
-  never starts one. A build on a budget it was given (a server's) probes both with a third of the
-  machine's CPUs, as an MX listing outside a build does: the CPUs of that budget are other builds'
-  too. The job is the same for any count.
+- **Probes.** The types, the forms and the MX cases are probed before any library starts, outside
+  the budget's slots unless their count is a function that claims them (§3.1). A stated count is the
+  most of them at once, as it is: `--workers N` on the driver CLI for all three,
+  `build_all(workers=N)` for the forms and the MX cases, `discovery_workers=N` for the types and,
+  above 1, the forms. Without a count the types are probed in the calling process and the MX cases
+  as `mx.matrix` chooses (`KINTSUGI_MX_WORKERS`, else a third of the machine's CPUs). The forms take
+  the CPUs of the budget when the build made that budget itself (the driver CLI, a direct call), not
+  a third of the machine's, of which an allocation can be a small part. A build on a budget it was
+  given (a server's) keeps the third: the CPUs of that budget are other builds' too. The job is the
+  same for any count.
 - **Record.** The job holds `workers` and `cpu_budget` (the slots, each cap and which one bound). Neither
   changes a library: the same request gives the same records for any number of slots.
 
