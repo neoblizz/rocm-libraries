@@ -386,6 +386,7 @@ def test_a_budget_lends_the_checks_its_slots_only_while_they_run(
     assert all(child["complete"] for child in active.children.values())
     assert not active.violations
     # A budget's own claim is asked for as many slots as there are checks.
+    monkeypatch.setattr(coverage, "POOLED_BYTES", 30)  # what three of the files hold
     assert len(_checked(shared.slots, cases.answer, calls[:3], files)) == 3
     assert grants[1] == [3, 3, 3, 0]
     # The slots come back from checks that fail and from a process that dies.
@@ -395,7 +396,7 @@ def test_a_budget_lends_the_checks_its_slots_only_while_they_run(
         _checked(claim, cases.answer, [(0, "die"), (1,), (2,)], files)
     assert grants[2:] == [[3, 3, 3, 0], [3, 3, 3, 0]]
     # Files too small to pay for processes: nothing is claimed, the checks run here.
-    monkeypatch.setattr(coverage, "POOLED_BYTES", 61)
+    monkeypatch.setattr(coverage, "POOLED_BYTES", 61)  # one byte more than the six hold
     started = stages_module.launched()
     assert _checked(claim, cases.answer, calls, files) == here
     assert len(grants) == 4 and stages_module.launched() == started
