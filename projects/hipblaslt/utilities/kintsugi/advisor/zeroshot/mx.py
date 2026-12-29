@@ -44,7 +44,7 @@ from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import coverage
+from . import budget, coverage
 
 SCHEMA = "kintsugi.mx-coverage/2"
 STAGES = ("api", "generation", "assembly", "scoring", "loader", "publication", "launch")
@@ -53,6 +53,10 @@ ENUM = "HIPBLASLT_MATMUL_MATRIX_SCALE_"
 COLUMN = "column"
 REFERENCE_SIZE = {"m": 1024, "n": 1024, "k": 1024, "batch": 1}
 WORKERS_ENV = "KINTSUGI_MX_WORKERS"  # processes ``matrix`` probes the labels in
+# The fewest CPUs of a budget whose default probes the labels in a pool. A smaller budget
+# probes them in this process, under the guard active here: a pool's probes reach that
+# guard's audit only as the paths and refusals each reports when it ends (``_pooled``).
+POOL_CPUS = 6
 
 Case = collections.namedtuple("Case", "label layout scale_a scale_b store_a store_b")
 
@@ -1879,12 +1883,23 @@ def _pooled(arch, label, cache_dir, rules):
     return found, {"violations": active.violations, "accessed": active.accessed}
 
 
+def default_workers(cpus=None):
+    """The processes ``matrix`` probes the labels in when its caller states no count:
+    ``WORKERS_ENV``, else the CPUs of the budget (``cpus``, a build's; this process's if
+    omitted), or 1 for a budget below ``POOL_CPUS``."""
+    stated = os.environ.get(WORKERS_ENV)
+    if stated:
+        return int(stated)
+    cpus = cpus or budget.cpus()
+    return cpus if cpus >= POOL_CPUS else 1
+
+
 def matrix(arch, only=None, progress=None, workers=None):
     """``{label: (rows, api_refused)}`` of ``arch``: the verdict of every case the API accepts,
     and per label how many cases each API rule refuses. Cached per label.
 
-    More than two unprobed labels are probed in ``workers`` spawned processes (``WORKERS_ENV``,
-    else a third of the CPUs), each under the library-free guard of this process if it has
+    More than two unprobed labels are probed in ``workers`` spawned processes
+    (``default_workers`` if omitted), each under the library-free guard of this process if it has
     one: their accesses and violations are added to it, and a violation raises CoverageError.
     A script that calls this needs the ``__main__`` guard. ValueError for a label that is no
     MX label.
@@ -1899,7 +1914,7 @@ def matrix(arch, only=None, progress=None, workers=None):
             if cached is not None:
                 memo[label] = cached
     missing = [label for label in wanted if label not in memo]
-    workers = workers or int(os.environ.get(WORKERS_ENV) or (os.cpu_count() or 2) // 3)
+    workers = workers or default_workers()
     if len(missing) > 2 and workers > 1:
         active = guard.active()
         rules = {"denied": list(active.denied), "allowed": list(active.allowed)} if active else None
