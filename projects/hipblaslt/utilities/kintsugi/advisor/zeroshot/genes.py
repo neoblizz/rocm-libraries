@@ -1212,9 +1212,12 @@ class Space:
         # request -> the entries and fragile values answered ahead for it, first asked first
         ready = {}
         order, placed = [], set()  # the genomes in the order the loops ask for them
+        lone = ()  # beside nothing: one object, for a request is known by its objects
 
         def named(item, value, companions, pool):
-            return item.key, repr(value), repr(companions), id(pool)
+            """A request as the loops meet it: this value of the domain beside these
+            companions of the list. Two of them can read the same and be asked apart."""
+            return item.key, id(value), id(companions), id(pool)
 
         def tried(item, value, companions, pool):
             return [self.beside(genome, item, value, companions) for genome in pool]
@@ -1246,13 +1249,14 @@ class Space:
                 self.fragile = held
             return entries
 
-        def ask(item, value, companions=(), pool=references):
+        def ask(item, value, companions=lone, pool=references):
             request = (item, value, companions, pool)
-            if settle:
-                if id(pool) not in placed:
-                    placed.add(id(pool))
-                    order.extend(pool)
-                order.extend(tried(*request))
+            if not settle:
+                return answer(*request)
+            if id(pool) not in placed:
+                placed.add(id(pool))
+                order.extend(pool)
+            order.extend(tried(*request))
             if not ready.get(named(*request)):
                 return answer(*request)
             entry, fragile = ready[named(*request)].pop(0)
@@ -1304,7 +1308,7 @@ class Space:
             # The first of equal values: a later one is asked only where that one is not kept.
             together(
                 [
-                    (self.genes[key], value, (), references)
+                    (self.genes[key], value, lone, references)
                     for key in probed
                     for index, value in enumerate(self.domains[key])
                     if value not in kept[key] and value not in self.domains[key][:index]
@@ -1337,7 +1341,7 @@ class Space:
 
         wider, fewer = list(wider), list(references[::2])
         if settle and wider:
-            together([(self.genes[key], value, (), wider) for key, value in left()])
+            together([(self.genes[key], value, lone, wider) for key, value in left()])
         for key in probed if wider else ():
             for value in self.domains[key]:
                 if untaken(self.census[key].get(str(value), {})):

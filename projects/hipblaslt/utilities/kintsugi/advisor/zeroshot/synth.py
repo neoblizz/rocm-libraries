@@ -492,11 +492,12 @@ class Synthesis:
         """``Space.probe`` of this search's space: asked one request at a time or, with
         helpers, answered in batches on them.
 
-        A batch that fails in this process is no answer. The probe is then asked again one
-        request at a time by this process alone, with the oracle and the space as they were
-        before it: it fails with the error, and after the derivations, of a library without
-        helpers. An error that way of asking does not meet stands as it was raised. A failure
-        of the helpers themselves and the end of the job are not asked again.
+        A batch that fails in this process is no answer (``HelperPool.map`` has this process
+        meet the failure a helper reports). The probe is then asked again one request at a
+        time by this process alone, with the oracle and the space as they were before it: it
+        fails with the error, and after the derivations, of a library without helpers. An
+        error that way of asking does not meet stands as it was raised. A failure of the
+        helpers themselves and the end of the job are not asked again.
         """
         oracle, space = self.oracle, self.space
         if self.helpers is None:
@@ -522,8 +523,8 @@ class Synthesis:
             )
         except (helpers_module.HelperError, Cancelled):
             raise
-        except Exception:
-            oracle.alone(start, counters)
+        except (Exception, SystemExit):  # an exit of the generator fails a library like an error
+            oracle.rewind(start, counters)
             space.census, space.companions = census, companions
             space.probe(references, self._derive, self._assembles, wider=wider)
             raise

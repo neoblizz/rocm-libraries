@@ -45,6 +45,10 @@ class ProblemRefused(ValueError):
     """TensileLite's ProblemType refused the problem type (its own words)."""
 
 
+# What assembling a kernel raises when the tool or the files it works on fail: no verdict.
+UNASSEMBLED = (ToolError, OSError)
+
+
 @functools.lru_cache(maxsize=None)
 def toolchain(arch):
     """TensileLite's assembler and ISA capabilities of ``arch``, probed once: for callers that
@@ -370,33 +374,37 @@ class Oracle:
         """What ``assembles`` says of each of ``certificates``, in their order; each kernel is
         assembled once, however often it is listed.
 
-        With helpers the kernels are assembled side by side. A helper derives the genome again
-        to have its Solution, which no counter counts, and answers as ``assembles`` does.
-        ``assembles`` is how this process assembles one certificate (the method of that name
-        without it): give one that also takes a certificate a helper derived.
+        With helpers the kernels are assembled side by side, by the helpers the pool may run
+        now. A helper derives the genome again to have its Solution, which no counter counts,
+        and answers as ``assembles`` does. ``assembles`` is how this process assembles one
+        certificate (the method of that name without it): give one that also takes a
+        certificate a helper derived.
 
-        A failure of the tool (``ToolError``) comes back from wherever a kernel was assembled,
-        and the first one in the order asked is raised here: the error is the one this
-        process alone raises, whichever process met it.
+        A failure of the tool or of its files (``UNASSEMBLED``) comes back from wherever a
+        kernel was assembled, and that kernel is assembled again here, alone, in the order
+        asked. A failure of the moment (too many processes at once) passes; one that stays is
+        raised as this process alone raises it, whichever process met it first.
         """
         assembles = assembles or self.assembles
         certificates = list(certificates)
         keys = [genome_key(certificate.genome) for certificate in certificates]
         unique = dict(zip(keys, certificates))
-        if self._helpers is not None and len(unique) > 1:
+        # The pool grows before the batch is shared, as before a batch of derivations.
+        if self._helpers is not None and len(unique) > 1 and self._helpers.grow():
 
             def local(request):
                 try:
                     return assembles(unique[genome_key(request[1])])
-                except ToolError as error:
+                except UNASSEMBLED as error:
                     return error
 
             requests = [(ASSEMBLE, certificate.genome) for certificate in unique.values()]
             found = self._helpers.map("derive", requests, local=local)
-            for verdict in found:
-                if isinstance(verdict, ToolError):
-                    raise verdict
-        else:  # nothing to share
+            found = [
+                assembles(certificate) if isinstance(verdict, UNASSEMBLED) else verdict
+                for certificate, verdict in zip(unique.values(), found)
+            ]
+        else:  # nothing to share, or no helper to share it with
             found = [assembles(certificate) for certificate in unique.values()]
         verdicts = dict(zip(unique, found))
         return [verdicts[key] for key in keys]
@@ -415,7 +423,7 @@ class Oracle:
                 late.remove(key)
                 self.cache[key] = self.cache.pop(key)
 
-    def alone(self, start, counters):
+    def rewind(self, start, counters):
         """Go back to the first ``start`` certificates and to ``counters`` (``derived``,
         ``codegens``), and derive without helpers from here on: where a request that failed
         while it was answered in batches is asked again from, by this process alone."""
@@ -477,8 +485,8 @@ def _helper(cls, arch, ptype, toolchain, isa_data):
     """In a helper process: the function that derives one genome for the owner's oracle and
     returns what synthesis reads of a certificate, ``(legal, reasons, state, digest, codegens)``.
     Given ``(ASSEMBLE, genome)`` it derives the genome and returns what ``assembles`` says of
-    it, or the ``ToolError`` it raises, for the owner to raise: one oracle, and one kernel
-    writer, serve both.
+    it, or the failure of the tool it raises (``UNASSEMBLED``), for the owner to meet itself:
+    one oracle, and one kernel writer, serve both.
 
     The oracle is set up from the owner's toolchain and ISA data, and nothing is cached: the
     owner keeps every answer.
@@ -498,7 +506,7 @@ def _helper(cls, arch, ptype, toolchain, isa_data):
         if assemble:
             try:
                 return oracle.assembles(found)
-            except ToolError as error:
+            except UNASSEMBLED as error:
                 return error
         return found.legal, found.reasons, found.state, found.digest, oracle.codegens - before
 

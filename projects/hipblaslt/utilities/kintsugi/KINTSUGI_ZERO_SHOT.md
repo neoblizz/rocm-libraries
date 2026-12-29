@@ -814,22 +814,25 @@ driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
   helpers; the job record's `options` hold the search settings only, not the helper count.
 - The feature probe of the gene space (`Space.probe`, §3.3) is answered in batches. The requests each
   of its three loops is certain to make are answered before the loop runs: one `derive_many` of all
-  their genomes, then one `Oracle.assemble_many` of all the kernels they have assembled. The third loop
-  is answered in rounds, the next companion of every value still not taken, so nothing is derived that
-  the loop does not ask for. The loops are those of a library without helpers, which still asks one
-  request at a time, and they take the answers: the census, the domains and the counters are the same.
-  A helper assembles a kernel with the function it derives with: it derives the genome again for its
-  `Solution`, which no counter counts, and returns `Oracle.assembles`'s verdict, or the `ToolError` it
-  raised, which the library's process then raises for the first kernel in the order asked. Batches are
-  derived in another order than one request at a time, so `Oracle.in_order` then puts the certificates
-  the probe cached in the order of the requests made one at a time: the floor of the size domain reads
-  the kernels an oracle derived in the order of its cache. A batch that fails in the library's process is
-  no answer: the probe is asked again one request at a time by that process alone, from the oracle and
-  the space as they were, so it fails with the error, and after the derivations, of a library without
-  helpers. `Synthesis.add` has the kernels of a batch that carry a fragile value assembled as one batch
-  too. `tests/test_probe_batches.py` compares the batched probe with the one-at-a-time probe on a stub
-  generator that takes it through every outcome and fails it, and the gene space and a library with
-  and without helpers on TensileLite's.
+  their genomes, then one `Oracle.assemble_many` of all the kernels they have assembled, each on the
+  helpers the pool may run then (`HelperPool.grow`; a pool that is lent none answers in the library's
+  process). The third loop is answered in rounds, the next companion of every value still not taken,
+  so nothing is derived that the loop does not ask for. The loops are those of a library without
+  helpers, which still asks one request at a time, and they take the answers: the census, the domains
+  and the counters are the same. A helper assembles a kernel with the function it derives with: it
+  derives the genome again for its `Solution`, which no counter counts, and returns
+  `Oracle.assembles`'s verdict, or the failure of the tool or its files it met. The library's process
+  assembles such a kernel again itself, in the order asked: a failure of the moment passes, and one
+  that stays is the library's own. Batches are derived in another order than one request at a time,
+  so `Oracle.in_order` then puts the certificates the probe cached in the order of the requests made
+  one at a time: the floor of the size domain reads the kernels an oracle derived in the order of its
+  cache. A batch that fails in the library's process is no answer: the probe is asked again one
+  request at a time by that process alone, from the oracle and the space as they were, so it fails
+  with the error, and after the derivations, of a library without helpers. `Synthesis.add` has the
+  kernels of a batch that carry a fragile value assembled as one batch too.
+  `tests/test_probe_batches.py` compares the batched probe with the one-at-a-time probe on a stub
+  generator that takes it through every outcome and fails it, on pools of a fixed size and pools that
+  grow, and the gene space and a library with and without helpers on TensileLite's.
 - The helpers also score (`score_helpers.py`). `Synthesis._utility` cuts a request of at least 4,000
   (kernel, size) pairs and 32 sizes into blocks of whole kernels. The helpers and the library's process
   score the blocks with `Synthesis._score`, and the rows (latency, admitted, utility and the launchable

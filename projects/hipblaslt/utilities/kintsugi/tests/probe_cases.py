@@ -31,6 +31,13 @@ class Quiet(int):
         return int.__repr__(self)
 
 
+class Mute(Quiet):
+    """An integer that has no ``repr`` at all; its ``str`` is its number."""
+
+    def __repr__(self):
+        raise RuntimeError("this value has no repr")
+
+
 def tile(genome):
     """The two tile genes of a genome of either kernel family."""
     return [genome.get(f"wt{side}", genome.get(f"tt{side}")) for side in (0, 1)]
@@ -96,10 +103,15 @@ class ProbeOracle(helper_cases.StubOracle):
     moment that depends on the genome, so that work spread over processes finishes out of
     order. ``assembled`` lists what this process assembled.
 
-    A genome that carries ``trap`` fails, in whichever process meets it: ``["assemble", gene,
-    value]`` when its kernel with that value of the gene is assembled (the tool, without a
-    diagnostic), ``"derive"`` when it is derived with ``ldstr`` beside ``sk``, and
-    ``"helper"`` when a helper derives it at all."""
+    A genome that carries ``trap`` fails, in whichever process meets it:
+
+    - ``[how, gene, value]`` when its kernel with that value of the gene is assembled:
+      ``"assemble"`` the tool fails without a diagnostic, ``"files"`` its source cannot be
+      written, ``"exit"`` the generator exits while the kernel is written again, and
+      ``"crowded"`` the tool fails in a helper only, as when too many run at once;
+    - ``"derive"`` when it is derived with ``ldstr`` beside ``sk`` (``"derive-exit"``: the
+      generator exits there);
+    - ``"helper"`` when a helper derives it at all."""
 
     def __init__(self, *arguments, **options):
         super().__init__(*arguments, **options)
@@ -109,8 +121,10 @@ class ProbeOracle(helper_cases.StubOracle):
         self.derived += 1
         text = json.dumps(genome, sort_keys=True)
         time.sleep(0.0005 * (len(text) % 4))
-        if genome.get("trap") == "derive" and genome.get("ldstr") and genome.get("sk"):
-            raise RuntimeError("the stub generator failed on a trapped genome")
+        if genome.get("trap") in ("derive", "derive-exit") and genome.get("ldstr"):
+            if genome.get("sk"):
+                failure = SystemExit if genome["trap"] == "derive-exit" else RuntimeError
+                raise failure("the stub generator failed on a trapped genome")
         if genome.get("trap") == "helper" and helper_cases.in_helper():
             raise RuntimeError("the stub generator failed in a helper")
         reasons, state = verdict(genome)
@@ -125,8 +139,12 @@ class ProbeOracle(helper_cases.StubOracle):
             raise ValueError("this certificate has no Solution to assemble")
         self.assembled.append(oracle_module.genome_key(certificate.genome))
         trap = certificate.genome.get("trap")
-        if type(trap) is list and trap[0] == "assemble":
-            if certificate.genome.get(trap[1]) == trap[2]:
+        if type(trap) is list and certificate.genome.get(trap[1]) == trap[2]:
+            if trap[0] == "exit":
+                raise SystemExit("the stub generator exited on a trapped kernel")
+            if trap[0] == "files":
+                raise OSError(28, "No space left on device for a trapped kernel")
+            if trap[0] != "crowded" or helper_cases.in_helper():
                 raise oracle_module.ToolError("the assembler failed without a diagnostic: trapped")
         return refusal(certificate.state)
 

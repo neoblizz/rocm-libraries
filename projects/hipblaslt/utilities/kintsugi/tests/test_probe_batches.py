@@ -287,6 +287,40 @@ def test_a_batched_probe_leaves_what_the_serial_probe_leaves(mode, cached, count
     assert len(search.oracle.assembled) < sum(map(len, wanted))
 
 
+def lent(*steps, then):
+    """What a pool that grows may run (``HelperPool(allowed=...)``): ``steps`` in turn at each
+    batch it is asked to grow for, ``then`` from there on."""
+    left = iter(steps)
+    return lambda: next(left, then)
+
+
+# The spare mode of a build: the library's pool starts no helper and is lent some before a
+# batch, or never. Lent none; two after its third batch; one, then three.
+@pytest.mark.parametrize("steps, then", [((), 0), ((0, 0, 0), 2), ((0, 1, 1), 3)])
+def test_a_pool_that_grows_answers_the_probe_as_a_library_alone_does(steps, then, monkeypatch):
+    expected = serial("mi", True)
+    maps, wanted = mapped(monkeypatch), assembling(monkeypatch)
+    pool = helpers.HelperPool(4, allowed=lent(*steps, then=then))
+    try:
+        search = search_of("mi", pool)
+        references, wider = pools(search.space)
+        search._derive(wider)
+        assert pool.report()["helpers"] == []  # lent nothing yet: derived in this process
+        search._probe_space(references, wider)
+        found = outcome(search.space, search.oracle)
+    finally:
+        report = pool.close()
+    same(found, expected)
+    assert report["clean"] and report["expected"] == len(report["helpers"]) == then
+    assert report["failed"] is None and len(wanted) > 4
+    if not then:  # nothing was ever shared, and no certificate lacks its Solution
+        assert not maps and all(c.solution for c in search.oracle.cache.values() if c.legal)
+        return
+    # the helpers that came late derived and assembled
+    assert any(c.legal and c.solution is None for c in search.oracle.cache.values())
+    assert assembled(maps) and len(search.oracle.assembled) < sum(map(len, wanted))
+
+
 # Domains no registry gives: a value twice, and values that are equal with another text (True
 # and 1). The serial loops ask a later one only where the first left it untaken.
 ODD = {
@@ -328,50 +362,108 @@ def trapped(references, wider, at, how):
 
 
 def rewinds(monkeypatch):
-    """The ``derived`` counter of an oracle at each ``Oracle.alone`` from here on."""
+    """The ``derived`` counter of an oracle at each ``Oracle.rewind`` from here on."""
     seen = []
-    plain = cases.ProbeOracle.alone
+    plain = cases.ProbeOracle.rewind
 
     def record(self, start, counters):
         seen.append(self.derived)
         return plain(self, start, counters)
 
-    monkeypatch.setattr(cases.ProbeOracle, "alone", record)
+    monkeypatch.setattr(cases.ProbeOracle, "rewind", record)
     return seen
 
 
 LAST, FIRST = ["assemble", "tlds", 0], ["assemble", "dtva", True]
+EXIT = ["exit", "dtva", True]
+FAILURES = {
+    "assemble": oracle_module.ToolError,
+    "files": OSError,
+    "exit": SystemExit,
+    "derive": RuntimeError,
+    "derive-exit": SystemExit,
+}
+
+
+def left_by(space, oracle):
+    """What a probe that failed leaves: in the space, and in the oracle with every certificate
+    it holds, those cached before the probe among them."""
+    return {
+        "census": json.dumps(space.census),
+        "companions": list(space.companions.items()),
+        "fragile": sorted(space.fragile, key=str),
+        "counters": (oracle.derived, oracle.codegens),
+        "cache": list(oracle.cache),
+        "certificates": view(oracle.cache.values()),
+    }
 
 
 # The assembler fails on the last kernel of the first pass, which the library's own process
 # assembles whatever the helpers do, or on its first kernel, which a helper is given; the
-# generator fails on a request of the third pass.
+# generator exits on that first kernel; it fails, or exits, on a request of the third pass.
 @pytest.mark.parametrize(
-    "how, at, count", [(LAST, -1, 0), (LAST, -1, 2), (FIRST, 0, 2), ("derive", 0, 0)]
+    "how, at, count",
+    [
+        (LAST, -1, 0),
+        (LAST, -1, 2),
+        (FIRST, 0, 2),
+        (EXIT, 0, 0),
+        (EXIT, 0, 2),
+        ("derive", 0, 0),
+        ("derive", 0, 2),
+        ("derive-exit", 0, 0),
+        ("derive-exit", 0, 2),
+    ],
 )
 def test_a_probe_that_fails_in_batches_fails_as_the_serial_probe_fails(how, at, count, monkeypatch):
     """A batch has derived more than the serial probe derives before the failure. The probe
     is asked again one request at a time by the library's process alone, from where it began:
-    the same error, counters and cache as without helpers, whichever process met it."""
+    the same error, and the same space, counters and certificates as without helpers,
+    whichever process met the failure. What was cached before the probe stays."""
     space, oracle = space_of("mac"), cases.oracle()
     references, wider = trapped(*pools(space), at, how)
-    error = RuntimeError if how == "derive" else oracle_module.ToolError
+    oracle.derive_many(wider)
+    error = FAILURES[how if type(how) is str else how[0]]
     with pytest.raises(error, match="trapped") as serial:
         cases.serial_probe(space, references, oracle.derive_many, oracle.assembles, wider)
-    expected = (str(serial.value), oracle.derived, oracle.codegens, list(oracle.cache))
-    assert expected[1] > 20
+    expected = left_by(space, oracle)
+    assert expected["counters"][0] > len(wider) + 20 and len(expected["census"]) > 20
     rewound = rewinds(monkeypatch)
     pool = helpers.HelperPool(count) if count else None
     try:
         search = search_of("mac", pool, batched=True)
+        early = search._derive(wider)
+        assert not count or any(certificate.solution is None for certificate in early)
         with pytest.raises(error, match="trapped") as batched:
             search._probe_space(references, wider)
     finally:
         if pool is not None:
             pool.close()
-    oracle = search.oracle
-    assert (str(batched.value), oracle.derived, oracle.codegens, list(oracle.cache)) == expected
-    assert len(rewound) == 1 and rewound[0] > expected[1]  # what the batches had derived
+    assert str(batched.value) == str(serial.value)
+    same(left_by(search.space, search.oracle), expected)
+    # the batches had derived more than that when they failed
+    assert len(rewound) == 1 and rewound[0] > expected["counters"][0]
+
+
+def test_a_tool_that_fails_beside_others_only_does_not_fail_the_probe(monkeypatch):
+    """The assembler fails in a helper, as when too many run at once, and not in the
+    library's own process: that process assembles the kernel again, and the probe goes on
+    with its helpers."""
+    space, oracle = space_of("mac"), cases.oracle()
+    references, wider = trapped(*pools(space), 0, ["crowded", "dtva", True])
+    cases.serial_probe(space, references, oracle.derive_many, oracle.assembles, wider)
+    expected = outcome(space, oracle)
+    rewound, maps = rewinds(monkeypatch), mapped(monkeypatch)
+    with helpers.HelperPool(2) as pool:
+        search = search_of("mac", pool)
+        search._probe_space(references, wider)
+        same(outcome(search.space, search.oracle), expected)
+        # the first kernel of the first assembly batch went to a helper and failed there
+        first = assembled(maps)[0][0]
+        assert first[1]["trap"][0] == "crowded" and first[1]["dtva"] is True
+        assert oracle_module.genome_key(first[1]) in search.oracle.assembled
+        assert search.oracle._helpers is pool and len(assembled(maps)) > 1
+    assert not rewound and pool.report()["clean"] and pool.report()["failed"] is None
 
 
 def test_a_failure_of_the_helpers_or_the_end_of_the_job_is_not_asked_again(monkeypatch):
@@ -426,10 +518,13 @@ def batched(space, oracle, references, wider):
     return direct
 
 
-def test_values_one_text_names_are_answered_in_the_order_asked():
-    """Two values of a domain with one ``repr``: each request takes its own answer."""
-    odd = {"lsu": (1, cases.Quiet(2), cases.Quiet(4))}
-    assert repr(odd["lsu"][1]) == repr(odd["lsu"][2]) and str(odd["lsu"][2]) == "4"
+@pytest.mark.parametrize("values, repeated", [((2, 4), False), ((4, 4, 2), True)])
+def test_values_one_text_names_are_each_given_their_own_answer(values, repeated):
+    """Values of a domain with one ``repr``, one of them twice: a request is known by the
+    value it is made for, not by what the value reads, so each takes its own answer. The
+    repeat is asked by the loop itself, as it always was."""
+    odd = {"lsu": (1, *map(cases.Quiet, values))}
+    assert len({repr(value) for value in odd["lsu"][1:]}) == 1 and str(odd["lsu"][1]) != "n"
     space, oracle = space_of("mac"), cases.oracle()
     space.domains.update(odd)
     references, wider = pools(space)
@@ -439,8 +534,26 @@ def test_values_one_text_names_are_answered_in_the_order_asked():
     assert census["lsu"]["4"]["status"] == "not assembled"
     space, oracle = space_of("mac"), cases.oracle()
     space.domains.update(odd)
-    assert not batched(space, oracle, references, wider)
+    assert bool(batched(space, oracle, references, wider)) is repeated
     same(outcome(space, oracle), expected)
+
+
+def test_a_value_is_never_asked_for_its_repr():
+    """A value whose ``repr`` raises is probed as before, batched or not."""
+    odd = {"lsu": (1, cases.Mute(2), cases.Mute(4))}
+    space, oracle = space_of("mac"), cases.oracle()
+    space.domains.update(odd)
+    references, wider = pools(space)
+    cases.serial_probe(space, references, oracle.derive_many, oracle.assembles, wider)
+    expected = outcome(space, oracle)
+    for ahead in (False, True):
+        space, oracle = space_of("mac"), cases.oracle()
+        space.domains.update(odd)
+        if ahead:
+            assert not batched(space, oracle, references, wider)
+        else:
+            space.probe(references, oracle.derive_many, oracle.assembles, wider=wider)
+        same(outcome(space, oracle), expected)
 
 
 def test_a_companion_listed_twice_is_asked_and_assembled_as_often_as_the_loops_ask():
@@ -549,8 +662,9 @@ def added(search, calls=None):
     }
 
 
-@pytest.mark.parametrize("count", (0, 2))
-def test_fragile_kernels_of_a_batch_are_assembled_side_by_side(count, monkeypatch):
+# A library alone, with two helpers, and with a pool that is lent two after its third batch.
+@pytest.mark.parametrize("count, grows", [(0, False), (2, False), (2, True)])
+def test_fragile_kernels_of_a_batch_are_assembled_side_by_side(count, grows, monkeypatch):
     expected = added(search_of("mac"))
     refusals = dict(expected["refusals"])
     assert sum(count for why, count in refusals.items() if why.startswith("assembler: ")) > 12
@@ -559,7 +673,11 @@ def test_fragile_kernels_of_a_batch_are_assembled_side_by_side(count, monkeypatc
     kernels = expected.pop("assembled")
     assert len(kernels) == 2 and min(map(len, kernels)) > 6
     maps, calls = mapped(monkeypatch), assembling(monkeypatch)
-    pool = helpers.HelperPool(count) if count else None
+    pool = None
+    if grows:
+        pool = helpers.HelperPool(4, allowed=lent(0, 0, 0, then=count))
+    elif count:
+        pool = helpers.HelperPool(count)
     try:
         search = search_of("mac", pool, batched=True)
         found = added(search, calls)
@@ -573,28 +691,42 @@ def test_fragile_kernels_of_a_batch_are_assembled_side_by_side(count, monkeypatc
         assert local == kernels and not maps
         return
     # and the helpers assembled some of each batch
-    assert report["clean"] and [len(batch) for batch in assembled(maps)[-2:]] == [
-        len(batch) for batch in kernels
-    ]
+    assert report["clean"] and len(report["helpers"]) == count
+    assert [len(batch) for batch in assembled(maps)[-2:]] == [len(batch) for batch in kernels]
     assert all(len(mine) < len(batch) for mine, batch in zip(local, kernels))
 
 
-def test_a_tool_failure_in_a_helper_is_the_error_of_the_library_without_helpers(monkeypatch):
-    """The first kernel of an assembly batch is given to a helper. The assembler fails on it
-    there: ``add`` raises what it raises without helpers, not a failure of the helper."""
+TOOL, FILES = ["assemble", "swap", True], ["files", "swap", True]
+
+
+# The first kernel of an assembly batch is given to a helper and the last is the library's
+# own. The tool fails on the first; or on the first while the last cannot be written; or the
+# other way round.
+@pytest.mark.parametrize("first, last", [(TOOL, None), (TOOL, FILES), (FILES, TOOL)])
+def test_a_failure_in_a_helper_is_the_error_of_the_library_without_helpers(
+    first, last, monkeypatch
+):
+    """``add`` raises the failure of the first kernel in its order, as it does without
+    helpers: not a failure of the helper, and not the one this process happened to meet."""
     plain = search_of("mac")
     references, wider = pools(plain.space)
     plain._probe_space(references, wider)
     batch = [dict(genome, swap=True) for genome in wider[::5]]
-    batch[0]["trap"] = ["assemble", "swap", True]
-    with pytest.raises(oracle_module.ToolError, match="trapped") as serial:
+    batch[0]["trap"] = first
+    if last:
+        batch[-1]["trap"] = last
+    error = FAILURES[first[0]]
+    with pytest.raises(error, match="trapped") as serial:
         plain.add(batch)
+    maps = mapped(monkeypatch)
     with helpers.HelperPool(2) as pool:
         search = search_of("mac", pool)
         search._probe_space(references, wider)
-        with pytest.raises(oracle_module.ToolError, match="trapped") as shared:
+        with pytest.raises(error, match="trapped") as shared:
             search.add(batch)
-        assert oracle_module.genome_key(batch[0]) not in search.oracle.assembled  # a helper's
+    kernels = assembled(maps)[-1]
+    assert kernels[0][1] == batch[0] and kernels[-1][1] == batch[-1] and len(kernels) > 3
+    assert type(shared.value) is type(serial.value) is error
     assert str(shared.value) == str(serial.value)
     counters = (search.oracle.derived, search.oracle.codegens)
     assert counters == (plain.oracle.derived, plain.oracle.codegens)
