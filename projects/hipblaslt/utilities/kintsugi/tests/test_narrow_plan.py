@@ -86,6 +86,13 @@ def verdict(label, layout):
     return dict(found, status="served", served=True, reason="", origami_scoreable=True)
 
 
+def passed(result):
+    """Whether a job ended with the verdict of a job that succeeded (``driver.VERDICT_STATES``)
+    and with no reason against it."""
+    found = result["verdict"]
+    return driver.VERDICT_STATES[found["status"]] == "succeeded" and found["reasons"] == []
+
+
 @pytest.fixture
 def job(tmp_path, monkeypatch):
     """A build on the CPU fakes of FP32 and FP4, which discovery found served in every layout
@@ -206,7 +213,7 @@ def test_each_served_narrow_pair_is_built_from_the_plan_of_its_own_verdict(job, 
     built = sorted((row["type"], row["layout"], row["mx"]) for row in result["libraries"])
     assert built == sorted((label, layout, None) for label, layout in given)
     assert result["mx_libraries"] == []
-    assert result["verdict"] == {"status": "complete", "reasons": []}, result["verdict"]
+    assert passed(result), result["verdict"]
 
 
 def test_the_plan_is_that_of_the_verdict_the_build_was_given(job, monkeypatch):
@@ -241,7 +248,7 @@ def test_the_plan_is_that_of_the_verdict_the_build_was_given(job, monkeypatch):
         unscored = mx.plan(ARCH, wanted, scored=False)
         assert unscored == dict(plan(layout), lattice={"m": 1, "n": 1, "k": OTHER_K})
         assert unscored != given[(FP4, layout)]
-    assert result["verdict"] == {"status": "complete", "reasons": []}, result["verdict"]
+    assert passed(result), result["verdict"]
 
 
 def test_a_narrow_pair_outside_the_scope_of_the_job_is_not_planned(job):
@@ -250,4 +257,4 @@ def test_a_narrow_pair_outside_the_scope_of_the_job_is_not_planned(job):
     result = job.build(types=[FP32])
     assert job.probed == []
     assert sorted(job.dispatched) == sorted((FP32, layout, None) for layout in LAYOUTS)
-    assert result["verdict"] == {"status": "complete", "reasons": []}, result["verdict"]
+    assert passed(result), result["verdict"]
