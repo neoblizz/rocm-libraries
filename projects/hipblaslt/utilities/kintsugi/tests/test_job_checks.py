@@ -876,9 +876,9 @@ def test_a_job_cancelled_while_its_checks_run_waits_for_them(
 
 def test_a_job_cancelled_between_two_answers_hands_out_no_more_calls(tmp_path):
     made = _notes(tmp_path)
-    # The first check goes on once the second is being made.
-    calls = [(0, "after", str(made / "1"), str(made))]
-    calls += [(index, None, None, str(made)) for index in range(1, 8)]
+    # Each of the first two checks goes on once the other is being made.
+    calls = [(index, "after", str(made / str(1 - index)), str(made)) for index in (0, 1)]
+    calls += [(index, None, None, str(made)) for index in range(2, 8)]
     with fakes.session(tmp_path) as active:
 
         def answered():  # an answer has been read here: its process's audit is counted
@@ -887,7 +887,7 @@ def test_a_job_cancelled_between_two_answers_hands_out_no_more_calls(tmp_path):
         # Cancelled as soon as an answer has been read: no wait ran out.
         with coverage.checking(2, answered), pytest.raises(Cancelled):
             _checked(None, cases.answer, calls)
-    # Two processes had been handed a call each; both were waited for.
+    # Two processes were making a call each; both ended, and no other call was made.
     assert _made(made) == [0, 1] and _made(made, ended=True) == [0, 1]
 
 

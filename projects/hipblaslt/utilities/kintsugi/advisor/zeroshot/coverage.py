@@ -1743,7 +1743,7 @@ def _answer(function, call):
             return False, None
         _BUSY = True
         try:
-            return True, pickle.dumps(function(*call))
+            value = function(*call)
         finally:
             _BUSY = False
     except _Left:
@@ -1756,6 +1756,10 @@ def _answer(function, call):
         except Exception:  # noqa: BLE001 - an error that cannot cross is the caller's to raise
             same = False
         return False, data if same else None
+    try:
+        return True, pickle.dumps(value)
+    except Exception:  # noqa: BLE001 - a value that cannot cross: the caller makes the call
+        return False, None
 
 
 def _told(*_):

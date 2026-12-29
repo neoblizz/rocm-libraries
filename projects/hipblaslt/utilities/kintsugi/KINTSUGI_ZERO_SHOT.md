@@ -2050,19 +2050,28 @@ per-library times from the per-layout records.
     under the session guard's rules and counted in its audit, the slots held only while the
     processes run. One process reads, hashes and parses a library's logic file, worker record and
     audit whole (the audits of its helpers are checked there and hashed by the freeze afterwards,
-    as in one process). The stage's own loop then takes the answers in the libraries' order, and
-    makes again, in the build's process, every check that raised an error or reported a problem: a
-    refusal and its words are that process's, as in a build without check processes, and for the
-    same job, record and time the freeze files are the same bytes. No more checks are handed out
-    than there are processes, and none once the build's process has seen a check raise in its
-    process, or the job cancelled; the checks being made then are waited for. Checks handed out
-    before that are made whether or not one process would have reached them. A check process opens
-    regular files only: a check that would read a pipe or a device in a file's place fails there
-    before the open and is made by the build's process, as without check processes. A check
-    process that dies, or cannot start, ends the others and refuses the freeze, or fails the gate,
-    naming the first library, in order, left unchecked; so does a budget whose slots are lost for
-    good, with its reason. Both stages keep `workers` 1, which counts library and probe processes:
-    their check processes show in `processes_started` and `children_cpu_s`.
+    as in one process). The stage's own loop then takes the answers in the libraries' order.
+    - What the result rests on: for the same job, record and time the gate and the freeze files
+      are those of a build without check processes. The build's process makes again every check
+      that raised an error or reported a problem, so a refusal and its words are its own; a
+      check that raised in its process and raises nothing when made again is refused as it was
+      read there, and the freeze seals no file that is not, hashed again at the seal, the bytes
+      its check process hashed.
+    - What a check process does not do: it opens files without waiting and without following a
+      link, and only regular files; a read the guard's rules deny, and anything else it does not
+      open, is left to the build's process, which makes that check in the libraries' order (a
+      denied read is attempted, and counted, once, as without check processes).
+    - No more checks are handed out than there are processes, and none once the build's process
+      has seen a check raise in its process, or the job cancelled; checks handed out before that
+      are made whether or not one process would have reached them. A cancelled job tells its
+      check processes to stop, counts what they had opened and ends as cancelled. A check
+      process is in the session's audit, as not fully reported, before it makes its first check
+      and until its pool has closed.
+    - A check process that dies, or cannot start, ends the others and refuses the freeze, or
+      fails the gate, naming the first library, in order, left unchecked; so does a budget whose
+      slots are lost for good, with its reason. Both stages keep `workers` 1, which counts
+      library and probe processes: their check processes show in `processes_started` and
+      `children_cpu_s`.
   - Each of the two stages checks in the build's own process when the logic files it reads hold
     less than 8 MiB in all (the MX libraries' for the gate, every published one for the freeze),
     and so does a caller of `freeze.freeze` or `coverage.report` that states no workers around
