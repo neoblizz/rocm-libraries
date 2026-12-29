@@ -1636,31 +1636,59 @@ def test_the_freeze_check_made_here_agrees_with_the_freezes_own(built, tmp_path,
             with pytest.raises(ValueError, match=refusal):
                 identity.view(path)
 
-    # Every fixed name of a job's directory is asked as it is written. Where only the list,
-    # only the job record or only the scope is found whatever its case, a job that spells
-    # that name another way is refused, by the view and by the command line, and the sound
-    # job is viewed. The freeze's check looks the list and the job record up as the tool
-    # does and does not read the scope, so this refusal names the name and says that lookups
-    # must agree exactly with the listed spellings, not that that check differs between
-    # interpreters. In the case-sensitive directory of the tests such a job has lost that
-    # file: without its list or its job record the freeze verifies for neither check; the
-    # scope is not sealed, so both checks verify and the view alone misses it.
-    def exact(name):
-        """The refusal for a fixed name that answers and that both checks look up alike."""
+    # A refusal says which name answered, by the view and by the command line, and what is
+    # required: lookups that agree exactly with the listed spellings. How the directory
+    # comes to answer is not known to the tool. Where a pattern name has such an alias, the
+    # refusal says so and goes on in the words it had before every fixed name was asked.
+    how = (
+        "how the directory comes to answer so is not known to the tool: case folding and "
+        "compatibility normalization are two ways"
+    )
+
+    def exact(observed):
+        """The whole refusal, after the job's name, where no pattern name has an alias."""
         return (
-            re.escape(f"its directory answers to {name!r}, a name it does not list (an alias ")
-            + "by case or by compatibility form"
-            + re.escape("); lookups must agree exactly with the listed spellings, so this job ")
-            + "is not compared"
+            f": {observed}; lookups must agree exactly with the listed spellings, so this job "
+            f"is not compared ({how})"
         )
 
-    def said(arguments):
-        """``(exit status, what the command line wrote to stderr)``."""
+    def patterned(observed):
+        """The whole refusal, after the job's name, where a pattern name has an alias."""
+        return (
+            f": {observed}. Where a name that the freeze's check writes out in a pattern "
+            "('audit' and 'coverage-forms.json') has such an alias, its directory answers to "
+            "names it does not list (case-insensitive lookups); the freeze's own check differs "
+            f"between interpreters there, so this job is not compared ({how}; that check finds "
+            "a pattern name by a lookup under one interpreter and only in the listing under "
+            "another)"
+        )
+
+    def refused(path, whole):
+        """The view of ``path`` and the command line refuse it with exactly these words."""
+        with pytest.raises(ValueError) as error:
+            identity.view(path)
+        assert str(error.value) == f"{path}{whole}"
         written = io.StringIO()
         with contextlib.redirect_stderr(written):
-            status = identity.main(arguments)
-        return status, written.getvalue()
+            assert identity.main([str(path)]) == 2
+        assert written.getvalue() == f"identity: {path}{whole}\n"
 
+    @contextlib.contextmanager
+    def folding(*only):
+        """Lookups below a directory's descriptor that ignore case for the names ``only``."""
+        with monkeypatch.context() as patched:
+            patched.setattr(os, "stat", whatever_its_case(stat_, only))
+            patched.setattr(os, "open", whatever_its_case(open_, only))
+            yield
+
+    assert re.search(refusal, patterned("a name answers")) and not re.search(refusal, exact(""))
+    # Every fixed name of a job's directory is asked as it is written. Where only the list,
+    # only the job record or only the scope is found whatever its case, a job that spells
+    # that name another way is refused and the sound job is viewed. The freeze's check
+    # looks the list and the job record up as the tool does and does not read the scope:
+    # nothing is said of that check. In the case-sensitive directory of the tests such a job
+    # has lost that file: without its list or its job record the freeze verifies for neither
+    # check; the scope is not sealed, so both checks verify and the view alone misses it.
     lost = ((freeze.LIST, "mismatch"), (JOB, "mismatch"), (identity.SCOPE, "verified"))
     for fixed, status in lost:
         aliased = tmp_path / f"aliased {fixed}"
@@ -1669,40 +1697,37 @@ def test_the_freeze_check_made_here_agrees_with_the_freezes_own(built, tmp_path,
         (aliased / fixed).rename(aliased / fixed.capitalize())
         assert freeze.verify(aliased)["status"] == _checked(aliased)[0]["status"] == status, fixed
         assert identity.main([str(aliased)]) == 2, fixed
-        with monkeypatch.context() as patched:
-            patched.setattr(os, "stat", whatever_its_case(stat_, (fixed,)))
-            patched.setattr(os, "open", whatever_its_case(open_, (fixed,)))
+        with folding(fixed):
             assert identity.digest(identity.view(job)) == digest, fixed
-            with pytest.raises(ValueError, match=exact(fixed)):
-                identity.view(aliased)
-            status, written = said([str(aliased)])
-            assert status == 2 and re.search(exact(fixed), written), fixed
+            refused(aliased, exact(f"{fixed!r} answers without being listed"))
     # The mark and the freeze record, each alone: where only that name is found whatever its
-    # case, the sound job is refused, since another spelling of the name answers without
-    # being listed. The refusal keeps its words, names the spelling that answered and says
-    # what the words rest on: the two names the freeze's check writes out in a pattern.
-    rests_on = (
-        "in such a directory the result of that check can depend on the interpreter, which "
-        "finds 'audit' and 'coverage-forms.json' by a lookup or in the listing)"
-    )
-    for fixed, answered in ((freeze.MARK, "frozen"), (FROZEN, "FREEZE.JSON")):
-        with monkeypatch.context() as patched:
-            patched.setattr(os, "stat", whatever_its_case(stat_, (fixed.lower(),)))
-            patched.setattr(os, "open", whatever_its_case(open_, (fixed.lower(),)))
-            with pytest.raises(ValueError, match=refusal) as refused:
-                identity.view(job)
-            told = str(refused.value)
-            assert f"({answered!r} answered, an alias by case or by compatibility form; " in told
-            assert told.endswith(rests_on), fixed
-            status, written = said([str(job)])
-            assert status == 2 and re.search(refusal, written) and rests_on in written, fixed
+    # case, another spelling of it answers without being listed, the first that is asked and
+    # not listed, and the job is refused. Neither pattern name has an alias there, and
+    # nothing is said of the freeze's check.
+    with folding(freeze.MARK.lower()):
+        refused(job, exact("'frozen' answers without being listed"))
+        refused(respelled, exact("'Frozen' answers without being listed"))
+    with folding(FROZEN.lower()):
+        refused(job, exact("'FREEZE.JSON' answers without being listed"))
+        refused(respelled, exact("'Freeze.json' answers without being listed"))
+    # A pattern name alone, as it is written; and a directory that ignores case for every
+    # name, where another spelling of the mark answers and another spelling of a listed
+    # pattern name does too: the words of the first refusal, after what was observed.
+    with folding("audit"):
+        refused(renamed, patterned("'audit' answers without being listed"))
+    with folding(identity.FORMS):
+        refused(cased, patterned("'coverage-forms.json' answers without being listed"))
+    with monkeypatch.context() as patched:
+        patched.setattr(os, "stat", whatever_its_case(stat_))
+        patched.setattr(os, "open", whatever_its_case(open_))
+        refused(job, patterned("'frozen' answers without being listed, and so does 'AUDIT'"))
+        refused(respelled, patterned("'Frozen' answers without being listed, and so does 'AUDIT'"))
 
     # An alias need not be one of case: a directory can find a name by a compatibility form
     # of it, full-width letters for the plain ones. Simulated with plain names on disk: two
     # names are one name here if they are the same once "wide-" is taken off the front. A
     # job is refused for each of its fixed names that is listed in the other form and so
-    # answers as it is written without being listed, with the words that hold for that
-    # name. The sound job is viewed.
+    # answers as it is written without being listed. The sound job is viewed.
     def plain(name):
         return name[len("wide-") :] if name.startswith("wide-") else name
 
@@ -1731,18 +1756,12 @@ def test_the_freeze_check_made_here_agrees_with_the_freezes_own(built, tmp_path,
             (other / f"wide-{fixed}").write_text("[]\n")
         else:
             (other / fixed).rename(other / f"wide-{fixed}")
-        if fixed in ("audit", identity.FORMS):  # a pattern name: the words it always had
-            reason = refusal + re.escape(f" ({fixed!r} answered, an alias by ")
-        else:
-            reason = exact(fixed)
+        words = patterned if fixed in ("audit", identity.FORMS) else exact
         with monkeypatch.context() as patched:
             patched.setattr(os, "stat", whatever_its_form(stat_))
             patched.setattr(os, "open", whatever_its_form(open_))
             assert identity.digest(identity.view(job)) == digest, fixed
-            with pytest.raises(ValueError, match=reason):
-                identity.view(other)
-            status, written = said([str(other)])
-            assert status == 2 and re.search(reason, written), fixed
+            refused(other, words(f"{fixed!r} answers without being listed"))
 
     # The mark is read as the freeze reads it, in the encoding its Python reads text in. Two
     # bytes after the digest are a space in one encoding, no text in another and a letter in

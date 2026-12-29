@@ -1242,13 +1242,15 @@ there (the mark, the freeze record, the list, the job record, `scope.json`, the 
 as it is written, and for the mark and the freeze record in two other spellings each (a directory that
 ignores case for every name lists one of them at most). A name that answers without being listed is an
 alias, and the job is refused (exit status 2): lookups must agree exactly with the listed spellings.
-Case folding and Unicode compatibility normalization can both produce such aliases. The refusal names
-the name that answered. For a pattern name, or the mark or the freeze record in another spelling, it says
-`its directory answers to names it does not list (case-insensitive lookups)`, that the freeze's own check
-differs between interpreters there, and what that rests on: in such a directory the result of that
-check can depend on the interpreter, which finds the two pattern names by a lookup or in the listing. For
-another fixed name as it is written (the freeze's check looks those up as the tool does, and does not
-read `scope.json`) it says that lookups must agree exactly with the listed spellings.
+The refusal says which name answered and states that requirement. How the directory comes to answer is
+not known to the tool: case folding and Unicode compatibility normalization are two ways. Where a
+pattern name has such an alias (it answers as it is written; or another spelling of the mark or of the
+freeze record answers and another spelling of a listed pattern name does too), the refusal says so and
+goes on in its first words:
+`its directory answers to names it does not list (case-insensitive lookups)`, and the freeze's own check
+differs between interpreters there. Where only another fixed name has an alias, nothing is said of the
+freeze's check: it looks the mark, the freeze record, the list and the job record up as the tool does,
+and does not read `scope.json`.
 In a directory that passes, each of those fixed names answers only if it is listed, so a lookup and a
 match against the listing are one question. The probe asks for these names and no others: a directory
 that has aliases only for other names is not detected, and a job in it is compared, not refused. The

@@ -238,6 +238,9 @@ _RESPELLED = tuple(
     spelled for name in (freeze.MARK, FROZEN) for spelled in (name.swapcase(), name.capitalize())
 )
 _ASKED = _PATTERNED + _RESPELLED + _LOOKED_UP
+# Asked only to word a refusal, once a directory is found to ignore case: does it for a
+# pattern name too?
+_ALSO = tuple(spelled for name in _PATTERNED for spelled in (name.swapcase(), name.capitalize()))
 _HELPER_ROWS = ("helpers", "helpers_expected")  # with them: "helpers_failed", which names one
 
 
@@ -1050,36 +1053,49 @@ def _spelled_as_listed(tree, given):
     every fixed name of a job answers only if it is listed, so looking it up and finding it
     in the listing are one question. Other names are not asked.
 
-    The refusal names the name that answered. Where that is a pattern name, or the mark or
-    the freeze record in another spelling, it keeps the words it had when those were all
-    that was asked (the freeze's own check differs between interpreters there) and adds
-    what they rest on: that check finds its two pattern names by a lookup under one
-    interpreter and in the listing under another. Where a name answers that both checks
-    look up alike, or that this module alone reads, it says that lookups must agree exactly
-    with the listed spellings. An alias can be one of case or of another kind."""
+    The refusal says which name answered and that lookups must agree exactly with the
+    listed spellings; how the directory comes to answer is not known here. Where a pattern
+    name has such an alias (it answers as it is written, or the directory is found to
+    ignore case and another spelling of a listed pattern name answers too), the refusal
+    says so and goes on in the words it had when less was asked: there the freeze's own
+    check differs between interpreters."""
     listed = tree.inventory()
-    for name in _ASKED:
+
+    def answers(name):
+        """Whether ``name`` answers although the directory does not list it."""
         if name in listed:
-            continue
+            return False
         try:
             tree.kind((), name)
         except FileNotFoundError:
-            continue
-        alias = "an alias by case or by compatibility form"
-        if name in _LOOKED_UP:
-            raise ValueError(
-                f"{given}: its directory answers to {name!r}, a name it does not list "
-                f"({alias}); lookups must agree exactly with the listed spellings, so this "
-                "job is not compared"
-            )
-        patterned = " and ".join(repr(written) for written in _PATTERNED)
+            return False
+        return True
+
+    name = next((asked for asked in _ASKED if answers(asked)), None)
+    if name is None:
+        return
+    observed, also = f"{name!r} answers without being listed", None
+    how = (
+        "how the directory comes to answer so is not known to the tool: case folding and "
+        "compatibility normalization are two ways"
+    )
+    if name in _RESPELLED:
+        also = next((spelled for spelled in _ALSO if answers(spelled)), None)
+    if also is not None:
+        observed += f", and so does {also!r}"
+    if name not in _PATTERNED and also is None:
         raise ValueError(
-            f"{given}: its directory answers to names it does not list (case-insensitive "
-            "lookups); the freeze's own check differs between interpreters there, so this "
-            f"job is not compared ({name!r} answered, {alias}; in such a directory the "
-            f"result of that check can depend on the interpreter, which finds {patterned} "
-            "by a lookup or in the listing)"
+            f"{given}: {observed}; lookups must agree exactly with the listed spellings, so "
+            f"this job is not compared ({how})"
         )
+    patterned = " and ".join(repr(written) for written in _PATTERNED)
+    raise ValueError(
+        f"{given}: {observed}. Where a name that the freeze's check writes out in a pattern "
+        f"({patterned}) has such an alias, its directory answers to names it does not list "
+        "(case-insensitive lookups); the freeze's own check differs between interpreters "
+        f"there, so this job is not compared ({how}; that check finds a pattern name by a "
+        "lookup under one interpreter and only in the listing under another)"
+    )
 
 
 def _viewed(job_dir):
