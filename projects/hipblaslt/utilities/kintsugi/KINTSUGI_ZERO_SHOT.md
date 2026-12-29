@@ -3240,6 +3240,22 @@ A type is one whole word in both passes and as a field: `f32_c` is the complex t
 `f8_fnuz_r` and `fp8` differ. An 8-bit float named without an encoding takes the encoding the
 target computes (`coverage.fp8_encodings`).
 
+A description may also name a problem type by its label, as a job writes it
+(`f8xb8->f16/f32`), with or without blanks around the arrow. A label of the typed-GEMM table
+states all four types with the 8-bit encodings it names, selects the libraries of that type
+and of no other type through a form, and the words it joins are not read as types of their
+own. Any other word that touches an arrow gets a question, as do two labels and a type the
+rest of the text gives another value; a bare `fp8` beside a label is the label's encoding of
+it, and TF32 math restates the label that computes in TF32 but is no output type. An arrow
+between blanks that joins no label is left to the sentence. A pair may have blanks around its
+`x` (`f8 x b8->f16/f32`); anything else that a sign (`x`, `×`, `*`, `-`, `+`, `&`, `/`) joins
+to the input of a label gets a question, never the row of that input alone, and so does a
+type that a comma, `and` or `or` lists before it without a role. The words of a
+label are accepted as values of the type fields, and `f32c` and `f64c` read as `f32_c` and
+`f64_c` do there and in a zero-shot sentence. Beside a label, `b8`, `f8n` and `b8n` are read
+as `bf8`, `f8_fnuz` and `bf8_fnuz` are, so one that contradicts the label is asked about; in
+a text without a label they are values of a type field only.
+
 | Effect | Fields |
 |---|---|
 | **Types** | The MCP filters the target's supported labels by input storage, output and compute type. `all_types` leaves inputs open. An explicit input alongside `all_types` gets a question. Omitted output and compute types stay open. |
