@@ -8,12 +8,14 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from tensilelite.Kintsugi.tests import prerequisites
 from tensilelite.Kintsugi.tests.test_prerequisites import run_pytest
 
 from . import conftest
+from .advisor_cases import HHS, SHIPPED
 
 TESTS = Path(__file__).parent
 UTILITIES = TESTS.parents[1]
@@ -32,6 +34,41 @@ def pytest_collection_finish(session):
     with open(os.environ["MARKS_FILE"], "w") as out:
         json.dump(marks, out)
 """
+# A plugin that is imported before any conftest and reports, once the other plugins are
+# configured, which environment variables differ from those at its import, and whether this
+# suite's conftest was among them. (pytest_configure is historic: it takes no wrapper.)
+ENVIRONMENT = """
+import json, os
+START = dict(os.environ)
+import pytest
+@pytest.hookimpl(trylast=True)
+def pytest_configure(config):
+    now = dict(os.environ)
+    conftest = os.path.realpath(os.environ["CONFTEST_FILE"])
+    found = {
+        "changed": sorted(name for name in set(START) | set(now) if START.get(name) != now.get(name)),
+        "conftest": any(
+            os.path.realpath(getattr(plugin, "__file__", None) or "") == conftest
+            for plugin in config.pluginmanager.get_plugins()
+        ),
+        "markers": sorted(line.split(":")[0] for line in config.getini("markers")),
+    }
+    with open(os.environ["ENVIRONMENT_FILE"], "w") as out:
+        json.dump(found, out)
+"""
+# A plugin whose configuration sets a variable, to show that the report above sees one.
+SETS = "import os\ndef pytest_configure(config):\n    os.environ['KINTSUGI_TEST_PROBE'] = '1'\n"
+
+
+def collected(module, name, fixtures=()):
+    """What the marker derivation reads of a test of this directory."""
+    return SimpleNamespace(
+        path=TESTS / module,
+        name=name,
+        originalname=name,
+        fixturenames=list(fixtures),
+        iter_markers=lambda: iter(()),
+    )
 
 
 @pytest.fixture(scope="module")
@@ -40,6 +77,8 @@ def plugins(tmp_path_factory):
     directory = tmp_path_factory.mktemp("plugins")
     (directory / "no_rocisa.py").write_text("import sys\nsys.modules['rocisa'] = None\n")
     (directory / "dump_marks.py").write_text(DUMP)
+    (directory / "environment_probe.py").write_text(ENVIRONMENT)
+    (directory / "sets_a_variable.py").write_text(SETS)
     return directory
 
 
@@ -62,6 +101,64 @@ def test_the_markers_are_declared(pytestconfig):
     assert set(prerequisites.MARKERS) <= declared
 
 
+@pytest.mark.parametrize(
+    "module, name, fixtures, names",
+    [
+        # A skip in the test, and one in a module with its own import guard and a fixture.
+        (
+            "test_graph.py",
+            "test_shipped_logic_agrees_with_decoded_solution_names",
+            (),
+            ["shipped_logic"],
+        ),
+        (
+            "test_real_logic.py",
+            "test_gfx1201_list_layout_patches_by_line",
+            ("prerequisites", "tmp_path"),
+            ["generator", "origami", "shipped_logic"],
+        ),
+        # A name that no file defines reaches no skip, in a module that holds skips.
+        ("test_graph.py", "test_no_such_test", (), []),
+    ],
+)
+def test_real_tests_need_what_their_skips_say(module, name, fixtures, names):
+    found = prerequisites.needs(collected(module, name, fixtures), prerequisites.Sources())
+    assert found == names
+
+
+@pytest.mark.parametrize("entry", conftest.UNGATED, ids=lambda entry: entry[1].partition("::")[2])
+@pytest.mark.parametrize("lacking", [False, True])
+def test_the_hook_marks_an_ungated_test_and_nothing_else(monkeypatch, entry, lacking):
+    marker, test = entry
+    reason = f"no {marker} here"
+    monkeypatch.setattr(conftest, "absent", lambda: {marker: reason} if lacking else {})
+    module, _, name = test.partition("::")
+    ungated = collected(module, name)
+    others = [
+        collected(module, "test_no_such_test"),  # another test of the module
+        collected(module, f"{name}_and_more"),  # a longer name
+        collected(f"nested/{module}", name),  # the same file and test name in another directory
+    ]
+    added = {id(item): [] for item in (ungated, *others)}
+    for item in (ungated, *others):
+        item.add_marker = added[id(item)].append
+    conftest.pytest_collection_modifyitems([*others, ungated])
+    sources = prerequisites.Sources()
+    # The ungated test: what its own skips give it, then the table's marker, and a skip mark
+    # only without the prerequisite.
+    own = prerequisites.needs(collected(module, name), sources)
+    assert marker not in own  # else the test is not ungated
+    found = [getattr(mark, "name", mark) for mark in added[id(ungated)]]
+    assert found == ([*own, marker, "skip"] if lacking else [*own, marker])
+    if lacking:
+        assert added[id(ungated)][-1].kwargs == {"reason": reason}
+    # Every other test: its own markers and nothing of the table's; none in another directory.
+    for other in others[:2]:
+        assert added[id(other)] == prerequisites.needs(other, sources)
+        assert marker not in added[id(other)]
+    assert added[id(others[2])] == []
+
+
 def test_each_ungated_test_is_collected_with_its_marker(marks):
     for marker, test in conftest.UNGATED:
         cases = [name for name in marks if name == test or name.startswith(f"{test}[")]
@@ -78,9 +175,51 @@ def test_one_usage_error_case_needs_the_generator(marks):
     assert len(cases) > 1 and len(needing) == 1 and needing[0].endswith("-no 9]"), cases
 
 
+def test_the_generator_case_of_the_usage_errors_runs_or_skips_alone(plugins, marks):
+    cases = [name for name in marks if name.startswith(f"{USAGE_ERRORS}[")]
+    target = f"kintsugi/tests/{USAGE_ERRORS}"
+    code, counts, text = run_pytest(plugins, "-rs", "-p", "no_rocisa", target, cwd=UTILITIES)
+    assert (code, counts) == (0, {"passed": len(cases) - 1, "skipped": 1}), text
+    assert "requires TensileLite's library loader" in text
+    if prerequisites.generator_available():  # with the generator no case skips
+        code, counts, text = run_pytest(plugins, target, cwd=UTILITIES)
+        assert (code, counts) == (0, {"passed": len(cases)}), text
+
+
+def test_the_generator_free_corpus_checks_run_without_rocisa(plugins):
+    target = (
+        "kintsugi/tests/test_advisor.py"
+        "::test_the_scan_the_exact_match_and_the_cache_need_no_generator"
+    )
+    code, counts, text = run_pytest(plugins, "-rs", "-p", "no_rocisa", target, cwd=UTILITIES)
+    outcome = "passed" if (SHIPPED / HHS).is_file() else "skipped"
+    assert (code, counts) == (0, {outcome: 1}), text
+
+
+def test_the_first_configuration_changes_no_environment(plugins):
+    # In a fresh interpreter, from before this suite's conftest is imported to after every
+    # plugin is configured: an assignment that a second configuration would repeat shows here.
+    out = plugins / "environment.json"
+    target = f"kintsugi/tests/test_prerequisites.py::{test_the_markers_are_declared.__name__}"
+    files = {"ENVIRONMENT_FILE": str(out), "CONFTEST_FILE": str(TESTS / "conftest.py")}
+    options = ("--collect-only", "-p", "environment_probe", target)
+    code, _, text = run_pytest(plugins, *options, cwd=UTILITIES, **files)
+    assert code == 0, text
+    found = json.loads(out.read_text())
+    assert found["conftest"] and set(prerequisites.MARKERS) <= set(found["markers"]), found
+    assert found["changed"] == []
+    # the same report sees a variable that a configuration hook sets
+    code, _, text = run_pytest(plugins, *options, "-p", "sets_a_variable", cwd=UTILITIES, **files)
+    assert code == 0, text
+    assert json.loads(out.read_text())["changed"] == ["KINTSUGI_TEST_PROBE"]
+
+
 def test_skips_in_a_test_and_at_the_top_of_a_module_give_their_markers(marks):
     logic = "test_graph.py::test_shipped_logic_agrees_with_decoded_solution_names"
     assert marks[logic] == ["shipped_logic"]
+    # a test that skips without the shipped file carries the marker a strict run fails it by
+    edits = "test_advisor.py::test_the_real_graph_proposes_runtime_edits_of_an_exact_row"
+    assert marks[edits] == ["generator", "origami", "shipped_logic"]
     whole = marks.get("test_real_logic.py::import")
     if whole is None:  # the module imported: its own guard, its fixture and the test's skip
         listed = "test_real_logic.py::test_gfx1201_list_layout_patches_by_line"

@@ -19,9 +19,29 @@ from kintsugi.advisor.zeroshot import stages
 from .test_certificate_stats import _synthesize
 
 BUSY = "import time\nt = time.process_time() + 0.05\nwhile time.process_time() < t: pass"
+
+
+def _can_count_launches():
+    """Whether this interpreter can count launches, asked of the interpreter and not of
+    ``stages``: ``sys.monitoring`` (Python 3.12) with one of the tool slots the counter takes
+    free, or already its own."""
+    monitoring = getattr(sys, "monitoring", None)
+    return monitoring is not None and any(
+        monitoring.get_tool(slot) in (None, "kintsugi.stages") for slot in (4, 3)
+    )
+
+
+COUNTS_LAUNCHES = _can_count_launches()
 counts_launches = pytest.mark.skipif(
-    stages.launched() is None, reason="launches are counted with sys.monitoring (Python 3.12)"
+    not COUNTS_LAUNCHES, reason="launches are counted with sys.monitoring (Python 3.12)"
 )
+
+
+def rounding(count):
+    """The most by which the sum of ``count`` stage times can exceed the total they are part
+    of: every figure of a record is rounded to the millisecond, so each is off by at most
+    half of one."""
+    return 0.0005 * (count + 1) + 1e-9
 
 
 def _busy(seconds):
@@ -49,6 +69,9 @@ def test_laps_measure_time_cpu_and_children():
     recorder.lap("open")
     found = recorder.record()
     assert found["schema"] == stages.SCHEMA and found["clock"] == "monotonic"
+    assert found["cpus"]["machine"] == os.cpu_count() >= 1
+    assert found["cpus"]["affinity"] == len(os.sched_getaffinity(0)) >= 1
+    assert found["cpus"] == stages.cpus()
     sleep, busy, children = found["stages"]
     assert [sleep["stage"], busy["stage"], children["stage"]] == ["sleep", "busy", "children"]
     assert sleep["wall_s"] >= 0.05 and sleep["cpu_s"] < sleep["wall_s"]
@@ -56,13 +79,54 @@ def test_laps_measure_time_cpu_and_children():
     assert busy["cpu_s"] >= 0.04 and busy["thread_cpu_s"] >= 0.04
     assert busy["n"] == 5 and children["n"] == 0  # counter changes per stage
     assert children["libraries"] == 4
+    # the two subprocesses of the stage where launches can be counted, unknown elsewhere
+    assert children["processes_started"] == (2 if COUNTS_LAUNCHES else None)
+    assert [sleep["processes_started"], busy["processes_started"]] == (
+        [0, 0] if COUNTS_LAUNCHES else [None, None]
+    )
     assert children["children_cpu_s"] >= 0.08
     assert children["peak_rss_mb"] > 0 and children["children_peak_rss_mb"] > 0
-    assert found["total"]["wall_s"] >= sum(stage["wall_s"] for stage in found["stages"]) - 0.01
+    covered = sum(stage["wall_s"] for stage in found["stages"])
+    assert found["total"]["wall_s"] >= covered - rounding(len(found["stages"]))
     assert json.loads(json.dumps(found)) == found
     recorder.close()
     assert [stage["stage"] for stage in recorder.record()["stages"]][-1] == "open"
     assert recorder.elapsed() >= found["total"]["wall_s"]
+
+
+def test_launches_are_counted_wherever_the_interpreter_can_count_them():
+    # the counter may not excuse itself: it is unknown only where the interpreter cannot count
+    assert (stages.launched() is not None) == COUNTS_LAUNCHES
+    assert COUNTS_LAUNCHES == (sys.version_info >= (3, 12)), "a tool took both monitoring slots"
+
+
+@pytest.mark.parametrize(
+    "unavailable",
+    [
+        "sys.monitoring = None",
+        "[sys.monitoring.use_tool_id(slot, 'another tool') for slot in (3, 4)]",
+    ],
+)
+def test_where_launches_cannot_be_counted_they_are_unknown_and_the_rest_remains(unavailable):
+    if "use_tool_id" in unavailable and not hasattr(sys, "monitoring"):
+        pytest.skip("the tool slots are those of sys.monitoring (Python 3.12)")
+    script = (
+        "import json, subprocess, sys\n"
+        f"{unavailable}\n"
+        "from kintsugi.advisor.zeroshot import stages\n"
+        "recorder = stages.Stages('only')\n"
+        "subprocess.run([sys.executable, '-c', 'pass'], check=True)\n"
+        "recorder.close()\n"
+        "print(json.dumps([stages.launched(), recorder.record()]))\n"
+    )
+    done = subprocess.run(  # nosec B603: this interpreter, a fixed script
+        [sys.executable, "-c", script], capture_output=True, text=True, check=True
+    )
+    launched, record = json.loads(done.stdout.splitlines()[-1])
+    (stage,) = record["stages"]
+    assert launched is None
+    assert stage["processes_started"] is None and record["total"]["processes_started"] is None
+    assert stage["wall_s"] > 0 and stage["children_cpu_s"] >= 0 and stage["stage"] == "only"
 
 
 @counts_launches
@@ -94,9 +158,29 @@ def test_the_available_cpus_follow_the_allocation_not_only_the_affinity(monkeypa
     monkeypatch.delenv("KUBE_CPU_REQUEST", raising=False)
     free = stages.cpus()
     assert 1 <= free["available"] <= free["affinity"] <= free["machine"]
+    assert stages.Stages().record()["cpus"] == free  # the record holds them
     monkeypatch.setenv("KUBE_CPU_REQUEST", "1")
     limited = stages.cpus()
     assert limited["available"] == 1 and limited["affinity"] == free["affinity"]
+    assert stages.Stages().record()["cpus"] == limited  # an allocation of one CPU
+
+
+def test_without_tensilelite_the_record_holds_the_cpus_it_can_read():
+    script = (
+        "import json, sys\n"
+        "sys.modules['tensilelite.Common.Parallel'] = None\n"
+        "from kintsugi.advisor.zeroshot import stages\n"
+        "print(json.dumps(stages.Stages().record()['cpus']))\n"
+    )
+    done = subprocess.run(  # nosec B603: this interpreter, a fixed script
+        [sys.executable, "-c", script], capture_output=True, text=True, check=True
+    )
+    found = json.loads(done.stdout.splitlines()[-1])
+    assert found == {
+        "machine": os.cpu_count(),
+        "affinity": len(os.sched_getaffinity(0)),
+        "available": None,
+    }
 
 
 def test_without_the_resource_module_times_remain_and_the_rest_is_unknown():

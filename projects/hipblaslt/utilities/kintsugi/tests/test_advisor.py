@@ -265,6 +265,27 @@ def test_finds_the_exact_problem_type_and_its_pool(root):
     assert corpus.scan(root) == entries
 
 
+def test_the_scan_the_exact_match_and_the_cache_need_no_generator(root):
+    # What the test above checks before it asks the generator for the family: this part runs
+    # in a Python-only run, where that test is skipped.
+    entries = corpus.scan(root)
+    assert len(entries) == 3 and {entry.arch for entry in entries} == {"gfx942"}
+    spec = parse_text("fp16 NN gfx942").spec.resolved("gfx942")
+    matches = corpus.match(spec, "gfx942", root)
+    assert matches[0].exact and matches[0].entry.path == root / HHS
+    assert list(root.parent.joinpath("cache").rglob("logic-index-*.json"))
+    assert corpus.scan(root) == entries
+
+
+def test_without_the_generator_a_family_is_compared_on_the_stored_fields(monkeypatch):
+    monkeypatch.setitem(sys.modules, "tensilelite.LibraryIO", None)
+    stored = {"OperationType": "GEMM", "DataType": 4, "UseBeta": True}
+    written = repr(sorted((key, repr(value)) for key, value in stored.items()))
+    assert corpus.dispatch_identity(stored) == written
+    assert corpus.dispatch_identity(dict(reversed(stored.items()))) == written
+    assert corpus.dispatch_identity(dict(stored, UseBeta=False)) != written
+
+
 def test_a_missing_problem_type_names_the_nearest_files(root):
     request = from_arguments(
         {

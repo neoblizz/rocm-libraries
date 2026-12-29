@@ -22,6 +22,7 @@ import json
 import multiprocessing
 import os
 import random
+import re
 import time
 import types
 from concurrent.futures import ProcessPoolExecutor
@@ -367,14 +368,10 @@ VOLATILE = (
     ("*", "library_free_audit", "distinct_paths"),
     ("*", "kernels", "*", "solution_uid"),
     ("*", "validation", "sha256"),  # of the logic file, which holds the UIDs
-    ("result", "workers"),
     ("result", "written", "*"),  # of records, audits and logic files: UIDs, times, pids
-    ("result", "cpu_budget"),  # the slots and their caps: they follow the worker count
     ("result", "freeze", "digest"),
     ("result", "freeze", "list_digest"),
-    ("zero-shot-job.json", "workers"),
     ("zero-shot-job.json", "written", "*"),
-    ("zero-shot-job.json", "cpu_budget"),
     ("freeze.json", "frozen_at"),
     ("freeze.json", "list_digest"),
     ("freeze.json", "job_record", "sha256"),  # the job record holds times
@@ -384,8 +381,13 @@ VOLATILE = (
     ("freeze.json", "published", "*", "audit_sha256"),
     ("freeze.json", "published", "*", "solution_uids"),
 )
-
-
+# What follows the worker count: masked only between runs that differ in it.
+WORKER_COUNT = (
+    ("result", "workers"),
+    ("result", "cpu_budget"),  # the slots and their caps
+    ("zero-shot-job.json", "workers"),
+    ("zero-shot-job.json", "cpu_budget"),
+)
 # What a stage of a ``kintsugi.stages/1`` record measures, and what the record holds of the
 # machine and of the process that made it. Everything else in it is a fact of the run.
 MEASURED = (
@@ -417,8 +419,8 @@ def stage_facts(timing, without=()):
     return found
 
 
-def _volatile(path):
-    for pattern in VOLATILE:
+def _volatile(path, patterns):
+    for pattern in patterns:
         head, tail = pattern[0], pattern[1:]
         if head == "*":
             if len(path) > len(tail) and _matches(path[-len(tail) :], tail):
@@ -432,13 +434,13 @@ def _matches(path, pattern):
     return all(want in ("*", have) for have, want in zip(path, pattern))
 
 
-def _masked(value, root, path):
-    if _volatile(path):
+def _masked(value, root, path, patterns=VOLATILE):
+    if _volatile(path, patterns):
         return "<volatile>"
     if isinstance(value, dict):
-        return {key: _masked(item, root, (*path, key)) for key, item in value.items()}
+        return {key: _masked(item, root, (*path, key), patterns) for key, item in value.items()}
     if isinstance(value, list):
-        return [_masked(item, root, (*path, index)) for index, item in enumerate(value)]
+        return [_masked(item, root, (*path, i), patterns) for i, item in enumerate(value)]
     if isinstance(value, str):
         if len(path) > 1 and path[-2] == "log":  # "  12.3s message": the message only
             return value.split("s ", 1)[-1]
@@ -472,24 +474,34 @@ def _bound_uids(root):
             assert item["solution_uids"] == listed, f"{item['file']}: freeze UIDs differ"
 
 
-def comparable(result):
+def masked_logic(path):
+    """The text of a logic file with ``<volatile>`` in place of each solution's SolutionUID
+    value, in either YAML quoting. A UID anywhere else in the file stays and is compared."""
+    text = Path(path).read_text()
+    for uid in freeze._solution_uids(path):  # parsed as the freeze does, in any YAML style
+        field = r"""(["']?SolutionUID["']?\s*:\s*)(["']?)""" + re.escape(str(uid)) + r"\2(?![\w-])"
+        text, masked = re.subn(field, r"\1<volatile>", text)
+        assert masked == 1, f"{path}: SolutionUID {uid} is the value of {masked} fields"
+    return text
+
+
+def comparable(result, across_workers=False):
     """The job's result, records, freeze and files as they must agree between two runs of one
-    request: only ``VOLATILE`` is masked, and paths are relative to the job. AssertionError if
-    the job's solution UIDs are not distinct and bound to their files (``_bound_uids``)."""
+    request: only ``VOLATILE`` is masked, and paths are relative to the job. Between runs of
+    different worker counts (``across_workers``) ``WORKER_COUNT`` is masked too. AssertionError
+    if the job's solution UIDs are not distinct and bound to their files (``_bound_uids``)."""
     root = Path(result["out_dir"])
     _bound_uids(root)
-    found = {"result": _masked(result, str(root), ("result",))}
+    patterns = VOLATILE + (WORKER_COUNT if across_workers else ())
+    found = {"result": _masked(result, str(root), ("result",), patterns)}
     for path in sorted(root.rglob("*")):
         name = path.relative_to(root).as_posix()
         if path.is_dir() or name.startswith(("audit/", ".stub-finished-")):
             continue
         if path.suffix == ".json":
-            found[name] = _masked(json.loads(path.read_text()), str(root), (name,))
+            found[name] = _masked(json.loads(path.read_text()), str(root), (name,), patterns)
         elif path.suffix in (".yaml", ".yml"):
-            text = path.read_text()
-            for uid in freeze._solution_uids(path):
-                text = text.replace(str(uid), "<volatile>")
-            found[name] = text
+            found[name] = masked_logic(path)
         elif name not in ("FROZEN", "libraries.sha256"):  # hashes over the UIDs
             found[name] = path.read_text()
     found["audits"] = sorted(p.name for p in (root / "audit").glob("*.json"))

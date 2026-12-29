@@ -18,6 +18,7 @@ from kintsugi.advisor.zeroshot import driver, freeze
 from . import parallel_harness as harness
 from . import zeroshot_fakes as fakes
 from .derivation_cases import derive, derive_in_processes
+from .test_stages import COUNTS_LAUNCHES, rounding
 
 LABELS = ("a", harness.REFUSE_ALL, "b")  # 12 libraries; every "refused" one fails
 LAYOUTS = ("NN", "NT", "TN", "TT")
@@ -44,13 +45,21 @@ def _rows(result):
 
 def test_records_are_the_same_for_any_worker_count(tmp_path, monkeypatch):
     builds = _builds(tmp_path, monkeypatch, (1, 3, 12), failures={"b NT": "raise"})
-    reference = harness.comparable(builds[1][0])
+    reference = harness.comparable(builds[1][0], across_workers=True)
     for workers, (result, _) in builds.items():
-        assert harness.comparable(result) == reference, workers
+        assert harness.comparable(result, across_workers=True) == reference, workers
     result = builds[12][0]
     rows = _rows(result)
+    assert rows["a", "NN"]["outcome"] == "accepted"
+    assert rows[harness.REFUSE_ALL, "NN"]["outcome"] == "failed"
+    # every library by name: the seven that succeed, the refused type, the one that raises
+    failed = {(harness.REFUSE_ALL, layout) for layout in LAYOUTS} | {("b", "NT")}
+    assert {key: row["outcome"] for key, row in rows.items()} == {
+        (label, layout): "failed" if (label, layout) in failed else "accepted"
+        for label in LABELS
+        for layout in LAYOUTS
+    }
     assert [row["outcome"] for row in rows.values()].count("accepted") == 7
-    assert all(rows[harness.REFUSE_ALL, layout]["outcome"] == "failed" for layout in LAYOUTS)
     assert "stub: the library failed" in rows["b", "NT"]["error"]
     assert result["verdict"]["status"] == "incomplete"
     # Completions came back in another order than submission, and the rows did not follow it.
@@ -68,10 +77,11 @@ def test_stage_records_cover_the_job_and_every_library(tmp_path, monkeypatch):
     assert names == ["discovery", "provenance", "synthesis", "gate", "record", "freeze", "verify"]
     synthesis = timing["stages"][2]
     assert synthesis["workers"] == 2 and synthesis["libraries"] == 12
-    assert synthesis["processes_started"] in (12, None)  # a worker per library; None before 3.12
+    # a worker per library where launches can be counted, unknown elsewhere: never a guess
+    assert synthesis["processes_started"] == (12 if COUNTS_LAUNCHES else None)
     assert synthesis["children_cpu_s"] > 0  # the pool's processes ended inside the stage
-    # each figure is rounded to the millisecond
-    assert timing["to_verdict_s"] >= sum(stage["wall_s"] for stage in timing["stages"]) - 0.01
+    covered = sum(stage["wall_s"] for stage in timing["stages"])
+    assert timing["to_verdict_s"] >= covered - rounding(len(timing["stages"]))
     assert timing["freeze_check"] == timing["stages"][-1]["freeze_check"] == "verified"
     sealed = fakes.load(tmp_path / "w2h0" / "job" / "zero-shot-job.json")
     assert [s["stage"] for s in sealed["timing"]["stages"]] == names[:4]
@@ -110,7 +120,9 @@ def test_a_worker_that_dies_after_publishing_leaves_no_library(tmp_path, monkeyp
 
 def test_a_worker_that_dies_fails_the_same_libraries_for_any_worker_count(tmp_path, monkeypatch):
     builds = _builds(tmp_path, monkeypatch, (1, 12), failures={"a TN": "die"})
-    assert harness.comparable(builds[12][0]) == harness.comparable(builds[1][0])
+    assert harness.comparable(builds[12][0], across_workers=True) == harness.comparable(
+        builds[1][0], across_workers=True
+    )
 
 
 # --- helper processes of a library -----------------------------------------------------------
@@ -166,8 +178,11 @@ def test_a_failed_helper_fails_its_library_the_same_for_any_helper_count(tmp_pat
         for helpers in (1, 2, 4)
     }
     reference = harness.comparable(builds[1])
+    assert reference["result"]["workers"] == 4 and reference["result"]["cpu_budget"]["cpus"] >= 1
+    assert reference["zero-shot-job.json"]["cpu_budget"] == reference["result"]["cpu_budget"]
     for helpers, result in builds.items():
-        # result, ordered records, the freeze, the audits and every remaining file
+        # result (its workers and CPU budget included: the worker count is the same), ordered
+        # records, the freeze, the audits and every remaining file
         assert harness.comparable(result) == reference, helpers
         rows = _rows(result)
         assert rows["a", "NT"]["error"] == "RuntimeError: stub: the derivation failed"
@@ -197,8 +212,25 @@ def test_a_failed_helper_fails_its_library_the_same_for_any_helper_count(tmp_pat
 def test_helpers_do_not_change_a_job(tmp_path, monkeypatch):
     builds = [_builds(tmp_path, monkeypatch, (3,), helpers=n)[3][0] for n in (0, 1, 3)]
     assert builds[0]["verdict"]["status"] == "incomplete"  # the all-refused type
-    assert harness.comparable(builds[1]) == harness.comparable(builds[0])
-    assert harness.comparable(builds[2]) == harness.comparable(builds[0])
+    plain = harness.comparable(builds[0])
+    # one worker count: the helpers change neither it nor the CPU budget, returned or saved
+    assert plain["result"]["cpu_budget"] == builds[0]["cpu_budget"] != "<volatile>"
+    assert plain["zero-shot-job.json"]["cpu_budget"] == builds[0]["cpu_budget"]
+    assert plain["result"]["workers"] == builds[0]["workers"] != "<volatile>"
+    assert harness.comparable(builds[1]) == plain
+    assert harness.comparable(builds[2]) == plain
+    # between worker counts both are masked, and nothing else is
+    across = harness.comparable(builds[0], across_workers=True)
+    assert across["result"]["cpu_budget"] == across["result"]["workers"] == "<volatile>"
+    assert across["zero-shot-job.json"]["cpu_budget"] == "<volatile>"
+    differing = {
+        (name, key)
+        for name in plain
+        if isinstance(plain[name], dict)
+        for key in plain[name]
+        if plain[name][key] != across[name][key]
+    }
+    assert differing == set(harness.WORKER_COUNT)
 
 
 # --- the comparison itself -------------------------------------------------------------------
@@ -211,6 +243,34 @@ def test_the_comparison_refuses_solution_uids_shared_by_two_libraries(tmp_path, 
     assert result["verdict"]["status"] == "complete"
     with pytest.raises(AssertionError, match="solution UID 0uaNN0 is in"):
         harness.comparable(result)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "- {{SolutionUID: '{0}', a: 1}}\n",
+        '- {{"a": 1, "SolutionUID": "{0}"}}\n',
+        "- SolutionUID: {0}\n",
+    ],
+)
+def test_the_comparison_masks_a_uid_only_where_it_is_a_solution_uid(tmp_path, line):
+    def written(name, uids, note=""):
+        path = tmp_path / name
+        path.write_text(f"Note: {note}\nSolutions:\n" + "".join(map(line.format, uids)))
+        return harness.masked_logic(path)
+
+    # two files that differ in their UIDs alone agree, and nothing but the two values is masked
+    first = written("first.yaml", ["stub-aa", "stub-ab"])
+    assert first == written("second.yaml", ["stub-ba", "stub-bb"])
+    bare = line.format("<volatile>").replace("'<volatile>'", "<volatile>")
+    assert first == "Note: \nSolutions:\n" + 2 * bare.replace('"<volatile>"', "<volatile>")
+    # a UID that is also in another field stays there, so the two files differ
+    copied = written("copied.yaml", ["stub-ca", "stub-cb"], note="stub-ca")
+    assert copied.count("<volatile>") == 2 and "Note: stub-ca\n" in copied
+    assert copied != written("other.yaml", ["stub-da", "stub-db"], note="stub-da")
+    # one UID on two solutions is not masked into agreement
+    with pytest.raises(AssertionError, match="is the value of 2 fields"):
+        written("twice.yaml", ["stub-ea", "stub-ea"])
 
 
 def test_the_comparison_sees_a_changed_hash_that_no_uid_feeds(tmp_path, monkeypatch):
