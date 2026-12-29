@@ -101,6 +101,11 @@ class _Refused(ShardError):
     """A record outcome the coordinator does not publish."""
 
 
+class _Unfounded(_Refused):
+    """A retry that did not end as an accepted library: it stands for no attempt before it,
+    and its task is a dead worker's."""
+
+
 class _Failed(ShardError):
     """The queue cannot go on: a file it rests on cannot be read, or is not what a host or
     the coordinator writes. The build ends with it, and no attempt is charged."""
@@ -1834,7 +1839,7 @@ class Coordinator:
         claim says, never what an outcome says of itself."""
         attempt = task.attempt
         name = f"{task.number}.{attempt}"
-        entry, fault = {"attempt": attempt}, {}
+        entry, fault, last = {"attempt": attempt}, {}, False
         try:
             claim = self._claimed(task)
         except OSError as error:
@@ -1875,6 +1880,9 @@ class Coordinator:
             entry.update(outcome="refused", reason=f"its files cannot be read: {error}"[:TEXT])
         except _Failed:
             raise
+        except _Unfounded as error:
+            last = True  # no attempt after it could found it either
+            entry.update(outcome="refused", reason=str(error)[:TEXT])
         except (ValueError, LookupError, TypeError, AttributeError, ShardError) as error:
             if claim is None:  # an outcome that cannot be parsed, and no claim to be seen
                 if self._lasting(task, "claim"):
@@ -1891,10 +1899,10 @@ class Coordinator:
                         f"cannot be removed: {error}"
                     ) from None
                 return  # tried again
-            fault = {"type": "Refused", "message": entry["reason"]}
+            fault = {"type": "Dead" if last else "Refused", "message": entry["reason"]}
         task.attempts.append(entry)
         name = f"task {task.number} ({task.label} {task.layout}) attempt {attempt}"
-        if len(task.attempts) < self.plan["attempts"]:
+        if not last and len(task.attempts) < self.plan["attempts"]:
             task.attempt = attempt + 1
             task.claim = task.seen = task.unlisted = None
             task.trouble = {}
@@ -2048,6 +2056,14 @@ class Coordinator:
             raise _Refused("its record is not the record file it wrote")
         if noted is not None and noted.get("files") != written:
             raise _Refused("another publication of the attempt is recorded")
+        if task.attempts and record.get("outcome") != "accepted":
+            # The record of an accepted library lists every size its search scored, and a
+            # retry replays the search of the attempts before it. One that ends otherwise
+            # shows nothing of what those scored: it replaces none of them.
+            raise _Unfounded(
+                "a retry that does not end as an accepted library stands for no attempt "
+                f"before it (it ended as {str(record.get('outcome'))[:60]!r})"
+            )
         tree, targets = stage / "tree", {name: self.files.job / name for name in written}
         # Asked anew: a name looked up before it existed, or after it went, may be remembered.
         for place in {stage, *(target.parent for target in targets.values())}:

@@ -29,6 +29,7 @@ from . import zeroshot_fakes as fakes
 from .test_budget_wiring import without_helpers
 
 LABELS = cases.LABELS  # 12 libraries; every "refused" one fails
+ACCEPTED = ("a", "b")  # 8 libraries that are all accepted: a retry of any of them is published
 LAYOUTS = ("NN", "NT", "TN", "TT")
 NAMES = [f"{label} {layout}" for label in LABELS for layout in LAYOUTS]
 
@@ -55,6 +56,14 @@ def plain(tmp_path_factory):
     with pytest.MonkeyPatch.context() as patch:
         cases.install(patch, LABELS)
         return cases.comparable(harness.build(tmp_path_factory.mktemp("single") / "job", 12))
+
+
+@pytest.fixture(scope="module")
+def accepted(tmp_path_factory):
+    """``cases.comparable`` of the job one host builds of ACCEPTED when nothing fails."""
+    with pytest.MonkeyPatch.context() as patch:
+        cases.install(patch, ACCEPTED)
+        return cases.comparable(harness.build(tmp_path_factory.mktemp("accepted") / "job", 8))
 
 
 def _attempts(result):
@@ -243,6 +252,41 @@ def test_a_task_whose_every_attempt_dies_is_the_dead_worker_of_one_host(
     assert [path.is_file() for path in stages] == [how == "die-published"] * 2
 
 
+@pytest.mark.parametrize("most", [2, 3])
+def test_a_retry_that_ends_failed_leaves_its_task_a_dead_workers(tmp_path, monkeypatch, most):
+    """A retry stands for the attempts before it only as an accepted library, whose record
+    lists every size the search scored. One that ends failed shows nothing of what a dead
+    attempt scored: its task is a dead worker's, as on one host, whatever attempts are left."""
+    cases.install(monkeypatch, LABELS)
+    runs = tmp_path / "runs"
+    runs.mkdir()
+    doomed = f"{harness.REFUSE_ALL} NN"  # it fails, as a result, and its first process dies
+    cases.steer(monkeypatch, runs=str(runs), die_once=[doomed])
+    job = tmp_path / "shards" / "job"
+    result = cases.build(job, attempts=most)
+    first, second = _attempts(result)[harness.REFUSE_ALL, "NN"]
+    assert (first["outcome"], second["outcome"]) == ("dead", "refused")
+    assert "stands for no attempt before it (it ended as 'failed')" in second["reason"]
+    task = _task(result, harness.REFUSE_ALL, "NN")
+    assert not (job / "shards" / "offers" / f"{task}.3").exists()
+    assert cases.ran(runs)[doomed.replace(" ", "-")] == 2
+    # Nothing of the retry entered the job, and the job is what a dead worker leaves of it.
+    assert (job / "shards" / "work" / f"{task}.2" / "tree").is_dir()
+    assert not (job / harness.REFUSE_ALL / "record_NN.json").exists()
+    row = next(
+        row
+        for row in result["libraries"]
+        if (row["type"], row["layout"]) == (harness.REFUSE_ALL, "NN")
+    )
+    assert row["error"].startswith("worker: Dead: a retry that does not end as an accepted")
+    assert result["verdict"] == {"status": "failed", "reasons": ["no library file was written"]}
+    assert result["library_free"]["all_library_free"] is False
+    assert all(row["logic_file"] is None for row in result["libraries"])
+    # The same library failing in its first attempt is a result, as on one host.
+    for layout in ("NT", "TN", "TT"):
+        assert _outcomes(_attempts(result)[harness.REFUSE_ALL, layout]) == ["published"]
+
+
 def test_one_attempt_is_the_rule_of_a_build_on_one_host(tmp_path, monkeypatch):
     cases.install(monkeypatch, LABELS)
     runs = tmp_path / "runs"
@@ -258,9 +302,9 @@ def test_one_attempt_is_the_rule_of_a_build_on_one_host(tmp_path, monkeypatch):
 
 
 def test_the_libraries_of_a_host_that_dies_are_built_by_another(
-    tmp_path, monkeypatch, hosts, plain
+    tmp_path, monkeypatch, hosts, accepted
 ):
-    cases.install(monkeypatch, LABELS)
+    cases.install(monkeypatch, ACCEPTED)
     job = tmp_path / "shards" / "job"
     doomed = hosts(job, steer={"hang": NAMES})  # whatever it takes, it never finishes
 
@@ -272,7 +316,7 @@ def test_the_libraries_of_a_host_that_dies_are_built_by_another(
     result = cases.build(job, lease_s=6.0)
     join()
     assert doomed.wait(timeout=60) == -signal.SIGKILL
-    assert cases.comparable(result) == plain
+    assert cases.comparable(result) == accepted
     lost = cases.claims(job, doomed.pid)
     assert len(lost) == 2 and {attempt for _, attempt in lost} == {1}
     rows = {task["task"]: task["attempts"] for task in result["shards"]["tasks"]}
@@ -293,9 +337,9 @@ def test_the_libraries_of_a_host_that_dies_are_built_by_another(
 
 
 def test_a_host_that_wakes_after_its_lease_ran_out_publishes_nothing(
-    tmp_path, monkeypatch, hosts, plain
+    tmp_path, monkeypatch, hosts, accepted
 ):
-    cases.install(monkeypatch, LABELS)
+    cases.install(monkeypatch, ACCEPTED)
     job = tmp_path / "shards" / "job"
     # A library of it waits two seconds before it builds: once one has started, it ends
     # while its host is stopped, and it does end.
@@ -310,7 +354,7 @@ def test_a_host_that_wakes_after_its_lease_ran_out_publishes_nothing(
     join = _meanwhile(freeze_it)
     result = cases.build(job, lease_s=6.0)
     join()
-    assert cases.comparable(result) == plain
+    assert cases.comparable(result) == accepted
     lost = cases.claims(job, late.pid)
     rows = {task["task"]: task["attempts"] for task in result["shards"]["tasks"]}
     assert lost and all(_outcomes(rows[task]) == ["dead", "published"] for task, _ in lost)
@@ -327,7 +371,7 @@ def test_a_host_that_wakes_after_its_lease_ran_out_publishes_nothing(
         assert (job / "shards" / "work" / f"{task}.1" / "tree").is_dir()
     assert "not published, the attempt already has an outcome" in log
     assert freeze.verify(job)["status"] == "verified"
-    assert cases.comparable(result) == plain
+    assert cases.comparable(result) == accepted
 
 
 def test_one_reading_of_a_heartbeat_is_no_silence_however_long_the_step_takes(
@@ -527,15 +571,15 @@ def test_a_record_that_is_not_its_attempts_own_is_refused_and_the_task_built_aga
 
 
 def test_the_record_of_a_host_whose_own_guard_saw_a_violation_is_refused(
-    tmp_path, monkeypatch, hosts, plain
+    tmp_path, monkeypatch, hosts, accepted
 ):
-    cases.install(monkeypatch, LABELS)
+    cases.install(monkeypatch, ACCEPTED)
     job = tmp_path / "shards" / "job"
     violator = hosts(job, steer={"violate": True})
     result = cases.build(job)
     assert violator.wait(timeout=120) == 4  # it stopped working by itself
     assert "its own guard recorded 1 violations" in (tmp_path / "host-0.log").read_text()
-    assert cases.comparable(result) == plain
+    assert cases.comparable(result) == accepted
     refused = [
         entries[0] for entries in _attempts(result).values() if _outcomes(entries) != ["published"]
     ]
@@ -832,9 +876,9 @@ def test_a_claim_or_an_offer_the_filesystem_failed_on_is_written_again(
 
 
 def test_a_library_whose_outcome_is_never_written_is_given_up_and_built_again(
-    tmp_path, monkeypatch, plain
+    tmp_path, monkeypatch, accepted
 ):
-    cases.install(monkeypatch, LABELS)
+    cases.install(monkeypatch, ACCEPTED)
     outcome, stuck = shards.Host._outcome, []
 
     def unwritten(self, key, **fields):
@@ -846,7 +890,7 @@ def test_a_library_whose_outcome_is_never_written_is_given_up_and_built_again(
 
     monkeypatch.setattr(shards.Host, "_outcome", unwritten)
     result = cases.build(tmp_path / "shards" / "job", lease_s=4.0)
-    assert cases.comparable(result) == plain
+    assert cases.comparable(result) == accepted
     rows = {task["task"]: task["attempts"] for task in result["shards"]["tasks"]}
     # Its host stopped listing it after the lease, and the coordinator gave it up.
     first, second = rows.pop(stuck[0][0])

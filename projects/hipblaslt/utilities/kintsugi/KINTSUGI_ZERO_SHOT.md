@@ -2157,13 +2157,17 @@ text, number, boolean or null does not go: the attempt ends with the value named
   one that ended its last attempt: `worker: BrokenProcessPool: ...` where the library's process died,
   as on one host; `worker: Dead: ...` where its host was given up; `worker: Refused: ...` where its
   record was. `--shard-attempts 1` is the rule of a build on one host. A library whose synthesis
-  raises, or that fails, returns a record: that is a result, not retried.
+  raises, or that fails, returns a record: in a first attempt that is a result, not retried.
 - **Why a retry may be published.** The published library is the retry's alone: its worker ran from
   the start under a guard of its own, whose clean audit is sealed, and that guard denies everything an
   earlier attempt left. A retry replays the same seeded search, so the sizes a dead attempt scored are
-  among those the retry's record lists, which the challenge excludes. Nothing is erased: every attempt,
-  with its host and its reason, is in the sealed `shards` section, and the stage of a dead attempt
-  stays where it is.
+  among those the retry's record lists, which the challenge excludes. That holds for a retry that
+  ends as an accepted library, whose record lists every size its search scored. A retry that ends
+  otherwise (it fails, or its library is not accepted) shows nothing of what the attempts before it
+  scored: it is not published, nothing more is offered, and its task is a dead worker's
+  (`worker: Dead: ...`), with the consequence of one host: no audit, every library withdrawn.
+  Nothing is erased: every attempt, with its host and its reason, is in the sealed `shards`
+  section, and the stage of a dead attempt stays where it is.
 - **Lease.** The coordinator publishes an attempt `dead` when its host has not raised its heartbeat
   count for `lease_s` (default 60 s), measured on the coordinator's clock from when it first read the
   claim, or when two heartbeats of the host, later than the one its claim names, do not list the
