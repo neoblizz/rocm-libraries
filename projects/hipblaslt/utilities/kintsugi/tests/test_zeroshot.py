@@ -253,11 +253,11 @@ def test_a_library_free_server_never_scans_the_logic_tree(tmp_path, monkeypatch)
     monkeypatch.setattr(corpus, "match", refuse)
     server = Server(tmp_path, logic_root=str(tmp_path / "Tensile" / "Logic"), library_free=True)
     result = server.handlers.call("kintsugi_capabilities", {})
-    assert result["library_free"] is True
+    assert result["no_existing_logic"] is True
     assert result["modes"]["library"]["source"] == "zero-shot"
     assert not result["modes"]["analytical"]["available"]
     for tool in ("kintsugi_find_logic", "kintsugi_rank_kernels"):
-        with pytest.raises(InvalidArguments, match="library-free"):
+        with pytest.raises(InvalidArguments, match="reads no existing logic"):
             server.handlers.call(tool, {"description": "bf16 NN on gfx1201", "problems": ["8x8x8"]})
 
 
@@ -297,7 +297,7 @@ def test_zero_shot_types_come_from_the_generator_and_origami(tmp_path):
         "f8->f16/f32",
         "f16->f32/f32",
     } <= set(served)
-    assert set(parsed["data_types"]["origami_unscoreable"]) == {
+    assert set(parsed["data_types"]["not_ranked_by_origami"]) == {
         "f32->f32/f32",
         "f64->f64/f64",
         "f32c->f32c/f32c",

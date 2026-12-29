@@ -809,7 +809,7 @@ sys.exit({call})
     "call, threads",
     [
         ("driver.main(['--arch', 'gfxX', '--out', 'cli'])", "1"),
-        ("server.main(['--work-dir', 'free', '--library-free', '--no-require-masks'])", "1"),
+        ("server.main(['--work-dir', 'free', '--no-existing-logic', '--no-require-masks'])", "1"),
         ("server.main(['--work-dir', 'plain'])", "None"),  # reads the logic tree: left alone
     ],
 )
