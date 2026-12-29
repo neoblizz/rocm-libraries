@@ -2429,7 +2429,8 @@ module lists what a caller would have to supply for that.
   CPUs). The forms take the CPUs of the budget when the build made that budget itself (the driver
   CLI, a direct call), not a third of the machine's, of which an allocation can be a small part. A
   build on a budget it was given (a server's) keeps the third: the CPUs of that budget are other
-  builds' too. What a job builds is the same for any count; the `workers` and `cpu_budget` it
+  builds' too. A share and a merge (§3.12) probe with no count above the CPUs of their budget,
+  stated or not. What a job builds is the same for any count; the `workers` and `cpu_budget` it
   records follow a stated count.
 - **Record.** The job holds `workers` and `cpu_budget` (the slots, each cap and which one bound).
   `workers` is the libraries that run at once when each holds one slot; with an exact helper count
