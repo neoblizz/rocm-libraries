@@ -2057,8 +2057,9 @@ per-library times from the per-layout records.
     than there are processes, and none once a check has raised in its process or the job is
     cancelled; the checks being made then are waited for. A check process that dies, or cannot
     start, ends the others and refuses the freeze, or fails the gate, naming the first library, in
-    order, left unchecked. Both stages keep `workers` 1, which counts library and probe processes:
-    their check processes show in `processes_started` and `children_cpu_s`.
+    order, left unchecked; so does a budget whose slots are lost for good, with its reason. Both
+    stages keep `workers` 1, which counts library and probe processes: their check processes show
+    in `processes_started` and `children_cpu_s`.
   - Each of the two stages checks in the build's own process when the logic files it reads hold
     less than 8 MiB in all (the MX libraries' for the gate, every published one for the freeze),
     and so does a caller of `freeze.freeze` or `coverage.report` that states no workers around

@@ -173,8 +173,8 @@ def _reconciling(root, result):
     parsed whole by one process, so its entry still describes the bytes its hashes are of
     (the audits of its helpers are checked there and, as ever, hashed by the freeze after
     the rows), and a row that does not agree is reconciled again here, which raises the
-    refusal. FreezeError for the first row that a process which died, or could not start,
-    left unreconciled."""
+    refusal. FreezeError for the first row left unreconciled by a process that died or
+    could not start, or by a budget without a slot to give."""
     from . import coverage
 
     def rows():
@@ -193,9 +193,8 @@ def _reconciling(root, result):
     def reconcile(root, row):
         try:
             return check(root, row)
-        except coverage.CheckDied:
-            reason = f"{_name(row)}: not checked: a check process died or could not start"
-            raise FreezeError(reason) from None
+        except coverage.CheckDied as died:
+            raise FreezeError(f"{_name(row)}: not checked: {died.why}") from None
 
     return reconcile
 

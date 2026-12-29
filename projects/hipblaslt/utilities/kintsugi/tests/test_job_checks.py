@@ -44,6 +44,7 @@ FILES = (freeze.LIST, freeze.RECORD, freeze.MARK)
 LABELS = ("a", harness.REFUSE_ALL, "b")  # 12 libraries; every "refused" one fails
 LAYOUTS = ("NN", "NT", "TN", "TT")
 DIED = "not checked: a check process died or could not start"
+LOST = "not checked: 2 CPU slots stay held for calls whose end could not be confirmed"
 MX_LABEL = "f8->bf16/f32"
 MX_MODE = "BLOCK"  # a block scale mode, to the stubbed catalog below
 WAIT = 60  # seconds a test waits for a thread before it fails
@@ -541,12 +542,6 @@ def test_a_budget_lends_the_checks_its_slots_only_while_they_run(
     # Files too small to pay for processes: nothing is claimed, the checks run here.
     monkeypatch.setattr(coverage, "POOLED_BYTES", 61)  # one byte more than the six hold
     started = stages_module.launched()
-
-    @contextlib.contextmanager
-    def lost(most, cancelled=None):  # a budget whose slots never come back
-        raise RuntimeError("6 CPU slots stay held for calls whose end could not be confirmed")
-        yield
-
     with _no_pool(monkeypatch):
         assert _checked(claim, cases.answer, calls, files) == here
         assert len(grants) == 4 and stages_module.launched() == started
@@ -554,9 +549,41 @@ def test_a_budget_lends_the_checks_its_slots_only_while_they_run(
         monkeypatch.setattr(coverage, "POOLED_BYTES", 0)
         assert _checked(lambda most, _: shared.slots(1), cases.answer, calls, files) == here
         assert grants[4] == [1, 1, 1, 0] and stages_module.launched() == started
-        assert _checked(lost, cases.answer, calls, files) == here
     with shared.slots() as free:
         assert free == 6
+
+
+def test_a_budget_whose_slots_are_lost_fails_the_checks_closed(tmp_path, monkeypatch, machine):
+    root, _ = _job(tmp_path, monkeypatch)
+    monkeypatch.setattr(coverage, "POOLED_BYTES", 0)
+    files = [tmp_path / f"{index}.yaml" for index in range(3)]
+    calls = [(index,) for index in range(3)]
+    lost = budget_module.Budget(2)
+    lost._lose(2)  # both slots stay held for calls whose end could not be confirmed
+    with _no_pool(monkeypatch):
+        # No check is made, here or in a process: the first one is refused with the reason.
+        with pytest.raises(coverage.CheckDied) as refused:
+            _checked(lost.slots, cases.answer, calls, files)
+        assert refused.value.position == 0 and str(refused.value) == f"{files[0]} was {LOST}"
+        # A claim that was waiting when the slots were lost fails the same way.
+        shared, found = budget_module.Budget(2), {}
+
+        def checks():
+            try:
+                _checked(shared.slots, cases.answer, calls, files)
+            except coverage.CheckDied as died:
+                found["error"] = str(died)
+
+        with _threads(checks) as (thread,):
+            with shared.slots() as held:  # another build holds both slots
+                assert held == 2
+                thread.start()
+                assert _until(lambda: len(shared._claims) == 1)  # the checks' claim waits
+                shared._lose(2)
+                assert _until(lambda: not thread.is_alive())
+        assert found == {"error": f"{files[0]} was {LOST}"}
+        # The freeze of a job is refused for it, naming the first library; nothing is frozen.
+        assert _refusal(root, lost.slots) == f"a NN: {LOST}"
 
 
 def test_checks_wait_for_their_slots_and_hold_them_while_they_run(

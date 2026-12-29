@@ -1570,14 +1570,14 @@ _CHECKING = threading.local()  # what this thread's checks are told when their c
 
 
 class CheckDied(ProbeDied):
-    """A file of a job was not checked: a process checking the job's files ended, or could
-    not start. ``position`` is the first call, in order, that this left without an answer."""
+    """A file of a job was not checked: a process checking the job's files ended or could
+    not start, or the budget had no slot left to give them (``why``). ``position`` is the
+    first call, in order, that this left without an answer."""
 
-    def __init__(self, position, path=None):
-        super().__init__(
-            f"{path or 'a file'} was not checked: a check process died or could not start"
-        )
+    def __init__(self, position, path=None, why=None):
         self.position = position
+        self.why = why or "a check process died or could not start"
+        super().__init__(f"{path or 'a file'} was not checked: {self.why}")
 
 
 @contextlib.contextmanager
@@ -1620,7 +1620,9 @@ def ahead(function, calls, file=None, trusted=None):
 
     ``file(call)``: the logic file a call reads. A budget's claim is asked for as many slots
     as there are calls, held only while the processes run, and not asked at all when the
-    files hold less than ``POOLED_BYTES``.
+    files hold less than ``POOLED_BYTES``. A claim that fails (a budget whose slots are lost
+    for good) fails the checks closed: ``check`` raises ``CheckDied`` with its reason for
+    the first call.
     """
     workers, cancelled = getattr(_CHECKING, "stated", (None, None))
     if workers is None:
@@ -1647,8 +1649,8 @@ def _ahead(workers, cancelled, function, calls, files, trusted=None):
             count = held.enter_context(workers(len(calls), cancelled))
         except Cancelled:
             raise
-        except RuntimeError:  # a budget that can grant no slot any more: the caller checks
-            return function
+        except RuntimeError as error:  # a budget that can grant no slot any more
+            return _check(function, calls, files, trusted, cancelled, {}, 0, str(error))
         return _handed(count, cancelled, function, calls, files, trusted)
 
 
@@ -1665,11 +1667,18 @@ def _bytes(files):
 
 def _handed(count, cancelled, function, calls, files, trusted):
     """``ahead``'s ``check`` for ``calls`` made in ``count`` processes."""
-    from ..jobs import Cancelled
-
     if not count or count < 2 or len(calls) < 2:
         return function
     found, dead = _answers(count, cancelled, function, calls)
+    return _check(function, calls, files, trusted, cancelled, found, dead)
+
+
+def _check(function, calls, files, trusted, cancelled, found, dead, why=None):
+    """``ahead``'s ``check``: hands out ``found[position]`` for the loop's next call, raises
+    ``CheckDied`` (because of ``why``) at ``dead``, the first call left without an answer,
+    and makes every other call itself."""
+    from ..jobs import Cancelled
+
     state = {"next": 0}
 
     def check(*arguments):
@@ -1680,7 +1689,7 @@ def _handed(count, cancelled, function, calls, files, trusted):
         else:
             index = len(calls)
         if dead is not None and index >= dead:
-            raise CheckDied(dead, files[dead] if dead < len(files) else None)
+            raise CheckDied(dead, files[dead] if dead < len(files) else None, why)
         if index in found and (trusted is None or trusted(found[index])):
             return found[index]
         if cancelled is not None and cancelled():
