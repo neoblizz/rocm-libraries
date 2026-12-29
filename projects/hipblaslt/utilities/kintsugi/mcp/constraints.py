@@ -308,7 +308,12 @@ class Selection:
         forms that hold them. ``reason`` says why the request cannot be built as stated.
         """
         request = self.request
-        wanted = request.spec.resolved(request.arch, _fnuz(request.arch, request.spec))
+        # A label names one row of the matrix and its own 8-bit encodings: no other type is
+        # selected through a form, and only a bare 8-bit float takes the target's encoding.
+        if request.label:
+            served = [row for row in served if row["type"] == request.label]
+        bare = not request.label
+        wanted = request.spec.resolved(request.arch, bare and _fnuz(request.arch, request.spec))
         defaults = _defaults()
         seen = []
 
