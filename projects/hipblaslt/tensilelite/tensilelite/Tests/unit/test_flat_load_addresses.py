@@ -157,6 +157,20 @@ def test_last_tile_of_a_matrix_of_2_to_the_32_rows(emitted):
     assert counts["B"] == dict.fromkeys(product([0], range(64), range(32)), 1)
 
 
+def test_pointer_array_batch(emitted):
+    """fp64 NN, M = N = 64, K = 65, two batches whose matrices lie 64 * 97 (A) and 65 * 96 (B)
+    elements apart: once a strided batch, once arrays of matrix pointers (argument type 3)
+    with a batch offset of 256 bytes.
+
+    Each work-group reads the matrix its batch's pointer names, at the elements the strided
+    batch reads, and nothing behind that matrix.
+    """
+    layout = {"batches": 2, "stride_a": 64 * 97, "stride_b": 65 * 96}
+    reference = _gemm("fp64 NN", 64, 64, 65, **layout)
+    tested = _gemm("fp64 NN", 64, 64, 65, pointer_arrays=0x7E0000000000, batch_offset=256, **layout)
+    assert _assert_same_reads(emitted, "fp64 NN", reference, tested, groups=(0, -1), waves=(0, 3), lines=False)
+
+
 # ---- the loop step -----------------------------------------------------------------------------
 
 @pytest.mark.parametrize("lda", [(1 << 24) - 1, 1 << 24, (1 << 24) + 1, (1 << 32) - 1])
