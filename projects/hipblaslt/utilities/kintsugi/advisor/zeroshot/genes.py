@@ -205,7 +205,7 @@ GENES = (
         "adjacent",
         0,
         why="Origami rejects every vector kernel, so the runtime launches the admitted kernel "
-        "of highest tile intensity; a gate keeps a large tile off sizes it would leave idle",
+        "of highest tile intensity; a size predicate keeps a large tile off sizes it would leave idle",
     ),
     Gene("dtl", MODES, ("DirectToLds",), "registry", "any", 0, "DirectToLds", feature=True),
     Gene("dtva", MODES, ("DirectToVgprA",), "registry", "any", False, "DirectToVgprA", True),
@@ -279,9 +279,10 @@ BLIND_RULE = (
     "Kernels whose model inputs agree on every training size (latency, admission, utility, "
     "macro tile and occupancy) form one class. The search uses a class's first-derived member, "
     "so it does not depend on which variants of a kernel exist. The library holds the member "
-    "with the fewest feature genes away from their preferred value (the generator's default "
-    "unless the gene names another with its source). The choice is made on the training sizes, "
-    "before the final test sample is evaluated."
+    "with the fewest searched kernel-feature parameters away from their preferred value (the "
+    "generator's default unless the parameter's entry names another with its source; the matrix "
+    "instruction is not counted). The choice is made on the training sizes, before the final "
+    "test sample is evaluated."
 )
 
 
@@ -289,7 +290,7 @@ def gene(mode, key):
     for item in GENES:
         if item.key == key and mode in item.modes:
             return item
-    raise KeyError(f"{mode} kernels have no gene {key!r}")
+    raise KeyError(f"{mode} kernels have no searched parameter {key!r}")
 
 
 def genes_of(mode):
@@ -306,14 +307,15 @@ EXCLUDED = {
     "intensity band of a vector library's kernel (Synthesis.choose_bands)",
     "AssertAILessThanEqual": "written by the selection, not searched: the arithmetic-intensity "
     "band of a vector library's kernel (Synthesis.choose_bands)",
-    "MacroTile": "a consistency check of the tile the tile genes produce (the generator "
-    "rejects a mismatch); never an input",
+    "MacroTile": "a consistency check of the tile the searched tile parameters produce (the "
+    "generator rejects a mismatch); never an input",
 }
 # Why whole families stay at one value. ``model`` families hold parameters Origami's cost model
 # reads; each such parameter is listed in MODEL_PINNED with its own reason.
 _FAMILIES = {
     "predicate": "a size or stride predicate narrows the requests a kernel serves. A zero-shot "
-    "library serves every packed size, so none is set beyond the gates the genes write",
+    "library serves every packed size, so none is set beyond the size predicates the searched "
+    "parameters write",
     "cache": "a cache-control modifier of loads and stores. The umbrella parameters "
     "(NonTemporal, TemporalHint, NonVolatile) stay automatic, which leaves each tensor's "
     "modifier at the generator's default",
@@ -327,9 +329,10 @@ _FAMILIES = {
     "dispatch": "how workgroups are mapped onto the device. The runtime decides the grid per "
     "request; the stored mapping keeps the generator's default",
     "streamk": "a refinement of a Stream-K kernel (atomics, work stealing, fix-up order, "
-    "XCC mapping). The Stream-K mode is the gene; its refinements keep the generator's default",
-    "mx": "MX operands and scales: owned by the MX stage of the coverage gate, not a choice of "
-    "a plain GEMM kernel",
+    "XCC mapping). The Stream-K mode is the searched parameter; its refinements keep the "
+    "generator's default",
+    "mx": "MX operands and scales: owned by the MX stage of the problem-type coverage check, not "
+    "a choice of a plain GEMM kernel",
     "sparse": "structured-sparse inputs are an excluded problem axis; the kernel side stays off",
     "a2a": "fused all-to-all GEMM is an excluded problem axis; the kernel side stays off",
     "tdm": "the tensor data mover and the GL2 prefetch need capabilities (HasTDM, "
@@ -509,15 +512,15 @@ PINNED = {
 # Parameters Origami's cost model reads that are pinned: each with its own reason.
 MODEL_PINNED = {
     "PrefetchLocalRead": "the generator's default; the read-ahead that matters to the cost is "
-    "PrefetchGlobalRead, which is a gene",
+    "PrefetchGlobalRead, which is searched",
     "PrefetchGL2": "needs the global-prefetch instruction (capability HasGlobalPrefetch); off, "
     "the generator's default",
     "GlobalSplitU": PINNED["GlobalSplitU"][1],
     "GlobalSplitUCoalesced": "orders the workgroups of a fixed split; the split is automatic",
     "GlobalSplitUWorkGroupMappingRoundRobin": "orders the workgroups of a fixed split; the "
     "split is automatic",
-    "BufferLoad": "buffer loads are required by the prefetching read path the genes use (the "
-    "generator refuses BufferLoad off with PrefetchGlobalRead 2)",
+    "BufferLoad": "buffer loads are required by PrefetchGlobalRead 2, a value the search tries "
+    "(the generator refuses BufferLoad off with it)",
     "BufferStore": "buffer stores are required by the split workspace (the generator refuses "
     "BufferStore off with a split)",
     "WorkGroupMapping": "a launch parameter (catalog facet launch): hipBLASLt can override it "
@@ -553,11 +556,11 @@ MODEL_PINNED = {
     "StreamKAtomic": "the generator's default: partial tiles go through the workspace and one "
     "fix-up, not through atomics",
     "StreamKForceDPOnly": "a legacy alias that turns Stream-K 3 into a data-parallel persistent "
-    "kernel; the Stream-K gene names the mode itself",
+    "kernel; the searched Stream-K parameter names the mode itself",
     "VectorWidthA": "automatic for matrix-instruction kernels (the generator derives it from "
-    "the wave tile); a gene of vector kernels",
+    "the wave tile); searched for vector kernels",
     "VectorWidthB": "automatic for matrix-instruction kernels (the generator derives it from "
-    "the wave tile); a gene of vector kernels",
+    "the wave tile); searched for vector kernels",
 }
 # Pins the vector roofline would rank otherwise (``audit_pins`` on a vector type), and why the
 # pin stands. The roofline is a first-order model that no measurement has validated.
@@ -678,7 +681,7 @@ def classify(arch=None):
         roles[name] = role
     if missing:
         raise Unclassified(
-            f"catalog parameters without a role (gene, pinned or excluded): {sorted(missing)}"
+            f"catalog parameters without a role (searched, pinned or excluded): {sorted(missing)}"
         )
     return roles
 
