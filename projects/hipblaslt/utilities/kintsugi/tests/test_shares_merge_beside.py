@@ -3,24 +3,25 @@
 """The merge of a job's shares with check processes beside it is the merge without them.
 
 Where a build states check processes (``coverage.checking``, as the driver's command line
-does), they read and hash the files of the shares, decode their records and copy the
-libraries (``shares._read``, ``shares._copy``); the merge takes every file, record and
-library in the order it always did and decides. The job, the refusals and their order, and
-what exists after a refusal of the check are the ones of a merge that does everything itself.
+does), a check process writes each record of a share down again and hashes it, from the
+bytes the merge read (``shares._recorded``), and check processes copy the libraries
+(``shares._copied``); the merge reads and hashes every file itself, takes every record and
+library in the order it always did, and decides. The job, the refusals and their order are
+the ones of a merge that does everything itself.
 """
 
 import concurrent.futures
+import errno
 import hashlib
-import itertools
 import json
 import multiprocessing
-import re
+import os
+import pickle
 import shutil
-import sys
-import time
 from pathlib import Path
 
 import pytest
+from kintsugi.advisor import jobs
 from kintsugi.advisor.zeroshot import coverage, driver, freeze, provenance, shares
 
 from . import parallel_harness as harness
@@ -39,12 +40,12 @@ from .test_shares_merge import (  # noqa: F401 - no_coverage_cache is a fixture 
     no_coverage_cache,
 )
 
-WAIT = 120  # seconds a test waits for a check process before it fails
-# Check processes are started only on such a Python and with pipes of the usual size; the
-# merge is the plain one elsewhere, and what a test says of the processes is skipped.
+NONCE = "0123456789abcdef"  # the attempt of the share a test of the copy makes by hand
+# Check processes are started only where a pool of them can be (``coverage.poolable``); the
+# merge is the plain one elsewhere, and what a test says of real processes is skipped.
 pooled = pytest.mark.skipif(
-    sys.version_info < coverage.POOLED_PYTHON or coverage._pipe_bytes() < coverage.PIPE_BYTES,
-    reason="no check process is started on a Python older than 3.12 or with small pipes",
+    not coverage.poolable(),
+    reason="no check process is started here (an older Python, small pipes, or a long path)",
 )
 
 
@@ -68,18 +69,17 @@ def stub(monkeypatch):
 
 
 @pytest.fixture
-def made(monkeypatch):
-    """``[what was asked, whether its check process made it]`` of every item a merge
-    handed a check process, in the order it took them."""
-    found, real = [], coverage._Window.made
+def taken(monkeypatch):
+    """``[what was asked, the item, what a check process made of it]`` of every item a
+    loop of a merge took, in the order it took them."""
+    found, real = [], coverage._Window.next
 
-    def watched(self, future):
-        answer = real(self, future)
-        if future is not None:
-            found.append([self.parse.__name__, bool(answer)])
-        return answer
+    def watched(self):
+        state, made = real(self)
+        found.append([self.parse.__name__, state, made])
+        return state, made
 
-    monkeypatch.setattr(coverage._Window, "made", watched)
+    monkeypatch.setattr(coverage._Window, "next", watched)
     return found
 
 
@@ -97,6 +97,59 @@ def pools(monkeypatch):
     return found
 
 
+class Pool:
+    """In place of a pool of check processes: every call is made in this process, in the
+    order the test says. ``hold(data)``: a copy that is made only once ``after(data)`` was
+    true of a copy that has been made (or when the pool is asked to look at its processes,
+    or ends). ``answer(data)``: what a copy answers instead of being made, if not None."""
+
+    hold = after = staticmethod(lambda data: False)
+    answer = staticmethod(lambda data: None)
+    made = None  # the data of the copies, in the order they ended
+
+    def __init__(self, max_workers=None, **options):
+        self.kept = []
+
+    def _make(self, future, function, arguments):
+        copy = function is coverage._answer and arguments[1] is shares._copied
+        said = type(self).answer(arguments[2]) if copy else None
+        try:
+            future.set_result(function(*arguments) if said is None else said)
+        except Exception as error:  # noqa: BLE001 - as a process returns it
+            future.set_exception(error)
+        if copy:
+            type(self).made.append(arguments[2])
+
+    def _release(self):
+        kept, self.kept = self.kept, []
+        for call in kept:
+            self._make(*call)
+
+    def submit(self, function, *arguments):
+        future = concurrent.futures.Future()
+        copy = function is coverage._answer and arguments[1] is shares._copied
+        if copy and type(self).hold(arguments[2]):
+            self.kept.append((future, function, arguments))
+            return future
+        self._make(future, function, arguments)
+        if not copy or type(self).after(arguments[2]):
+            self._release()
+        return future
+
+    def shutdown(self, wait=True, cancel_futures=False):
+        self._release()
+
+
+@pytest.fixture
+def stand_in(monkeypatch):
+    """``Pool`` in place of the pool of check processes, wherever a pool can be made or not:
+    a test orders the copies and what they answer."""
+    monkeypatch.setattr(concurrent.futures, "ProcessPoolExecutor", Pool)
+    monkeypatch.setattr(coverage, "poolable", lambda: True)
+    monkeypatch.setattr(Pool, "made", [])
+    return Pool
+
+
 def _merged(job, of, workers):
     """The merge of ``job`` as the driver's command line makes it: on ``workers`` slots,
     with check processes stated (none with one slot)."""
@@ -111,30 +164,24 @@ def _merged(job, of, workers):
         )
 
 
-def _digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+def _digest(data):
+    return hashlib.sha256(data).hexdigest()
 
 
 def _tree(part):
     """``{name in the job: sha256}`` of every file of the tree of a share."""
     return {
-        path.relative_to(part.tree).as_posix(): _digest(path)
+        path.relative_to(part.tree).as_posix(): _digest(path.read_bytes())
         for path in sorted(part.tree.rglob("*"))
         if path.is_file()
     }
 
 
-def _taken(job, names):
+def _held(job, names):
     """``{name: sha256}`` of the files ``names`` as the job holds them (None: it has none)."""
-    return {name: _digest(job / name) if (job / name).is_file() else None for name in names}
-
-
-def _published(part):
-    """``{name in the job: sha256}`` of every file the libraries of a share wrote."""
     return {
-        name: sha256
-        for row in _outcome(part)["libraries"]
-        for name, sha256 in _record(part, row)["written"].items()
+        name: _digest((job / name).read_bytes()) if (job / name).is_file() else None
+        for name in names
     }
 
 
@@ -146,191 +193,300 @@ def _refusal(job, of, workers):
     return str(refused.value)
 
 
+# --- the job ------------------------------------------------------------------------------------
+
+
 @pooled
-def test_a_merge_is_the_same_job_on_one_slot_and_with_check_processes(tmp_path, stub, made, pools):
+def test_a_merge_is_the_same_job_on_one_slot_and_with_check_processes(tmp_path, stub, taken, pools):
     single = harness.build(tmp_path / "single" / "job", 12)
     job = tmp_path / "merged" / "job"
     parts = [_share(job, share, 2)[0] for share in (1, 2)]
     trees = {name: sha256 for part in parts for name, sha256 in _tree(part).items()}
-    stated = {name: sha256 for part in parts for name, sha256 in _published(part).items()}
-    assert stated.items() <= trees.items()
     found = {}
     for workers in (1, 2, 6):
-        del made[:], pools[:]
+        del taken[:], pools[:]
         result = _merged(job, 2, workers)
         assert freeze.verify(job)["status"] == "verified"
-        found[workers] = (_comparable(result), _taken(job, trees), list(made), list(pools))
+        found[workers] = (
+            _comparable(result),
+            _held(job, trees),
+            result["shards"],
+            [item for item in taken if item[0] in ("_recorded", "_copied")],
+            list(pools),
+        )
         # A job is made once: this one is moved out of the way of the next merge.
         job.rename(tmp_path / "merged" / f"on-{workers}")
-    # The job of one host, whatever read, decoded and copied; and every file of the
-    # shares' trees is in the job with the bytes its share holds.
+    # The job of one host, whatever wrote the records down and copied; every file of the
+    # shares' trees is in the job with the bytes its share holds; and the job says the
+    # same of its shares (the attempts taken, their digests, how many were complete).
     for workers in found:
         assert found[workers][0] == _comparable(single), workers
         assert found[workers][1] == trees, workers
-    # One slot states no check process: the merge read and copied everything itself.
-    assert found[1][2] == [] and found[1][3] == []
+        assert found[workers][2] == found[1][2], workers
+    # One slot states no check process: the merge made every digest and every copy itself.
+    assert all(not made for _, _, made in found[1][3]) and found[1][4] == []
     for workers in (2, 6):
-        sizes = found[workers][3]
-        asked = [item for item in found[workers][2] if item[0] in ("_read", "_copy")]
-        # Every chunk of files and records that was read ahead, of both shares, and
-        # every library that was copied, was a check process's.
-        assert all(beside for _, beside in asked)
-        assert sum(name == "_copy" for name, _ in asked) >= 12
-        assert sum(name == "_read" for name, _ in asked) >= 2
+        items, sizes = found[workers][3], found[workers][4]
+        # The record of every library of both shares was written down by a check process,
+        # and every library was copied by one, without a problem.
+        recorded = {state for name, state, made in items if name == "_recorded" and made}
+        assert recorded == set(range(12))
+        assert all(made and made[0] for name, _, made in items if name == "_recorded")
+        copied = [(state, made) for name, state, made in items if name == "_copied" and state[3]]
+        assert len([state for state, _ in copied if state[2] is not None]) == 12
+        assert all(state[4] and made and made[0][1] is None for state, made in copied)
+        assert [made[0][0] for state, made in copied] == [len(state[3]) for state, _ in copied]
         # Never more check processes than the build has slots.
         assert sizes and max(sizes) <= workers, sizes
 
 
+# --- the check ----------------------------------------------------------------------------------
+
+
 @pooled
-def test_the_first_changed_library_in_plan_order_ends_the_merge_whatever_ended_first(
-    tmp_path, stub, monkeypatch
-):
-    """Two libraries change after the check. The check process of the later one has ended
-    before the earlier one is taken: the merge still ends on the earlier one's file, with
-    the words of a merge without check processes, and neither changed file is in the job."""
-    job = tmp_path / "job"
-    part, _ = _share(job, 1, 1)
-    rows = [row for row in _outcome(part)["libraries"] if _record(part, row).get("logic_file")]
-    early, late = rows[0], rows[1]
-    assert 0 < late["task"] - early["task"] < 8  # the later one is copied ahead
-    logic = [Path(_record(part, row)["logic_file"]).relative_to(job).as_posix() for row in rows[:2]]
-    keys = [frozenset(_record(part, row)["written"]) for row in (early, late)]
-    kept = [(part.tree / name).read_bytes() for name in logic]
-    make, hand, take = shares.Merge.make, coverage._Window.hand, coverage._Window.made
-    futures, waited = {}, []
-
-    def changed(self):
-        make(self)
-        for name, data in zip(logic, kept):
-            (part.tree / name).write_bytes(data + b"# later\n")
-
-    def handed(self, data):
-        future = hand(self, data)
-        if self.parse is shares._copy and data is not None:
-            futures[frozenset(name for name, _ in data[5])] = future
-        return future
-
-    def taken(self, future):
-        if future is not None and future is futures.get(keys[0]):
-            later, deadline = futures[keys[1]], time.monotonic() + WAIT
-            while not later.done() and time.monotonic() < deadline:
-                time.sleep(0.01)
-            waited.append(later.done())
-        return take(self, future)
-
-    monkeypatch.setattr(shares.Merge, "make", changed)
-    monkeypatch.setattr(coverage._Window, "hand", handed)
-    monkeypatch.setattr(coverage._Window, "made", taken)
-    said = f"{re.escape(logic[0])} of share 1 changed while the job was merged: remove"
-    with pytest.raises(shares.ShareError, match=said) as beside:
-        _merged(job, 1, 8)
-    assert waited == [True]
-    # What it made is no job, and holds neither file with bytes its record does not state.
-    assert job.is_dir() and not (job / "zero-shot-job.json").exists()
-    assert not (job / logic[0]).exists() and not (job / logic[1]).exists()
-    assert freeze.verify(job)["status"] == "not frozen"
-    # Every library before the refused one is in the job whole, as without check processes.
-    stated = _published(part)
-    before = [row for row in _outcome(part)["libraries"] if row["task"] < early["task"]]
-    for row in before:
-        names = _record(part, row)["written"]
-        assert _taken(job, names) == {name: stated[name] for name in names}
-    # Without check processes: the same words, and the same two files left out.
-    shutil.rmtree(job)
-    for name, data in zip(logic, kept):
-        (part.tree / name).write_bytes(data)
-    with pytest.raises(shares.ShareError, match=said) as alone:
-        _merged(job, 1, 1)
-    assert str(alone.value) == str(beside.value)
-    assert not (job / logic[0]).exists() and not (job / logic[1]).exists()
-    # As it was, the share is merged.
-    shutil.rmtree(job)
-    monkeypatch.setattr(shares.Merge, "make", make)
-    for name, data in zip(logic, kept):
-        (part.tree / name).write_bytes(data)
-    assert freeze.verify(Path(_merged(job, 1, 8)["out_dir"]))["status"] == "verified"
-
-
 def test_the_first_refusal_of_the_check_is_the_one_of_a_merge_without_check_processes(
-    tmp_path, stub
+    tmp_path, stub, taken, pools
 ):
-    """Two files, then two records, of one share are not what its outcome and its plan
-    state. With and without check processes the merge names the same one, the first in the
-    order the check has always had, and creates nothing."""
+    """What a share holds is not what its outcome and its plan state: two files, then one
+    record that is not the record file its library wrote, then two records of other
+    libraries. With and without check processes the merge names the same one, the first
+    in the order the check has always had, and creates nothing."""
     job = tmp_path / "job"
     part, _ = _share(job, 1, 1)
     path = part.root / shares.OUTCOME
     kept = path.read_bytes()
     rows = [row for row in json.loads(kept)["libraries"] if _record(part, row).get("logic_file")]
+    originals = {index: (part.root / rows[index]["record"]).read_bytes() for index in (0, 1)}
+
+    def both():
+        said = {workers: _refusal(job, 1, workers) for workers in (1, 8)}
+        assert said[1] == said[8]
+        return said[1]
+
+    def rewritten(changes):
+        """The records of ``rows`` changed (``{row index: change of the record}``), each
+        listed in the outcome with the digest of what it now holds."""
+        outcome = json.loads(kept)
+        for index, change in changes.items():
+            record = coverage._decode(json.loads(originals[index]))
+            change(record)
+            data = json.dumps(coverage._encode(record)).encode()
+            (part.root / rows[index]["record"]).write_bytes(data)
+            outcome["files"][rows[index]["record"]]["sha256"] = _digest(data)
+        path.write_text(json.dumps(outcome))
+
     # Two files of two libraries with other bytes: the first by its name.
     files = [Path(_record(part, row)["logic_file"]).relative_to(job).as_posix() for row in rows[:2]]
     bytes_of = {name: (part.tree / name).read_bytes() for name in files}
     for name, data in bytes_of.items():
         (part.tree / name).write_bytes(data + b"# other\n")
-    said = {workers: _refusal(job, 1, workers) for workers in (1, 8)}
-    assert said[1] == said[8]
-    assert (
-        f"{min(_in(part, name) for name in files)} is not the bytes its outcome states" in said[1]
-    )
+    first = min(_in(part, name) for name in files)
+    assert f"{first} is not the bytes its outcome states" in both()
     for name, data in bytes_of.items():
         (part.tree / name).write_bytes(data)
-    # Two records, each listed with the digest of what it now holds: the earlier one in
-    # plan order is of another library, the later one is no JSON.
-    outcome = json.loads(kept)
-    for row, data in ((rows[0], None), (rows[1], b"{no json")):
-        copy = part.root / row["record"]
-        if data is None:
-            record = dict(coverage._decode(json.loads(copy.read_bytes())), type="another")
-            data = json.dumps(coverage._encode(record)).encode()
-        copy.write_bytes(data)
-        outcome["files"][row["record"]]["sha256"] = hashlib.sha256(data).hexdigest()
-    path.write_text(json.dumps(outcome))
+    # A record that says one thing more than the record file its library wrote: only the
+    # digest of what it is written down as tells. A check process made that digest.
+    del taken[:], pools[:]
+    rewritten({1: lambda record: record.update(more="said")})
+    assert "its record is not the record file it wrote" in both()
+    made = [made for name, state, made in taken if name == "_recorded" and state == rows[1]["task"]]
+    assert pools and made[-1] and len(made[-1][0]) == 64
+    # Two records of other libraries: the earlier one in plan order is named.
     assert rows[0]["task"] < rows[1]["task"]
-    said = {workers: _refusal(job, 1, workers) for workers in (1, 8)}
-    assert said[1] == said[8]
-    assert f"its record of library {rows[0]['task']} is of another library" in said[1]
-    assert "cannot be read" not in said[1]
+    rewritten({0: lambda r: r.update(type="another"), 1: lambda r: r.update(layout="another")})
+    assert f"its record of library {rows[0]['task']} is of another library" in both()
+    for index, data in originals.items():
+        (part.root / rows[index]["record"]).write_bytes(data)
+    path.write_bytes(kept)
+    assert freeze.verify(Path(_merged(job, 1, 8)["out_dir"]))["status"] == "verified"
+
+
+# --- the copy -----------------------------------------------------------------------------------
+
+
+def _checked(tmp_path, libraries, left=None):
+    """A merge that has checked the one share of its job and made the job: the share's tree
+    holds the files of ``libraries`` (``{name: bytes}`` of each, in plan order) and
+    ``left``, and nothing else is of it. ``(merge, tree)``."""
+    job = tmp_path / "job"
+    merge = shares.Merge(job, 1)
+    tree = shares.home(job) / "1-of-1" / NONCE / shares.TREE / job.name
+    for name, data in [item for files in [*libraries, left or {}] for item in files.items()]:
+        (tree / name).parent.mkdir(parents=True, exist_ok=True)
+        (tree / name).write_bytes(data)
+    merge.tasks = [("a type", f"layout {number}") for number in range(len(libraries))]
+    merge._taken = {
+        1: {
+            "place": merge._steps(1, NONCE),
+            "libraries": [
+                (number, {"library": number}, {name: _digest(data) for name, data in files.items()})
+                for number, files in enumerate(libraries)
+            ],
+            "left": {name: _digest(data) for name, data in (left or {}).items()},
+        }
+    }
+    os.mkdir(job)
+    return merge, tree
+
+
+def _take(merge, workers=4, cancelled=None):
+    """``merge.take()`` as a build of the driver's command line makes it on ``workers``
+    slots; None: with nothing stated."""
+    if workers is None:
+        return merge.take()
+    with coverage.beside(), coverage.checking(workers, cancelled):
+        return merge.take()
+
+
+def _names(data):
+    """The names of the files a copy was handed."""
+    return [name for name, _ in data[5]]
+
+
+LIBRARIES = [
+    {f"a/x{number}.yaml": b"x%d" % number, f"a/r{number}.json": b"r"} for number in range(5)
+]
+
+
+def test_the_copy_of_a_checked_share_is_the_same_files_with_and_without_check_processes(
+    tmp_path, stand_in
+):
+    whole = {name: _digest(data) for files in LIBRARIES for name, data in files.items()}
+    whole["left.txt"] = _digest(b"left")
+    for count, workers in enumerate((None, 4)):
+        merge, _ = _checked(tmp_path / str(count), LIBRARIES, {"left.txt": b"left"})
+        assert _take(merge, workers) == [{"library": number} for number in range(5)]
+        assert _held(merge.job, whole) == whole
+        there = sorted(p.relative_to(merge.job).as_posix() for p in merge.job.rglob("*.*"))
+        assert there == sorted(whole)
+    # With check processes every library, and what else the tree holds, was a copy of one.
+    assert [_names(data) for data in stand_in.made] == [
+        *(sorted(files) for files in LIBRARIES),
+        ["left.txt"],
+    ]
+
+
+def test_the_first_changed_library_in_plan_order_ends_the_merge_whatever_ended_first(
+    tmp_path, stand_in, monkeypatch
+):
+    """Two libraries change after the check. The copy of the later one ends before the copy
+    of the earlier one, and both before the merge takes either: the merge still ends on
+    the earlier one's file, with the words of a merge without check processes, and
+    neither changed file is in the job."""
+    said = {}
+    for workers in (None, 4):
+        merge, tree = _checked(tmp_path / str(workers), LIBRARIES)
+        for number in (1, 2):
+            (tree / f"a/x{number}.yaml").write_bytes(b"changed")
+        monkeypatch.setattr(stand_in, "hold", lambda data: "a/x1.yaml" in _names(data))
+        monkeypatch.setattr(stand_in, "after", lambda data: "a/x2.yaml" in _names(data))
+        monkeypatch.setattr(stand_in, "made", [])
+        with pytest.raises(shares.ShareError) as refused:
+            _take(merge, workers)
+        said[workers] = str(refused.value).replace(str(tmp_path / str(workers)), "")
+        assert "a/x1.yaml of share 1 changed while the job was merged: remove" in said[workers]
+        assert not (merge.job / "a/x1.yaml").exists() and not (merge.job / "a/x2.yaml").exists()
+        # The library before it is in the job whole.
+        assert _held(merge.job, LIBRARIES[0]) == {n: _digest(d) for n, d in LIBRARIES[0].items()}
+        if workers:  # the later library's copy ended first, and before the merge took any
+            ended = [_names(data)[0] for data in stand_in.made]
+            assert ended.index("a/r2.json") < ended.index("a/r1.json")
+        else:  # by itself the merge copies nothing after the one it ends on
+            assert not (merge.job / "a/r2.json").exists()
+    assert said[None] == said[4]
+
+
+def test_a_file_two_libraries_name_is_made_by_the_earlier_one_whatever_ends_first(
+    tmp_path, stand_in
+):
+    """Libraries 0 and 2 name one file, and so do 1 and 3. Only the earlier of each pair is
+    handed to a check process; the later one is copied by the merge in its turn, which
+    finds the file there: the error names the same file with and without check processes."""
+    libraries = [{"a/x.yaml": b"x"}, {"a/y.yaml": b"y"}, {"a/x.yaml": b"x"}, {"a/y.yaml": b"y"}]
+    for workers in (None, 4):
+        merge, _ = _checked(tmp_path / str(workers), libraries)
+        with pytest.raises(FileExistsError) as refused:
+            _take(merge, workers)
+        assert refused.value.filename == str(merge.job / "a/x.yaml")
+        assert (merge.job / "a/y.yaml").read_bytes() == b"y"
+    assert [_names(data) for data in stand_in.made] == [["a/x.yaml"], ["a/y.yaml"]]
+
+
+def test_a_copy_that_does_not_say_what_it_copied_ends_the_merge(tmp_path, stand_in, monkeypatch):
+    """A check process that is asked for a copy and answers nothing, or was interrupted:
+    the merge ends, and copies nothing of that library itself. What the file system said
+    to a copy is raised as it was. A job that was cancelled is cancelled."""
+
+    def taking(name, answer):
+        """A checked share whose second library's copy answers ``answer(merge, audit)``."""
+        merge, _ = _checked(tmp_path / name, LIBRARIES)
+        audit = {"pid": os.getpid(), "events": 0, "paths": [], "violations": []}
+        monkeypatch.setattr(
+            stand_in,
+            "answer",
+            lambda data: answer(merge, audit) if "a/x1.yaml" in _names(data) else None,
+        )
+        return merge
+
+    def said(value):
+        """As ``coverage._answer`` returns the parse ``value`` of a check process."""
+        return coverage._fingerprint(), pickle.dumps(value)
+
+    # No answer at all: the merge does not copy the library itself.
+    merge = taking("unsaid", lambda merge, audit: (None, audit))
+    with pytest.raises(shares.ShareError, match="did not say what it copied of share 1") as lost:
+        _take(merge)
+    assert "(from a/r1.json on)" in str(lost.value) and f"remove {merge.job}" in str(lost.value)
+    assert not (merge.job / "a/x1.yaml").exists() and not (merge.job / "a/r1.json").exists()
+    assert (merge.job / "a/x0.yaml").read_bytes() == b"x0"
+    # Interrupted after its first file: the same, from the file it was at.
+    merge = taking("interrupted", lambda merge, audit: (said((1, ["interrupted"])), audit))
+    with pytest.raises(shares.ShareError, match=r"did not say .* \(from a/x1.yaml on\)"):
+        _take(merge)
+    # The file system refused a copy: the error it gave, with its number and its path.
+    merge = taking(
+        "full",
+        lambda merge, audit: (
+            said((1, ["error", errno.ENOSPC, "no room", str(merge.job / "a/x1.yaml")])),
+            audit,
+        ),
+    )
+    with pytest.raises(OSError) as refused:
+        _take(merge)
+    assert (refused.value.errno, refused.value.strerror) == (errno.ENOSPC, "no room")
+    assert refused.value.filename == str(merge.job / "a/x1.yaml")
+    # A file of that name is in the job: the error a copy by the merge itself gives.
+    merge = taking("there", lambda merge, audit: None)  # the copy is made, and finds it
+    (merge.job / "a").mkdir()
+    (merge.job / "a/x1.yaml").write_bytes(b"another's")
+    with pytest.raises(FileExistsError) as refused:
+        _take(merge)
+    assert refused.value.filename == str(merge.job / "a/x1.yaml")
+    assert (merge.job / "a/x1.yaml").read_bytes() == b"another's"
+    # The job is cancelled while the copy is under way: its answer is not taken.
+    flag = []
+    merge = taking("cancelled", lambda merge, audit: (flag.append(1), (None, audit))[1])
+    with pytest.raises(jobs.Cancelled):
+        _take(merge, cancelled=lambda: bool(flag))
+    assert not (merge.job / "a/x1.yaml").exists()
 
 
 @pooled
-def test_what_a_check_process_did_not_answer_is_made_by_the_merge_itself(
-    tmp_path, stub, monkeypatch
-):
-    """Every other answer of a check process is lost after its process has ended: the
-    merge reads those files itself, and takes what such a process copied only where the
-    job holds the bytes stated for it. A file that was not written whole ends the merge."""
-    single = harness.build(tmp_path / "single" / "job", 12)
-    job = tmp_path / "merged" / "job"
-    part, _ = _share(job, 1, 1)
-    take, count = coverage._Window.next, itertools.count()
+def test_check_processes_copy_a_checked_share_as_the_merge_does(tmp_path):
+    """Real check processes: the same files, and a changed library ends the merge on its
+    file."""
+    whole = {name: _digest(data) for files in LIBRARIES for name, data in files.items()}
+    merge, tree = _checked(tmp_path / "whole", LIBRARIES)
+    assert len(_take(merge)) == 5 and _held(merge.job, whole) == whole
+    merge, tree = _checked(tmp_path / "changed", LIBRARIES)
+    (tree / "a/x3.yaml").write_bytes(b"changed")
+    with pytest.raises(shares.ShareError, match="a/x3.yaml of share 1 changed while the job"):
+        _take(merge)
+    assert not (merge.job / "a/x3.yaml").exists()
+    shutil.rmtree(merge.job)
 
-    def lost(self):
-        state, answer = take(self)
-        return state, (() if next(count) % 2 else answer)
 
-    monkeypatch.setattr(coverage._Window, "next", lost)
-    result = _merged(job, 1, 8)
-    assert next(count) > 12  # answers of both loops were lost
-    assert _comparable(result) == _comparable(single)
-    assert _taken(job, _tree(part)) == _tree(part) and freeze.verify(job)["status"] == "verified"
-    job.rename(tmp_path / "merged" / "whole")
-    # The first library a check process copied is not heard of, and one of its files is
-    # cut short before the merge looks.
-    cut = []
-
-    def partial(self):
-        state, answer = take(self)
-        if self.parse is shares._copy and answer and not cut:
-            cut.append(state[2][5][0][0])
-            (job / cut[0]).write_bytes(b"")
-            return state, ()
-        return state, answer
-
-    monkeypatch.setattr(coverage._Window, "next", partial)
-    with pytest.raises(shares.ShareError, match="was not written whole by a process of") as said:
-        _merged(job, 1, 8)
-    assert cut and str(said.value).startswith(f"{cut[0]} was not written whole")
-    assert (job / cut[0]).read_bytes() == b"" and not (job / "zero-shot-job.json").exists()
+# --- the session's audit ------------------------------------------------------------------------
 
 
 @pooled
@@ -340,8 +496,7 @@ def test_the_session_audit_of_a_merge_with_check_processes_holds_the_paths_of_on
     """The driver's own command merges the same shares with check processes and then on
     one slot. Each check process ran under the session guard's rules, is listed in the
     session's audit, complete and without a refusal, and what it opened is counted there:
-    the audit holds every path of the merge that did everything itself, and no other path
-    of the job or of its shares."""
+    the two audits hold the same paths of the job and of its shares."""
     fakes.install(monkeypatch, labels=("a", "b"))
     fakes.machine(monkeypatch)
     monkeypatch.setattr(fakes.Pool, "worker", _staged(fakes.Pool.worker))
@@ -360,7 +515,11 @@ def test_the_session_audit_of_a_merge_with_check_processes_holds_the_paths_of_on
         assert freeze.verify(out)["status"] == "verified"
         audits.append(json.loads((out / "library-free-audit.json").read_text()))
         copies.append(
-            {p.relative_to(out).as_posix(): _digest(p) for p in out.glob("*/*") if p.is_file()}
+            {
+                path.relative_to(out).as_posix(): _digest(path.read_bytes())
+                for path in out.glob("*/*")
+                if path.is_file()
+            }
         )
         out.rename(tmp_path / f"on-{workers}")
     beside, alone = audits
@@ -370,6 +529,9 @@ def test_the_session_audit_of_a_merge_with_check_processes_holds_the_paths_of_on
     assert "child_processes" not in alone
     children = beside["child_processes"]
     assert children and all(child["complete"] and not child["violations"] for child in children)
-    more = set(beside["paths"]) - set(alone["paths"])
-    assert set(alone["paths"]) <= set(beside["paths"])
-    assert not sorted(path for path in more if path.startswith(str(tmp_path)))
+    # The copies were made under guards that reported: their opens are in the session's
+    # count, and the session holds the paths of the job and of its shares that a merge
+    # which opened them all itself holds, and no other.
+    assert sum(child["events_checked"] for child in children) > 0
+    here = [{path for path in audit["paths"] if path.startswith(str(tmp_path))} for audit in audits]
+    assert here[0] == here[1] and any(str(shares.home(out)) in path for path in here[0])

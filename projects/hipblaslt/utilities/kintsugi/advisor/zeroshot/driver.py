@@ -1100,8 +1100,6 @@ def build_all(
     )
     stages.lap("synthesis", workers=workers, libraries=count)
     records = []
-    # What a loop of this build that states check processes claims of its slots.
-    slots = (lambda most: budget.slots(min(most, workers))) if workers > 1 else None
 
     def given_to(label, layout, given, common):
         """The MX plan of a library, if it has one, and what its worker is given."""
@@ -1180,17 +1178,19 @@ def build_all(
                 "libraries": [_summary(record) for _, record in share.records],
             }
         # Under the driver's command line (``coverage.beside``) check processes on the build's
-        # slots read the shares and copy the libraries beside the merge, which takes each in
-        # plan order and decides.
+        # slots write the records of the shares down again beside the check and copy the
+        # libraries beside the merge, which takes each in plan order and decides. Their
+        # claim on the slots waits no longer than the job runs.
+        claim = (lambda most: budget.slots(min(most, workers), cancelled)) if workers > 1 else None
         try:
-            with coverage.checking(slots, cancelled):
+            with coverage.checking(claim, cancelled):
                 merge.check()  # every share whole and of this plan, before anything is created
         finally:
             for note in merge.notes:  # what was passed over or not read, also when refused
                 progress(note)
         merge.make()
         (out_dir / "scope.json").write_text(json.dumps(scope, indent=1) + "\n")
-        with coverage.checking(slots, cancelled):
+        with coverage.checking(claim, cancelled):
             records += merge.take()
     if selection:
         # Synthesis may have dropped the epilogue a form was left to: plan again against the
@@ -1272,6 +1272,7 @@ def build_all(
     # Under the driver's command line (``coverage.beside``) the gate and the freeze read the
     # logic files a few rows ahead of the row they judge and have them parsed meanwhile by
     # check processes on the build's slots, within its worker count.
+    slots = (lambda most: budget.slots(min(most, workers))) if workers > 1 else None
     with coverage.checking(slots, cancelled):
         gate = coverage.report(
             arch,
