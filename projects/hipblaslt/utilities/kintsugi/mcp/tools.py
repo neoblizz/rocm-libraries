@@ -1132,9 +1132,7 @@ class Handlers:
             if not request.questions:
                 result["data_types"] = {
                     "served": [v["type"] for v in served],
-                    "origami_unscoreable": [
-                        v["type"] for v in served if not v["origami_scoreable"]
-                    ],
+                    "origami_unscoreable": [v["type"] for v in served if _unscoreable(v)],
                     "not_served": [
                         {"type": v["type"], "status": v["status"], "reason": v["reason"]}
                         for v in not_served
@@ -1736,6 +1734,16 @@ def _variant_gate(arch, forms, include_probes=False):
     if forms:
         options["forms"] = forms
     return options
+
+
+def _unscoreable(row):
+    """Whether a served layout of a matrix row takes kernels Origami does not score. A layout
+    verdict that carries no flag has the row's."""
+    return any(
+        not (v["origami_scoreable"] if "origami_scoreable" in v else row["origami_scoreable"])
+        for v in row["layouts"].values()
+        if v["status"] == "served"
+    )
 
 
 def _effective_request(selection, served):
