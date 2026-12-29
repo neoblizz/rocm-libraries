@@ -435,7 +435,7 @@ class Synthesis:
         )
         if not certificate.legal:
             return {"status": "refused", "reason": str(certificate.reasons[:1])[:160]}
-        why = self.oracle.assembles(certificate)
+        why = self._assembles(certificate)
         if why is not None:
             return {"status": "not assembled", "reason": why}
         result = self.scorer.probe(runtime_fields(self._stored(certificate)), dict(MODE_PROBE))
@@ -481,8 +481,30 @@ class Synthesis:
         spread = seeds[:: max(1, len(seeds) // (6 * references))]
         legal = [g for g, c in zip(spread, self._derive(spread)) if c.legal]
         picks = legal[:: max(1, len(legal) // references)][:references]
-        self.space.probe(picks, self._derive, self.oracle.assembles, wider=legal)
+        self.space.probe(picks, *self._probing(), wider=legal)
         return self.space.record()
+
+    def _probing(self):
+        """``(derive, assembles)`` as ``Space.probe`` takes them. With helpers they carry what
+        lets the probe ask in batches: ``assembles.many`` has kernels assembled side by side,
+        and ``derive.settle`` puts what the batches derived in the order a probe that asks one
+        request at a time caches it (``Oracle.in_order``)."""
+        if self.helpers is None:
+            return self._derive, self._assembles
+        start = len(self.oracle.cache)
+        instruction = self.instruction if self.mode == "mi" else None
+
+        def derive(genomes):
+            return self._derive(genomes)
+
+        def assembles(certificate):
+            return self._assembles(certificate)
+
+        derive.settle = lambda genomes: self.oracle.in_order(
+            start, self.params(genomes, instruction, search=True)
+        )
+        assembles.many = self._assemble_many
+        return derive, assembles
 
     def audit_pins(self, references=2, sizes=32, names=None, isolate=False):
         """``genes.audit_pins`` on this target: every other value of each pinned parameter on
@@ -575,6 +597,11 @@ class Synthesis:
                 certificate = oracle._derive(certificate.genome)
             oracle.derived, oracle.codegens = counts
         return oracle.assembles(certificate)
+
+    def _assemble_many(self, certificates):
+        """``_assembles`` of each of ``certificates``, in their order: side by side with the
+        helpers of this search's oracle (``Oracle.assemble_many``)."""
+        return self.oracle.assemble_many(certificates, self._assembles)
 
     def blind(self):
         """Where the cost model could not tell kernels apart: classes with more than one member
@@ -1051,12 +1078,22 @@ class Synthesis:
         """Derive ``genomes``; score the new legal ones on the training sizes. Returns rows."""
         genomes, params = self.requests(genomes)
         certificates = self.oracle.derive_many(params)
+        assembles = self._assembles
+        if self.helpers is not None and self.space is not None and self.space.fragile:
+            # With helpers the kernels the loop below has assembled are assembled side by
+            # side before it: ``wanted`` collects them, and the loop takes their verdicts.
+            wanted = []
+            for certificate in certificates:
+                if certificate.legal:
+                    self.space.unassembled(certificate, wanted.append)
+            verdicts = dict(zip(map(id, wanted), self._assemble_many(wanted)))
+            assembles = lambda certificate: verdicts[id(certificate)]  # noqa: E731
         new, rows = [], []
         for genome, certificate in zip(genomes, certificates):
             reasons = certificate.reasons
             unassembled = None
             if certificate.legal and self.space is not None and self.space.fragile:
-                unassembled = self.space.unassembled(certificate, self._assembles)
+                unassembled = self.space.unassembled(certificate, assembles)
             if unassembled:
                 self.refused += 1
                 self.refusals[unassembled[:90]] = self.refusals.get(unassembled[:90], 0) + 1
@@ -1722,9 +1759,9 @@ def synthesize(
 ):
     """Synthesize, verify and write one library. Returns the result record (JSON-ready).
 
-    ``helpers`` (``helpers.HelperPool``): processes that derive candidates and score large
-    requests (``score_helpers``) beside this one once the library's oracle is settled. The
-    record is the same with or without them; the caller closes the pool.
+    ``helpers`` (``helpers.HelperPool``): processes that derive and assemble candidates and
+    score large requests (``score_helpers``) beside this one once the library's oracle is
+    settled. The record is the same with or without them; the caller closes the pool.
 
     ``always_on`` (``always_on.parse``): ``in_process`` pins are set on every candidate; with
     ``post_selection`` the type is synthesized without the epilogue and the patterns are
@@ -1845,13 +1882,12 @@ def _synthesize(
     record["seeding"] = synth.choose_mode()
     stages.lap("sizes")
     # The gene space and the seeds come before the sizes: the floor of the size domain asks
-    # the seeds themselves, so no seed kernel is below it. The space's probe assembles
-    # kernels, which needs their Solutions: it runs before helpers derive (a helper's
-    # certificate carries none).
-    genes = synth.open_space()
+    # the seeds themselves, so no seed kernel is below it. The helpers come before the space:
+    # its probe asks them in batches, and they assemble the kernels it has assembled.
     if helpers is not None:
         synth.oracle.use_helpers(helpers)
         synth.helpers = helpers
+    genes = synth.open_space()
     synth.seeds = seeds = synth.starting_seeds()
     synth.make_sizes()
     record["sizes"] = {
