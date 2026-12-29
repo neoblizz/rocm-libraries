@@ -574,7 +574,15 @@ def main(argv=None):
         except ValueError as error:
             raise SystemExit(f"hipblaslt-kintsugi mcp: {error}") from None
 
+    def set_coverage_cache():
+        # Every server answers kintsugi_type_coverage, library-free or not.
+        if options.coverage_cache:
+            from ..advisor.zeroshot import coverage
+
+            coverage.set_cache_dir(options.coverage_cache.resolve())
+
     if not options.library_free:
+        set_coverage_cache()
         server.evaluation_methodology = methodology()
         server.serve(sys.stdin.buffer, protocol)
         return 0
@@ -588,10 +596,7 @@ def main(argv=None):
     earlier = existing_children(server.work_dir)
     denied = [server.logic_root or os.environ.get("KINTSUGI_LOGIC_ROOT"), *earlier]
     server.provenance = provenance.base(library_free=True, deny_roots=denied)  # before the guard
-    if options.coverage_cache:
-        from ..advisor.zeroshot import coverage
-
-        coverage.set_cache_dir(options.coverage_cache.resolve())
+    set_coverage_cache()
     guard = LibraryFree(
         denied_roots=denied,
         allowed_roots=[server.work_dir],
