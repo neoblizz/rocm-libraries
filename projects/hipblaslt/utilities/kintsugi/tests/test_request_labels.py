@@ -6,6 +6,8 @@ never another type: in a description (``f8xb8->f16/f32``) and in the four type f
 label's own words. The labels are those of TensileLite's typed-GEMM table as
 ``coverage.candidates`` writes them; the server's matrix is a CPU fake that serves them all."""
 
+import re
+
 import pytest
 from kintsugi.advisor import spec
 from kintsugi.advisor.zeroshot import coverage, shapes
@@ -182,8 +184,12 @@ def test_a_type_beside_a_label_must_agree_with_it(server):
     stray = read(description=f"int8. {sentence(OCP)}")
     assert any("no unambiguous role" in q for q in stray.questions)
     # A type key the text names is still read: the label does not stand in for its value.
-    keyed = parse(server, description=f"{sentence(OCP)} with DataTypeB b8")
+    keyed = parse(server, description=f"{sentence(OCP)} with DataTypeB q8")
     assert not keyed["ready"] and any("DataTypeB" in q for q in keyed["questions"])
+    # A value the labels spell is read beside a label: b8 is bf8, and the label's B is fp8.
+    valued = parse(server, description=f"{sentence(OCP)} with DataTypeB b8")
+    assert not valued["ready"] and served(valued) == []
+    assert "The description gives two values for b_type. Which type?" in valued["questions"]
     # A structured field that differs from the label is a conflict, as with any description.
     parsed = parse(server, description=sentence(OCP), d_type="fp16")
     assert not parsed["ready"] and any("d_type conflicts" in q for q in parsed["questions"])
@@ -293,7 +299,197 @@ def test_the_complex_types_are_field_values_as_their_labels_spell_them(word, cha
     assert any("Which input data type" in q for q in plain.questions)
 
 
-# --- the arrow as one character, and the FNUZ words of a label in a sentence -------------------
+# --- a pair with blanks around its x, and an input joined to a label by a sign ---------------
+
+
+def _pair(text):
+    """The label a joined text would be with x for its sign, and the row of its second input."""
+    inputs, rest = re.sub(r"\s", "", text).split("->")
+    words = re.split(r"[x\u00d7*+&/-]", inputs)
+    return f"{'x'.join(words)}->{rest}", f"{words[-1]}->{rest}"
+
+
+def test_a_pair_written_with_blanks_around_its_x_is_that_pair(server):
+    pairs = [label for label in coverage.candidates() if "x" in label.split("->")[0]]
+    assert "b8xf8->f16/f32" in pairs and len(pairs) >= 8
+    for label in pairs:
+        (a, b), rest = label.split("->")[0].split("x"), label.split("->")[1]
+        for text in (f"{a} x {b}->{rest}", f"{a} x {b} -> {rest}", f"{a}x {b}->{rest}"):
+            assert _pair(text)[0] == label
+            request = read(description=sentence(text))
+            assert types_of(request) == stated(label) and request.label == label, text
+            assert request.questions == [], (text, request.questions)
+            parsed = parse(server, description=sentence(text))
+            assert parsed["ready"] and served(parsed) == [label], (text, parsed.get("questions"))
+
+
+@pytest.mark.parametrize(
+    "text,with_x",
+    [
+        ("b8 x f8 -> f16/f32", True),
+        ("f8n x b8n->bf16/f32", True),
+        ("f8 x b8->f8/f32", True),
+        ("f8x b8->f16/f32", True),
+        ("b8\u00d7f8->f32/f32", False),  # a multiplication sign
+        ("b8-f8->f32/f32", False),
+        ("b8 \u00d7 f8 -> f32/f32", False),
+        ("b8 * f8->f32/f32", False),
+        ("b8*f8->f32/f32", False),
+        ("b8 - f8->f32/f32", False),
+        ("b8 + f8->f32/f32", False),
+        ("b8+f8->f32/f32", False),
+        ("b8 & f8->f32/f32", False),
+        ("b8 / f8 -> f32/f32", False),
+        ("fp8 x b8->f8/f32", True),  # a sentence's word for the first input: no row
+        ("f16 x f8->bf16/f32", True),  # two inputs that are no pair of the table
+        ("f16 - f8->bf16/f32", False),
+    ],
+)
+def test_an_input_joined_to_a_label_by_a_sign_is_the_pair_or_a_question(server, text, with_x):
+    swapped = text.replace("f8", "\0").replace("b8", "f8").replace("\0", "b8")
+    for words in (text, swapped):  # and its mirror image
+        pair, second = _pair(words)
+        request = read(description=sentence(words))
+        parsed = parse(server, description=sentence(words))
+        # Never the row of the second input alone.
+        assert request.label != second and served(parsed) != [second], words
+        if with_x and pair in coverage.candidates():
+            assert types_of(request) == stated(pair) and request.label == pair, words
+            assert parsed["ready"] and served(parsed) == [pair], (words, parsed.get("questions"))
+        else:
+            asked = [q for q in request.questions if "Kintsugi cannot read" in q]
+            assert len(asked) == 1 and request.label is None, (words, request.questions)
+            assert not parsed["ready"] and served(parsed) == [] and parsed["next_tool"] is None
+
+
+def test_a_word_before_a_label_that_no_sign_joins_to_it_is_left_alone(server):
+    for before in ("the matrix", "here -", "prefix", "type:", "(", "a"):
+        parsed = parse(server, description=f"library for {ARCH}, {before} {OCP}")
+        assert parsed["ready"] and served(parsed) == [OCP], (before, parsed.get("questions"))
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "f8, b8 -> f8/f32",  # the first equals the label's output: it was counted as that
+        "f8 and b8->f8/f32",
+        "f8 or b8->f8/f32",
+        "f8 ,b8->f8/f32",
+        "fp8, f8->bf16/f32",  # a sentence's word, the label's own input
+        "f32 and f8->bf16/f32",  # the label's accumulator
+        "b8, f8 -> f16/f32",  # a word of the labels
+        "f16, b8 x f8 -> f16/f32",  # before a pair
+    ],
+)
+def test_a_type_listed_before_the_input_of_a_label_is_asked_about(server, text):
+    request = read(description=sentence(text))
+    asked = [q for q in request.questions if "Kintsugi cannot read" in q]
+    assert len(asked) == 1 and request.label is None, (text, request.questions)
+    assert types_of(request) == (None, None, None, None)
+    parsed = parse(server, description=sentence(text))
+    assert not parsed["ready"] and served(parsed) == [] and parsed["next_tool"] is None
+
+
+def test_a_word_listed_before_a_label_that_is_no_type_or_has_a_role_is_left_alone(server):
+    for before in (
+        "",  # the comma after the architecture
+        "types: fp8 inputs,",  # the type has its role, and the word before the comma is none
+        "with output bf16,",  # a role before the type
+        "--a_type f8,",
+        "here and",
+        "matrices A and B,",  # a single letter is no type word of a text
+    ):
+        parsed = parse(server, description=f"library for {ARCH}, {before} {OCP}")
+        assert parsed["ready"] and served(parsed) == [OCP], (before, parsed.get("questions"))
+    # A type with a role that the label gives another type is still that role's question.
+    parsed = parse(server, description=f"library for {ARCH} with output f16, {OCP}")
+    assert "The description gives two values for d_type. Which type?" in parsed["questions"]
+
+
+# --- a label behind an arrow that is left to the sentence ------------------------------------
+
+
+@pytest.mark.parametrize(
+    "text,label",
+    [
+        ("type -> b8 -> f32/f32", "b8->f32/f32"),  # was ready for fp32
+        ("type -> b8->f32/f32", "b8->f32/f32"),
+        ("type -> f8 x b8 -> f16/f32", "f8xb8->f16/f32"),
+        ("inputs -> f8 -> bf16/f32", OCP),
+    ],
+)
+def test_a_label_behind_an_arrow_left_to_the_sentence_keeps_its_input(server, text, label):
+    assert label in coverage.candidates()
+    request = read(description=f"library for {ARCH}, {text}")
+    assert types_of(request) == stated(label) and request.label == label, request.questions
+    assert request.questions == []
+    parsed = parse(server, description=f"library for {ARCH}, {text}")
+    assert parsed["ready"] and served(parsed) == [label], parsed.get("questions")
+
+
+# --- the 8-bit words of a label beside a label -------------------------------------------------
+
+
+@pytest.mark.parametrize("word,char", [("b8", "B8"), ("f8n", "F8N"), ("b8n", "B8N")])
+def test_an_8_bit_word_of_a_label_beside_a_label_is_not_dropped(server, word, char):
+    label = "f16->f16/f32"
+    # In a role the label gives another type: the role's question.
+    for clause, name in ((f"--b_type {word}", "b_type"), (f"with {word}_r inputs", "a_type")):
+        parsed = parse(server, description=f"{sentence(label)} {clause}")
+        assert not parsed["ready"] and served(parsed) == [], clause
+        asked = f"The description gives two values for {name}. Which type?"
+        assert asked in parsed["questions"], (clause, parsed["questions"])
+    # Without a role, and none of the label's types: asked about.
+    stray = parse(server, description=f"{sentence(label)} {word}")
+    assert not stray["ready"] and any("no unambiguous role" in q for q in stray["questions"])
+    # Where it is the label's own type it restates the label.
+    own = next(name for name in coverage.candidates() if name.startswith(f"{word}->"))
+    agreeing = parse(server, description=f"{sentence(own)} That is {word} inputs, --a_type {word}")
+    assert agreeing["ready"] and served(agreeing) == [own], agreeing.get("questions")
+    assert spec.type_char(word) == char
+    # A text without a label reads the word as before: not at all.
+    alone = read(description=f"library for {ARCH} with {word} inputs")
+    assert alone.spec.a is None and any("Which input data type" in q for q in alone.questions)
+    assert not any("two values" in q or "unambiguous" in q for q in alone.questions)
+
+
+def test_a_word_that_is_no_type_beside_a_label_is_ignored_as_before(server):
+    # f8n holds its encoding: with _fnuz it is no type, as a field and in a text.
+    with pytest.raises(ValueError):
+        spec.type_char("f8n_fnuz")
+    for word in ("f8n_fnuz", "b8n_fnuz", "b8x", "q8"):
+        parsed = parse(server, description=f"{sentence(OCP)} tag {word}")
+        assert parsed["ready"] and served(parsed) == [OCP], (word, parsed.get("questions"))
+
+
+# --- what is read as before ----------------------------------------------------------------------
+
+
+def test_a_text_without_an_arrow_or_a_word_of_a_label_is_read_with_the_words_of_before():
+    texts = (
+        f"library for {ARCH} with fp8 inputs, bf16 output and fp32 accumulation",
+        f"an fp16 library on {ARCH}, 512x512x512, with bias and relu, half an hour",
+        f"{ARCH}: int8 inputs, int32 output --a_type f8_fnuz_r, DataTypeB bf8, e5m2 x e4m3",
+        f"every data type on {ARCH}, matrix A x matrix B, a - b, f16 / f32, bf16 & tf32, f32_c",
+    )
+    scan = "(?<![a-z0-9_])({})(?![a-z0-9_])"
+    for text in texts:
+        low, asked = f" {text.lower()} ", []
+        assert spec._label(low, asked) == (low, None) and asked == [], text
+        before = re.findall(scan.format(spec._TYPE_PATTERN), low)
+        for pattern in (spec._ZERO_SHOT_TYPE_PATTERN, spec._BESIDE_LABEL_TYPE_PATTERN):
+            assert before and re.findall(scan.format(pattern), low) == before, text
+        assert read(description=text).label is None
+
+
+def test_a_request_that_is_not_zero_shot_reads_no_pair_and_no_joined_input():
+    for text in ("b8 x f8 -> f16/f32", "b8-f8->f32/f32", "type -> b8 -> f32/f32", f"{OCP} b8"):
+        plain = spec.parse_text(f"library for {ARCH} {text}")
+        assert plain.label is None and not any("Kintsugi cannot read" in q for q in plain.questions)
+        assert not any("two values" in q for q in plain.questions)
+
+
+# --- the arrow as one character -----------------------------------------------------------------
 
 SIGN = "\u2192"
 
@@ -318,7 +514,7 @@ def test_a_label_written_with_the_arrow_sign_is_that_label(server):
 def test_the_labels_once_read_as_fp32_are_themselves_with_the_arrow_sign(server, label):
     for signed in (label.replace("->", SIGN), label.replace("->", f" {SIGN} ")):
         parsed = parse(server, description=sentence(signed))
-        assert parsed["ready"] and served(parsed) == [label] != ["f32->f32/f32"], signed
+        assert parsed["ready"] and served(parsed) == [label], signed
         assert parsed["effective_request"]["types"] == [label]
 
 
@@ -334,7 +530,9 @@ def test_the_labels_once_read_as_fp32_are_themselves_with_the_arrow_sign(server,
         (f"b9{SIGN} f32/f32", "b9->"),  # a blank on one side only
         (f"f8{SIGN}bf16/f32{SIGN}f32/f32", "->f32/f32"),  # a label, and a second sign on it
         (f"f8->bf16/f32{SIGN}f32/f32", "->f32/f32"),  # a label, and a sign on it
-        (f"f8{SIGN}bf16/f32->f32/f32", "bf16/f32->f32/f32, f8->"),  # an arrow on the label's output
+        (f"f8{SIGN}bf16/f32->f32/f32", "->f32/f32"),  # a label with the sign, and an arrow on it
+        (f"b8-f8{SIGN}f32/f32", "b8-f8->f32/f32"),  # an input joined by a sign
+        (f"f8, b8 {SIGN} f8/f32", "f8,b8->f8/f32"),  # a type listed before the input
     ],
 )
 def test_a_word_with_the_arrow_sign_that_is_no_label_is_asked_about(server, word, unread):
@@ -365,28 +563,34 @@ def test_a_label_in_either_notation_is_one_label_and_two_are_asked_about(server)
     assert not parsed["ready"] and served(parsed) == []
 
 
-@pytest.mark.parametrize("word,char", [("f8n", "F8N"), ("b8n", "B8N")])
-def test_the_fnuz_words_of_a_label_are_words_of_a_zero_shot_sentence(server, word, char):
-    assert spec.type_char(word) == spec.type_char(word.upper()) == char
-    assert spec.type_char(f"{word}_r") == char
-    text = f"library for {ARCH} with {word} inputs and bf16 output"
-    prose = read(description=text)
-    assert (prose.spec.a, prose.spec.d) == (char, "B") and prose.questions == []
-    wanted = [
-        label
-        for label, item in coverage.candidates().items()
-        if tuple(item["key"][:3]) == (char, char, "B")
-    ]
+@pytest.mark.parametrize(
+    "text,label",
+    [
+        (f"type {SIGN} b8 {SIGN} f32/f32", "b8->f32/f32"),  # the sign before a label with blanks
+        (f"type {SIGN} b8{SIGN}f32/f32", "b8->f32/f32"),  # ... and before a label without them
+        (f"type -> b8 {SIGN} f32/f32", "b8->f32/f32"),  # an arrow before a label with the sign
+        (f"type {SIGN} b8 -> f32/f32", "b8->f32/f32"),  # the sign before a label with an arrow
+        (f"type {SIGN} f8nxb8n {SIGN} b8n/f32 compute", "f8nxb8n->b8n/f32"),
+        (f"b8 x f8 {SIGN} f16/f32", "b8xf8->f16/f32"),  # a pair with blanks around its x
+    ],
+)
+def test_a_label_with_the_sign_keeps_its_input_and_its_pair(server, text, label):
+    assert label in coverage.candidates()
+    request = read(description=f"library for {ARCH}, {text}")
+    assert types_of(request) == stated(label) and request.label == label, request.questions
+    parsed = parse(server, description=f"library for {ARCH}, {text}")
+    assert parsed["ready"] and served(parsed) == [label], parsed.get("questions")
+
+
+def test_a_label_and_a_sign_on_it_leave_the_words_before_them_alone(server):
+    # The label is asked about, and the option's value before it is still the option's.
+    text = f"library for {ARCH} --d_type f16 f16->f32/f32{SIGN}f32/f32"
+    request = read(description=text)
+    asked = [q for q in request.questions if "Kintsugi cannot read" in q]
+    assert len(asked) == 1 and "read ->f32/f32 as a problem type" in asked[0], request.questions
+    assert types_of(request) == (None, None, "H", None) and request.label is None
     parsed = parse(server, description=text)
-    assert wanted and parsed["ready"] and served(parsed) == wanted, parsed.get("questions")
-    # An option of the bench that one of them follows is read: beside a label it must agree.
-    option = read(description=f"{sentence(OCP)} --a_type {word}")
-    assert "The description gives two values for a_type. Which type?" in option.questions
-    agreeing = parse(server, description=f"{sentence(wanted[0])} --a_type {word}")
-    assert agreeing["ready"] and served(agreeing) == wanted[:1], agreeing.get("questions")
-    # A request that is not zero-shot reads its sentence with the words it had.
-    plain = spec.parse_text(f"library for {ARCH} with {word} inputs")
-    assert plain.spec.a is None and any("Which input data type" in q for q in plain.questions)
+    assert not parsed["ready"] and served(parsed) == []
 
 
 def test_a_request_that_is_not_zero_shot_does_not_read_the_arrow_sign():

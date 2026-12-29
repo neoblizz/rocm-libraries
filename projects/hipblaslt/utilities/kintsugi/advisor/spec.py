@@ -132,10 +132,9 @@ _TYPE_WORDS = [
     ("f64_c", "Z"),
 ]
 _TYPE_BY_WORD = dict(_TYPE_WORDS)
-# The complex types and the FNUZ 8-bit floats as a zero-shot job's labels spell them: values of
-# a type field (the FNUZ ones as their type characters already), and words of a zero-shot
-# sentence only.
-_LABEL_WORDS = {"f32c": "C", "f64c": "Z", "f8n": "F8N", "b8n": "B8N"}
+# The complex types as a zero-shot job's labels spell them: values of a type field, and words
+# of a zero-shot sentence only.
+_LABEL_WORDS = {"f32c": "C", "f64c": "Z"}
 # One type word with the suffixes of hipBLASLt's type names ("f8_fnuz_r"), longest word first.
 _TYPE_PATTERN = (
     "(?:"
@@ -143,6 +142,12 @@ _TYPE_PATTERN = (
     + r")(?:_fnuz)?(?:_r)?"
 )
 _ZERO_SHOT_TYPE_PATTERN = "(?:" + "|".join(_LABEL_WORDS) + "|" + _TYPE_PATTERN[3:]
+# Beside a label of a zero-shot description, the 8-bit floats as the labels spell them are read
+# too, so that none is dropped; in any other text they stay values of a type field only. The
+# FNUZ ones hold their encoding and take no _fnuz.
+_BESIDE_LABEL_TYPE_PATTERN = (
+    rf"(?:(?:f8n|b8n)(?:_r)?|b8(?:_fnuz)?(?:_r)?|{_ZERO_SHOT_TYPE_PATTERN})"
+)
 # "all data types", "every supported type", "each precision": one library per type.
 _ALL_TYPES = re.compile(
     r"(?<![a-z0-9])(?:all|every|each)[\s_-]+(?:of\s+)?(?:the\s+|its\s+|their\s+)?"
@@ -575,7 +580,7 @@ _WORD_ROLES = (
 _LETTER_ROLES = (("a", "a"), ("b", "b"), ("d", "d|c"))
 
 
-def _type_roles(low, questions=None):
+def _type_roles(low, questions=None, beside_label=False):
     """Types bound to roles, each type mention used once; and the unbound mentions in order."""
     # E4M3 may name the scale format instead of an FP8 operand.
     low = re.sub(
@@ -589,6 +594,8 @@ def _type_roles(low, questions=None):
             r"\bhalf(?=\s+an?\s+(?:hours?|hrs?|minutes?|mins?|seconds?|secs?)\b)", " ", low
         )
     type_spelling = _TYPE_PATTERN if questions is None else _ZERO_SHOT_TYPE_PATTERN
+    if beside_label:
+        type_spelling = _BESIDE_LABEL_TYPE_PATTERN
     mentions = [
         (found.start(1), found.end(1), type_char(found.group(1)))
         for found in re.finditer(rf"(?<![a-z0-9_])({type_spelling})(?![a-z0-9_])", low)
@@ -630,6 +637,12 @@ def _type_roles(low, questions=None):
 _ARROW = re.compile(r"([\w/]*)(\s*)->(\s*)([\w/]*)")
 # The same with the arrow as one character (U+2192), as a client may write it.
 _ARROW_SIGN = re.compile(r"([\w/]*)(\s*)\u2192(\s*)([\w/]*)")
+# A word and the sign that joins it to the word after it: the first input of a pair, written
+# "f8 x b8" for f8xb8, or something else put before the input of a label.
+_JOINED = re.compile(r"([\w/]+)(\s*)(x|\u00d7|[*+&/-])(\s*)$")
+# A word that a comma, "and" or "or" puts before the word after it: a type listed before the
+# input of a label.
+_LISTED = re.compile(r"([\w/]+)(\s*,\s*|\s+(?:and|or)\s+)$")
 
 
 def _label(low, questions):
@@ -640,7 +653,14 @@ def _label(low, questions):
     it, with or without blanks around its arrow; the arrow is ``->`` or the one character
     U+2192. Any other word that touches an arrow names no type, and neither do two labels:
     both are asked about, and the words an arrow joins are not read as types of their own. An
-    arrow that stands between blanks and joins no label is left to the sentence."""
+    arrow that stands between blanks and joins no label is left to the sentence, and the word
+    after it may be the input of the next arrow.
+
+    A pair may be written with blanks around its x ("f8 x b8->f16/f32"). Anything else that a
+    sign joins to the input of a label is asked about, and never read as the row of the input
+    alone: a sign that touches the input, x or a multiplication sign that stands alone, or
+    any of the signs after a word that names a type. A type that a comma, "and" or "or" lists
+    before the input is asked about in the same way, unless the text gives it a role."""
     if "->" not in low and "\u2192" not in low:
         return low, None
     try:
@@ -651,18 +671,58 @@ def _label(low, questions):
         table = {}
     labels, unread = [], []
 
-    def blank(found):
+    def names_type(word):
+        try:
+            return bool(type_char(word))
+        except ValueError:
+            return False
+
+    def has_role(end):  # a role and its filler end here: the type after them is that role's
+        return any(
+            re.search(rf"(?<![a-z0-9])(?:{words}){_FILLER}$", low[at:end])
+            for _, words in (*_WORD_ROLES, *_LETTER_ROLES)
+        )
+
+    def arrow():  # the next arrow of the text, in either spelling
+        found = (_ARROW.search(low, at), _ARROW_SIGN.search(low, at))
+        return min(filter(None, found), key=lambda match: match.start(), default=None)
+
+    at = 0  # the arrows in the order of the text; nothing before ``at`` is read again
+    while found := arrow():
         left, before, after, right = found.groups()
-        if f"{left}->{right}" in table:
-            labels.append(f"{left}->{right}")
+        word, begin = f"{left}->{right}", found.start()
+        joined = _JOINED.search(low, at, begin) if left else None
+        first, apart, sign, close = joined.groups() if joined else ("", "", "", "")
+        if sign == "x" and f"{first}x{word}" in table:  # the pair; then what stands before it
+            word, begin = f"{first}x{word}", joined.start()
+            joined = _JOINED.search(low, at, begin)
+            first, apart, sign, close = joined.groups() if joined else ("", "", "", "")
+        listed = _LISTED.search(low, at, begin) if left and word in table else None
+        if (
+            word in table
+            and joined
+            and (not close or sign in "\u00d7*" or (sign == "x" and apart) or names_type(first))
+        ):
+            unread.append(f"{first}{sign}{word}")
+            begin = joined.start()
+        elif (
+            listed
+            and len(listed[1]) > 1  # a single letter is no type word of a text
+            and names_type(listed[1])
+            and not has_role(listed.start())
+        ):
+            mark = "," if "," in listed[2] else f" {listed[2].strip()} "
+            unread.append(f"{listed[1]}{mark}{word}")
+            begin = listed.start()
+        elif word in table:
+            labels.append(word)
         elif (left and not before) or (right and not after):
             unread.append(("" if before else left) + "->" + ("" if after else right))
-        else:
-            return found[0]
-        return " " * len(found[0])
-
-    low = _ARROW.sub(blank, low)
-    low = _ARROW_SIGN.sub(blank, low)
+        else:  # left to the sentence; the word after it may be the next arrow's input
+            at = found.start(4) if right else found.end()
+            continue
+        low = low[:begin] + " " * (found.end() - begin) + low[found.end() :]
+        at = found.end()
     if unread:
         questions.append(
             f"Kintsugi cannot read {', '.join(dict.fromkeys(unread))} as a problem type of "
@@ -1083,7 +1143,7 @@ def _read(text, request, *, zero_shot=False, properties=()):
         request.all_types = True
     if zero_shot:
         low, request.label = _label(low, conflicts)
-    stated_roles, free = _type_roles(low, conflicts)
+    stated_roles, free = _type_roles(low, conflicts, bool(request.label))
     roles = stated_roles
     if request.label:
         roles, free = _label_roles(request.label, stated_roles, free, conflicts)
