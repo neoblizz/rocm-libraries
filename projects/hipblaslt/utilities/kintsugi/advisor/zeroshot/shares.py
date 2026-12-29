@@ -30,6 +30,7 @@ the job is merged. Nothing waits for anything, so there is no lease, heartbeat o
 
 from __future__ import annotations
 
+import collections
 import hashlib
 import json
 import os
@@ -46,6 +47,7 @@ TREE = "tree"  # a share's files, under the names they have in the job
 MOST = 1 << 28  # bytes of an outcome, and of a file of a library
 # No link is followed, and what is not a regular file (a pipe) is opened without waiting.
 _READ = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+_INTO = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_DIRECTORY", 0)
 
 
 class ShareError(RuntimeError):
@@ -236,47 +238,71 @@ def _object(pairs):
     return found
 
 
-def _read(path, most=MOST):
-    """The bytes of the regular file ``path`` itself (no link is followed), ``most`` at most.
-    ShareError for anything else that is there; OSError if it cannot be opened."""
-    descriptor = os.open(path, _READ)
+def _read(path, most=MOST, inside=None, name=None):
+    """The bytes of the regular file ``path`` itself (no link is followed), ``most`` at most;
+    ``inside``: the open directory ``path`` is a name of. ShareError for anything else that
+    is there; OSError if it cannot be opened."""
+    descriptor = os.open(path, _READ, dir_fd=inside)
     try:
         if not stat.S_ISREG(os.fstat(descriptor).st_mode):
-            raise ShareError(f"{path} is not a file")
+            raise ShareError(f"{name or path} is not a file")
         chunks, size = [], 0
         while chunk := os.read(descriptor, 1 << 20):
             size += len(chunk)
             if size > most:
-                raise ShareError(f"{path} holds more than {most} bytes")
+                raise ShareError(f"{name or path} holds more than {most} bytes")
             chunks.append(chunk)
         return b"".join(chunks)
     finally:
         os.close(descriptor)
 
 
+def _into(root, steps):
+    """An open descriptor of the directory ``steps`` below ``root``. Each step, ``root``
+    too, is opened in the directory before it as a directory that is no link: nothing on
+    the way is followed, whatever is put there meanwhile. OSError if one is not there."""
+    inside = os.open(root, _INTO)
+    try:
+        for step in steps:
+            deeper = os.open(step, _INTO, dir_fd=inside)
+            os.close(inside)
+            inside = deeper
+    except BaseException:
+        os.close(inside)
+        raise
+    return inside
+
+
 def _staged(tree, name):
     """The bytes of the file ``name`` of a share's tree. ShareError unless every directory
-    down to it is a real directory and it is a regular file."""
-    path = Path(tree)
+    down to it, ``tree`` itself too, is a real directory and it is a regular file."""
+    steps = name.split("/")
+    if any(step in ("", ".", "..") for step in steps):
+        raise ShareError(f"{name} is not under real directories of its share")
     try:
-        for step in name.split("/"):
-            if step in ("", ".", "..") or not stat.S_ISDIR(os.lstat(path).st_mode):
-                raise ShareError(f"{name} is not under real directories of its share")
-            path = path / step
-        return _read(path)
+        inside = _into(tree, steps[:-1])
+        try:
+            return _read(steps[-1], inside=inside, name=name)
+        finally:
+            os.close(inside)
     except OSError as error:
         raise ShareError(f"{name} cannot be read: {error}") from None
 
 
 def _held(root):
-    """The names of everything below ``root`` but its real directories, sorted."""
+    """The names of everything below ``root`` but its real directories, sorted; a link to
+    a directory is a name, and no directory is listed through one (``_into``)."""
     found, left = [], [""]
     while left:
         inside = left.pop()
-        with os.scandir(os.path.join(root, inside)) as entries:
-            for entry in entries:
-                name = f"{inside}/{entry.name}" if inside else entry.name
-                (left if entry.is_dir(follow_symlinks=False) else found).append(name)
+        descriptor = _into(root, inside.split("/") if inside else [])
+        try:
+            with os.scandir(descriptor) as entries:
+                for entry in entries:
+                    name = f"{inside}/{entry.name}" if inside else entry.name
+                    (left if entry.is_dir(follow_symlinks=False) else found).append(name)
+        finally:
+            os.close(descriptor)
     return sorted(found)
 
 
@@ -531,7 +557,9 @@ class Merge(_Plan):
         """The outcome of one complete attempt, checked whole: of this job, plan and share,
         of a host like this one, and its directory holding exactly the files the outcome
         lists, with those bytes, the libraries' own among them. ShareError says what is not."""
-        data = _read(root / OUTCOME)
+        if not stat.S_ISDIR(os.lstat(root).st_mode):
+            raise ShareError("it is no directory of its own (a link, or a file)")
+        data = _staged(root, OUTCOME)
         try:
             outcome = json.loads(data, object_pairs_hook=_object)
         except ValueError as error:
@@ -663,13 +691,13 @@ class Merge(_Plan):
             raise ShareError(
                 f"{self.job} cannot be merged; build again share {', '.join(again)} of {self.shares}"
             )
-        names = [
+        names = collections.Counter(
             name
             for found in taken.values()
             for _, _, written in found["libraries"]
             for name in written
-        ]
-        twice = sorted({name for name in names if names.count(name) > 1})
+        )
+        twice = sorted(name for name, count in names.items() if count > 1)
         if twice:
             raise ShareError(f"{twice[0]} is written by two libraries: no job holds both")
         self._taken = taken

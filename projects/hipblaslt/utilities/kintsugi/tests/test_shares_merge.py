@@ -346,6 +346,19 @@ def test_an_outcome_is_held_to_the_files_such_a_library_writes(tmp_path, stub):
         _merge(job, 1)
     file.parent.unlink()
     (tmp_path / "moved").rename(file.parent)
+    # A pipe in place of a file keeps no merge waiting, and an attempt is its own directory.
+    file.unlink()
+    os.mkfifo(file)
+    with pytest.raises(shares.ShareError, match=f"{name} is not a file"):
+        _merge(job, 1)
+    file.unlink()
+    file.write_bytes((tmp_path / "kept").read_bytes())
+    part.root.rename(tmp_path / "attempt")
+    part.root.symlink_to(tmp_path / "attempt")
+    with pytest.raises(shares.ShareError, match="it is no directory of its own"):
+        _merge(job, 1)
+    part.root.unlink()
+    (tmp_path / "attempt").rename(part.root)
     # As it was, the share is taken; what it says of its host is kept only if it is a name.
     kept["host"] = ["no", "name"]
     path.write_text(json.dumps(kept))
@@ -433,6 +446,10 @@ def test_a_share_writes_no_cache_into_the_job_and_no_record_json_cannot_hold(
     logic.write_bytes(kept)
     (part.root / "link").symlink_to(logic)
     with pytest.raises(shares.ShareError, match="link cannot be read"):
+        part.finish()
+    (part.root / "link").unlink()
+    os.mkfifo(part.root / "pipe")
+    with pytest.raises(shares.ShareError, match="pipe is not a file"):
         part.finish()
     assert not (part.root / shares.OUTCOME).exists() and not job.exists()
     with pytest.raises(shares.ShareError, match=r"build again share 1 \(no complete attempt\)"):

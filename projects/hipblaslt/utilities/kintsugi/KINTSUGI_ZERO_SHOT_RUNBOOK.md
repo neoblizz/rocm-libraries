@@ -209,6 +209,9 @@ python3 -m kintsugi.advisor.zeroshot.driver --arch ARCH --out <out_dir> --merge-
 - Give every share and the merge the same request options (the type, variant, pin and attach
   options): a share built from another plan is not merged. The worker and helper counts are each
   host's own.
+- A share is a build of its own and takes the CPUs a build takes. Shares that run at once on one
+  host each need their part of it: a Slurm allocation of their own, which a build keeps to, or a
+  worker count or `KINTSUGI_CPU_BUDGET` that divides the host between them.
 - A share prints `SHARE K/N: ... outcome sha256 ...` and exits with 0 when it is complete and every
   library of it was accepted, with 1 when it is complete but a library failed, and leaves no
   `outcome.json` when it was stopped: then run that share again. Nothing of the stopped attempt is
