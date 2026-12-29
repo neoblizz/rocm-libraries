@@ -65,15 +65,15 @@ def test_an_activation_and_its_toolchain_probe_wait_for_a_session_under_the_lock
 
     real, sessions, order, failures = config.toolchain, config.generator_state, [], []
     inside, release, probing = threading.Event(), threading.Event(), threading.Event()
-    waiting, entered = threading.Semaphore(0), []
+    waiting, entered, lock = threading.Semaphore(0), [], config.LOCK
 
     class Watched:  # the lock, telling when a contender asks for it
         def __enter__(self):
             waiting.release()
-            return generator.LOCK.__enter__()
+            return lock.__enter__()
 
         def __exit__(self, *error):
-            return generator.LOCK.__exit__(*error)
+            return lock.__exit__(*error)
 
     @contextlib.contextmanager
     def session_state():
@@ -109,11 +109,14 @@ def test_an_activation_and_its_toolchain_probe_wait_for_a_session_under_the_lock
             failures.append(error)
 
     threads = [threading.Thread(target=run, daemon=True) for run in (first, session, activation)]
-    threads[0].start()
+    started = []
     try:
+        threads[0].start()
+        started.append(threads[0])
         assert inside.wait(60)
         for thread in threads[1:]:
             thread.start()
+            started.append(thread)
         # both contenders ask for the lock, and neither enters a session or probes while the
         # first session has it
         assert waiting.acquire(timeout=60) and waiting.acquire(timeout=60)
@@ -121,9 +124,9 @@ def test_an_activation_and_its_toolchain_probe_wait_for_a_session_under_the_lock
         assert all(thread.is_alive() for thread in threads)
     finally:
         release.set()
-        for thread in threads:
+        for thread in started:
             thread.join(120)
-    assert not any(thread.is_alive() for thread in threads)
+    assert started == threads and not any(thread.is_alive() for thread in threads)
     assert not failures and probing.is_set() and len(set(entered)) == 2
     assert order[0] == "first" and sorted(order[1:]) == ["probe", "session"]
 
@@ -139,8 +142,11 @@ def test_the_holder_of_the_lock_may_nest_a_session_and_a_probe():
         return dict(globalParameters), list(validParameters["ISA"]), cached
 
     before = state()
-    with generator.LOCK, generator.generator_state(), generator.generator_state():
-        assembler, capabilities = logic_loader.toolchain("gfx942")
+    with generator.LOCK, generator.generator_state():
+        outer = state()
+        with generator.generator_state():
+            assembler, capabilities = logic_loader.toolchain("gfx942")
+        assert state() == outer  # the inner session put back what it found
     assert assembler is not None and capabilities
     assert state() == before
 

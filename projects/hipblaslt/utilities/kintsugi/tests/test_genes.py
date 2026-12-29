@@ -156,16 +156,16 @@ def test_moves_are_the_catalogs_probe_policies(genes):
 SOLUTION_READERS = ("make_config", "check_compute_units")
 RECORD_READERS = ("make_runtime_config", "stream_k_mode", "check_record_units", "selection_refusal")
 # Binding functions whose ``record`` is a device's, not a solution's.
-DEVICE_READERS = (
-    "number",
-    "positive",
-    "optional_number",
-    "stated",
-    "handle_order",
-    "reference_device",
-)
+DEVICE_READERS = {
+    "number": "const nb::dict& record",
+    "positive": "const nb::dict& record",
+    "optional_number": "const nb::dict& record",
+    "stated": "const nb::dict& record",
+    "handle_order": "const nb::dict& record",
+    "reference_device": "const std::string& arch",
+}
 # Binding functions that take a loader record under the name solution.
-RECORD_AS_SOLUTION = ("rank_inputs",)
+RECORD_AS_SOLUTION = {"rank_inputs": "nb::dict"}
 # Calls on the solution that another scan of this test follows (the execution policy's source).
 FOLLOWED_ELSEWHERE = ("normalize_execution_policy",)
 # Every other dict the binding names: none holds a solution. A new name must be placed.
@@ -211,9 +211,10 @@ def _function(source, name):
 
 
 def _without(binding, names):
-    """The binding without the bodies of the functions ``names`` (every overload)."""
-    for name in names:
-        for start, end in reversed(_definitions(binding, name)):
+    """The binding without the bodies of the functions ``names`` that take what each is listed
+    with: another overload of the name stays in the scan."""
+    for name, takes in names.items():
+        for start, end in reversed(_definitions(binding, name, takes)):
             binding = binding[:start] + binding[end:]
     return binding
 
@@ -354,10 +355,13 @@ class _Conversion:
                 "key that is not a literal"
             )
 
-        def follow(node):  # the solution's name under a read this reader knows
+        def root(node):
             while not isinstance(node, ast.Name):
                 node = node.func.value if isinstance(node, ast.Call) else node.value
-            used.add(id(node))
+            return node
+
+        def follow(node):  # the solution's name under a read this reader knows
+            used.add(id(root(node)))
 
         def fields(node):
             out = set()
@@ -375,6 +379,10 @@ class _Conversion:
                 follow(node.value)
                 if isinstance(node.ctx, ast.Load):
                     out |= key(node.slice, node)
+                elif root(node.value).id in aliases:
+                    raise AssertionError(
+                        f"{function.name} line {node.lineno}: changes the solution it converts"
+                    )
             elif isinstance(node, ast.Compare) and text(node.left) and held(node.comparators[0]):
                 follow(node.comparators[0])
                 out.add(node.left.value)
@@ -496,6 +504,11 @@ def _record_sources(conversion, loader):
             and isinstance(node.targets[0].slice, ast.Constant)
         )
         words = isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant)
+        if stores and node.lineno < loops[0].lineno:
+            raise AssertionError(
+                f"loader_record line {node.lineno}: a key stored before the copy, which the "
+                "copy may replace"
+            )
         if not (stores or words or isinstance(node, ast.ImportFrom) or node in loops):
             if line not in plain:
                 raise AssertionError(
@@ -611,6 +624,15 @@ def test_every_field_the_cost_model_reads_is_a_gene_or_pinned(genes):
         (
             "NewUnitsRead",
             (_grown(binding, units, units + '\n  later(solution, "NewUnitsRead");'), *rest),
+        ),
+        (  # an overload of a function given a record as a solution, with a solution of its own
+            "NewHandleRead",
+            (
+                binding
+                + "\nint rank_inputs(nb::handle item) {\n  auto solution = nb::cast<nb::dict>(item);"
+                + '\n  return field(solution, "NewHandleRead");\n}',
+                *rest,
+            ),
         ),
         (  # a solution read in a function that is otherwise left out of a scan
             "NewOverloadRead",
@@ -759,6 +781,29 @@ def test_every_field_the_cost_model_reads_is_a_gene_or_pinned(genes):
         (  # an overload of other arguments does not stand for the function that reads a solution
             "no function make_config that takes nb::dict",
             (_grown(binding, made, "config_t make_config(int solution, int type) {"), *rest),
+        ),
+        (
+            "changes the solution",
+            (binding, replay, policy)
+            + (
+                _grown(
+                    conversion,
+                    first,
+                    "        d['PrefetchGlobalRead'] += int(d.get('NewField', 0))\n" + first,
+                ),
+                loader,
+            ),
+        ),
+        (
+            "stored before the copy",
+            (binding, replay, policy, conversion)
+            + (
+                _grown(
+                    loader,
+                    "    record = {}\n",
+                    '    record = {}\n    record["adaptiveGemm"] = solution.get("AdaptiveGemm", 0)\n',
+                ),
+            ),
         ),
         (
             "cannot follow helper",
