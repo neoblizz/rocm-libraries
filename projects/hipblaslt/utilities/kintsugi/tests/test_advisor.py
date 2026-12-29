@@ -920,9 +920,16 @@ def test_file_names_never_leave_the_output_directory(tmp_path):
         with pytest.raises(ValueError, match="refusing to write a logic file named"):
             library.file_name(source, "gfx942", "aquavanjaram")
     assert library.file_name("other_Cijk.yaml", "gfx942", "aquavanjaram") == "other_Cijk.yaml"
-    # New solution ids avoid the taken ones; a taken value that is no id is passed over.
+    # New solution ids avoid the taken ones and each other; a taken value that is no id is
+    # passed over. The generator's draws are a fixed sequence here: a taken id, 1, 1 again, 2.
+    from tensilelite import SolutionIdGen
+
     taken = ["0uTaken", "not-an-id", None]
-    fresh = library.fresh_uids(2, taken)
+    draws = iter([SolutionIdGen.decode_solution_uid("0uTaken"), 1, 1, 2])
+    with pytest.MonkeyPatch.context() as drawn:
+        drawn.setattr(SolutionIdGen, "generate_solution_id", lambda: next(draws))
+        fresh = library.fresh_uids(2, taken)
+    assert fresh == ["0u1", "0u2"]
     assert len(set(fresh)) == 2 and not set(fresh) & set(taken)
     assert all(uid.startswith("0u") for uid in fresh)
 
