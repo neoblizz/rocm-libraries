@@ -184,8 +184,12 @@ the others while it builds, and one command merges the shares into the job.
 Every host needs the same checkout and Python environment at the same path, the same ROCm compiler,
 the CPU-only variables of step 4, and the same value of every `KINTSUGI_*` variable except
 `KINTSUGI_CPU_BUDGET`, `KINTSUGI_WORKER_MEMORY_MB`, `KINTSUGI_COVERAGE_CACHE`, `KINTSUGI_MX_WORKERS`
-and `KINTSUGI_CACHE_DIR`. `<out_dir>` must not exist, and every host must reach its parent directory
-at the same path, with no symbolic link that hosts resolve differently.
+and `KINTSUGI_CACHE_DIR`. `<out_dir>` must not exist, and every host must see it under one resolved
+path (its parent directory at the same path, with no symbolic link that hosts resolve differently):
+the records carry that path and the plan's digest covers it. A share built where it resolves to
+another path is not merged; the merge says `build again share K (<its directory>: it was built for
+the job '<that path>': every host must resolve the job to one path, and this one resolves it to
+<path>)`.
 
 ```sh
 # Share K of N, on any host, in any order. Each writes <out_dir>.shares/K-of-N/<a new directory>.

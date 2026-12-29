@@ -506,9 +506,16 @@ class Merge(_Plan):
             raise ShareError(f"its outcome is not one JSON object: {error}") from None
         from . import coverage, freeze
 
-        wanted = (SCHEMA, share, self.shares, root.name, str(self.job), self.digest)
-        names = ("schema", "share", "shares", "nonce", "job", "plan")
-        if type(outcome) is not dict or tuple(outcome.get(name) for name in names) != wanted:
+        wanted = (SCHEMA, share, self.shares, root.name, self.digest)
+        names = ("schema", "share", "shares", "nonce", "plan")
+        if type(outcome) is not dict:
+            raise ShareError("its outcome is of another plan, job or share")
+        if outcome.get("job") != str(self.job):  # the records carry the path, and the plan
+            raise ShareError(
+                f"it was built for the job {str(outcome.get('job'))[:300]!r}: every host must "
+                f"resolve the job to one path, and this one resolves it to {self.job}"
+            )
+        if tuple(outcome.get(name) for name in names) != wanted:
             raise ShareError("its outcome is of another plan, job or share")
         theirs = outcome.get("fingerprint")
         differs = differences(

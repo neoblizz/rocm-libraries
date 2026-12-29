@@ -275,7 +275,11 @@ def test_an_outcome_is_held_to_the_files_such_a_library_writes(tmp_path, stub):
     refused("of another plan, job or share", text="[]")
     refused("of another plan, job or share", lambda o, r: o.update(share=2))
     refused("of another plan, job or share", lambda o, r: o.update(plan="0" * 64))
-    refused("of another plan, job or share", lambda o, r: o.update(job=str(tmp_path / "other")))
+    refused(
+        f"it was built for the job '{tmp_path}/other': every host must resolve the job to one "
+        f"path, and this one resolves it to {job}",
+        lambda o, r: o.update(job=str(tmp_path / "other")),
+    )
     refused("built by a host that differs in compiler", lambda o, r: o.update(fingerprint=None))
     refused("exactly the libraries of its share", lambda o, r: o["libraries"].pop())
     refused("exactly the libraries of its share", lambda o, r: o.update(libraries={"task": 0}))
