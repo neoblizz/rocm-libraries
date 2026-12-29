@@ -2090,7 +2090,7 @@ For round r = 0 … `extra_rounds` (default 4, so at most 5 rounds):
      library equals the top-level `train_loss` (the same selection on the same sizes); earlier rounds
      evaluate earlier selections. The verdict decides whether the rounds stop, so the change can also
      move the round at which a banded library's search stops, and with it the kernels it emits.
-3. **Hunt** (§3.9).
+3. **Worst-case search** (§3.9).
 4. **Verdict** (`certificate_verdict`): it fails, listing the reasons it checks, on any of:
    - an empty train or unseen split;
    - train or unseen overall worst > 0.05 + 1e-12 or p95 > 0.03 + 1e-12;
