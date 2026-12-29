@@ -396,7 +396,13 @@ def test_a_view_keeps_counters_stages_and_provenance_and_orders_the_solution_uid
     assert total == raw["timing"]["total"]["derivations"] == raw["generator_derivations"] > 0
     assert all(stage["wall_s"] == identity.RUN for stage in stages)
     assert all(stage["native_processes_started"] is None for stage in stages)
-    for name in ("seed_legal", "seed_refused", "search", "targets", "refusals_top"):
+    for name in (
+        "starting_kernels_legal",
+        "starting_kernels_refused",
+        "search",
+        "limits",
+        "refusals_top",
+    ):
         assert record[name] == raw[name]
     job_record = json.loads((job / JOB).read_text())
     provenance = json.loads(json.dumps(job_record["provenance"]))
@@ -411,7 +417,8 @@ def test_a_view_keeps_counters_stages_and_provenance_and_orders_the_solution_uid
     uids = [kernel["solution_uid"] for kernel in record["kernels"]]
     assert uids == [f"uid {index}" for index in range(4)]
     rows = [
-        f"- {{SolutionUID: uid {index}, a: {kernel['genome']['a']}, b: {kernel['genome']['b']}}}"
+        f"- {{SolutionUID: uid {index}, a: {kernel['searched_parameters']['a']}, "
+        f"b: {kernel['searched_parameters']['b']}}}"
         for index, kernel in enumerate(raw["kernels"])
     ]
     logic = found[_logic(job, "NN").relative_to(job).as_posix()]
@@ -436,7 +443,7 @@ def _kernel_parameter(root, job):
 
 
 def _row(root, job):
-    job["libraries"][1]["heldout_worst_regret"] = 0.25
+    job["libraries"][1]["unseen_worst_loss"] = 0.25
 
 
 def _derivation_counter(root, job):
@@ -455,7 +462,7 @@ def _scorer_calls(root, job):
 
 def _genome(root, job):
     def change(record):
-        record["kernels"][2]["genome"]["b"] += 1
+        record["kernels"][2]["searched_parameters"]["b"] += 1
 
     _rewrite(root / SECOND, change)
 
@@ -482,7 +489,7 @@ def _rejection(root, job):
     "edit, places",
     [
         (_kernel_parameter, [(LOGIC, "b NT", "line 3")]),
-        (_row, [(JOB, "b NT", "libraries[1].heldout_worst_regret")]),
+        (_row, [(JOB, "b NT", "libraries[1].unseen_worst_loss")]),
         (_derivation_counter, [(SECOND, "b NT", "timing.total.derivations")]),
         (_scorer_calls, [(SECOND, "b NT", "timing.stages[-1].scorer_calls")]),
         (_genome, [(SECOND, "b NT", "kernels[2].genome.b")]),
@@ -1187,7 +1194,7 @@ def test_two_long_values_never_read_the_same(built, tmp_path, capsys):
     def zero(sign):
         def edit(root, job):
             _rewrite(
-                root / SECOND, lambda record: record.update(regret=sign * 0.0, worst=float("nan"))
+                root / SECOND, lambda record: record.update(loss=sign * 0.0, worst=float("nan"))
             )
 
         return edit
@@ -1202,7 +1209,7 @@ def test_two_long_values_never_read_the_same(built, tmp_path, capsys):
         json.loads(capsys.readouterr().out, parse_constant=pytest.fail)  # no NaN, no Infinity
     assert identity.compare(one, _edited(built(1), tmp_path / "again", zero(1.0)))["identical"]
     result = identity.compare(one, other)  # the digest and the walk agree on -0.0
-    assert _places(result) == [(SECOND, "b NT", "regret")]
+    assert _places(result) == [(SECOND, "b NT", "loss")]
 
 
 # --- jobs that are refused ---------------------------------------------------------------------
@@ -1217,7 +1224,9 @@ def test_a_job_whose_freeze_does_not_verify_is_refused(built, tmp_path, capsys):
     shutil.copytree(job, edited, symlinks=True)
     record = edited / FIRST
     record.chmod(0o644)
-    record.write_text(record.read_text().replace('"seed_legal": ', '"seed_legal": 1'))
+    record.write_text(
+        record.read_text().replace('"starting_kernels_legal": ', '"starting_kernels_legal": 1')
+    )
     with pytest.raises(ValueError, match=f"does not verify: {FIRST}: content changed"):
         identity.view(edited)
     with pytest.raises(ValueError, match="does not verify"):

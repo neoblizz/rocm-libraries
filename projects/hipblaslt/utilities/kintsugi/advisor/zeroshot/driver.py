@@ -75,28 +75,28 @@ def slug(label):
 
 
 def search_constants():
-    """Certificate targets and search settings every library uses; no request can change them."""
+    """The limits and search settings every library uses; no request can change them."""
     import inspect
 
     from . import synth
 
     parameters = inspect.signature(synth.synthesize).parameters
     return {
-        "targets": dict(synth.DEFAULT_TARGETS),
+        "limits": dict(synth.DEFAULT_LIMITS),
         **{name: parameters[name].default for name in SEARCH_OPTIONS},
     }
 
 
 def search_configuration(options=None):
     """The one search configuration of a job: the constants with the ``options`` a Python caller
-    overrides (seed, generations, offspring). The certificate targets are fixed: ValueError for
-    ``targets`` or any other option, so the record never differs from what the workers ran."""
+    overrides (seed, generations, offspring). The limits are fixed: ValueError for
+    ``limits`` or any other option, so the record never differs from what the workers ran."""
     configuration = search_constants()
     for name, value in (options or {}).items():
         if name not in SEARCH_OPTIONS:
             raise ValueError(
                 f"option {name!r} cannot be set: a zero-shot job takes {', '.join(SEARCH_OPTIONS)}; "
-                "the certificate targets are fixed"
+                "the limits are fixed"
             )
         if type(value) is not int or value < 0:
             raise ValueError(f"option {name} must be a non-negative integer")
@@ -376,7 +376,7 @@ def _summary(record):
     settings = record.get("required_settings") or {}
     post = settings.get("attachment") or {}
     refusals = record.get("refusals") or {}  # set only when every seed was refused
-    genes = record.get("genes") or {}
+    space = record.get("search_space") or {}
     floors = _recorded_floors(record)
     failed = floor_failures(record)
     return {
@@ -386,21 +386,25 @@ def _summary(record):
         "mx": (record.get("mx") or {}).get("case") if record.get("mx_library") else None,
         "outcome": record.get("outcome"),
         "kernels": record.get("kernel_count", 0),
-        "mode": (record.get("seeding") or {}).get("mode"),
-        # genes searched and, per feature gene, the values of the selected kernels
-        "genes": {
-            "searched": sorted(k for k, g in (genes.get("genes") or {}).items() if g["searched"]),
-            "selected": (genes.get("usage") or {}).get("selected"),
+        "kernel_family": (record.get("kernel_family") or {}).get("family"),
+        # the searched parameters and, per feature parameter, the values of the selected kernels
+        "search_space": {
+            "searched": sorted(
+                k for k, g in (space.get("parameters") or {}).items() if g["searched"]
+            ),
+            "selected": (space.get("usage") or {}).get("selected"),
         },
         "origami_scoreable": (
-            (record.get("seeding") or {}).get("mode") == "mi" if record.get("seeding") else None
+            (record.get("kernel_family") or {}).get("family") == "mi"
+            if record.get("kernel_family")
+            else None
         ),
         # A floor that is not verified fails the certificate here, whatever it says itself.
         "certificate_passes": False if failed else certificate.get("passes"),
-        "heldout_worst_regret": certificate.get("heldout_worst"),
-        "heldout_p95_regret": certificate.get("heldout_p95"),
-        "adversarial_worst_regret": certificate.get("adversarial_worst"),
-        "residual_holes": certificate.get("residual_holes"),
+        "unseen_worst_loss": certificate.get("unseen_worst_loss"),
+        "unseen_p95_loss": certificate.get("unseen_p95_loss"),
+        "worst_case_loss": certificate.get("worst_case_loss"),
+        "sizes_above_limit": certificate.get("sizes_above_limit"),
         # the sizes the hipBLASLt API accepts and no kernel of the library serves, by rule,
         # as the floor itself records them
         "no_kernel": _left_out(floors),
@@ -414,7 +418,7 @@ def _summary(record):
         "validation": (record.get("validation") or {}).get("status"),
         "library_free": (record.get("library_free_audit") or {}).get("library_free"),
         # what the worker ran with, for the check against the job's recorded configuration
-        "search": dict(record.get("search") or {}, targets=record.get("targets")),
+        "search": dict(record.get("search") or {}, limits=record.get("limits")),
         "elapsed_s": record.get("elapsed_s"),
         "error": record.get("error")
         or (record.get("reason") if record.get("outcome") == "failed" else None),
@@ -461,8 +465,8 @@ def verdict(result):
             f"library-free: the session audit recorded {session['violations']} violations"
         )
     search = (result.get("provenance") or {}).get("search") or {}
-    targets = (result.get("provenance") or {}).get("certificate_targets") or {}
-    expected = dict(search, targets={k: v for k, v in targets.items() if k != "overridable"})
+    limits = (result.get("provenance") or {}).get("limits") or {}
+    expected = dict(search, limits={k: v for k, v in limits.items() if k != "overridable"})
     for row in rows:
         name = row.get("mx") or f"{row.get('type')} {row.get('layout')}"
         if row.get("outcome") != "accepted":
@@ -588,9 +592,10 @@ def build_all(
     process of its own. ``workers`` is the most this build runs at once. Neither changes a
     library's record.
 
-    No kernel budget and no time budget: each library stops on its regret certificate or when
-    the hole search stalls or its rounds run out, and says which. ``helpers``: processes that
-    derive candidates and score beside each library's worker (it then runs on ``helpers + 1``
+    No kernel budget and no time budget: each library stops on its certificate or when the
+    search aimed at its failing sizes stalls or its rounds run out, and says which.
+    ``helpers``: processes that derive candidates and score
+    beside each library's worker (it then runs on ``helpers + 1``
     processes); the libraries and their records do not depend on it. ``cancelled``: a callable
     read twice a second; once true, unstarted libraries are skipped, running ones stop with
     their helpers, and ``jobs.Cancelled`` is raised. ``options``: see
@@ -743,8 +748,9 @@ def build_all(
                 row = _summary(record)
                 progress(
                     f"[{done}/{len(batch)}] {label} {layout}: {row['outcome']}, "
-                    f"{row['kernels']} kernels, held-out worst regret "
-                    f"{row['heldout_worst_regret']}, holes {row['residual_holes']}"
+                    f"{row['kernels']} kernels; worst throughput loss "
+                    f"{row['unseen_worst_loss']} at unseen sizes, "
+                    f"{row['sizes_above_limit']} sizes above the limit"
                 )
 
     run(tasks + mx_tasks)

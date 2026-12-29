@@ -1284,7 +1284,7 @@ def _owners(view):
 
 
 def _text(path):
-    """A key path as text: ``kernels[2].genome.a``; in a logic file, ``line 12``."""
+    """A key path as text: ``kernels[2].searched_parameters.a``; in a logic file, ``line 12``."""
     if _is_logic(path[0]):
         return " ".join(f"line {part + 1}" for part in path[1:])
     text = ""

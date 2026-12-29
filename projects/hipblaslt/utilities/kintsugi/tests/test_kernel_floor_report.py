@@ -81,20 +81,20 @@ def test_the_row_of_a_floor_that_holds_says_nothing_of_a_failure():
         "mx": None,
         "outcome": "accepted",
         "kernels": 0,
-        "mode": None,
-        "genes": {"searched": [], "selected": None},
+        "kernel_family": None,
+        "search_space": {"searched": [], "selected": None},
         "origami_scoreable": None,
         "certificate_passes": True,
-        "heldout_worst_regret": None,
-        "heldout_p95_regret": None,
-        "adversarial_worst_regret": None,
-        "residual_holes": None,
+        "unseen_worst_loss": None,
+        "unseen_p95_loss": None,
+        "worst_case_loss": None,
+        "sizes_above_limit": None,
         "no_kernel": LEFT_OUT,
         "floor_verified": True,
         "logic_file": None,
         "validation": None,
         "library_free": None,
-        "search": {"targets": None},
+        "search": {"limits": None},
         "elapsed_s": None,
         "error": None,
         "refusal": None,
@@ -475,7 +475,7 @@ def test_a_synthesis_fails_its_certificate_on_a_floor_that_does_not_hold(
     published = {"asked_of": "Cijk", "differs": ["BufferLoad"], "drift": drift} if drift else None
     monkeypatch.setattr(synth.Synthesis, "floor_breaches", lambda self, written=(): list(breaches))
     monkeypatch.setattr(synth.Synthesis, "floor_published", lambda self, oracle: published)
-    record, _ = _synthesize(monkeypatch, tmp_path, final_regret=0.0)
+    record, _ = _synthesize(monkeypatch, tmp_path, final_loss=0.0)
     certificate, failures = record["certificate"], _failures(breaches, drift)
     assert certificate["stop"] == "certificate passes"  # the rounds found nothing
     assert certificate["final_test"]["passes"]
@@ -501,7 +501,7 @@ def test_a_floor_without_its_asked_type_is_no_verified_floor(monkeypatch, tmp_pa
     before a floor said which problem type it was asked of: its certificate passes, lists
     no breach and names no published type. Nothing holds that floor to the type the library
     is published with, so the job reads it as failed, everywhere it reads a floor."""
-    record, _ = _synthesize(monkeypatch, tmp_path, final_regret=0.0)
+    record, _ = _synthesize(monkeypatch, tmp_path, final_loss=0.0)
     found = _floor(asked_of="Cijk_Bias", asked_type=dict(ASKED))
     domain = _domain(found)
     record["certificate"]["domain"] = domain
@@ -561,7 +561,7 @@ def _complete(monkeypatch, tmp_path):
     """``(record, floor)``: the complete record of a (faked) synthesis that passed, with one
     floor recorded twice, each copy its own: with the sizes it sampled and in the domain of
     its certificate."""
-    record, _ = _synthesize(monkeypatch, tmp_path, final_regret=0.0)
+    record, _ = _synthesize(monkeypatch, tmp_path, final_loss=0.0)
     found = _floor(asked_of="Cijk_Bias", asked_type=dict(ASKED))
     domain = _domain(found)
     record["certificate"]["domain"] = json.loads(json.dumps(domain))
