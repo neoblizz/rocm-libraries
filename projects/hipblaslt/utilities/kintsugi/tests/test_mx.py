@@ -625,6 +625,7 @@ def test_every_case_of_the_catalog_has_a_verdict_with_its_evidence(arch, ready, 
             form = kernel and json.dumps([kernel["pins"], kernel["scale_format"]], sort_keys=True)
             if row["status"] == "served":
                 assert all(stage[name]["status"] == "pass" for name in mx.CPU_STAGES)
+                assert kernel, row["case"]
                 served.setdefault(form, mx.parse_id(row["case"]))
                 continue
             failed = stage[row["stage"]]
@@ -682,7 +683,7 @@ def test_every_case_of_the_catalog_has_a_verdict_with_its_evidence(arch, ready, 
                 )
             )
         records = [job.result() for job in pending]
-    holes = {}
+    holes, left = {}, {}
     for (wanted, plan, ranked), directory, record in zip(jobs, directories, records):
         name = plan["case"]
         assert record["mx"]["case"] == name
@@ -712,6 +713,10 @@ def test_every_case_of_the_catalog_has_a_verdict_with_its_evidence(arch, ready, 
         narrow = not stopped["reads"] or stopped["narrowest_reads"] == narrowest_reads(wanted)
         if uncovered["heldout"] != explained or not narrow:
             holes[name] = (uncovered["heldout"], stopped, last["heldout_uncovered_examples"])
+        # The assertion bb240455ab1 replaced: no held-out size is left uncovered. The evidence
+        # above says what stops the kernels at each size that is.
+        if uncovered["heldout"]:
+            left[name] = (uncovered["heldout"], stopped, last["heldout_uncovered_examples"])
         # The library itself: its kernels serve every held-out size the frontier serves, and
         # the loader took each of them.
         assert last["heldout_unserved_by_set"] == 0, name
@@ -729,6 +734,7 @@ def test_every_case_of_the_catalog_has_a_verdict_with_its_evidence(arch, ready, 
         if other != wanted and wanted.scale_b:
             assert mx.artifact_problem(arch, other, logic, directory.resolve())
     assert not holes, holes  # every library, so that one run names each that fails
+    assert not left, left  # uncovered["heldout"] == 0 for every library
 
 
 # --- narrow reads and the sizes no kernel reaches ---------------------------------------------
