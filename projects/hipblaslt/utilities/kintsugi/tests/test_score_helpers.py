@@ -108,6 +108,35 @@ def test_scoring_is_the_same_with_any_number_of_helpers(count, every_request, mo
     assert all(len(arguments) > 4 for _, arguments in blocks)
 
 
+def test_undecided_selection_clauses_are_counted_the_same_with_helpers(every_request):
+    """What the selection filter could not decide is a count like the others. Each validation
+    request adds it to the scorer's, summed over the request's blocks with the clauses in the
+    order they first appeared, as it does without helpers."""
+    kernels, sizes = cases.kernels(TILES), cases.sizes(90)
+    # Three requests that hold every kernel once; the last is one kernel, scored in this process.
+    frontiers = range(5), range(5, 22), [22]
+    plain = cases.UndecidedSynthesis()
+    plain.kernels, plain.validation = kernels, sizes
+    efficiency = [plain.validation_efficiency(frontier) for frontier in frontiers]
+    counted = list(plain.scorer.undecided.items())
+    assert [clause for clause, _ in counted] == ["clause 1", "clause 0", "clause 2"]
+    assert all(count > 100 for _, count in counted)
+    # Counted by hand, not by scoring: 16 of the 90 sizes have K a multiple of five, and 8, 8
+    # and 7 of the 23 tiles leave the remainders 1, 0 and 2. No request alone reaches 100.
+    assert counted == [("clause 1", 128), ("clause 0", 128), ("clause 2", 112)]
+    pool = helpers.HelperPool(2)
+    try:
+        shared = cases.UndecidedSynthesis(pool)
+        shared.kernels, shared.validation = kernels, sizes
+        found = [shared.validation_efficiency(frontier) for frontier in frontiers]
+    finally:
+        report = pool.close()
+    assert report["clean"] and list(shared.scorer.undecided.items()) == counted
+    # The pool starts its helpers for the first request it scores in blocks, and each request
+    # returns the same as without them.
+    assert len(report["helpers"]) == 2 and all(map(same_arrays, found, efficiency))
+
+
 def test_blocks_are_whole_kernels_in_order(every_request, monkeypatch):
     blocks = mapped(monkeypatch)
     pool = helpers.HelperPool(2)
@@ -463,6 +492,7 @@ def library(out, label, layout, rounds, count):
     return record, re.sub(r"SolutionUID: \S+", "SolutionUID: X", text), report
 
 
+@pytest.mark.slow
 @needs_generator
 @needs_scorer
 @pytest.mark.parametrize(
