@@ -641,6 +641,6 @@ def test_real_libraries_built_in_two_shares_are_merged_into_one_job(tmp_path, mo
     assert [(row["type"], row["layout"]) for row in result["libraries"]] == [
         (LABEL, layout) for layout in LAYOUTS
     ]
-    assert [len(part["libraries"]) for part in result["shards"]["parts"]] == [1, 1]
+    assert [part["libraries"] for part in result["shards"]["parts"]] == [1, 1]
     assert result["verdict"]["status"] != "failed", result["verdict"]
     assert freeze.verify(job)["status"] == "verified"
