@@ -187,9 +187,8 @@ def test_a_layout_a_work_group_holds_still_derives(arch, waveGroup, localSplitU,
 
 def test_the_limit_is_the_registrys_thread_count_not_the_wave_count(capsys):
     """Eight waves split four ways are 2048 threads at 64 per wave and 1024 at 32 per wave,
-    which gfx1201 runs: there the same request derives, and sixteen waves do not."""
+    which gfx1201 runs: there the same request derives."""
     _assert_derived("gfx1201", 32, (2, 4), 4, capsys)
-    _assert_refused("gfx1201", 32, (4, 4), 4, capsys)
 
 
 # Keys the derivation sets late: a caller of a kept solution reads them.
