@@ -642,35 +642,9 @@ GROUP_WAIT_S = 10.0  # how long closing a library waits for what its worker left
 WORKER_END_S = 5.0  # how long a worker its executor left behind is given to end, twice
 
 
-def _occupied(group):
-    """Whether process group ``group``, whose leader has exited and been waited for, is not
-    known to be empty. It is empty only if the kernel says that no such group exists. A
-    query that succeeds, is refused or fails otherwise confirms nothing: a process of the
-    group may run, hidden or stopped by someone else, or the number may be another group's
-    by now. Nothing is signalled."""
-    try:
-        os.killpg(group, 0)  # asks only whether one is
-    except ProcessLookupError:
-        return False
-    except OSError:
-        pass
-    return True
-
-
-class _Spawned:
-    """A spawn context that keeps the processes made with it: the handles with which the
-    owner of an executor ends the workers a failed close or submit leaves behind."""
-
-    def __init__(self, context):
-        self._context, self.processes = context, []
-
-    def __getattr__(self, name):
-        return getattr(self._context, name)
-
-    def Process(self, *arguments, **options):
-        process = self._context.Process(*arguments, **options)
-        self.processes.append(process)
-        return process
+# Shared with the pool of discovery's probe processes: the kernel's answer about a
+# group, and a spawn context that keeps the handles of the processes made with it.
+_occupied, _Spawned = budget_module.occupied, budget_module.Spawned
 
 
 class _Library:

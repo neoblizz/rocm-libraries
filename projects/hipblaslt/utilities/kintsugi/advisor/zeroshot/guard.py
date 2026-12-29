@@ -184,18 +184,10 @@ class LibraryFree:
         """Count in this audit what the guard of child process ``pid``, running under these
         rules, checked: its events, the paths it opened and the accesses it refused.
         ``complete``: whether that is all of it. A child that died or was stopped did not
-        report everything it opened; its refusals are counted all the same."""
+        report everything it opened; its refusals are counted all the same, and what its
+        journal holds of the rest is counted with ``recover``."""
         with _LOCK:
-            child = self.children.setdefault(
-                pid,
-                {
-                    "pid": pid,
-                    "events_checked": 0,
-                    "distinct_paths": 0,
-                    "violations": 0,
-                    "complete": False,
-                },
-            )
+            child = self._child(pid)
             child["events_checked"] += events
             child["distinct_paths"] += len(paths)
             child["violations"] += len(violations)
@@ -205,6 +197,34 @@ class LibraryFree:
             for path in paths:
                 self.accessed[path] = self.accessed.get(path, 0) + 1
             self.violations.extend(dict(violation, pid=pid) for violation in violations)
+
+    def _child(self, pid):
+        """Under the lock: the record of child process ``pid`` in this audit."""
+        return self.children.setdefault(
+            pid,
+            {
+                "pid": pid,
+                "events_checked": 0,
+                "distinct_paths": 0,
+                "violations": 0,
+                "complete": False,
+            },
+        )
+
+    def recover(self, pid, events, paths):
+        """Count in this audit what child process ``pid`` checked without reporting it, as
+        the journal it kept holds it: it died or was stopped before it could, or was given
+        nothing to report with. The events and the paths are in the totals; the child's
+        record has them under ``journalled``, apart from what it reported itself."""
+        with _LOCK:
+            kept = self._child(pid).setdefault(
+                "journalled", {"events_checked": 0, "distinct_paths": 0}
+            )
+            kept["events_checked"] += events
+            kept["distinct_paths"] += len(paths)
+            self.events += events
+            for path in paths:
+                self.accessed[path] = self.accessed.get(path, 0) + 1
 
     def report(self):
         yaml_files = sorted(path for path in self.accessed if path.endswith((".yaml", ".yml")))
