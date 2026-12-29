@@ -6,6 +6,7 @@ stored ingests and calls that run at the same time; CPU fakes only."""
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -124,6 +125,8 @@ def test_a_deleted_plan_is_never_replaced_and_the_first_receipt_stays(tmp_path, 
     with pytest.raises(evaluation.EvaluationError, match="never replaced"):
         evaluation.plan(out, methodology(), gates=LOWER)
     assert not (out / "evaluation/plan.json").exists()
+    missing = {"status": "fail", "detail": "the plan issued for this freeze is missing"}
+    assert promotion.check(out)["gates"]["plan"] == missing
     # Without the retained receipt a separate process can plan again, but not for this session.
     (out / "evaluation/receipt.json").unlink()
     with pytest.raises(InvalidArguments, match="never replaced"):
@@ -135,6 +138,86 @@ def test_a_deleted_plan_is_never_replaced_and_the_first_receipt_stays(tmp_path, 
     found = _promotion(server, job)
     assert found["gates"]["plan"]["status"] == "fail" and not found["eligible"]
     assert "not the one issued under this plan_sha256" in found["gates"]["plan"]["detail"]
+
+
+def test_a_plan_is_refused_for_a_covered_pair_without_a_frozen_library(tmp_path, monkeypatch):
+    # The TT library is accepted by its worker and covered by the gate, and was never written.
+    unwritten = {(LABEL, "TT"): {"logic_file": None}}
+    server, job, out = _frozen_job(tmp_path, monkeypatch, labels=(LABEL,), overrides=unwritten)
+    assert job["result"]["verdict"]["status"] == "complete"
+    assert [LABEL, "TT"] in job["result"]["coverage"]["covered"]
+    _challenge(server, job)
+    refusal = "covered without a frozen library: [('f8->b8/f32', 'TT')]"
+    with pytest.raises(InvalidArguments, match=re.escape(refusal)):
+        _plan_call(server, job)
+    assert sorted(p.name for p in (out / "evaluation").iterdir()) == ["challenge"]
+    assert job["job_id"] not in server.issued_plans
+
+
+@pytest.mark.parametrize(
+    "change, detail",
+    [
+        ("another freeze", "the plan does not hold: the plan belongs to another freeze"),
+        ("no object", "the plan is unreadable: TypeError"),
+        ("a directory", "the plan is unreadable: IsADirectoryError"),
+    ],
+)
+def test_a_plan_rewritten_with_its_receipt_is_still_not_read(tmp_path, monkeypatch, change, detail):
+    server, job, out, plan = _planned(tmp_path, monkeypatch)
+    path = out / "evaluation/plan.json"
+    if change == "another freeze":
+        _rewrite(path, lambda document: document.update(freeze_digest="0" * 64))
+    elif change == "no object":
+        path.chmod(0o644)
+        path.write_text("[]\n")
+    else:
+        path.unlink()
+        path.mkdir()
+    if path.is_file():  # the receipt, signed again: it names these bytes
+        signed = _sha(path)
+        _rewrite(
+            out / "evaluation/receipt.json", lambda document: document.update(plan_sha256=signed)
+        )
+    found = promotion.check(out)
+    assert found["gates"]["plan"] == {"status": "fail", "detail": detail}
+    assert found["gates"]["results"]["status"] == "fail" and not found["eligible"]
+
+
+def test_the_cli_plans_once_with_what_its_options_name(tmp_path, monkeypatch, capsys):
+    server, job, out = _frozen_job(tmp_path, monkeypatch, labels=(LABEL,), gate_passes=False)
+    _challenge(server, job)
+    reasons = job["result"]["verdict"]["reasons"]
+    files = {
+        "methodology.json": json.dumps(methodology()),
+        "bar.json": json.dumps(BAR),
+        "help.txt": HELP,
+        "suite.csv": "m,n,k\n1,2,3\n",
+    }
+    for name, content in files.items():
+        (tmp_path / name).write_text(content)
+        files[name] = str(tmp_path / name)
+    options = ["plan", str(out), "--methodology", files["methodology.json"]]
+    options += ["--bench-help", files["help.txt"], "--gates", files["bar.json"]]
+    options += ["--dataset", files["suite.csv"]]
+    # An incomplete freeze is planned with its reasons alone: without them nothing is published.
+    assert evaluation.main(options) == 1
+    assert "acknowledge must equal its verdict reasons exactly" in capsys.readouterr().err
+    assert sorted(p.name for p in (out / "evaluation").iterdir()) == ["challenge"]
+    options += ["--acknowledge", json.dumps(reasons)]
+    assert evaluation.main(options) == 0
+    stored = fakes.load(out / "evaluation/plan.json")
+    assert capsys.readouterr().out.splitlines() == [
+        f"diagnostic plan: {len(stored['steps']['timing'])} timing entries",
+        "methodology: replacement (call)",
+        *(f"diagnostic: {reason}" for reason in stored["diagnostic_reasons"]),
+        f"plan_sha256 {_sha(out / 'evaluation/plan.json')}",
+    ]
+    assert stored["acknowledged"] == reasons and stored["gates"]["document"] == BAR
+    assert stored["bench_help"]["text"] == HELP and stored["flags_validated"] is True
+    assert stored["dataset"]["sha256"] == _sha(files["suite.csv"])
+    assert stored["dataset"]["disclosure"]["rows"] == 1
+    assert evaluation.main(options) == 1
+    assert "it is never replaced" in capsys.readouterr().err
 
 
 def _dataset_plan(tmp_path, monkeypatch):
@@ -149,11 +232,16 @@ def _dataset_plan(tmp_path, monkeypatch):
     return server, job, out, plan
 
 
+@pytest.mark.generator
 def test_a_plan_is_held_to_its_retained_receipt(tmp_path, monkeypatch):
     server, job, out, plan = _dataset_plan(tmp_path, monkeypatch)
     path = out / "evaluation/plan.json"
     original = path.read_text()
     assert promotion.check(out)["gates"]["plan"]["status"] == "pass"
+    # Results are recorded under the receipt: a call that names none stores nothing.
+    with pytest.raises(evaluation.EvaluationError, match="not the one issued under this plan"):
+        evaluation.record(out, tmp_path, plan_sha256=None)
+    assert not (out / "evaluation/ingests").exists()
     # The dataset's digest is copied when the plan is re-derived: only the receipt shows that
     # it changed.
     _rewrite(path, lambda document: document["dataset"].update(sha256="0" * 64))
@@ -218,6 +306,7 @@ def test_a_results_file_that_repeats_a_field_is_refused(tmp_path, monkeypatch):
     assert not (out / "evaluation/ingests").exists()
 
 
+@pytest.mark.generator
 def test_an_out_of_range_number_is_a_malformed_row_and_blocks_no_later_ingest(
     tmp_path, monkeypatch
 ):
@@ -240,6 +329,7 @@ def test_an_out_of_range_number_is_a_malformed_row_and_blocks_no_later_ingest(
     assert _promotion(server, job)["eligible"]
 
 
+@pytest.mark.generator
 @pytest.mark.parametrize(
     "field, words", [("plan_sha256", "another plan"), ("freeze_digest", "another freeze")]
 )
@@ -268,6 +358,8 @@ def test_a_stored_row_of_another_freeze_or_plan_fails_the_review(
         (lambda row: row.update(time_us=10**400), "time_us"),
         (lambda row: row.update(passed=True), "a field no result row holds"),
         (lambda row: row.pop("id"), "id"),
+        (lambda row: row.update(options="x" * (1 << 17)), "options is too long"),
+        (lambda row: row.update(loaded_sha256=[7]), "loaded_sha256 is not a list of digests"),
     ],
 )
 def test_every_stored_row_is_validated_again_when_it_is_read(tmp_path, monkeypatch, change, words):
@@ -294,9 +386,52 @@ def test_a_stored_ingest_with_a_repeated_field_is_refused(tmp_path, monkeypatch)
         evaluation.review(out)
 
 
+def _not_a_row(document):
+    document["rows"][0] = "a row"
+
+
+@pytest.mark.parametrize(
+    "change, problem",
+    [
+        (
+            lambda document: document.update(freeze_digest="0" * 64),
+            "0001.json belongs to another freeze",
+        ),
+        (
+            lambda document: document.update(plan_sha256="0" * 64),
+            "0001.json was recorded under another plan: the plan changed after results were "
+            "recorded",
+        ),
+        (_not_a_row, "0001.json: row 1: not an object: it is not a row that was recorded"),
+        (
+            lambda document: document.update(schema="kintsugi.eval-ingest/1"),
+            "0001.json is unreadable or out of sequence",
+        ),
+    ],
+)
+def test_a_stored_ingest_that_is_not_what_record_stored_fails_the_review(
+    tmp_path, monkeypatch, change, problem
+):
+    server, job, out, plan = _planned(tmp_path, monkeypatch)
+    receipt = plan["plan_sha256"]
+    _record(server, job, _write(out, _rows(out, receipt)), receipt)
+    _rewrite(out / "evaluation/ingests/0001.json", change)
+    refusal = f"stored ingest {problem}"
+    with pytest.raises(evaluation.EvaluationError, match=re.escape(refusal)):
+        evaluation.review(out)
+    found = promotion.check(out, receipt)
+    assert found["gates"]["results"] == {"status": "fail", "detail": refusal}
+    assert not found["eligible"]
+    # A later record call is refused for the same reason, and stores nothing.
+    with pytest.raises(InvalidArguments, match=re.escape(refusal)):
+        _record(server, job, _write(out, _rows(out, receipt), "again"), receipt)
+    assert sorted(p.name for p in (out / "evaluation/ingests").iterdir()) == ["0001.json"]
+
+
 # --- the ingest digest -----------------------------------------------------------------------
 
 
+@pytest.mark.generator
 def test_an_ingest_changed_after_it_was_recorded_is_not_the_one_recorded(tmp_path, monkeypatch):
     server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
     receipt = plan["plan_sha256"]
@@ -344,6 +479,7 @@ def test_an_ingest_changed_after_it_was_recorded_is_not_the_one_recorded(tmp_pat
     assert not promotion.check(out, receipt)["eligible"]
 
 
+@pytest.mark.generator
 def test_the_cli_prints_and_takes_the_ingest_digest(tmp_path, monkeypatch, capsys):
     server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
     receipt = plan["plan_sha256"]
@@ -357,6 +493,7 @@ def test_the_cli_prints_and_takes_the_ingest_digest(tmp_path, monkeypatch, capsy
     assert promotion.main([*arguments, "0" * 64]) == 1
 
 
+@pytest.mark.generator
 def test_the_session_holds_a_job_to_the_ingests_it_recorded(tmp_path, monkeypatch):
     server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
     receipt = plan["plan_sha256"]
@@ -401,6 +538,7 @@ def _held_after_storing(monkeypatch, name):
     return stored, overtaken
 
 
+@pytest.mark.generator
 def test_a_record_call_reports_its_own_ingest(tmp_path, monkeypatch):
     server, job, out, plan = _planned(tmp_path, monkeypatch)
     receipt = plan["plan_sha256"]
@@ -425,6 +563,7 @@ def test_a_record_call_reports_its_own_ingest(tmp_path, monkeypatch):
     assert summary == {k: v for k, v in found["second"].items() if k != "job_id"}
 
 
+@pytest.mark.generator
 def test_a_promotion_check_never_reads_a_summary_that_is_being_replaced(tmp_path, monkeypatch):
     server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
     receipt = plan["plan_sha256"]
@@ -474,6 +613,7 @@ def test_the_lock_serves_one_writer_or_many_readers_and_a_reader_creates_nothing
     assert waited == ["read"]
 
 
+@pytest.mark.generator
 def test_a_record_call_waits_for_another_process_that_holds_the_jobs_lock(tmp_path, monkeypatch):
     server, job, out, plan = _planned(tmp_path, monkeypatch)
     receipt = plan["plan_sha256"]
@@ -503,6 +643,7 @@ def test_a_record_call_waits_for_another_process_that_holds_the_jobs_lock(tmp_pa
 # --- the history of ingests ------------------------------------------------------------------
 
 
+@pytest.mark.generator
 def test_the_history_counts_malformed_rows_and_parity_mismatches(tmp_path, monkeypatch):
     server, job, out, plan = _planned(tmp_path, monkeypatch)
     receipt = plan["plan_sha256"]
@@ -535,6 +676,7 @@ def test_the_history_counts_malformed_rows_and_parity_mismatches(tmp_path, monke
     assert "results.json is not what" in found["gates"]["results"]["detail"]
 
 
+@pytest.mark.generator
 def test_replay_is_run_once_for_all_ingests(tmp_path, monkeypatch):
     server, job, out, plan = _planned(tmp_path, monkeypatch)
     receipt = plan["plan_sha256"]
@@ -555,6 +697,7 @@ def test_replay_is_run_once_for_all_ingests(tmp_path, monkeypatch):
 # --- what a caller's digests admit -----------------------------------------------------------
 
 
+@pytest.mark.generator
 def test_an_ingest_recorded_by_another_call_is_not_promoted_under_the_sessions_digest(
     tmp_path, monkeypatch
 ):
@@ -576,6 +719,7 @@ def test_an_ingest_recorded_by_another_call_is_not_promoted_under_the_sessions_d
     assert third["ingest"] == 3 and _promotion(server, job)["eligible"]
 
 
+@pytest.mark.generator
 def test_the_session_keeps_the_digest_of_the_call_that_recorded_last(tmp_path, monkeypatch):
     server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
     receipt = plan["plan_sha256"]
@@ -637,6 +781,7 @@ def test_an_ingest_replaced_before_its_review_is_not_reported(tmp_path, monkeypa
     assert not _promotion(server, job)["eligible"]
 
 
+@pytest.mark.generator
 def test_a_stored_summary_that_repeats_a_field_fails_the_promotion_check(tmp_path, monkeypatch):
     server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
     receipt = plan["plan_sha256"]
@@ -696,6 +841,7 @@ def test_a_stored_plan_never_opens_a_dataset(tmp_path, monkeypatch):
     assert found["status"] == "fail" and "holds no disclosure" in found["detail"]
 
 
+@pytest.mark.generator
 def test_text_that_is_not_unicode_is_a_malformed_row_and_blocks_no_later_ingest(
     tmp_path, monkeypatch
 ):
@@ -712,6 +858,15 @@ def test_text_that_is_not_unicode_is_a_malformed_row_and_blocks_no_later_ingest(
     assert len(named) == 1 and rows[0]["id"] in named[0], recorded["reasons"][:4]
     again = _record(server, job, _write(out, rows), receipt)
     assert again["status"] == "complete", again["reasons"][:4]
+    # A results file whose name is not Unicode cannot be listed in an ingest: none is stored.
+    named = out.parent / "results-named"
+    named.mkdir()
+    with open(os.path.join(os.fsencode(named), b"rows-\xff.json"), "wb") as handle:
+        handle.write(json.dumps(rows).encode())
+    with pytest.raises(InvalidArguments, match="the results cannot be stored: UnicodeEncodeError"):
+        _record(server, job, str(named), receipt)
+    stored = sorted(p.name for p in (out / "evaluation/ingests").iterdir())
+    assert stored == ["0001.json", "0002.json"]
 
 
 def test_ingests_are_read_in_numeric_order():

@@ -732,6 +732,8 @@ DATASET_FIELDS = {
 }
 DATASET_TYPES = ("a_type", "b_type", "d_type", "compute_type")  # the client's type options
 HEADER_TYPES = ("DataTypeA", "DataTypeB", "DestDataType", "ComputeDataType")
+# Before a "no kernel" reason of a library whose certificate found its floor not to hold.
+UNVERIFIED = "unverified: "
 
 
 def _rows(path):
@@ -786,6 +788,25 @@ def _domains(root, pairs):
     return domains
 
 
+def _failed_floors(root, pairs):
+    """``{pair: reasons}`` of the frozen libraries whose certificate found the floor of the
+    size domain not to hold, by the test and in the words of the job's row
+    (``driver._summary``): that such a domain leaves a size out for want of a kernel is not
+    established."""
+    from .driver import _summary, slug
+
+    failed = {}
+    for label, layout in pairs:
+        try:
+            record = json.loads((root / slug(label) / f"record_{layout}.json").read_text())
+            reasons = _summary(record).get("floor_failures")
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            continue
+        if reasons:
+            failed[(label, layout)] = reasons
+    return failed
+
+
 def _disclosure(dataset, root, published, timing):
     """How many rows of a registered dataset lie outside the planned cases and outside the
     sampling domain the library records state, by reason. Counts only: no row is kept. A
@@ -796,7 +817,9 @@ def _disclosure(dataset, root, published, timing):
     A planned case is a distinct shape (M, N, K and batch) of a planned timing entry. A row
     is outside a domain for the reason ``shapes.outside_reason`` gives, as a packed problem.
     A row whose library records no domain is counted under that and the library is named in
-    ``gaps``.
+    ``gaps``. A row outside for want of a kernel, by a floor its library's certificate found
+    not to hold, is counted under that reason marked ``unverified``, and ``unverified`` names
+    the libraries with their certificates' reasons: the row may have a kernel.
     """
     from . import shapes
 
@@ -815,6 +838,7 @@ def _disclosure(dataset, root, published, timing):
             (entry["type"], entry["layout"], size["m"], size["n"], size["k"], size["batch"])
         )
     domains, by_client = _domains(root, pairs), _client_types(root, published)
+    failed, doubted, unverified = _failed_floors(root, pairs), {}, 0
     labels = {label for label, _ in pairs}
     columns = set().union(*(row.keys() for row in rows)) if rows else set()
 
@@ -859,12 +883,23 @@ def _disclosure(dataset, root, published, timing):
             outside_plan[reason] = outside_plan.get(reason, 0) + 1
         # against the domains of the libraries that would serve the row; every recorded
         # domain if none would. A row is outside only if it is outside each of them.
-        scope = [domains[pair] for pair in served or pairs if pair in domains]
-        found = [shapes.outside_reason(case, domain) for domain in scope]
+        scope = [pair for pair in served or pairs if pair in domains]
+        found = [shapes.outside_reason(case, domains[pair]) for pair in scope]
         why = found[0] if found and all(found) else None
         if served and not why and any(pair not in domains for pair in served):
             counts["unknown"] += 1
         if why:
+            # Outside each domain, but not known to be where one of them says so by a floor
+            # that did not hold: that reason is the row's, marked.
+            weak = [
+                (pair, text)
+                for pair, text in zip(scope, found)
+                if pair in failed and text.startswith(shapes.NO_KERNEL)
+            ]
+            if weak:
+                why = f"{UNVERIFIED}{weak[0][1]}"
+                unverified += 1
+                doubted.update({pair: failed[pair] for pair, _ in weak})
             counts["domain"] += 1
             outside_domain[why] = outside_domain.get(why, 0) + 1
         counts["both"] += bool(reason and why)
@@ -889,6 +924,19 @@ def _disclosure(dataset, root, published, timing):
             "reasons": outside_domain,
             "domains": [json.loads(domain) for domain in sorted(recorded)],
             "domain_unknown": {"rows": counts["unknown"], "libraries": without},
+            **(
+                {
+                    "unverified": {
+                        "rows": unverified,
+                        "floors": [
+                            {"type": label, "layout": layout, "reasons": doubted[label, layout]}
+                            for label, layout in sorted(doubted)
+                        ],
+                    }
+                }
+                if doubted
+                else {}
+            ),
         },
         "outside_both": counts["both"],
         "note": "counts only: no row of the dataset is stored in the plan",

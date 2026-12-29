@@ -550,6 +550,8 @@ def grid(tmp_path_factory):
     return page.decode("utf-8")
 
 
+@pytest.mark.resource
+@pytest.mark.slow
 def test_chromium_grid_switches_kernels_within_budget(grid):
     """8,192 kernels and 374,016 rows: usable in two seconds, a switch in under 50 ms."""
     assert len(grid.encode()) < TARGET_BYTES

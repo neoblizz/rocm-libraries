@@ -1,0 +1,310 @@
+# Copyright Advanced Micro Devices, Inc., or its affiliates.
+# SPDX-License-Identifier: MIT
+
+"""The size domain of a library with a floor, beside the same domain without it. It refuses
+what that one refuses, for the same reason, and what every floor kernel refuses, and nothing
+else. A domain without a floor takes its random numbers as the reference draw does. The
+challenge and the evaluation read a recorded floor as strictly as the predicates do."""
+
+import itertools
+import json
+import math
+import random
+import re
+
+import numpy as np
+import pytest
+from kintsugi.advisor import models
+from kintsugi.advisor.zeroshot import challenge, driver, evaluation, shapes
+
+from . import zeroshot_fakes as fakes
+from .test_kernel_floor import TN, A, B, _domain, _floor, _types
+
+F8 = _types("F8", "F8")
+TALL, WIDE = {"MacroTile0": 16, "MacroTile1": 32}, {"MacroTile0": 32, "MacroTile1": 16}
+CHALLENGE_CAPS = {"max_mnk": 1 << 40, "max_elements": 1 << 30}
+# name: (the floor, the storage types if not the fixture's, the operand budget, the caps)
+CASES = {
+    "reads, 32 KiB": (lambda: _floor(), None, 32 << 10, {}),
+    "reads, 32 KiB, capped": (lambda: _floor(), None, 32 << 10, {"max_elements": 10000}),
+    "reads, 16 GiB": (lambda: _floor(), None, 16 << 30, {}),
+    "reads, 16 GiB, capped": (lambda: _floor(), None, 16 << 30, CHALLENGE_CAPS),
+    "raised, 4 KiB": (lambda: _floor({A: 4, B: 32}), None, 4096, {}),
+    "raised, 16 GiB": (lambda: _floor({A: 4, B: 32}), None, 16 << 30, {}),
+    "raised, 16 GiB, capped": (lambda: _floor({A: 4, B: 32}), None, 16 << 30, CHALLENGE_CAPS),
+    "two families": (lambda: _floor(TALL, WIDE, problem_type=TN, types=F8), F8, 16 << 30, {}),
+    "flat loads": (lambda: _floor({"BufferLoad": False}), None, 16 << 30, {}),
+}
+
+
+@pytest.fixture(autouse=True)
+def _own_budgets(monkeypatch):
+    """Each test names its budget: the session's recorded setting would replace it."""
+    monkeypatch.delenv(shapes.MEMORY_SETTING, raising=False)
+
+
+def _pair(name):
+    """``(plain, domain)`` of a case: its domain without and with the floor, under its caps."""
+    found, types, budget, caps = CASES[name]
+    plain = _domain(types=types, budget=budget)
+    domain = _domain(found(), types=types, budget=budget)
+    if caps:
+        plain, domain = shapes.capped(plain, **caps), shapes.capped(domain, **caps)
+    return plain, domain
+
+
+def _lower_bound_apart(reason):
+    """A reason without the lower bound its interval names: the one thing a floor changes."""
+    return reason and re.sub(r"outside \[\d+, ", "outside [_, ", reason)
+
+
+def _sizes(plain, domain, seed):
+    """Sizes at and around every limit of the box and of the API on each axis, K = 0 among
+    them; pseudo-random ones up to twice each ceiling; and what the domain without the floor
+    samples, each also one step out on every axis."""
+    edges = {}
+    for axis in shapes.AXES:
+        low, high = domain["box"][axis]
+        limit = shapes.BATCH_MAX if axis == "batch" else shapes.INDEX_MAX
+        values = {0, 1, low - 1, low, low + 1, high, high + 1, limit, limit + 1}
+        values |= {2, high - 1} if axis == "batch" else {33, 128, high // 2, high - 1}
+        edges[axis] = sorted(value for value in values if value >= 0)
+    out = [dict(zip(shapes.AXES, size)) for size in itertools.product(*edges.values())]
+    rng = random.Random(seed)
+    for index in range(3000):
+        size = {}
+        for axis in shapes.AXES:
+            limit = shapes.BATCH_MAX if axis == "batch" else shapes.INDEX_MAX
+            top = min(2 * domain["box"][axis][1], limit + 2)
+            size[axis] = round(math.exp(rng.uniform(0, math.log(top))))
+        if index % 7 == 0:
+            size["k"] = 0
+        out.append(size)
+    inside = shapes.sobol(256, seed, plain) + shapes.boundary_strata(seed, 8, plain, excluded={})
+    for size in shapes.to_problems(inside):
+        out.append(size)
+        out += [dict(size, **{axis: size[axis] + step}) for axis in "mnk" for step in (-1, 1)]
+    return out
+
+
+# --- what a domain with a floor refuses -------------------------------------------------------
+
+
+@pytest.mark.parametrize("name", CASES)
+def test_a_floor_refuses_what_its_kernels_refuse_and_nothing_else(name):
+    plain, domain = _pair(name)
+    floor = domain[shapes.FLOOR]
+    # The same domain without its floor is the domain built without one: ceilings and all.
+    assert shapes.unfloored(domain) == plain and shapes.unfloored(plain) is plain
+    assert [domain["box"][axis][1] for axis in shapes.AXES] == [
+        plain["box"][axis][1] for axis in shapes.AXES
+    ]
+    sizes = _sizes(plain, domain, 20261229)
+    kept = by_floor = 0
+    for size in sizes:
+        found, base = shapes.outside_reason(size, domain), shapes.outside_reason(size, plain)
+        # What the domain without the floor refuses keeps its reason; what it takes is
+        # inside exactly when a floor kernel takes it, and has the floor's reason if not.
+        refused = shapes.no_kernel_reason(size, floor) if base is None else None
+        expected = base or (refused and f"no kernel: {refused}")
+        assert _lower_bound_apart(found) == _lower_bound_apart(expected), size
+        assert (found is None) == (base is None and refused is None), size
+        kept += found is None
+        by_floor += base is None and found is not None
+    # Sizes of each kind were tried: inside, and refused by the floor alone.
+    assert len(sizes) > 5000 and kept > 50 and by_floor > 5, (len(sizes), kept, by_floor)
+
+
+def test_the_sizes_the_floor_once_cut_off_are_back():
+    """Three sizes a box projected through the floor lost or misnamed."""
+    plain, domain = _pair("reads, 32 KiB")
+    # K = 0 beside the raised N: 32,000 bytes of D, and no load or store offset.
+    epilogue = {"m": 4000, "n": 2, "k": 0, "batch": 1}
+    assert plain["box"]["m"][1] == domain["box"]["m"][1] == 6553
+    assert shapes.outside_reason(epilogue, plain) is None
+    assert shapes.outside_reason(epilogue, domain) is None
+    # Under a cap of 10,000 elements the ceiling of M is the capped domain's own, and a
+    # residual hole of 8,000 elements stays a challenge size.
+    plain, capped = _pair("reads, 32 KiB, capped")
+    assert plain["box"]["m"][1] == capped["box"]["m"][1] == 4999
+    assert capped["box"]["n"][0] == 2 and capped[shapes.FLOOR] == domain[shapes.FLOOR]
+    assert shapes.outside_reason(epilogue, capped) is None
+    assert shapes.outside_reason(dict(epilogue, m=5001), capped) == "m outside [1, 4999]"
+    # A K the API itself rejects has the box's reason, not a kernel's.
+    limits = _domain(_floor(problem_type=TN))
+    beyond = {"m": 1, "n": 1, "k": shapes.INDEX_MAX + 1, "batch": 1}
+    assert shapes.outside_reason(beyond, limits) == f"k outside [1, {shapes.INDEX_MAX}]"
+    assert shapes.outside_reason(beyond, _domain()) == f"k outside [1, {shapes.INDEX_MAX}]"
+    # Inside the box, one past the store offset of D is the generator's refusal.
+    plain, domain = _pair("reads, 16 GiB")
+    past = {"m": 536870400, "n": 2, "k": 1, "batch": 1}
+    assert shapes.outside_reason(past, plain) is None
+    assert shapes.outside_reason(past, domain) == "no kernel: BufferStoreOffsetLimitCheck"
+
+
+def test_caps_that_hold_no_size_above_the_floor_are_refused():
+    domain = _domain(_floor())
+    with pytest.raises(ValueError, match="cannot hold a 1x1x1 GEMM"):
+        shapes.capped(domain, max_elements=2)
+    with pytest.raises(ValueError, match="cannot hold a 1x2x1 GEMM"):
+        shapes.capped(domain, max_elements=4)
+    with pytest.raises(ValueError, match="cannot hold a 1x1x1 GEMM"):
+        shapes.capped(_domain(), max_elements=2)
+    assert shapes.capped(_domain(), max_elements=4)["box"]["n"] == [1, 1]
+
+
+@pytest.mark.parametrize("name", [name for name, case in CASES.items() if case[2] == 16 << 30])
+def test_every_stratum_of_the_domain_without_the_floor_is_drawn_with_it(name):
+    plain, domain = _pair(name)
+    before, after = {}, {}
+    old = shapes.boundary_strata(3, 8, plain, excluded=before)
+    new = shapes.boundary_strata(3, 8, domain, excluded=after)
+    assert {s["stratum"] for s in new} == {s["stratum"] for s in old}
+    # Only tiny values below a raised least size are named, each with the floor's reason.
+    assert set(after) - set(before) == {
+        f"tiny_{axis} = {value}"
+        for axis in "mn"
+        for value in (1, 2, 3, 4, 5, 7, 8, 9, 15, 16, 17, 31, 32, 33)
+        if value < domain["box"][axis][0]
+    }
+    assert all(after[key].startswith("no kernel: ") for key in set(after) - set(before))
+    sample = new + shapes.sobol(64, 3, domain)
+    assert all(shapes.outside_reason(s, domain) is None for s in sample)
+    assert all(shapes.outside_reason(s, plain) is None for s in sample)
+
+
+# --- the random numbers of the prime stratum --------------------------------------------------
+
+
+def _reference_prime(high, rng):
+    """The prime draw of a domain without a floor, kept here apart from ``shapes._prime``:
+    one number of [2, high] per try. Every later draw of a split depends on how many."""
+    while True:
+        value = int(rng.integers(2, high + 1))
+        if all(value % p for p in range(2, math.isqrt(value) + 1)):
+            return value
+
+
+def test_a_prime_takes_the_random_numbers_of_the_reference_draw():
+    for high in (2, 3, 27, 97, 1182, 16383):
+        rng, reference = np.random.default_rng(5), np.random.default_rng(5)
+        drawn = [shapes._prime(high, rng) for _ in range(64)]
+        assert drawn == [_reference_prime(high, reference) for _ in range(64)]
+        assert rng.bit_generator.state == reference.bit_generator.state
+    # A raised least size draws from its own range, and says when it holds no prime.
+    rng = np.random.default_rng(5)
+    assert {shapes._prime(40, rng, 32) for _ in range(16)} == {37}
+    with pytest.raises(ValueError, match=r"no prime in \[32, 36\]"):
+        shapes._prime(36, rng, 32)
+
+
+def test_the_prime_stratum_without_a_raised_size_is_the_reference_draw(monkeypatch):
+    """The sizes of the stratum and the state its generator is left in, against a replay of
+    the reference draw. The budget holds no large square, so nothing else draws from it."""
+    half, budget, seed, count = models.Types("H", "H", "H", "S"), 8 << 20, 3, 8
+    plain = _domain(types=half, budget=budget)
+    made, real = [], np.random.default_rng
+
+    def capture(*arguments, **named):
+        made.append(real(*arguments, **named))
+        return made[-1]
+
+    excluded = {}
+    with monkeypatch.context() as patch:  # the first generator made is the stratum's own
+        patch.setattr(shapes.np.random, "default_rng", capture)
+        sample = shapes.boundary_strata(seed, count, plain, excluded=excluded)
+    assert excluded["large_square"] == "packed operands exceed the memory budget"
+    reference, ceiling, expected = real(seed), math.isqrt(8 * budget // 48), []
+    assert ceiling == 1182
+    while len(expected) < count:
+        m, n, k = (_reference_prime(ceiling, reference) for _ in range(3))
+        if 2 * (m * k + k * n + m * n) <= budget:  # two bytes an element, one GEMM
+            expected.append((m, n, k, 1))
+    primes = [shapes.key(s) for s in sample if s["stratum"] == "prime"]
+    assert primes == list(dict.fromkeys(expected)) and len(primes) > count // 2
+    assert made[0].bit_generator.state == reference.bit_generator.state
+    # A floor that raises no least size leaves the stratum its draws.
+    floored = _domain(_floor(problem_type=TN, types=half), types=half, budget=budget)
+    assert floored["box"] == plain["box"] and shapes.FLOOR in floored
+    again = shapes.boundary_strata(seed, count, floored, excluded={})
+    assert [shapes.key(s) for s in again if s["stratum"] == "prime"] == primes
+
+
+# --- a recorded floor, read strictly ----------------------------------------------------------
+
+
+def test_a_challenge_takes_true_and_one_for_different_floors(tmp_path, monkeypatch):
+    """``true`` is what the predicates read; a 1 in its place turns the load check off, so
+    the two sides of a record that differ in it describe different domains."""
+    half = models.Types("H", "H", "H", "S")
+    found = _floor(types=half)
+    floored = shapes.domain("gfx1201", half, profile=fakes.DEVICE, floor=found)
+    record = fakes.shape_record("gfx1201")
+    record["certificate"]["domain"] = floored
+    record["sizes"].update(json.loads(json.dumps(floored)))
+    kernel = record["sizes"][shapes.FLOOR]["kernels"][0]
+    assert kernel["BufferLoad"] is True
+    kernel["BufferLoad"] = 1
+    assert record["sizes"][shapes.FLOOR] == floored[shapes.FLOOR]  # equal to ``==``
+    fakes.install(monkeypatch, overrides={("a", "TT"): record})
+    driver.build_all("gfx1201", tmp_path, progress=lambda _: None)
+    with pytest.raises(challenge.ChallengeError, match="TT.*differ in their floor"):
+        challenge.draw(tmp_path)
+
+
+LABEL = "f8->b8/f32"
+BREACH = "size domain: a derived kernel has DepthU 64 with macro tile 16 x 32: no floor kernel"
+ROWS = (
+    "type\ttranspose\tm\tn\tk\tbatch\n"
+    "f8->b8/f32\tNT\t70000000\t32\t1\t1\n"  # past the store offset of D: no kernel
+    "f8->b8/f32\tTN\t70000000\t32\t1\t1\n"
+    "f8->b8/f32\tNN\t70000000\t32\t1\t1\n"  # a library without a floor takes it
+    "f8->b8/f32\tNT\t5000000000\t8\t8\t1\n"  # M above the index limit
+    "f8->b8/f32\tNT\t64\t64\t64\t1\n"  # inside
+)
+
+
+def _disclosed(directory, failed):
+    """The disclosure of ``ROWS`` over three frozen libraries: NT and TN with a floor, NN
+    without; ``failed``: the reasons of NT's certificate."""
+    half = models.Types("H", "H", "H", "S")
+    plain = shapes.domain("test", half, profile=fakes.DEVICE)
+    floored = shapes.floored(plain, _floor(types=half))
+    certificates = {
+        "NN": {"passes": True, "reasons": [], "floor_breaches": [], "domain": plain},
+        "NT": {"passes": not failed, "reasons": failed, "floor_breaches": [], "domain": floored},
+        "TN": {"passes": True, "reasons": [], "floor_breaches": [], "domain": floored},
+    }
+    library = directory / driver.slug(LABEL)
+    library.mkdir(parents=True)
+    for layout, certificate in certificates.items():
+        record = {"sizes": certificate["domain"], "certificate": certificate}
+        (library / f"record_{layout}.json").write_text(json.dumps(record))
+    dataset = directory / "rows.tsv"
+    dataset.write_text(ROWS)
+    published = {(LABEL, layout): {} for layout in certificates}
+    entry = {"bytes": dataset.stat().st_size, "path": str(dataset)}
+    return evaluation._disclosure(entry, directory, published, [])["outside_domain"]
+
+
+def test_a_row_outside_by_a_floor_that_did_not_hold_is_disclosed_as_unverified(tmp_path):
+    index = f"m outside [1, {shapes.INDEX_MAX}]"
+    held = _disclosed(tmp_path / "held", [])
+    assert held["rows"] == 3 and "unverified" not in held
+    assert held["reasons"] == {"no kernel: BufferStoreOffsetLimitCheck": 2, index: 1}
+    assert held["domain_unknown"] == {"rows": 0, "libraries": []}
+    # NT's certificate found its floor not to hold: its "no kernel" is no fact. What the API
+    # rejects is, and so is the same reason of TN, whose floor holds.
+    failed = _disclosed(tmp_path / "failed", ["final_test: worst 0.2000 above 0.0500", BREACH])
+    assert failed["reasons"] == {
+        "unverified: no kernel: BufferStoreOffsetLimitCheck": 1,
+        "no kernel: BufferStoreOffsetLimitCheck": 1,
+        index: 1,
+    }
+    assert failed["unverified"] == {
+        "rows": 1,
+        "floors": [{"type": LABEL, "layout": "NT", "reasons": [BREACH]}],
+    }
+    for name in set(held) - {"reasons"}:
+        assert failed[name] == held[name], name
+    assert set(failed) == {*held, "unverified"}
