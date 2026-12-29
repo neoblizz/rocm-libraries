@@ -149,7 +149,7 @@ def test_the_architectures_are_origamis_hardware_table():
     assert ARCHS == named and len(set(ARCHS)) == len(ARCHS)
 
 
-def test_no_architecture_is_listed_in_the_scorer_or_its_python_callers():
+def test_no_architecture_is_listed_in_the_scorer_or_its_python_callers(tmp_path):
     package = Path(scoring.__file__).parent
     paths = [
         ORIGAMI / "edit_delta" / "bindings.cpp",
@@ -165,26 +165,36 @@ def test_no_architecture_is_listed_in_the_scorer_or_its_python_callers():
         named = set(re.findall(r"gfx\d\w*", source(path)))
         assert named <= allowed.get(path.name, set()), (path.name, named)
     assert not hasattr(models, "ORIGAMI_HARDWARE")
+    # Under any name: without a scorer module to ask, the advisor models no architecture.
+    absent = str(tmp_path / "no-such-origami-score")
+    assert models.origami_hardware(absent) == {} and models.origami_modeled(absent) == []
 
 
-def test_the_installed_package_holds_everything_the_scorer_layer_reads(tmp_path):
-    """The package as hipBLASLt installs it (the patterns of its CMakeLists.txt) answers the
-    scorer probe: nothing the probe reads is left behind in the source tree."""
+def staged(directory):
+    """Stage the package under ``directory`` as hipBLASLt installs it, by the rule of its
+    CMakeLists.txt: the rule's patterns, its excluded names and the package's source."""
     rule = source(HIPBLASLT / "CMakeLists.txt")
     rule = rule[rule.index('DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/utilities/kintsugi"') :]
     rule = rule[: rule.index(")")]
     patterns = re.findall(r'PATTERN "([^"]+)"(?! EXCLUDE)', rule)
     excluded = re.findall(r'PATTERN "([^"]+)" EXCLUDE', rule)
-    assert "*.py" in patterns and "tests" in excluded
     package = Path(scoring.__file__).resolve().parents[2]
     for path in package.rglob("*"):
         relative = path.relative_to(package)
         if not path.is_file() or set(relative.parts) & set(excluded):
             continue
         if any(fnmatch.fnmatch(path.name, pattern) for pattern in patterns):
-            target = tmp_path / "kintsugi" / relative
+            target = directory / "kintsugi" / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(path, target)
+    return patterns, excluded, package
+
+
+def test_the_install_rule_takes_every_file_of_the_zero_shot_package(tmp_path):
+    """The install half, which needs no scorer: hipBLASLt's install rule takes every file the
+    zero-shot package keeps beside its modules. The test below probes the staged package."""
+    patterns, excluded, package = staged(tmp_path)
+    assert "*.py" in patterns and "tests" in excluded
     # Every data file the zero-shot package keeps beside its modules is installed.
     left = [
         path.name
@@ -192,8 +202,15 @@ def test_the_installed_package_holds_everything_the_scorer_layer_reads(tmp_path)
         if path.is_file() and not (tmp_path / "kintsugi" / path.relative_to(package)).is_file()
     ]
     assert left == []
+
+
+def test_the_installed_package_holds_everything_the_scorer_layer_reads(tmp_path):
+    """The package as hipBLASLt installs it (the patterns of its CMakeLists.txt) answers the
+    scorer probe: nothing the probe reads is left behind in the source tree. This is the half
+    that needs the scorer; what the install rule takes is checked by the test above."""
     if NATIVE is None:
         pytest.skip("requires the current origami-score")
+    staged(tmp_path)
     script = (
         "import json; from kintsugi.advisor.zeroshot import scoring; "
         "print(json.dumps({a: p['available'] or p['detail'] "
@@ -350,7 +367,7 @@ def test_a_device_file_states_exactly_one_record_of_the_architecture(
 
 
 @needs_scorer
-def test_a_record_that_gives_no_usable_device_is_refused():
+def test_a_record_that_gives_no_usable_device_is_refused(monkeypatch):
     arch = next(a for a in ARCHS if NATIVE.profile(a, properties(a, 64)).hardware["NUM_XCD"] > 1)
     good = properties(arch, 64)
     scoring.profile(NATIVE, arch, good)
@@ -393,12 +410,18 @@ def test_a_record_that_gives_no_usable_device_is_refused():
     if chipped is not None:
         with pytest.raises(ValueError, match="has no pciChipId"):
             scoring.profile(NATIVE, chipped, properties(chipped, 256, pciChipId=None))
+    # The refusal follows TensileLite's predicate, whichever architectures it names today.
+    from tensilelite.Common import Architectures
+
+    monkeypatch.setattr(Architectures, "supportsChipIdPredicate", lambda name: name == arch)
+    with pytest.raises(ValueError, match=f"the device record of {arch} has no pciChipId"):
+        scoring.profile(NATIVE, arch, dict(good, pciChipId=None))
 
 
 @needs_scorer
-def test_device_variants_come_from_the_record():
-    """The runtime's variant choices (CU count, XCC count, PCI chip id) follow the record, and
-    so do the roofline's limits, for two devices of one compute-unit count too."""
+def test_compute_units_and_the_xcc_count_follow_the_record():
+    """The half of the runtime's variant choices that every architecture has: the CU count and
+    the XCC count follow the record. The PCI chip id is the test below."""
     many = None
     for arch in ARCHS:
         small = scoring.profile(NATIVE, arch, properties(arch, 40))
@@ -408,6 +431,14 @@ def test_device_variants_come_from_the_record():
             many = arch
     queried = scoring.profile(NATIVE, many, properties(many, 64, numXccs=2))
     assert queried.hardware["NUM_XCD"] == 2 and queried.hardware["CU_per_L2"] == 32
+
+
+@needs_scorer
+def test_device_variants_come_from_the_record():
+    """The half of the runtime's variant choices that needs an architecture whose memory row
+    a PCI chip id selects: the row follows the record's chip id, and so do the roofline's
+    limits, for two devices of one compute-unit count too. The CU and XCC counts are the test
+    above."""
     chipped = next((a for a in ARCHS if chip_id(a) is not None), None)
     if chipped is None:
         pytest.skip("requires an architecture whose memory row the PCI chip id selects")
