@@ -8,7 +8,7 @@ C in the same memory as D or apart from it, a bias vector of some type, an activ
 leading dimensions or batch strides, the batch layout, the alpha source, operand scaling, a
 small workspace. Exercising one means timing a request that states it and capturing the
 kernel that served it; nothing here checks a kernel's output. The batch count is a size:
-the challenge sizes draw it, and a condition on a batch is planned at a batched size.
+the evaluation sizes draw it, and a condition on a batch is planned at a batched size.
 
 No list of cases is written by hand. Per library the conditions come from:
 
@@ -29,9 +29,10 @@ No bench flag is built in. The methodology gives the arguments of a condition; t
 rendered command makes the client issue is then derived from that command and the client's
 own defaults (``request_of``) and must be the condition and nothing else (``check_case``).
 The dispatch replay reads the same derived request. A condition whose parameters the
-shipped default methodology keeps at the client's default request (``BASE``) is excluded
-by the plan (``left_to_base``) when the library's base cases issue that request: they time
-it. A base case that does not issue that request leaves the condition planned and named.
+shipped default methodology keeps at the client's default request (``client_defaults``, read
+from the client's option table) is excluded by the plan (``left_to_base``) when the library's
+base cases issue that request: they time it. A base case that does not issue that request
+leaves the condition planned and named.
 """
 
 from __future__ import annotations
@@ -46,6 +47,7 @@ import shlex
 import string
 from dataclasses import dataclass
 from pathlib import Path
+from types import MappingProxyType
 
 SCHEMA = "kintsugi.eval-conditions/2"
 PROJECT = Path(__file__).resolve().parents[4]  # the hipBLASLt project
@@ -60,8 +62,8 @@ SOURCES = {
     "bench_cases": "clients/common/include/testing_matmul.hpp",
     "bench_layout": "clients/common/src/hipblaslt_arguments.cpp",
 }
-# What the hipBLASLt host makes of a request, copied from HOST_SOURCE: a library-free session
-# is denied that directory, so the catalog cannot read it. ``host_facts`` reads the file where
+# What the hipBLASLt host makes of a request, copied from HOST_SOURCE: a session that reads no
+# existing logic is denied that directory, so the catalog cannot read it. ``host_facts`` reads the file where
 # it is allowed, and a test pins these copies to it.
 HOST_SOURCE = "library/src/amd_detail/rocblaslt/src/tensile_host.cpp"
 HOST_VECTOR_MODE = 1  # an alpha vector is requested as mode 1; a device scalar as its own bit
@@ -85,7 +87,7 @@ ACCESSORS = {
 }
 # Runtime predicates that read no request property of ACCESSORS, by what they do read.
 OTHER_PREDICATES = {
-    "sizes: evaluated on M, N, K and batch, which the sampled and challenge sizes cover": (
+    "sizes: evaluated on M, N, K and batch, which the sampled and evaluation sizes cover": (
         "Free0SizeMultiple Free1SizeMultiple BatchSizeMultiple BatchSizeEqual BoundSizeMultiple "
         "SynchronizerSizeCheck ProblemSizeEqual MaxProblemSizeGreaterThan SizeEqual "
         "SizeGreaterThan SizeLessThan SizeMultiple SizeInRange LeadingFree0SizesGreaterOrEqual "
@@ -207,9 +209,21 @@ MODEL_FIELDS = (
     + tuple(f"stride_{operand}" for operand in OPERANDS)
     + ("workspace_bytes",)
 )
-# The value of each parameter in the client's default request: no padding, alpha 1 and the
-# default of --workspace, copied from SOURCES["bench"] (an expression there; a test pins it).
-BASE = {"padding": 0, "alpha": 1, "workspace_bytes": 128 << 20}
+# A default the client writes as a plain decimal number, which C++ and Python read alike: no
+# leading zero (octal in C++), suffix or exponent, and no more digits than a literal of 64
+# bits has. An integer has no sign: a size.
+_INTEGER = r"(?:0|[1-9]\d{0,18})"
+# What a C++ int and a C++ integer literal hold: a product of int literals is defined only
+# inside the first, and a plain literal is read as written only inside the second.
+INT_MAX, LITERAL_MAX = 2**31 - 1, 2**63 - 1
+ALPHA_DEFAULT = re.compile(rf"-?{_INTEGER}(?:\.\d{{1,30}})?")
+# The default of --workspace as the client's option table writes it: a product of such
+# integers, alone or as what the option takes when the client's tuning mode is off. A timing
+# command clears that mode.
+WORKSPACE_DEFAULT = re.compile(
+    r"(?:tuningEnv && tuningMaxWorkSpace \? atoi\(tuningMaxWorkSpace\) : )?"
+    rf"({_INTEGER}(?: ?\* ?{_INTEGER})*)"
+)
 
 
 class CatalogError(RuntimeError):
@@ -331,8 +345,8 @@ def alpha_modes():
 
 def host_facts():
     """``{vector_mode, activations}`` as ``HOST_SOURCE`` states them, for the test that pins
-    ``HOST_VECTOR_MODE`` and ``HOST_ACTIVATIONS``. Not for a library-free session: it is
-    denied the file."""
+    ``HOST_VECTOR_MODE`` and ``HOST_ACTIVATIONS``. Not for a session that reads no existing
+    logic: it is denied the file."""
     try:
         host = (PROJECT / HOST_SOURCE).read_text()
     except OSError as error:
@@ -391,29 +405,43 @@ def _literal(raw):
 
 @functools.lru_cache(maxsize=None)
 def bench_options():
-    """``{option: {line, flag, list, type, short, default, help}}``: every entry of every
+    """``{option: {line, flag, list, type, short, default, written, help}}``: every entry of every
     option group of the benchmark client. ``flag``: it takes no value. ``list``: it holds
     every value it is given. ``type``: the C++ type of its value, if it has one. ``short``:
-    its one-letter spelling, if any. ``default``: its literal default, if any."""
+    its one-letter spelling, if any. ``default``: its literal default, if any.
+    ``written``: the text of its default in the source with whitespace collapsed. Both are
+    None unless the option is declared once and states one default. The table and its rows
+    are read-only."""
     text, code = _text("bench"), _code("bench")
-    out = {}
-    for group in re.finditer(r"\badd_options\(\)", code):
-        position = group.end()
+    out, repeated = {}, set()
+    for group in re.finditer(r"\badd_options\s*\(\s*\)", code):
+        position, first = group.end(), True
         while True:
             position += len(code[position:]) - len(code[position:].lstrip())
             if code[position : position + 1] != "(":
+                if first:  # a group written another way: what it declares is not read
+                    where = f"{SOURCES['bench']}:{_line(text, group.start())}"
+                    raise CatalogError(f"{where}: an option group without a readable option")
                 break
+            first = False
             end = _closing(code, position, "bench", "()")
             entry, bare = text[position : end + 1], code[position : end + 1]
-            name = re.match(r'\(\s*"([\w-]+)(?:,(\w))?"', entry)
+            name = re.match(r'\(\s*"([\w-]+)(?:,(\w))?"\s*[,)]', entry)
             if not name:
                 raise CatalogError(
                     f"{SOURCES['bench']}:{_line(text, position)}: an option without a name"
                 )
-            default = re.search(r"default_value\(", bare)
+            stated = list(re.finditer(r"\bdefault_value\s*\(", bare))
+            default, written = (stated[0] if stated else None), None
             if default:
                 close = _closing(bare, default.end() - 1, "bench", "()")
-                default = _literal(entry[default.end() : close])
+                raw = entry[default.end() : close]
+                default, written = _literal(raw), " ".join(raw.split())
+                # Stated again, or under an actual_value, another value is the client's: the
+                # first default_value is then no default to read.
+                if len(stated) > 1 or re.search(r"\bactual_value\s*\(", bare):
+                    default = written = None
+            repeated.update({name.group(1)} & out.keys())
             out[name.group(1)] = {
                 "line": _line(text, position),
                 # The client's parser sets a value<bool> without reading a word, and
@@ -424,10 +452,16 @@ def bench_options():
                 "type": (re.search(r"\bvalue(?:Vec)?\s*<\s*([\w:]+)\s*>", bare) or [None, None])[1],
                 "short": name.group(2),
                 "default": default,
+                "written": written,
                 "help": "".join(re.findall(r'"((?:\\.|[^"\\])*)"', entry)[1:]),
             }
             position = end + 1
-    return _need(out, "options", "bench")
+    for name in repeated:  # declared twice: which default the client takes is not read here
+        out[name]["default"] = out[name]["written"] = None
+    # Cached and shared: a caller cannot change what the next one reads.
+    return MappingProxyType(
+        {name: MappingProxyType(row) for name, row in _need(out, "options", "bench").items()}
+    )
 
 
 def _codes(option):
@@ -440,6 +474,61 @@ def _listed(option):
     """The values an option's help lists after its last colon."""
     listed = bench_options()[option]["help"].split(":")[-1].split("(")[0]
     return re.findall(r"[A-Za-z0-9_]+", listed)
+
+
+def client_defaults():
+    """The value of each parameter in the client's default request, as a new object.
+
+    The alpha is the default of ``--alpha`` and the workspace the default of ``--workspace``
+    with the tuning mode off, both read from the client's option table. The padding is 0 by
+    the layout the client raises a request to (``client_layout``): no option gives it.
+    CatalogError if the table gives one of the two options another type, or writes its
+    default in a way whose C++ value is not plainly the number read here.
+    """
+    options = bench_options()
+    alpha, workspace = options.get("alpha", {}), options.get("workspace", {})
+    written = alpha.get("written") or ""
+    plain = alpha.get("type") == "double" and ALPHA_DEFAULT.fullmatch(written)
+    # An integer literal is one C++ reads as written only inside LITERAL_MAX.
+    if not plain or ("." not in written and abs(int(written)) > LITERAL_MAX):
+        raise CatalogError(f"{SOURCES['bench']}: --alpha has no plain numeric default")
+    size = WORKSPACE_DEFAULT.fullmatch(workspace.get("written") or "")
+    total = _product([int(factor) for factor in size[1].split("*")]) if size else None
+    if workspace.get("type") != "size_t" or total is None:
+        raise CatalogError(f"{SOURCES['bench']}: the default of --workspace changed")
+    client_layout()  # CatalogError unless the client raises a request to the packed layout
+    value = float(written)  # as the client holds it: a double
+    return {
+        "padding": 0,
+        "alpha": int(value) if value.is_integer() else value,
+        "workspace_bytes": total,
+    }
+
+
+def _product(factors):
+    """The product of integer literals as C++ evaluates it, left to right, or None where
+    that is not plainly the number: one literal past ``LITERAL_MAX``, or a factor or a
+    product so far past ``INT_MAX`` (int arithmetic, whatever follows)."""
+    limit = LITERAL_MAX if len(factors) == 1 else INT_MAX
+    total = 1
+    for factor in factors:
+        total *= factor
+        if factor > limit or total > limit:
+            return None
+    return total
+
+
+def __getattr__(name):
+    # BASE: the value the shipped default methodology gives each parameter, by name, read
+    # from that document on use. No source is needed for it, and no constant states it.
+    if name == "BASE":
+        from . import methodology
+
+        found = {}
+        for entry in methodology.default()["conditions"].values():
+            found.update(entry.get("parameters", {}))
+        return found
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 @functools.lru_cache(maxsize=None)
@@ -571,10 +660,10 @@ def _type_names():
     try:
         from tensilelite.Common.DataType import DataType
 
-        from ...launch import BENCH_TYPES
+        from ...launch import type_names
     except Exception as error:  # noqa: BLE001 - no generator: the types are unknown
         raise CatalogError(f"the generator's data types: {error}") from None
-    return BENCH_TYPES, lambda code: DataType(code).toChar()
+    return type_names("storage"), lambda code: DataType(code).toChar()
 
 
 def library_activations(header):
@@ -1513,10 +1602,16 @@ def _parameters(condition):
 
 
 def _default(condition, name, value):
-    """Whether a parameter holds its value in the client's default request (``BASE``): an
-    integer; the alpha may be written as a real number."""
-    kinds = (int, float) if name in condition.optional else (int,)
-    return type(value) in kinds and value == BASE.get(name)
+    """Whether a parameter holds its value in the client's default request
+    (``client_defaults``): an integer; the alpha may be written as a real number."""
+    default = client_defaults().get(name)
+    if name in condition.optional:
+        # The alpha: the client holds its default in a double, and so is a request compared.
+        try:
+            return type(value) in (int, float) and float(value) == float(default)
+        except OverflowError:  # an integer no double holds
+            return False
+    return type(value) is int and value == default
 
 
 def binding(condition, entry, given=None):
@@ -1586,10 +1681,10 @@ def left_to_base(condition, entry, timed=True):
 
     It does when its arguments are the condition's options, each with the placeholder
     computed from a parameter and nothing else, and every parameter holds its value in the
-    client's default request (``BASE``). Each case would then issue the library's base
-    request, which the base cases time: the condition gets no case of its own. Any other
-    entry is checked as a case. This is the shipped default's to say, for the client it is
-    written for (``evaluation``): a replacement methodology states a value to time.
+    client's default request (``client_defaults``). Each case would then issue the library's
+    base request, which the base cases time: the condition gets no case of its own. Any
+    other entry is checked as a case. This is the shipped default's to say, for the client it
+    is written for (``evaluation``): a replacement methodology states a value to time.
     ``timed`` False: the condition needs a batch and no base case of the library has one,
     and the reason says that no case issues such a request.
     """

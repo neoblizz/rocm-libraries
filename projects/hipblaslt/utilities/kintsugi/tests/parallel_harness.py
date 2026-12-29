@@ -202,7 +202,7 @@ def synthesize(
     out_dir,
     *,
     progress=print,
-    targets=None,
+    limits=None,
     seed=20261225,
     generations=40,
     offspring=48,
@@ -217,15 +217,13 @@ def synthesize(
     oracle.start(steering()[0])
     try:
         return _synthesize(
-            oracle, arch, label, layout, out_dir, targets, seed, generations, offspring, stages
+            oracle, arch, label, layout, out_dir, limits, seed, generations, offspring, stages
         )
     finally:
         oracle.stop()
 
 
-def _synthesize(
-    oracle, arch, label, layout, out_dir, targets, seed, generations, offspring, stages
-):
+def _synthesize(oracle, arch, label, layout, out_dir, limits, seed, generations, offspring, stages):
     started = time.monotonic()
     rng = random.Random(f"{seed}/{label}/{layout}")
     # Libraries take different times, so that a pool finishes them out of submission order.
@@ -264,10 +262,10 @@ def _synthesize(
         "type": label,
         "layout": layout,
         "problem_type": oracle.problem_name,
-        "targets": dict(synth.DEFAULT_TARGETS, **(targets or {})),
+        "limits": dict(synth.DEFAULT_LIMITS, **(limits or {})),
         "search": {"seed": seed, "generations": generations, "offspring": offspring},
-        "seed_legal": len(kernels),
-        "seed_refused": sum(refusals.values()),
+        "starting_kernels_legal": len(kernels),
+        "starting_kernels_refused": sum(refusals.values()),
     }
     how = steering()[1].get((label, layout))
     if how == "die":
@@ -313,7 +311,7 @@ def _synthesize(
         kernels=[
             {
                 "certificate_sha256": kernels[k][0].digest,
-                "genome": kernels[k][1],
+                "searched_parameters": kernels[k][1],
                 "solution_uid": uid,
             }
             for uid, k in zip(uids, chosen)
@@ -362,8 +360,8 @@ def build(directory, workers, completions=None):
 # solution UIDs with the hashes computed over bytes that hold them. "*" is any key or index.
 VOLATILE = (
     ("*", "elapsed_s"),
-    ("*", "library_free_audit", "pid"),
-    ("*", "library_free_audit", "distinct_paths"),
+    ("*", "file_read_audit", "pid"),
+    ("*", "file_read_audit", "distinct_paths"),
     ("*", "kernels", "*", "solution_uid"),
     ("*", "loader_check", "sha256"),  # of the logic file, which holds the UIDs
     ("result", "written", "*"),  # of records, audits and logic files: UIDs, times, pids

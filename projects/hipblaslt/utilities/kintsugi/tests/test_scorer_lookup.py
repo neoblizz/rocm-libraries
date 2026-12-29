@@ -6,7 +6,7 @@
 The forecast loader (``space.origami.locate``) and the ranking loader
 (``advisor.zeroshot.scoring.native_module``) find the module beside ``origami-score`` with one
 step and convert a reduction with one table; each then applies its own interface check. The
-promotion check is asked through the MCP about frozen jobs that recorded each profile status.
+acceptance check is asked through the MCP about frozen jobs that recorded each profile status.
 The modules here are stand-ins: no scorer is built or needed.
 """
 
@@ -16,7 +16,7 @@ from types import SimpleNamespace
 
 import pytest
 from kintsugi import native
-from kintsugi.advisor.zeroshot import evaluation, freeze, promotion, provenance, scoring
+from kintsugi.advisor.zeroshot import acceptance, evaluation, freeze, provenance, scoring
 from kintsugi.space import origami
 
 from . import zeroshot_fakes as fakes
@@ -180,14 +180,14 @@ class Profiled:
 
 @pytest.fixture
 def profiles(monkeypatch):
-    """A recorded ``runtime_profile`` of each status the scorer side gives, by status."""
+    """A recorded ``device_profile`` of each status the scorer side gives, by status."""
     monkeypatch.delenv(scoring.DEVICE_ENV, raising=False)
     modules = (Profiled("properties"), Profiled("nominal"), object())
     found = {}
     for module in modules:
         record = scoring.runtime_profile(module, "arch")
         found[record["status"]] = record
-    assert sorted(found) == ["nominal", "reported", "unknown"]
+    assert sorted(found) == ["matches_runtime", "nominal", "unknown"]
     return found
 
 
@@ -205,23 +205,23 @@ def replay(agree):
 
 
 def test_the_profile_gate_passes_alone_only_for_a_reported_profile(profiles):
-    alone = promotion.profile_gate(profiles["reported"], False)
-    assert alone["status"] == "pass" and alone["detail"] == profiles["reported"]["source"]
+    alone = acceptance.profile_check(profiles["matches_runtime"], False)
+    assert alone["status"] == "pass" and alone["detail"] == profiles["matches_runtime"]["source"]
     others = [profiles["nominal"], profiles["unknown"], {}, {"status": "another"}]
     for profile in others:
-        assert promotion.profile_gate(profile, False)["status"] == "unavailable"
-        replayed = promotion.profile_gate(profile, True)
-        assert replayed["status"] == "pass" and "parity replay passed" in replayed["detail"]
+        assert acceptance.profile_check(profile, False)["status"] == "unavailable"
+        replayed = acceptance.profile_check(profile, True)
+        assert replayed["status"] == "pass" and "kernel match passed" in replayed["detail"]
     for status in ("nominal", "unknown"):
         for parity in (False, True):
-            detail = promotion.profile_gate(profiles[status], parity)["detail"]
+            detail = acceptance.profile_check(profiles[status], parity)["detail"]
             assert detail.startswith(f"{status} profile")
 
 
 # The record reads each planned request with the generator's type table: without it the parity
 # check is unavailable and no result is complete.
 @pytest.mark.generator
-@pytest.mark.parametrize("status", ["reported", "nominal", "unknown"])
+@pytest.mark.parametrize("status", ["matches_runtime", "nominal", "unknown"])
 def test_promotion_always_needs_the_replay_whatever_profile_the_job_recorded(
     tmp_path, monkeypatch, session_guard, profiles, status
 ):
@@ -235,30 +235,30 @@ def test_promotion_always_needs_the_replay_whatever_profile_the_job_recorded(
 
     monkeypatch.setattr(fakes, "complete_provenance", recorded)
     server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
-    frozen = fakes.load(out / freeze.JOB)["provenance"]["scorer"]["probe"]["runtime_profile"]
+    frozen = fakes.load(out / freeze.JOB)["provenance"]["scorer"]["probe"]["device_profile"]
     assert frozen == profiles[status]
     monkeypatch.setattr(evaluation, "predict", replay(agree=True))
     receipt = plan["plan_sha256"]
     rows = _write(out, _rows(out, receipt), files=3)
-    assert _record(server, job, rows, receipt)["status"] == "complete"
+    assert _record(server, job, rows, receipt)["status"] == "checks_passed"
 
     def check():
         return server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
 
-    alone = status == "reported"
+    alone = status == "matches_runtime"
     agreed = check()
-    assert agreed["eligible"], agreed["gates"]
-    gate = agreed["gates"]["runtime_profile"]
-    assert agreed["gates"]["parity"]["status"] == gate["status"] == "pass"
-    said = frozen["source"] if alone else f"{status} profile; the parity replay passed"
+    assert agreed["passes"], agreed["checks"]
+    gate = agreed["checks"]["device_profile"]
+    assert agreed["checks"]["kernel_match"]["status"] == gate["status"] == "pass"
+    said = frozen["source"] if alone else f"{status} profile; the kernel match passed"
     assert gate["detail"] == said
-    # The same job when the replay disagrees with what ran: not eligible, whatever the profile.
+    # The same job when the replay disagrees with what ran: it does not pass, whatever the profile.
     monkeypatch.setattr(evaluation, "predict", replay(agree=False))
     refused = check()
-    assert not refused["eligible"] and refused["gates"]["parity"]["status"] == "fail"
-    assert "parity" in refused["blocking"]
-    assert refused["gates"]["runtime_profile"]["status"] == ("pass" if alone else "unavailable")
-    assert ("runtime_profile" in refused["blocking"]) != alone
+    assert not refused["passes"] and refused["checks"]["kernel_match"]["status"] == "fail"
+    assert "kernel_match" in refused["not_passed"]
+    assert refused["checks"]["device_profile"]["status"] == ("pass" if alone else "unavailable")
+    assert ("device_profile" in refused["not_passed"]) != alone
 
 
 def test_the_capabilities_say_what_promotion_needs_of_each_profile(
@@ -268,11 +268,12 @@ def test_the_capabilities_say_what_promotion_needs_of_each_profile(
     monkeypatch.setattr(scoring, "probe_native", fakes.probe(True))
     report = fakes.server(tmp_path).handlers.call("kintsugi_capabilities", {})
     needs = report["modes"]["library"]["needs"]
-    assert "promotion always needs a passing parity replay" in needs
-    assert "blocks promotion" not in needs
+    said = "The acceptance check after a GPU evaluation always needs a passing CPU replay"
+    assert said in needs
+    assert "blocks promotion" not in needs and "blocks acceptance" not in needs
     # Each status is named on the side of the profile gate the check puts it on.
     assert needs.count("without one") == 1
     alone, held = needs.split("without one")
     for status, profile in profiles.items():
-        passes = promotion.profile_gate(profile, False)["status"] == "pass"
+        passes = acceptance.profile_check(profile, False)["status"] == "pass"
         assert f"'{status}'" in (alone if passes else held), status

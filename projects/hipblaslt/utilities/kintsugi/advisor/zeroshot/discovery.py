@@ -117,7 +117,7 @@ def unrefused(compute, what):
     if active is not None and len(active.violations) > before:
         refused = active.violations[before].get("path")
         raise coverage.CoverageError(
-            f"the library-free guard refused a read while the {what} was enumerated: {refused}"
+            f"the file-read guard refused a read while the {what} was enumerated: {refused}"
         )
     return value
 

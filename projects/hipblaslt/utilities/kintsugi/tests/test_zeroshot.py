@@ -72,7 +72,7 @@ def test_guard_refuses_library_paths_and_records_every_access(tmp_path):
         with pytest.raises(PermissionError):
             os.listdir(logic)
     report = json.loads(audit.read_text())
-    assert report["library_free"] is False
+    assert report["clean"] is False
     assert len(active.violations) == 4
     assert {v["event"] for v in report["violations"]} == {"open", "os.listdir"}
     assert str(plain) in report["paths"]
@@ -80,7 +80,7 @@ def test_guard_refuses_library_paths_and_records_every_access(tmp_path):
     assert (logic / "a.yaml").read_text() == "x: 1\n"
     with guard.LibraryFree() as clean:
         plain.read_text()
-    assert clean.report()["library_free"] is True
+    assert clean.report()["clean"] is True
 
 
 def test_guard_allows_one_active_guard_per_process():
@@ -171,7 +171,7 @@ def test_certificate_bounds_the_facility_location_optimum():
     E = rng.random((12, 40))
     weights = np.full(40, 1 / 40)
     chosen, _ = select.refine(
-        E, weights, ["r"] * 40, [], worst_target=0.0, p95_target=0.0, flat=0.0
+        E, weights, ["r"] * 40, [], worst_loss_limit=0.0, p95_loss_limit=0.0, min_gain=0.0
     )
     certificate = select.certificate(E, weights, chosen[:4])
     assert certificate["value"] <= certificate["upper_bound_same_size"] + 1e-12
@@ -253,11 +253,11 @@ def test_a_library_free_server_never_scans_the_logic_tree(tmp_path, monkeypatch)
     monkeypatch.setattr(corpus, "match", refuse)
     server = Server(tmp_path, logic_root=str(tmp_path / "Tensile" / "Logic"), library_free=True)
     result = server.handlers.call("kintsugi_capabilities", {})
-    assert result["library_free"] is True
+    assert result["no_existing_logic"] is True
     assert result["modes"]["library"]["source"] == "zero-shot"
     assert not result["modes"]["analytical"]["available"]
     for tool in ("kintsugi_find_logic", "kintsugi_rank_kernels"):
-        with pytest.raises(InvalidArguments, match="library-free"):
+        with pytest.raises(InvalidArguments, match="reads no existing logic"):
             server.handlers.call(tool, {"description": "bf16 NN on gfx1201", "problems": ["8x8x8"]})
 
 
@@ -297,7 +297,7 @@ def test_zero_shot_types_come_from_the_generator_and_origami(tmp_path):
         "f8->f16/f32",
         "f16->f32/f32",
     } <= set(served)
-    assert set(parsed["data_types"]["origami_unscoreable"]) == {
+    assert set(parsed["data_types"]["not_ranked_by_origami"]) == {
         "f32->f32/f32",
         "f64->f64/f64",
         "f32c->f32c/f32c",
@@ -337,17 +337,17 @@ def test_a_small_synthesis_is_library_free_and_loads(tmp_path, monkeypatch):
             progress=lambda _m: None,
             generations=1,
             offspring=8,
-            targets={"hole_rounds": 0},
+            limits={"extra_rounds": 0},
         )
     assert not active.violations
-    assert record["seeding"]["mode"] == "mi"
+    assert record["kernel_family"]["family"] == "mi"
     assert record["outcome"] == "built", record.get("loader_check")
     # the hipBLASLt build's own logic check, chip-ID header included
     assert record["build_check"]["status"] == "accepted", record["build_check"]
     assert record["build_check"]["chip_id_failures"] == 0
     assert record["kernel_count"] >= 1
-    assert record["selection_check"]["regret_reference"].startswith("the frontier's best")
-    assert record["selection_check"]["regret_of"].startswith("the kernel the runtime dispatches")
+    assert record["selection_check"]["loss_reference"].startswith("the shortlist's best")
+    assert record["selection_check"]["loss_of"].startswith("the kernel the runtime dispatches")
     assert "reasons" in record["selection_check"]
     sizes = json.loads(json.dumps(record["sizes"]))
     # The domain is the one a request can query without the sizes no kernel of this library
@@ -393,19 +393,19 @@ def test_a_small_synthesis_is_library_free_and_loads(tmp_path, monkeypatch):
     assert sizes["box"] == record["selection_check"]["domain"]["box"]
     assert sizes["compute_units"] == scoring.native_module()[0].hardware_profile("gfx1201")["N_CU"]
     reserved = set()
-    for name in ("train", "heldout", "validation", "final_test"):
+    for name in ("train", "unseen", "routing", "final_test"):
         split = {tuple(values) for values in sizes["splits"][name]}
         assert len(split) == sizes[name] and not split & reserved
         assert any(batch > 1 for m, n, k, batch in split)
         assert all(shapes.outside_reason(dict(zip(sizes["axes"], s)), sizes) is None for s in split)
-        if name != "validation":  # Only MAC routing uses the validation sample.
+        if name != "routing":  # Only MAC routing uses the routing sample.
             assert split <= scored
         reserved.update(split)
     last = record["rounds"][-1]
-    assert len(last["adversarial_sizes"]) == last["adversarial_searched"]
-    assert set(last["adversarial_sizes"]) <= scored
-    assert all("batch" in s for s in last["worst_holes"] + last["uncovered_holes"])
-    reserved.update(last["adversarial_sizes"])
+    assert len(last["worst_case_sizes"]) == last["worst_case_searched"]
+    assert set(last["worst_case_sizes"]) <= scored
+    assert all("batch" in s for s in last["worst_sizes"] + last["uncovered_sizes"])
+    reserved.update(last["worst_case_sizes"])
     # The mode probe is no split member, and K = 0 is trained on and routed like any size.
     assert sizes["probes"] == [[1024, 1024, 1024, 1]]
     reserved.update(map(tuple, sizes["probes"]))
@@ -423,8 +423,8 @@ def test_a_small_synthesis_is_library_free_and_loads(tmp_path, monkeypatch):
     assert launch["kernel_sizes"]["selected_above_limit"] == 0
     # every sampled size a kernel can serve is either covered or reported as uncovered
     uncovered = record["selection_check"]["uncovered"]
-    assert set(uncovered) >= {"train", "heldout", "adversarial"}
-    if any(uncovered[key] for key in ("train", "heldout", "adversarial")):
+    assert set(uncovered) >= {"train", "unseen", "worst_case"}
+    if any(uncovered[key] for key in ("train", "unseen", "worst_case")):
         assert not record["selection_check"]["passes"]
     assert (
         record["facility_location"]["value"]
@@ -432,15 +432,16 @@ def test_a_small_synthesis_is_library_free_and_loads(tmp_path, monkeypatch):
     )
     assert len(list(out.glob("gfx1201_*.yaml"))) == 1
     # the job records which genes and domains were searched, and what the search produced
-    table = record["genes"]
-    assert table["genes"]["sk"]["domain"] == [0, 3, 4, 5] and table["genes"]["sk"]["searched"]
-    assert table["genes"]["dtl"]["searched"] is False and table["genes"]["dtl"]["probe"]
+    table = record["search_space"]
+    searched = table["parameters"]
+    assert searched["sk"]["domain"] == [0, 3, 4, 5] and searched["sk"]["searched"]
+    assert searched["dtl"]["searched"] is False and searched["dtl"]["probe"]
     # the modes the genomes asked for, and the modes their derived kernels carry
     for counted in ("requested", "derived"):
         assert set(table["usage"]["legal"]["sk"][counted]) >= {"0", "3", "4", "5"}
         assert sum(table["usage"]["selected"]["sk"][counted].values()) == record["kernel_count"]
     assert table["blind"]["classes"] <= table["blind"]["kernels"]
-    assert record["feature_seeds"]["legal"] > 0
+    assert record["feature_starting_kernels"]["legal"] > 0
 
 
 def _summary(worst, p95, regime="balanced/compute/saturated"):
@@ -448,46 +449,47 @@ def _summary(worst, p95, regime="balanced/compute/saturated"):
     return {"all": dict(item), "regimes": {regime: dict(item)}}
 
 
-TARGETS = {"worst": 0.05, "p95": 0.03}
+LIMITS = {"worst_loss": 0.05, "p95_loss": 0.03}
 
 
-def test_certificate_fails_on_heldout_p95_above_target():
-    # A held-out regime with uniform 4% regret meets the 5% worst target but not the 3% p95.
+def test_certificate_fails_on_unseen_p95_above_limit():
+    # A regime of unseen sizes with a uniform 4% throughput loss is within the 5% worst limit,
+    # not within the 3% p95 limit.
     verdict = select.certificate_verdict(
         train=_summary(0.01, 0.01),
-        heldout=_summary(0.04, 0.04),
-        targets=TARGETS,
+        unseen=_summary(0.04, 0.04),
+        limits=LIMITS,
         uncovered={},
-        holes_above_target=0,
+        sizes_above_limit=0,
     )
     assert not verdict["passes"]
-    assert any("heldout: p95" in reason for reason in verdict["reasons"])
+    assert any("unseen sizes: p95" in reason for reason in verdict["reasons"])
 
 
-def test_certificate_fails_on_training_regret_with_clean_heldout():
+def test_certificate_fails_on_training_loss_with_clean_unseen():
     verdict = select.certificate_verdict(
         train=_summary(0.20, 0.20),
-        heldout=_summary(0.0, 0.0),
-        targets=TARGETS,
+        unseen=_summary(0.0, 0.0),
+        limits=LIMITS,
         uncovered={},
-        holes_above_target=0,
+        sizes_above_limit=0,
     )
     assert not verdict["passes"]
-    assert any(reason.startswith("train:") for reason in verdict["reasons"])
+    assert any(reason.startswith("train sizes:") for reason in verdict["reasons"])
 
 
-def test_certificate_fails_on_empty_splits_unserved_sizes_and_holes():
+def test_certificate_fails_on_empty_splits_unserved_sizes_and_sizes_above_the_limit():
     clean = _summary(0.0, 0.0)
     assert select.certificate_verdict(
-        train=clean, heldout=clean, targets=TARGETS, uncovered={"x": 0}, holes_above_target=0
+        train=clean, unseen=clean, limits=LIMITS, uncovered={"x": 0}, sizes_above_limit=0
     )["passes"]
     for kwargs in (
-        {"heldout": {"all": None, "regimes": {}}},
-        {"uncovered": {"heldout (selected set)": 1}},
-        {"holes_above_target": 3},
+        {"unseen": {"all": None, "regimes": {}}},
+        {"uncovered": {"unseen sizes (selected kernels)": 1}},
+        {"sizes_above_limit": 3},
     ):
         arguments = dict(
-            train=clean, heldout=clean, targets=TARGETS, uncovered={}, holes_above_target=0
+            train=clean, unseen=clean, limits=LIMITS, uncovered={}, sizes_above_limit=0
         )
         arguments.update(kwargs)
         assert not select.certificate_verdict(**arguments)["passes"], kwargs

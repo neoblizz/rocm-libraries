@@ -24,14 +24,12 @@ def test_the_cli_runs_under_its_own_session_guard(tmp_path, monkeypatch, capsys)
     assert said in capsys.readouterr().out
     assert guard.active() is None  # the guard ended with the build
     job = json.loads((out / "zero-shot-job.json").read_text())
-    recorded = job["library_free"]["session"]
+    recorded = job["file_read_audit"]["session"]
     assert recorded["status"] == "guarded" and recorded["violations"] == 0
     # The parent follows the workers' rules: an earlier job beside this one is denied.
     assert str(earlier) in recorded["deny_roots"] and str(out) in recorded["allowed_roots"]
     audit = json.loads((out / "library-free-audit.json").read_text())
-    assert audit["library_free"] is True and recorded["audit_file"] == str(
-        out / "library-free-audit.json"
-    )
+    assert audit["clean"] is True and recorded["audit_file"] == str(out / "library-free-audit.json")
     assert freeze.verify(out)["status"] == "verified"
 
 
