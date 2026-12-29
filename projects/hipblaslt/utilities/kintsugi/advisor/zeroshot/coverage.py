@@ -1685,10 +1685,7 @@ def window(parse, most):
 
     A check process (spawned, CPU only) is guarded with the rules of the guard active here
     while it parses, and what its guard checked comes back with the parse and is counted
-    here; it opens no file of the job, but for the check processes that copy the libraries
-    of a merge of shares (``shares._copied``): they read the shares and write the job's
-    files, and what they are handed is not handed out twice. Check processes run only
-    while this process parses
+    here; it opens no file of the job. Check processes run only while this process parses
     as a new process does (``_fingerprint``, asked of the first one). A parse is used only
     if it is the one this process would make: not if it raised, is not plain (``_plain``),
     was made with more recursion depth than is left here, if its guard refused anything,

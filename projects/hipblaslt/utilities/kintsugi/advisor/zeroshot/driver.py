@@ -1178,9 +1178,8 @@ def build_all(
                 "libraries": [_summary(record) for _, record in share.records],
             }
         # Under the driver's command line (``coverage.beside``) check processes on the build's
-        # slots write the records of the shares down again beside the check and copy the
-        # libraries beside the merge, which takes each in plan order and decides. Their
-        # claim on the slots waits no longer than the job runs.
+        # slots write the records of the shares down again beside the check, which takes
+        # each in plan order and decides. Their claim waits no longer than the job runs.
         claim = (lambda most: budget.slots(min(most, workers), cancelled)) if workers > 1 else None
         try:
             with coverage.checking(claim, cancelled):
@@ -1190,8 +1189,7 @@ def build_all(
                 progress(note)
         merge.make()
         (out_dir / "scope.json").write_text(json.dumps(scope, indent=1) + "\n")
-        with coverage.checking(claim, cancelled):
-            records += merge.take()
+        records += merge.take()
     if selection:
         # Synthesis may have dropped the epilogue a form was left to: plan again against the
         # headers of the accepted libraries and build what none of them admits.
