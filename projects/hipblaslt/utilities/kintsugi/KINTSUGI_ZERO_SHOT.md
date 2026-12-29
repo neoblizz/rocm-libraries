@@ -754,16 +754,19 @@ driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
   It never shrinks: a lent slot comes back when its library ends, with the library's own, once its
   worker process has exited and nothing is left of what it started. A request that arrives while slots
   are lent therefore waits for a library to end.
+- First measurement (one matrix-instruction type, four libraries on 48 CPUs, eleven helpers each): a
+  library took 71 to 95 s instead of 268 to 295 s, and the synthesis stage 70 % more CPU time. About
+  25 s of such a library (its sizes, writing and checks) run in its own process only.
 - A library that was lent no helper has the record and the audit of a library without helpers; one that
   was lists the helpers it set out to start. A helper that cannot start fails its library, and its audit
   says that one is missing.
 - `build_all(helpers=N)` and the driver's `--helpers N` give each library exactly N instead, from its
   start. The library asks for N + 1 slots and holds them as far as the budget has them: a count the
   budget cannot hold still starts, and such a library runs alone, on more processes than slots.
-- A library's record does not say which process computed what. When a helper reports that a candidate
-  or a block raised, the library's process computes it itself and fails with its own error, the one a
-  library without helpers has; only a failure the helper alone has (it died, it could not be set up)
-  names the helper.
+- A library's record does not say which process computed what. When a candidate or a block raises, in
+  a helper or in the library's process, that process computes what has no result yet in order, up to
+  the one that raised, and fails with the first error it meets: the one a library without helpers has.
+  Only a failure the helper alone has (it died, it could not be set up) names the helper.
 
 - The pool starts once per library, when the epilogue probe and `choose_mode` have settled its oracle
   (`Oracle.use_helpers`). Those probes and always-on attachment (§6.1) use oracles of their own and stay
@@ -810,8 +813,8 @@ driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
   job's). Once it is set, a build that waits for a slot to probe on stops waiting, a library not yet
   started is skipped, a running one stops at its next progress message or derivation batch, stops its
   helpers and waits for them, and `build_all` raises. A worker closes its pool however it ends. The
-  helpers of a worker that died are killed with its process group before the library's slots are free;
-  elsewhere a helper whose owner disappears exits by itself.
+  helpers of a worker that died are ended with it, and its slots wait for them (§3.11); a helper whose
+  owner disappears where the kernel does not end it exits at its next message.
 
 **Why codegen is in the oracle.** Run 2 libraries passed `_build_and_validate_solution` but failed the
 device build. The causes were VGPRs over 256, bias in a compute type the writer lacks, and MAC
@@ -1914,9 +1917,10 @@ as much as round 0.
 Each one imports fresh, installs its own guard and exits when its library is done, so live workers never
 outnumber the slots and a worker that dies fails its own library only. A slot is one live process of
 any kind: a library's worker, a helper it runs (a helper of an exact count, or one on a lent slot) or a
-discovery probe (§3.1). A worker leads a process group of its own; when it has exited, whatever is left
-in the group (the helpers and tools of a worker that died) is killed and waited for before its slots
-are free. A library's slots are free before its outcome is handed to the build.
+discovery probe (§3.1). A worker leads a process group of its own, and the kernel ends a helper whose
+worker is gone (the parent-death signal of Linux; elsewhere a helper stops at its next message). When
+a worker has exited, its slots are free once that group is empty, or after ten seconds; nothing is
+signalled by number. A library's slots are free before its outcome is handed to the build.
 
 - **Budget.** The CPUs the process may use (affinity mask, cgroup quota), capped by the Slurm allocation
   of its task (`SLURM_CPUS_PER_TASK`, else `SLURM_CPUS_ON_NODE`), by the operator (`--cpu-budget` on the
@@ -1926,10 +1930,10 @@ are free. A library's slots are free before its outcome is handed to the build.
   allocation with little memory per CPU).
   Memory is the smallest of the machine's, the cgroup's limit (a container, a Slurm step) and Slurm's
   `SLURM_MEM_PER_NODE` / `SLURM_MEM_PER_CPU`. The parent keeps 8 descriptors open per live worker, so
-  the open-file limit caps the budget too (112 workers at `ulimit -n 1024`); the server and the driver
-  CLI therefore raise their soft limit at start to what a worker on every CPU needs, the hard limit at
-  most. `--workers` and `workers` cap the slots a build holds, for its probes, its libraries and their
-  helpers; 0 is no cap.
+  the open-file limit caps the budget too (112 workers at `ulimit -n 1024`); a library-free server and
+  the driver CLI therefore raise their soft limit at start to what a worker on every CPU needs, the hard
+  limit at most. `--workers` and `workers` cap the slots a build holds, for its probes, its libraries
+  and their helpers; 0 is no cap.
 - **Order.** Libraries start longest first as slots come free: matrix-instruction libraries before the
   others (recorded medians: 937 s against 468 s per library), each group in planned order. The job lists
   them in planned order. Builds running at once in one server share the slots: a free slot goes to the
@@ -2711,7 +2715,7 @@ synchronously, which takes minutes on gfx1201.
   - `oracle.py`: `problem_type`, `Oracle`, `assembles`, `instruction`, `logic`, `logic_check`, `EPILOGUE`;
   - `genes.py`: `classify`, `model_coverage`, `Space` (`probe`, `mutate`, `seeds`, `feature_seeds`,
     `record`), `audit_pins`, `BLIND_RULE`, CLI `main`;
-  - `helpers.py`: `HelperPool` (`install`, `grow`, `map`, `close`), `fold`;
+  - `helpers.py`: `HelperPool` (`install`, `grow`, `available`, `map`, `close`), `fold`;
   - `score_helpers.py`: `split`, `utility`, `Trials`, `SPLIT_PAIRS`;
   - `synth.py`: `DEFAULT_TARGETS`, `choose_mode`, `open_space`, `settle`, `make_sizes`, `map_elites`,
     `choose`, `choose_fallback`, `choose_bands`, `hunt`, `synthesize`;

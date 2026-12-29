@@ -13,7 +13,6 @@ import json
 import multiprocessing
 import os
 import re
-import signal
 import sys
 import threading
 import time
@@ -107,7 +106,7 @@ _CANCELLED = None  # in a library worker: the event its job sets when it is canc
 
 def _start_worker(cancelled, initializer=None, initargs=()):
     """Initializer of a library worker process: lead a process group of its own, which its
-    helpers and tools join (``_Library`` ends what a dead worker leaves in it), keep the
+    helpers and tools join (``_Library`` waits for what a dead worker leaves in it), keep the
     job's cancellation event, then run ``initializer``, if any."""
     global _CANCELLED
     if multiprocessing.parent_process() is not None and hasattr(os, "setpgid"):
@@ -452,9 +451,11 @@ GROUP_WAIT_S = 10.0  # the most a library's slots wait for what its worker left 
 
 
 class _Library:
-    """The executor of one library's worker. Closing it also ends what the worker left in
-    its process group: nothing after a worker that returned, the helpers that were computing
-    and the tools they ran after one that died. The library's slots are free only then."""
+    """The executor of one library's worker. Closing it also waits until nothing is left in
+    the worker's process group: nothing is after a worker that returned; the helpers of one
+    that died are ended by the kernel with it (``helpers._end_with_owner``), and a tool one
+    of them ran ends by itself. The library's slots are free only then, or after
+    ``GROUP_WAIT_S``. Nothing is signalled: the group's number may be another's by then."""
 
     def __init__(self, pool):
         self._pool, self._group = pool, None
@@ -463,29 +464,33 @@ class _Library:
         self._pool.__enter__()
         return self
 
+    def _worker(self):
+        """The one worker the executor has started, which leads its group (``_start_worker``)."""
+        return next(iter(getattr(self._pool, "_processes", None) or ()), None)
+
     def submit(self, function, *arguments):
-        future = self._pool.submit(function, *arguments)
-        # The one worker the executor started: it leads its group (``_start_worker``).
-        self._group = next(iter(getattr(self._pool, "_processes", None) or ()), None)
-        return future
+        try:
+            return self._pool.submit(function, *arguments)
+        finally:
+            self._group = self._worker()
 
     def __exit__(self, *details):
+        self._group = self._group or self._worker()
         try:
             return self._pool.__exit__(*details)
         finally:
-            self._end()
+            self._wait()
 
-    def _end(self):
-        """Kill the worker's process group if anything is left in it, and wait for it."""
+    def _wait(self):
+        """Wait until the worker's process group is empty."""
         if self._group is None or not hasattr(os, "killpg"):
             return
-        deadline, kill = time.monotonic() + GROUP_WAIT_S, signal.SIGKILL
+        deadline = time.monotonic() + GROUP_WAIT_S
         while time.monotonic() < deadline:
             try:
-                os.killpg(self._group, kill)
-            except OSError:  # no such group (any more), or not one of ours
+                os.killpg(self._group, 0)  # asks only whether a process is in it
+            except OSError:  # none is, or one that is not ours
                 return
-            kill = 0  # asked once; from now on only whether it is empty
             time.sleep(0.02)
 
 
@@ -509,7 +514,7 @@ def library_pool(budget, limit=None, cancelled=None, helpers=0):
 
     Leaving the block waits for the running libraries, and raises ``jobs.Cancelled`` once
     ``cancelled()``, read twice a second, has turned true. A library's slots are free once
-    its worker has exited and nothing is left of what it started.
+    its worker has exited and nothing is left of what it started (``_Library``).
     """
     slots = helper_slots(helpers)
     most = SPARE_MOST if helpers == SPARE else 0
@@ -589,8 +594,9 @@ def build_all(
     one if omitted).
     ``discovery_workers``: processes probing the types and the MX cases when they are not
     known yet (1: in this process; see ``coverage.matrix``), and the forms if above 1 (else
-    the job's slots probe them). Omitted, the probes run on the free slots of ``budget``,
-    within ``workers``, held only while probes run. The job is the same for any count.
+    as many as the job has slots probe them): the caller's own count, beside the budget.
+    Omitted, the probes run on the free slots of ``budget``, within ``workers``, held only
+    while probes run. The job is the same for any count.
     """
     started = time.monotonic()
     stages = stages or stages_module.Stages()
@@ -628,8 +634,11 @@ def build_all(
             coverage.mx_matrix(arch, progress, probes), mx_scope, mx_cases
         )
     # The forms are probed before any library is written: if they cannot be probed, nothing
-    # is left behind. With one discovery worker stated, the job's slots probe them.
-    form_probes = slots if not callable(probes) and probes <= 1 else probes
+    # is left behind. With one discovery worker stated, as many as the job has slots probe
+    # them, the caller's own like every stated count.
+    form_probes = probes
+    if not callable(probes) and probes <= 1:
+        form_probes = limit or budget.cpus
     variant_list = coverage.variant_rows(arch, progress, form_probes)
     (out_dir / "scope.json").write_text(json.dumps(scope, indent=1) + "\n")
     stages.lap("provenance")
@@ -676,7 +685,7 @@ def build_all(
         form_tasks, served_by = coverage.plan_forms(probed, selection, in_scope)
         tasks += form_tasks
     count = len(tasks) + len(mx_tasks)
-    workers = budget.workers(count, workers)
+    workers = budget.workers(count, limit)
     # What the gate grants a library, and so how many run at once on the build's slots.
     capacity = min(limit or budget.cpus, budget.cpus)
     held = min(helper_slots(helpers), capacity)
@@ -969,10 +978,11 @@ def main(argv=None):
         parser.error(f"--out {out} exists and is not an empty directory")
     if args.helpers != SPARE and args.helpers < 0:
         parser.error("--helpers must not be negative")
-    try:  # a bad limit is refused before the job directory is made
+    try:  # a bad limit or setting is refused before the job directory is made
         budget_module.cap(args.workers)
+        budget_module.settings(args.workers)
     except ValueError as error:
-        parser.error(f"--workers: {error}")
+        parser.error(str(error))
     try:
         settings = always_on_module.from_cli(args.pin, args.attach)
     except always_on_module.AlwaysOnError as error:
