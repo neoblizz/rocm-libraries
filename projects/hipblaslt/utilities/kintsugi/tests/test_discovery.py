@@ -719,6 +719,9 @@ def test_the_coverage_cli_runs_the_importable_module(monkeypatch):
     would not be the ones discovery and the probe processes use."""
     calls = []
     monkeypatch.setattr(coverage, "main", lambda argv=None: calls.append(argv) or 0)
+    # The second copy registers its own MX forms as it loads: that ends with this test, or
+    # every later listing of forms in this process would be made for another owner.
+    monkeypatch.setattr(axes, "OWNERS", dict(axes.OWNERS))
     with pytest.raises(SystemExit) as stop:
         runpy.run_module("kintsugi.advisor.zeroshot.coverage", run_name="__main__")
     assert stop.value.code == 0 and calls == [None]

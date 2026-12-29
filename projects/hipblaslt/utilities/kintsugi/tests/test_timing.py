@@ -11,8 +11,8 @@ import types
 from pathlib import Path
 
 import pytest
-
 from kintsugi.advisor.zeroshot import always_on, coverage, driver, freeze, provenance
+from kintsugi.advisor.zeroshot import stages as stages_module
 from kintsugi.advisor.zeroshot.oracle import Certificate
 from kintsugi.mcp.server import Server
 
@@ -29,6 +29,11 @@ def _stages(timing):
 
 def test_an_mcp_build_is_timed_from_the_request_to_the_verdict_it_publishes(tmp_path, monkeypatch):
     fakes.install(monkeypatch)
+    # What this request pays is all the job reports: nothing produced earlier in the process,
+    # and no cache directory, whatever an earlier test or the environment set.
+    monkeypatch.setattr(stages_module, "_PRODUCED", {})
+    monkeypatch.setattr(coverage, "CACHE_DIR", None)
+    monkeypatch.delenv(coverage.CACHE_ENV, raising=False)
     rows = coverage._MATRIX.pop(ARCH)  # cold: the first request has to enumerate the types
 
     def enumerate_slowly(arch, progress, workers=1):
