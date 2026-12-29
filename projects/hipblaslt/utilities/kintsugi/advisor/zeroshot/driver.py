@@ -9,6 +9,7 @@ import argparse
 import contextlib
 import functools
 import hashlib
+import itertools
 import json
 import multiprocessing
 import os
@@ -105,16 +106,23 @@ def _guard(out_dir, deny, audit_path, stage=None):
 
 
 _CANCELLED = None  # in a library worker: the event its job sets when it is cancelled
+NO_GROUP = -1  # what a worker that leads no process group reports as it starts
 
 
-def _start_worker(cancelled, initializer=None, initargs=()):
+def _start_worker(cancelled, initializer=None, initargs=(), started=None):
     """Initializer of a library worker process: lead a process group of its own, which its
-    helpers and tools join (``_Library`` waits for what a dead worker leaves in it), keep the
+    helpers and tools join, and report it with ``started(group)``, ``NO_GROUP`` where it can
+    lead none (``_Library`` watches the group for what a dead worker leaves in it); keep the
     job's cancellation event, then run ``initializer``, if any."""
     global _CANCELLED
+    group = NO_GROUP
     if multiprocessing.parent_process() is not None and hasattr(os, "setpgid"):
-        with contextlib.suppress(OSError):  # not allowed here: nothing is ended for it then
+        with contextlib.suppress(OSError):  # not allowed here
             os.setpgid(0, 0)
+            group = os.getpid()
+    if started is not None:
+        with contextlib.suppress(OSError, ValueError):  # unreported: as one that leads none
+            started(group)
     _CANCELLED = cancelled
     if initializer is not None:
         initializer(*initargs)
@@ -487,51 +495,69 @@ def helper_slots(helpers):
     return helpers + 1
 
 
-GROUP_WAIT_S = 10.0  # the most a library's slots wait for what its worker left to be gone
+GROUP_WAIT_S = 10.0  # how long closing a library waits for what its worker left to be gone
+GROUP_POLL_S = 0.5  # how often its slots, quarantined after that, are looked at again
+
+
+def _occupied(group):
+    """Whether a process is in process group ``group``. Nothing is signalled."""
+    try:
+        os.killpg(group, 0)  # asks only whether one is
+    except ProcessLookupError:
+        return False
+    except OSError:  # one that is not ours to signal: the group is not empty
+        pass
+    return True
+
+
+def _emptied(group):
+    """Return once process group ``group`` is empty."""
+    while _occupied(group):
+        time.sleep(GROUP_POLL_S)
 
 
 class _Library:
-    """The executor of one library's worker. Closing it also waits until nothing is left in
-    the worker's process group: nothing is after a worker that returned; the helpers of one
-    that died end with it (``helpers._end_with_owner``), and a tool one of them ran ends by
-    itself. The library's slots are free only then, or after ``GROUP_WAIT_S``. Nothing is
-    signalled: the group's number may be another's by then."""
+    """The executor of one library's worker, which reports the process group it leads as it
+    starts (``_start_worker``; ``group()`` reads the report).
 
-    def __init__(self, pool):
-        self._pool, self._group = pool, None
+    The library's slots are free when the executor has closed, which confirms that the
+    worker has exited, and nothing is left in the worker's group: nothing is after a worker
+    that returned, the helpers of one that died end with it (``helpers._end_with_owner``),
+    and a tool one of them ran ends by itself. ``left`` tells the budget what still is; the
+    slots stay charged until it is gone. Without a reported group (none on the platform, not
+    allowed, a worker dead before it reported) the group cannot be watched: the executor's
+    confirmation of the worker's exit is then all there is, and frees the slots. Nothing is
+    signalled: the group's number may be another's by then.
+    """
+
+    def __init__(self, pool, group=None):
+        self._pool, self._group = pool, group
 
     def __enter__(self):
         self._pool.__enter__()
         return self
 
-    def _worker(self):
-        """The one worker the executor has started, which leads its group (``_start_worker``)."""
-        return next(iter(getattr(self._pool, "_processes", None) or ()), None)
-
     def submit(self, function, *arguments):
-        try:
-            return self._pool.submit(function, *arguments)
-        finally:
-            self._group = self._worker()
+        return self._pool.submit(function, *arguments)
 
     def __exit__(self, *details):
-        self._group = self._group or self._worker()
-        try:
-            return self._pool.__exit__(*details)
-        finally:
-            self._wait()
+        return self._pool.__exit__(*details)
 
-    def _wait(self):
-        """Wait until the worker's process group is empty."""
-        if self._group is None or not hasattr(os, "killpg"):
-            return
+    def left(self):
+        """After the executor has closed: None once the worker's group is empty, waiting
+        ``GROUP_WAIT_S`` for it; a function that returns when it is, if it is not by then."""
+        try:
+            group = self._group() if self._group is not None else NO_GROUP
+        except (OSError, ValueError):
+            group = NO_GROUP
+        if group <= 0 or not hasattr(os, "killpg"):
+            return None
         deadline = time.monotonic() + GROUP_WAIT_S
-        while time.monotonic() < deadline:
-            try:
-                os.killpg(self._group, 0)  # asks only whether a process is in it
-            except OSError:  # none is, or one that is not ours
-                return
+        while _occupied(group):
+            if time.monotonic() >= deadline:
+                return functools.partial(_emptied, group)
             time.sleep(0.02)
+        return None
 
 
 @contextlib.contextmanager
@@ -555,19 +581,27 @@ def library_pool(budget, limit=None, cancelled=None, helpers=0):
 
     Leaving the block waits for the running libraries, and raises ``jobs.Cancelled`` once
     ``cancelled()``, read twice a second, has turned true. A library's slots are free once
-    its worker has exited and nothing is left of what it started (``_Library``).
+    its worker has exited and nothing is left of what it started; until then they stay
+    charged to the budget, which does not hold up the block (``_Library``).
     """
     slots = helper_slots(helpers)
     most = SPARE_MOST if helpers == SPARE else 0
     context = multiprocessing.get_context("spawn")
     stop = context.Event()
+    groups, cell = budget_module.cells(), itertools.count()  # the workers' start-up reports
 
     def executor(lent=None):
         start = (stop, budget_module.start_worker, budget.pool_options(lent)["initargs"])
+        group = None
+        if groups is not None:
+            mine = next(cell)
+            start += (functools.partial(groups.write, mine),)
+            group = functools.partial(groups.read, mine)
         return _Library(
             ProcessPoolExecutor(
                 max_workers=1, mp_context=context, initializer=_start_worker, initargs=start
-            )
+            ),
+            group,
         )
 
     def submit(arch, label, layout, out_dir, deny, options):
