@@ -4,6 +4,7 @@
 """The catalog of run-time conditions: derived from the runtime, the client and a library's
 header, pinned to those sources, and checked against the request a command states."""
 
+import json
 import re
 from pathlib import Path
 
@@ -303,7 +304,31 @@ def test_stated_options_are_read_with_the_clients_own_layout_rule():
     "command, words",
     [
         ("bench --lda 40 --lda 50", "--lda is stated twice: the client would hold both values"),
-        ("bench --beta=1", "--beta=1: the client reads the value of an option as the next word"),
+        ("bench --beta 1 --beta 2", "--beta is stated twice"),
+        ("bench --beta bad --beta 1", "--beta bad is not a value of the option"),
+        ("bench --alpha 1_000", "--alpha 1_000 is not a value of the option"),
+        ("bench --batch_count 0x10", "--batch_count 0x10 is not a value of the option"),
+        ("bench --workspace -5", "--workspace -5 is not a value of the option"),
+        # every value is read, of a part that does not count and of an option beside a condition
+        ("bench --beta 1 --betai bad --c_equal_d", "--betai bad is not a value of the option"),
+        (
+            "bench --activation_type relu --activation_arg1 bad",
+            "--activation_arg1 bad is not a value of the option",
+        ),
+        ("bench --iters 1.5", "--iters 1.5 is not a value of the option"),
+        # a number the option's type does not hold: sscanf reads another one without an error
+        (
+            "bench --activation_type relu --activation_arg1 1e40",
+            "--activation_arg1 1e40 is not a value of the option",
+        ),
+        (
+            "bench --activation_type relu --activation_arg1 1e-60",
+            "--activation_arg1 1e-60 is not a value of the option",
+        ),
+        ("bench --activation_arg1 1e-400", "--activation_arg1 1e-400 is not a value of the option"),
+        ("bench --beta 1e-400", "--beta 1e-400 is not a value of the option"),
+        ("bench --iters 2147483648", "--iters 2147483648 is not a value of the option"),
+        ("bench --workspace 18446744073709551616", "is not a value of the option"),
         ("bench --bet 1", "--bet abbreviates --beta: state the option in full"),
         ("bench --beta", "--beta has no value"),
         ("bench --beta one", "--beta one is not a value of the option"),
@@ -319,10 +344,14 @@ def test_a_command_that_misstates_an_option_is_a_problem(command, words):
 
 
 def _check(name, arguments, header=fakes.HEADER, size=SIZE, layout="NN", command="bench {c}"):
-    by_name = {c.name: c for c in conditions.conditions(header)}
-    return conditions.check_case(
-        by_name.get(name), command.replace("{c}", arguments), size, layout, header
-    )[1]
+    """The problems of one case: ``arguments`` placed at ``{c}`` of ``command``. A name that
+    is no condition of the header is a base case, checked as the command it runs."""
+    condition = {c.name: c for c in conditions.conditions(header)}.get(name)
+    if condition is None:
+        whole = " ".join(command.replace("{c}", arguments).split())
+        return conditions.check_case(None, whole, size, layout, header)[1]
+    placed = command.replace("{c}", conditions.PLACE)
+    return conditions.check_case(condition, placed, size, layout, header, arguments)[1]
 
 
 @pytest.mark.parametrize(
@@ -394,29 +423,262 @@ def test_batch_and_stride_cases_are_checked_at_their_planned_batch():
     assert problems == ["stride_a is 300: it must exceed the packed 300"]
 
 
-def test_an_option_stated_again_takes_the_later_value():
-    # as the client's parser reads it: a timing command may state the base request itself
-    # (--alpha 1 --beta 0), and a condition's arguments after it then count
-    base = "bench --alpha 1 --beta 0 {c}"
-    assert _check(None, "", command=base) == []
-    assert _check("beta", "--beta 1 --c_equal_d", command=base) == []
-    assert _check("alpha_host_scalar", "--alpha 2", command=base) == []
-    request, problems = conditions.request_of("bench --beta 0 --beta 1 --beta 0.5", SIZE, "NN")
-    assert request["beta"] == 0.5 and not problems
-    again, problems = conditions.request_of("bench --c_equal_d --c_equal_d", SIZE, "NN")
-    assert again["c_equals_d"] is True and not problems  # a switch stays set
-    # the order is the parser's: arguments placed before the command's own statement lose
+BENCH = (
+    "env -u X Y=1 ./clients/hipblaslt-bench -m 10 -n 20 -k 30 --transA N --iters 5 "
+    "--initialization trig_float --algo_method heuristic --alpha 1 --beta 0 {c}"
+)
+
+
+def test_only_a_condition_restates_an_option_of_the_timing_command():
+    # the client's parser gives a scalar option its later value: a timing command may state
+    # the base request itself (--alpha 1 --beta 0) and a condition, placed after, its own
+    for base in ("bench --alpha 1 --beta 0 {c}", BENCH):
+        assert _check(None, "", command=base) == []
+        assert _check("beta", "--beta 1 --c_equal_d", command=base) == []
+        assert _check("alpha_host_scalar", "--alpha 2", command=base) == []
+        # one statement by the command, one by the condition, and no third
+        assert _check("beta", "--beta 1 --beta 2 --c_equal_d", command=base) == [
+            "--beta is stated 3 times"
+        ]
+        # only its own options: beta does not restate alpha
+        assert _check("beta", "--beta 1 --c_equal_d --alpha 1", command=base) == [
+            "--alpha is stated by the timing command: the arguments of this condition may "
+            "restate only --beta, --c_equal_d"
+        ]
+        # the client reads every statement and refuses a bad one, replaced or not
+        bad = base.replace("--beta 0", "--beta bad")
+        assert _check("beta", "--beta 1 --c_equal_d", command=bad) == [
+            "--beta bad is not a value of the option"
+        ]
+    assert "--beta is stated twice" in _check("beta", "--beta 1 --beta 2 --c_equal_d")
+    assert conditions.request_of("bench --alpha 1 --alpha 1", SIZE, "NN")[1] == [
+        "--alpha is stated twice"
+    ]
+    # placed before the command's own statement, the condition's value is not the later one
     early = _check("beta", "--beta 1 --c_equal_d", command="bench {c} --alpha 1 --beta 0")
-    assert early == ["beta is 0.0: it must be nonzero"]
-    # the batch of a case is the timing command's to state: a later one is still read
-    batched = dict(SIZE, batch=4)
-    assert _check(None, "--batch_count 4", size=batched, command="bench --batch_count 1 {c}") == []
+    assert early[0] == (
+        "--beta is stated again after the condition's arguments: the client reads the later "
+        "value"
+    )
+    # the batch is the case's, and the timing command's to state
+    strides = "--stride_a 305 --stride_b 605 --stride_c 205 --stride_d 205"
+    batched = _check(
+        "padded_batch_strides",
+        f"{strides} --batch_count 2",
+        size=dict(SIZE, batch=2),
+        command="bench --batch_count 2 {c}",
+    )
+    assert len(batched) == 1 and batched[0].startswith(
+        "--batch_count is stated by the timing command: the arguments of this condition may"
+    )
     # a list option holds every value it is given: the request would not be the one derived
     lists = {name for name, option in conditions.bench_options().items() if option["list"]}
     assert {f"ld{o}" for o in "abcd"} | {f"stride_{o}" for o in "abcd"} <= lists
     assert not lists & {"alpha", "beta", "batch_count", "workspace", "scaleA", "bias_type"}
     twice = _check("padded_leading_dimensions", "--lda 13 --ldb 33 --ldc 13 --ldd 13 --ldd 14")
     assert twice == ["--ldd is stated twice: the client would hold both values"]
+
+
+@pytest.mark.parametrize(
+    "arguments, option",
+    [
+        ("--iters 1", "--iters"),
+        ("-i 1", "--iters"),  # the one-letter spelling is the same option
+        ("--initialization zero", "--initialization"),
+        ("--transA T", "--transA"),
+        ("-m 64", "--sizem"),
+        ("--algo_method all", "--algo_method"),
+        ("--verify", "--verify"),
+    ],
+)
+def test_a_condition_states_only_options_of_conditions(arguments, option):
+    # an iteration count, an initialization, a transpose or a size in a condition's arguments
+    # would run another experiment than the plan records
+    problems = _check("beta", f"--beta 1 --c_equal_d {arguments}", command=BENCH)
+    assert (
+        f"{option} is not an option of a run-time condition: the timing command and its "
+        "settings state it"
+    ) in problems
+    # a value that belongs to a planned condition may be stated with it
+    clamp = "--activation_type clamp --activation_arg1 0 --activation_arg2 6"
+    assert _check("activation_clamp", clamp, command=BENCH) == []
+    assert not [n for n in conditions.request_options() if conditions.bench_options()[n]["short"]]
+
+
+def test_the_clients_own_arguments_are_read_word_for_word():
+    def read(command):
+        return conditions.request_of(command, SIZE, "NN")
+
+    whole = "env -u X Y=1 ./clients/hipblaslt-bench -m 10 -n 20 -k 30 --batch 3 --beta -1E+2"
+    request, problems = read(whole + " --bias_vector --bias_type f32_r")
+    # --batch is the spelling the client rewrites to --batch_count; -1E+2 is a number to it
+    assert not problems and request["batch"] == 3 and request["beta"] == -100.0
+    for command, words in (
+        ("hipblaslt-bench --c_equal_d 0", "0 is not an option of the client"),
+        ("hipblaslt-bench --unexpected", "--unexpected is not an option of the client"),
+        ("hipblaslt-bench -z", "-z is not an option of the client"),
+        ("hipblaslt-bench stray", "stray is not an option of the client"),
+        ("hipblaslt-bench --beta=1", "the client reads the value of an option as the next word"),
+        ("hipblaslt-bench --beta", "--beta has no value"),
+        # the value of an option is the next word, whatever it looks like
+        ("hipblaslt-bench --beta --c_equal_d", "--beta --c_equal_d is not a value of the option"),
+    ):
+        assert any(words in problem for problem in read(command)[1]), command
+    # another executable is a replacement runner: the client options among its words are read
+    request, problems = read("mybench run --size 3x4x5 --beta=0.5 extra --fast")
+    assert not problems and request["beta"] == 0.5
+
+
+def test_scaling_is_read_for_each_operand():
+    rich = dict(fakes.HEADER, UseScaleAB="Vector", UseScaleCD=True)
+    assert _check("scale_ab_vector", "--scaleA 2 --scaleB 2", header=rich) == []
+    assert _check("scale_cd", "--scaleC 1 --scaleD 1", header=rich) == []
+    # half a condition is not the condition
+    assert _check("scale_ab_vector", "--scaleB 2", header=rich) == [
+        "scale_a is none: it must be vector"
+    ]
+    assert _check("scale_cd", "--scaleC 1", header=rich) == ["scale_d is none: it must be scalar"]
+    # nor is one that the command cancels after the arguments
+    later = "hipblaslt-bench {c} --scaleA 0 --scaleD 0"
+    problems = _check("scale_ab_vector", "--scaleA 2 --scaleB 2", header=rich, command=later)
+    assert problems == [
+        "--scaleA is stated again after the condition's arguments: the client reads the later "
+        "value",
+        "scale_a is none: it must be vector",
+    ]
+    assert "--scaleD is stated again after the condition's arguments" in " ".join(
+        _check("scale_cd", "--scaleC 1 --scaleD 1", header=rich, command=later)
+    )
+    scalar = dict(fakes.HEADER, UseScaleAB="Scalar")
+    assert "UseScaleAB refuses vector scaling" in " ".join(
+        _check("scale_ab_scalar", "--scaleA 1 --scaleB 2", header=scalar)
+    )
+    # a code that is no scaling format is named, and the rest is still checked
+    invalid = _check("scale_ab_scalar", "--scaleA 99 --scaleB 2", header=scalar)
+    assert invalid[0] == "--scaleA 99 is not scalar or vector scaling"
+    assert "UseScaleAB refuses vector scaling" in " ".join(invalid)
+
+
+def test_alpha_and_beta_are_what_the_client_converts_them_to():
+    char = conditions._type_names()[1]
+    codes = {char(code): code for code in range(8)}
+
+    def read(command, header=fakes.HEADER):
+        return conditions.request_of(command, SIZE, "NN", header)
+
+    # single precision (the fixture's compute type): the client hands the library a float
+    assert codes["S"] == fakes.HEADER["ComputeDataType"]
+    assert read("bench --alpha 1.00000001")[0]["alpha"] == 1.0
+    assert read("bench --beta 1e-60")[0]["beta"] == 0.0
+    assert _check("alpha_host_scalar", "--alpha 1.00000001") == ["alpha is 1.0: it must be not 1"]
+    assert _check("beta", "--beta 1e-60 --c_equal_d") == ["beta is 0.0: it must be nonzero"]
+    assert read("bench --beta 0.5")[0]["beta"] == 0.5
+    double = dict(fakes.HEADER, ComputeDataType=codes["D"])
+    assert read("bench --alpha 1.00000001", double)[0]["alpha"] == 1.00000001
+    # an integer scalar drops the fraction; the default's nonzero beta of 1 stays 1
+    integer = dict(fakes.HEADER, ComputeDataType=codes["I"])
+    assert read("bench --beta 0.5", integer)[0]["beta"] == 0.0
+    assert read("bench --alpha 2.9", integer)[0]["alpha"] == 2.0
+    assert read("bench --beta 1", integer)[0]["beta"] == 1.0
+    assert "does not fit the client's integer scalar" in read("bench --alpha 3e9", integer)[1][0]
+    # a header without a compute type: a value every scalar type keeps is still known
+    unknown = {key: value for key, value in fakes.HEADER.items() if key != "ComputeDataType"}
+    assert read("bench --alpha 1 --beta 0", unknown)[1] == []
+    assert read("bench --alpha 2", unknown) == (read("bench --alpha 2"))
+    assert read("bench --beta 0.5", unknown)[1] == [
+        "the library header names no compute type the client has a scalar type for: what it "
+        "makes of alpha and beta is unknown"
+    ]
+    # without a library the scalars are as stated
+    assert conditions.request_of("bench --beta 1e-60", SIZE, "NN")[0]["beta"] == 1e-60
+    # a finite value the scalar type cannot hold is no request, and is not recorded as one
+    for command, words in (
+        ("bench --alpha 1e40", "1e+40 is not finite in the client's float32 scalar"),
+        ("bench --beta 1e60", "1e+60 is not finite in the client's float32 scalar"),
+        ("bench --beta 1e400", "--beta 1e400 is not a value of the option"),
+    ):
+        request, problems = read(command)
+        assert problems == [words], command
+        json.dumps(request, allow_nan=False)
+    assert read("bench --alpha 1e40", double) == (dict(read("bench", double)[0], alpha=1e40), [])
+
+
+def test_the_imaginary_part_counts_for_a_complex_problem_alone():
+    char = conditions._type_names()[1]
+    codes = {char(code): code for code in range(8)}
+
+    def read(command, header=fakes.HEADER):
+        return conditions.request_of(command, SIZE, "NN", header)
+
+    dropped = "the client drops the imaginary part for a real problem"
+    request, problems = read("bench --alpha 1 --alphai 2")
+    assert request["alpha"] == 1.0 and problems == [f"--alphai 2: {dropped}"]
+    request, problems = read("bench --beta 0 --betai 2")
+    assert request["beta"] == 0.0 and problems == [f"--betai 2: {dropped}"]
+    # so an imaginary part alone states neither condition
+    assert _check("alpha_host_scalar", "--alpha 1 --alphai 2") == [
+        f"--alphai 2: {dropped}",
+        "alpha is 1.0: it must be not 1",
+    ]
+    assert _check("beta", "--beta 0 --betai 2 --c_equal_d") == [
+        f"--betai 2: {dropped}",
+        "beta is 0.0: it must be nonzero",
+    ]
+    assert read("bench --alpha 2 --alphai 0 --betai 0")[1] == []  # stated as zero: nothing dropped
+    # a complex problem is handed both parts
+    both = dict(fakes.HEADER, DataType=codes["C"], ComputeDataType=codes["C"])
+    request, problems = read("bench --alpha 1 --alphai 2 --betai 2", both)
+    assert request["alpha"] == "1.0+2.0i" and request["beta"] == "0.0+2.0i" and not problems
+    # both parts of beta, as of alpha: the client hands the library 1+2i, not 1
+    request, problems = read("bench --beta 1 --betai 2 --c_equal_d", both)
+    assert request["beta"] == "1.0+2.0i" and not problems
+    assert read("bench --beta 1 --betai 0 --c_equal_d", both)[0]["beta"] == 1.0
+
+
+def test_a_bias_stride_the_client_refuses_is_a_problem():
+    stated = "--bias_vector --bias_type f32_r --bias_stride"
+    assert _check("bias_f32_r", f"{stated} {SIZE['m']}") == []
+    assert _check("bias_f32_r", f"{stated} 999999") == [
+        "--bias_stride 999999 is above M (10): the client refuses it for a bias that follows D"
+    ]
+    # the comparison the client makes, not the words of its message (which say the opposite)
+    refusal = (
+        "if(arg.bias_source == hipblaslt_bias_source::d && arg.bias_stride > arg.M[0] "
+        "&& arg.batch_mode == 0) throw std::invalid_argument("
+    )
+    assert refusal in " ".join(REAL_TEXT("bench").split())
+
+
+def test_an_option_of_a_replacement_runner_is_its_own():
+    # the client's options are read among the words of another executable; the rest are its
+    # own, in a condition's arguments too
+    assert _check("beta", "--beta 1 --c_equal_d --custom", command="mybench run {c}") == []
+    assert _check("beta", "--beta 1 --c_equal_d --custom 5", command="mybench run {c}") == []
+    # the client itself has no such option
+    assert _check("beta", "--beta 1 --c_equal_d --custom", command=BENCH) == [
+        "--custom is not an option of the client"
+    ]
+
+
+@pytest.mark.parametrize("source", "AB")
+def test_a_bias_that_follows_a_or_b_cannot_be_stated(source):
+    header = dict(fakes.HEADER, Gradient=True, Activation=False, BiasSrc=source)
+    assert _statuses(header)["bias_f32_r"]["status"] == "planned"
+    lower, size = source.lower(), "M" if source == "A" else "N"
+    # the documented arguments request a bias that follows D
+    assert _check("bias_f32_r", "--bias_vector --bias_type f32_r", header=header) == [
+        f"bias_source is d: it must be {lower}",
+        f"the library refuses the request: BiasSrcWhiteList refuses bias source d: the header "
+        f"has {lower}",
+    ]
+    # and the client refuses the source without a bias stride and its gradient mode
+    stated = f"--bias_vector --bias_type f32_r --bias_source {lower}"
+    assert _check("bias_f32_r", stated, header=header) == [
+        f"a bias from source {lower} needs the client's gradient mode and a bias stride of at "
+        f"least {size}: no document states that recipe, and this check does not read it"
+    ]
+    client = REAL_TEXT("bench")
+    assert f"Bias stride should be >= {size} when bias source is {source}" in client
 
 
 PARSER_EDITS = [
@@ -427,9 +689,22 @@ PARSER_EDITS = [
     ),
     # an option matched by a prefix would make an abbreviation an option
     lambda text: text.replace("*argv == prefix + tok->str()", "starts(*argv, prefix + tok->str())"),
-    # a scalar that keeps its first value, or a list that keeps only its last
+    # a scalar that keeps its first value: by a guard, or in the setter of a pointer
+    lambda text: re.sub(
+        r"(value& actual_value\(T val\)\s*\{)", r"\1 if(m_has_actual) return *this;", text, count=1
+    ),
+    lambda text: text.replace("*m_var_ptr = std::move(val);", "*m_var_ptr = *m_var_ptr;", 1),
     lambda text: text.replace("m_var = std::move(val);", "m_var.push_back(val);", 1),
+    # a list that keeps only its last value, in either setter
     lambda text: text.replace("push_back(val);", "assign(1, val);"),
+    lambda text: text.replace("(*m_var_ptr).push_back(val);", "(*m_var_ptr) = {val};", 1),
+    # a value that is read and not consumed, or an option that is matched and not consumed
+    lambda text: re.sub(r"// Skip past the argument's value\s*\+\+argv;\s*--argc;", "", text),
+    lambda text: re.sub(
+        r"(== prefix \+ tok->str\(\)\)\s*\{)\s*\+\+argv;\s*--argc;", r"\1", text, count=1
+    ),
+    # words that are not read in order
+    lambda text: text.replace("while(argc)\n", "if(argc)\n"),
 ]
 
 
@@ -453,7 +728,10 @@ def test_option_kinds_are_what_the_clients_parser_makes_of_them():
         assert options[name]["flag"] is False and options[name]["default"] == 0
     assert conditions._codes("scaleC") == {0: "none", 1: "scalar"}
     request, problems = conditions.request_of("bench --scaleA 1 --scaleB 1", SIZE, "NN")
-    assert request["scale_ab"] == "scalar" and not problems
+    assert request["scale_a"] == request["scale_b"] == "scalar" and not problems
+    assert request["scale_c"] == request["scale_d"] == "none"
+    assert options["iters"]["short"] == "i" and options["sizem"]["short"] == "m"
+    assert options["beta"]["short"] is None
     assert (
         "--scaleB has no value" in conditions.request_of("bench --scaleA 1 --scaleB", SIZE, "NN")[1]
     )
