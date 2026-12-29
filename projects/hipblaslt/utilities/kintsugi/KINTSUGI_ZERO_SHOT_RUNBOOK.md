@@ -223,8 +223,10 @@ python3 -m kintsugi.advisor.zeroshot.driver --arch ARCH --out <out_dir> --merge-
   several complete attempts the merge takes the first by directory name that it can take.
 - The merge names the shares that are missing or cannot be taken, with the reason, and creates
   nothing until every share is whole: build those again and merge again. It refuses an `<out_dir>`
-  that exists. If it is stopped or fails after it made `<out_dir>`, what is there is no job (it
-  has no job record or is not frozen): remove `<out_dir>` and merge again.
+  that exists. If it is stopped or fails after it made `<out_dir>`, run the freeze check of step 6
+  on what is there: `verified` means the merge was stopped after its last step and the job is
+  whole, as a build on one host stopped there is; anything else is no job (no job record, or not
+  frozen): remove `<out_dir>` and merge again.
 - Each share runs discovery. Point `KINTSUGI_COVERAGE_CACHE` at a directory every host can write,
   outside `<out_dir>` and `<out_dir>.shares` (one inside is refused), to pay for the probes once.
 - `--mixed-cpus` on the merge takes shares built on another CPU model. The job records it; compare
