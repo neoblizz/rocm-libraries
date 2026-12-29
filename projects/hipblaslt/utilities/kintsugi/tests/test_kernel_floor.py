@@ -58,6 +58,9 @@ def _floor(*kernels, problem_type=NT, types=None, **evidence):
             **evidence,
         },
     }
+    # One family, the search's own, whose narrow seeds ask for the reads of the floor kernels.
+    reads = {name: found["kernels"][0][name] for name in (A, B)}
+    found["evidence"].setdefault("families", [{"instruction": [16, 16, 128, 1], "reads": reads}])
     found["no_kernel"] = floor.no_kernel(found)
     return found
 
@@ -605,6 +608,52 @@ def test_a_shape_the_search_cannot_rank_is_a_floor_family_all_the_same():
 
 
 @needs_generator
+def test_a_narrow_seed_asks_for_the_reads_of_its_own_family():
+    """A family the search cannot use may read less than the search's own. The domain keeps
+    the least of all families, for that size has a kernel; the seeds of the search ask for
+    what their own family derives, or they would ask for a read it refuses and derive
+    nothing."""
+    from kintsugi.advisor.zeroshot import genes
+
+    # One element of B is read by the second instruction shape only.
+    def other_only(request, tile):
+        if request.get(B) == 1 and not request.get("mi"):
+            return HALF_BYTE
+
+    rules = dict(depth=1, tile1=16, reads={A: (8, ()), B: (16, ())})
+    generator = Generator(other_only, **rules)
+    search = _search(generator)
+    other = dict(PROBE, du=64, mi=[32, 32, 64, 1])
+    why = "legal; Origami's profile has no such instruction"
+    seeds = genes.Space("mi", None, wavefront=64).seeds()
+    found = floor.derive(search, [PROBE, other], seeds=seeds, unsearched={(32, 32, 64, 1): why})
+    own, unsearched = found["evidence"]["families"]
+    assert own["reads"] == {A: 1, B: 2} and unsearched["reads"] == {A: 1, B: 1}
+    assert floor.family_reads(found) == {A: 1, B: 2}
+    assert floor.family_reads(found, [32, 32, 64, 1]) == {A: 1, B: 1}
+    # N = 1 has a kernel, of the family the search cannot use: it stays in the domain.
+    assert found["kernels"][0][B] == 1 and shapes.least_sizes(found) == {"m": 1, "n": 1}
+    assert found["evidence"][B]["narrower"] == [
+        {
+            "asked": 1,
+            "requests": found["evidence"][B]["narrower"][0]["requests"],
+            "derived_with": {B: 1},
+        }
+    ]
+    # The seeds asked for one element of A beside two of B, which their family derives, after
+    # the pair of ones it refuses.
+    narrow = [genome for genome in seeds if genome["grvw"] == 1]
+    _, requests = search.requests(narrow, floor.family_reads(found))
+    assert {(request[A], request[B]) for request in requests} == {(1, 2)}
+    told = {json.dumps(request, sort_keys=True) for request in generator.asked}
+    assert all(json.dumps(request, sort_keys=True) in told for request in requests)
+    again = Generator(other_only, **rules)
+    assert sum(1 for c in again.derive_many(requests) if c.legal) > 20
+    assert not any(c.legal for c in again.derive_many(search.requests(narrow, {})[1]))
+    assert floor.breaches(found, _derived(generator, other_only, **rules)) == []
+
+
+@needs_generator
 def test_a_depth_or_a_tile_only_some_kernels_take_is_found():
     # The shallowest loop needs a wave tile of three or more on a side.
     def deep(request, tile):
@@ -997,11 +1046,22 @@ def test_narrow_read_seeds_ask_for_the_floors_width():
     assert search.narrow_reads(1) == {a: 1, b: 4} and search.narrow_reads(8) == {a: 8, b: 8}
     # An operand the floor says nothing of keeps the whole-byte rule.
     nn = _floor(problem_type={"TransposeA": False, "TransposeB": False})
-    del nn["kernels"][0][B]
+    del nn["kernels"][0][B], nn["evidence"]["families"][0]["reads"][B]
     search._floor = nn
     assert search.narrow_reads(1) == {a: 1, b: 2}
     search._floor = None
     assert search.narrow_reads(3) == {a: 3, b: 4}
+    # A seed asks for the reads of its own family, not for the least of all families: the
+    # floor kernels carry that least, which a family the search cannot use may have lowered.
+    other = {"instruction": [32, 32, 64, 1], "reads": {A: 1, B: 1}}
+    own = {"instruction": [16, 16, 128, 1], "reads": {A: 1, B: 2}}
+    search._floor = _floor({B: 1}, families=[own, other])
+    assert floor.least(search._floor)[B] == 1
+    assert search.narrow_reads(1) == search.narrow_reads(1, shape=[16, 16, 128, 1]) == {a: 1, b: 2}
+    assert search.narrow_reads(1, shape=[32, 32, 64, 1]) == {a: 1, b: 1}
+    assert search.narrow_reads(1, shape=[16, 16, 4, 1]) == {a: 1, b: 2}  # no such family
+    assert floor.family_reads(search._floor) == {A: 1, B: 2}
+    assert floor.family_reads(search._floor, (32, 32, 64, 1)) == {A: 1, B: 1}
 
 
 @needs_generator

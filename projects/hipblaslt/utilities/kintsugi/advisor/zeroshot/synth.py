@@ -387,7 +387,7 @@ class Synthesis:
             item = always_on_module.pin(item, pins)
             if instruction is not None and genome.get("grvw") and self.types is not None:
                 # After the pins: a pinned read width is the wide read, which this one narrows.
-                item.update(self.narrow_reads(genome["grvw"], reads))
+                item.update(self.narrow_reads(genome["grvw"], reads, genome.get("mi")))
             out.append(item)
         return out
 
@@ -824,14 +824,15 @@ class Synthesis:
         leading = [index for index, lead in ((0, not trans_a), (1, trans_b)) if lead] or [0, 1]
         return {index: width for index in leading}
 
-    def narrow_reads(self, width, least=None):
+    def narrow_reads(self, width, least=None, shape=None):
         """The global read widths of a narrow-read genome: ``width`` elements of each operand,
         raised to the narrowest read TensileLite derives for it where the floor has asked
-        (``least``, the floor's own once it is known: the search then holds what its size
-        domain promises), else to a whole number of bytes (a read of one 4-bit element is
-        half a byte, which TensileLite refuses)."""
+        (``least``; the floor's for the genome's own family once it is known, ``shape``
+        being its instruction: the search then holds what its size domain promises and asks
+        no read its family refuses), else to a whole number of bytes (a read of one 4-bit
+        element is half a byte, which TensileLite refuses)."""
         if least is None:
-            least = floor_module.least(self._floor) if self._floor else {}
+            least = floor_module.family_reads(self._floor, shape) if self._floor else {}
         out = {}
         for name, char in zip(READ_WIDTHS, (self.types.a, self.types.b)):
             if type(least.get(name)) is int:
