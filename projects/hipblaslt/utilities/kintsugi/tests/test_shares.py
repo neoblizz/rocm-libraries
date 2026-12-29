@@ -20,7 +20,6 @@ import signal
 from concurrent.futures import ProcessPoolExecutor
 
 import pytest
-
 from kintsugi.advisor.zeroshot import coverage, driver, freeze
 
 from . import share_cases as cases
