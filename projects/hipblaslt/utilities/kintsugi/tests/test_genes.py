@@ -152,83 +152,108 @@ def test_moves_are_the_catalogs_probe_policies(genes):
 # --- cost-model coverage -------------------------------------------------------------------------
 
 
-# The binding functions that read a solution: each must be found, and every name it quotes is read.
+# Binding functions that must be there: each reads a solution, or the record a loader holds of one.
 SOLUTION_READERS = ("make_config", "check_compute_units")
 RECORD_READERS = ("make_runtime_config", "stream_k_mode", "check_record_units", "selection_refusal")
 # Binding functions whose ``record`` is a device's, not a solution's.
-DEVICE_READERS = ("number", "positive", "optional_number", "stated", "handle_order")
-OTHER_DICTS = r'(?:field\(type, |type\[|shape\[)"(\w+)"'
-RECORD_READ = r'(?:\b\w+\(\s*record\s*,\s*|\brecord\s*\[\s*|\brecord\s*\.\s*contains\(\s*)"(\w+)"'
+DEVICE_READERS = (
+    "number",
+    "positive",
+    "optional_number",
+    "stated",
+    "handle_order",
+    "reference_device",
+)
+# Every other dict the binding names: none holds a solution. A new name must be placed.
+OTHER_DICTS = {"device", "edit", "flags", "shape", "source", "type"}
+OTHER_READS = r'(?:field\(type, |type\[|shape\[)"(\w+)"'
+SOLUTION = r"\w*[sS]olution\w*"
+RECORD = r"\w*[rR]ecord\w*"
 
 
-def _body(source, start, name):
-    at = source.index("{", start)
-    if ";" in source[start:at]:
-        raise AssertionError(f"{name} is declared without a body")
-    depth = 0
-    for end in range(at, len(source)):
-        depth += {"{": 1, "}": -1}.get(source[end], 0)
-        if depth == 0:
-            return source[at:end]
-    raise AssertionError(name)
+def _reads(name):
+    """Reads of a quoted key of a dict called ``name``: through any accessor, by index, by
+    ``contains``."""
+    return rf'(?:\b\w+\(\s*{name}\s*,\s*|\b{name}\s*\[\s*|\b{name}\s*\.\s*contains\(\s*)"(\w+)"'
+
+
+def _definition(source, name):
+    """``(start, end)`` of the body of the binding function ``name``."""
+    for found in re.finditer(rf"\b{name}\(", source):
+        depth, at = 1, found.end()
+        while depth and at < len(source):
+            depth += {"(": 1, ")": -1}.get(source[at], 0)
+            at += 1
+        rest = source[at:].lstrip()
+        if not rest.startswith("{"):
+            continue  # a call or a declaration
+        start, depth = len(source) - len(rest), 0
+        for end in range(start, len(source)):
+            depth += {"{": 1, "}": -1}.get(source[end], 0)
+            if depth == 0:
+                return start, end
+    raise AssertionError(f"the binding defines no function {name}")
 
 
 def _function(source, name):
-    """The body of the binding function ``name``, whose first parameter is a dict."""
-    found = re.search(rf"\b{name}\(const nb::dict& \w+", source)
-    if found is None:
-        raise AssertionError(f"the binding has no function {name} that reads a dict")
-    return _body(source, found.end(), name)
+    start, end = _definition(source, name)
+    return source[start:end]
 
 
-def _record_functions(binding):
-    """``{name: body}`` of every binding function with a ``const nb::dict& record`` parameter."""
-    out = {}
-    for found in re.finditer(r"const nb::dict& record\b", binding):
-        depth, at = 0, found.start()
-        while depth >= 0:  # back to the parenthesis that opens the parameter list
-            at -= 1
-            depth += {")": 1, "(": -1}.get(binding[at], 0)
-        named = re.search(r"(\w+)\s*$", binding[max(0, at - 120) : at])
-        name = named.group(1) if named else f"the function at offset {at}"
-        out[name] = _body(binding, found.end(), name)
-    return out
+def _solution_code(binding):
+    """The binding without the functions that read a device's record, after checking that
+    every dict it names is a solution's, a loader record's or a listed other one."""
+    names = set(re.findall(r"nb::dict&\s+(\w+)", binding))
+    names |= set(re.findall(r"auto&?\s+(\w+)\s*=\s*nb::cast<nb::dict>", binding))
+    unplaced = sorted(
+        name
+        for name in names - OTHER_DICTS
+        if not re.fullmatch(SOLUTION, name) and not re.fullmatch(RECORD, name)
+    )
+    if unplaced:
+        raise AssertionError(f"the binding names dicts this test does not place: {unplaced}")
+    for name in DEVICE_READERS:
+        start, end = _definition(binding, name)
+        binding = binding[:start] + binding[end:]
+    return binding
 
 
 def _record_keys(binding):
-    """Every key the binding reads of a solution's loader record: each name the runtime config
-    quotes, and each read through any accessor in every function that takes such a record."""
-    functions = _record_functions(binding)
+    """Every key the binding reads of the record a loader holds of a solution: each name the
+    runtime config quotes, and each read of a dict called record anywhere outside the functions
+    that read a device's."""
     for name in RECORD_READERS:
-        if name not in functions:
-            raise AssertionError(f"the binding has no function {name} that reads a record")
-    keys = set(re.findall(r'"(\w+)"', functions["make_runtime_config"]))
-    for name, body in functions.items():
-        if name not in DEVICE_READERS:
-            keys |= set(re.findall(RECORD_READ, body))
-    return keys
+        _definition(binding, name)
+    keys = set(re.findall(r'"(\w+)"', _function(binding, "make_runtime_config")))
+    return keys | set(re.findall(_reads(RECORD), _solution_code(binding)))
 
 
 class _Conversion:
     """The solution fields a conversion function reads, from the source of its module: per
     keyword of the object it returns and per key it stores, with local names and the module's
-    own helpers followed."""
+    own helpers followed. A read it cannot follow is an error."""
 
     def __init__(self, module):
         self.tree = ast.parse(module)
         self.active = []
 
+    def scope(self, owner=None):
+        if owner is None:
+            return self.tree.body
+        return [
+            item
+            for node in self.tree.body
+            if isinstance(node, ast.ClassDef) and node.name == owner
+            for item in node.body
+        ]
+
     def function(self, name, owner=None):
-        scope = self.tree.body
-        if owner is not None:
-            scope = [
-                item
-                for node in scope
-                if isinstance(node, ast.ClassDef) and node.name == owner
-                for item in node.body
-            ]
         return next(
-            (node for node in scope if isinstance(node, ast.FunctionDef) and node.name == name),
+            (
+                node
+                for node in self.scope(owner)
+                if isinstance(node, ast.FunctionDef) and node.name == name
+            ),
             None,
         )
 
@@ -242,47 +267,67 @@ class _Conversion:
         return None, None
 
     def reads(self, function, owner=None):
-        """``(by keyword of the returned call, by stored key, every field)`` of ``function``."""
+        """Of ``function``: ``keywords`` (fields by keyword of the call it returns), ``stored``
+        (fields by key it stores), ``constant`` (the keys and keywords given a literal) and
+        ``every`` field it reads."""
+        empty = SimpleNamespace(keywords={}, stored={}, constant=set(), every=set())
         if function is None or function in self.active:
-            return {}, {}, set()
+            return empty
         self.active.append(function)
         subject = next(arg.arg for arg in function.args.args if arg.arg != "cls")
-        env, keywords, stored = {}, {}, {}
+        env, found = {}, SimpleNamespace(keywords={}, stored={}, constant=set(), every=set())
 
         def text(node):
             return isinstance(node, ast.Constant) and isinstance(node.value, str)
 
-        def held(node):  # the solution, or a local name made from it
-            return isinstance(node, ast.Name) and (node.id == subject or node.id in env)
+        def getter(node):
+            return (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "get"
+            )
+
+        def held(node):  # the solution, a local name made from it, or a part of either
+            if isinstance(node, ast.Name):
+                return node.id == subject or bool(env.get(node.id))
+            if isinstance(node, ast.Subscript):
+                return held(node.value)
+            return getter(node) and held(node.func.value)
 
         def passes(node):
             return isinstance(node, ast.Call) and any(
                 isinstance(arg, ast.Name) and arg.id == subject for arg in node.args
             )
 
+        def key(node, at):
+            if text(node):
+                return {node.value}
+            if isinstance(node, ast.Constant):
+                return set()  # a position in a list
+            raise AssertionError(
+                f"{function.name} line {at.lineno}: cannot follow a read of the solution by a "
+                "key that is not a literal"
+            )
+
         def fields(node):
             out = set()
             if isinstance(node, ast.Name):
                 return set(env.get(node.id, ()))
-            if isinstance(node, ast.Subscript) and held(node.value) and text(node.slice):
-                out.add(node.slice.value)
+            if isinstance(node, ast.Subscript) and held(node.value):
+                if isinstance(node.ctx, ast.Load):
+                    out |= key(node.slice, node)
             elif isinstance(node, ast.Compare) and text(node.left) and held(node.comparators[0]):
                 out.add(node.left.value)
             elif isinstance(node, ast.Attribute) and passes(node.value):
-                found = self.reads(*self.called(node.value.func, owner))[0]
-                if node.attr in found:  # one attribute of what a helper returns
-                    return set(found[node.attr])
-            elif isinstance(node, ast.Call):
-                callee = node.func
-                if (
-                    isinstance(callee, ast.Attribute)
-                    and callee.attr == "get"
-                    and held(callee.value)
-                ):
-                    if node.args and text(node.args[0]):
-                        out.add(node.args[0].value)
-                elif passes(node):
-                    out |= self.reads(*self.called(callee, owner))[2]
+                returned = self.reads(*self.called(node.value.func, owner)).keywords
+                if node.attr in returned:  # one attribute of what a helper returns
+                    return set(returned[node.attr])
+            elif getter(node) and held(node.func.value):
+                if not node.args:
+                    raise AssertionError(f"{function.name} line {node.lineno}: a get without a key")
+                out |= key(node.args[0], node)
+            elif passes(node):
+                out |= self.reads(*self.called(node.func, owner)).every
             for child in ast.iter_child_nodes(node):
                 out |= fields(child)
             return out
@@ -297,56 +342,99 @@ class _Conversion:
                     run(statement.orelse, inner)
                     continue
                 if isinstance(statement, ast.Assign):
-                    value = under | fields(statement.value)
+                    value = set(under | fields(statement.value))
                     for target in statement.targets:
                         if isinstance(target, ast.Name) and target.id != subject:
                             env[target.id] = env.get(target.id, set()) | value
                         elif isinstance(target, ast.Subscript) and text(target.slice):
-                            stored[target.slice.value] = set(value)
+                            found.stored[target.slice.value] = value
+                            found.constant.discard(target.slice.value)
+                            if isinstance(statement.value, ast.Constant):
+                                found.constant.add(target.slice.value)
                 elif isinstance(statement, ast.Return) and isinstance(statement.value, ast.Call):
                     for keyword in statement.value.keywords:
-                        keywords[keyword.arg] = under | fields(keyword.value)
+                        found.keywords[keyword.arg] = set(under | fields(keyword.value))
+                        if isinstance(keyword.value, ast.Constant):
+                            found.constant.add(keyword.arg)
                 for block in ("body", "orelse", "finalbody"):
                     run(getattr(statement, block, ()), under)
 
         run(function.body)
-        every = set().union(*env.values(), *(fields(statement) for statement in function.body))
+        found.every = set().union(*env.values(), *(fields(item) for item in function.body))
         self.active.pop()
-        return keywords, stored, every
+        return found
 
 
 def _record_sources(conversion, loader):
-    """``{record key: the solution fields it is made of}`` for the record ``loader_record``
-    hands the scorer: TensileLite's size mapping, then the keys the loader function adds."""
-    assert "SizeMapping.FromOriginalState(solution)" in loader and "SizeMapping.StateKeys" in loader
+    """``({record key: the solution fields it is made of}, the keys given a literal)`` for the
+    record ``scoring.loader_record`` hands the scorer: the keys TensileLite's size mapping
+    serializes (``SizeMapping.StateKeys``), each from the keyword ``FromOriginalState`` gives
+    it, then the keys the loader function stores itself."""
     module = _Conversion(conversion)
     mapping = module.function("FromOriginalState", "SizeMapping")
-    if mapping is None:
-        raise AssertionError("TensileLite has no SizeMapping.FromOriginalState")
-    sources = dict(module.reads(mapping, "SizeMapping")[0])
+    listed = [
+        node.value
+        for node in module.scope("SizeMapping")
+        if isinstance(node, ast.Assign)
+        and [getattr(target, "id", None) for target in node.targets] == ["StateKeys"]
+    ]
+    if mapping is None or len(listed) != 1:
+        raise AssertionError("TensileLite has no SizeMapping.FromOriginalState and StateKeys")
+    made = module.reads(mapping, "SizeMapping")
+    serialized = ast.literal_eval(listed[0])
+    lost = sorted(set(serialized) - set(made.keywords))
+    if lost:
+        raise AssertionError(f"SizeMapping serializes keys its conversion does not set: {lost}")
     (function,) = ast.parse(textwrap.dedent(loader)).body
-    sources.update(module.reads(function)[1])
-    return sources
+    # The loader function copies the serialized keys of that conversion, and only stores keys.
+    nodes = list(ast.walk(function))
+    converted = any(
+        isinstance(node, ast.Call) and ast.unparse(node.func) == "SizeMapping.FromOriginalState"
+        for node in nodes
+    )
+    copied = any(
+        isinstance(item, ast.Assign) and ast.unparse(item.targets[0]) == f"record[{loop.target.id}]"
+        for loop in nodes
+        if isinstance(loop, ast.For) and ast.unparse(loop.iter) == "SizeMapping.StateKeys"
+        for item in loop.body
+    )
+    if not (converted and copied):
+        raise AssertionError("loader_record no longer copies SizeMapping.StateKeys")
+    for node in nodes:
+        if isinstance(node, ast.Attribute) and getattr(node.value, "id", None) == "record":
+            raise AssertionError(f"loader_record changes the record through record.{node.attr}")
+        if isinstance(node, ast.Delete):
+            raise AssertionError("loader_record deletes from the record")
+    added = module.reads(function)
+    sources = {name: made.keywords[name] for name in serialized}
+    sources.update(added.stored)
+    constant = (made.constant & set(serialized)) - set(added.stored) | added.constant
+    return sources, constant
 
 
 def _model_fields(binding, replay, policy, conversion, loader):
     """Every solution field the scorer binding, ``scoring.runtime_fields`` and the execution
     policy read, from their source text: every name the binding's solution functions quote, any
-    access to a dict whose name says solution, the hint helper's argument, the support switches
-    read through InternalSupportParams, and the fields TensileLite's conversion makes each key
-    of the loader record from that the binding reads. A record key with no known source stands
-    under its own name, so that it fails the classification."""
+    read of a dict whose name says solution, the hint helper's argument, the support switches
+    read through InternalSupportParams, and, for each key the binding reads of a loader record,
+    the fields TensileLite's conversion makes that key from. A key the loader does not write,
+    or one made from nothing that is not a literal, is an error."""
     found = set()
     for name in SOLUTION_READERS:
         body = _function(binding, name)
-        found |= set(re.findall(r'"(\w+)"', body)) - set(re.findall(OTHER_DICTS, body))
-    found |= set(re.findall(r'field\(\s*\w*[sS]olution\w*\s*,\s*"(\w+)"', binding))
-    found |= set(re.findall(r'\w*[sS]olution\w*\[\s*"(\w+)"\s*\]', binding))
-    found |= set(re.findall(r'\w*[sS]olution\w*\.contains\(\s*"(\w+)"', binding))
+        found |= set(re.findall(r'"(\w+)"', body)) - set(re.findall(OTHER_READS, body))
+    found |= set(re.findall(_reads(SOLUTION), _solution_code(binding)))
     found |= set(re.findall(r'hint\(\s*"(\w+)"', binding))
-    sources = _record_sources(conversion, loader)
-    for key in _record_keys(binding):
-        found |= sources.get(key, {key})
+    sources, constant = _record_sources(conversion, loader)
+    keys = _record_keys(binding)
+    unknown = sorted(keys - set(sources))
+    if unknown:
+        raise AssertionError(f"the binding reads record keys the loader does not write: {unknown}")
+    unread = sorted(key for key in keys - constant if not sources[key])
+    if unread:
+        raise AssertionError(f"record keys the binding reads are made of no known field: {unread}")
+    for key in keys:
+        found |= sources[key]
     found |= set(re.findall(r'fields(?:\.get\(|\[)"(\w+)"', replay))
     found |= set(re.findall(r'support\.get\("(\w+)"', replay))
     found |= set(re.findall(r'state\.get\("(\w+)"', policy))
@@ -367,17 +455,28 @@ def _sources():
     )
 
 
+def _grown(text, old, new):
+    """``text`` with ``new`` put in place of the one ``old`` it holds."""
+    assert text.count(old) == 1, old
+    return text.replace(old, new)
+
+
 @pytest.mark.skipif(not BINDING.is_file(), reason="the scorer binding source is not checked out")
 def test_every_field_the_cost_model_reads_is_a_gene_or_pinned(genes):
+    from tensilelite.Contractions import SizeMapping
+
     binding, replay, policy, conversion, loader = _sources()
     fields = _model_fields(binding, replay, policy, conversion, loader)
     assert {"MacroTile0", "UseSubtileImpl", "LocalSplitU", "TileProcessingStrategy"} <= fields
     assert "SupportStreamKPerTileExtraIters" in fields  # read through InternalSupportParams
     # the runtime ranks the record a library loader holds: each key the binding reads of it is
     # one the loader writes, and stands for the solution fields TensileLite makes it from
-    keys, sources = _record_keys(binding), _record_sources(conversion, loader)
+    keys = _record_keys(binding)
+    sources, constant = _record_sources(conversion, loader)
     assert {"TDMFuse", "macroTile", "workGroupMapping", "globalSplitU", "index"} <= keys
     assert keys <= set(sources), sorted(keys - set(sources))
+    extra = {"perTileExtraIters", "mxScaleFormat", "index", "CUCount"}
+    assert set(sources) == set(SizeMapping.StateKeys) | extra
     assert sources["TDMFuse"] == {"TDMFuse"} and sources["index"] == {"SolutionIndex"}
     assert sources["macroTile"] == {"MacroTile0", "MacroTile1"}
     assert sources["workGroupMapping"] == {"WorkGroupMapping", "SpaceFillingAlgo", "SFCWGM"}
@@ -386,48 +485,134 @@ def test_every_field_the_cost_model_reads_is_a_gene_or_pinned(genes):
         "SupportStreamKPerTileExtraIters",
     }
     assert sources["globalAccumulation"] == {"_GlobalAccumulation"}
+    assert sources["mxScaleFormat"] == {"MXScaleFormat"}
+    assert {key for key in keys if not sources[key]} == {"packBatchDims"} <= constant
     assert {name for key in keys for name in sources[key]} <= fields
     covered = genes.model_coverage(fields)
     assert covered["SupportStreamKPerTileExtraIters"]["role"] == "support"
     assert covered["TDMFuse"]["role"] == "pinned"
     # a read added anywhere in the sources is seen, and fails until it is classified
-    grown = binding + '\n    field(solution, "NewBindingRead");'
-    assert grown != binding
-    config = "config_t make_runtime_config(const nb::dict& record) {"
-    record = binding.replace(config, config + '\n  optional(record, "NewRecordRead", 0);', 1)
-    quoted = binding.replace(config, config + '\n  later(record)["NewQuotedRead"];', 1)
-    units = "void check_compute_units(const nb::dict& solution, const hardware_t& hardware) {"
-    checked = binding.replace(units, units + '\n  later(solution, "NewUnitsRead");', 1)
-    assert binding not in (record, quoted, checked)
-    function = binding + '\nint later(const nb::dict& record) { return get(record, "NewReader"); }'
-    converted = conversion.replace("int(d.get('TDMFuse', 0))", "int(d.get('NewConversionRead', 0))")
-    assert converted != conversion
-    stored = loader + '\n    record["index"] = solution.get("NewLoaderRead")'
     rest = (replay, policy, conversion, loader)
+    config = "config_t make_runtime_config(const nb::dict& record) {"
+    units = "void check_compute_units(const nb::dict& solution, const hardware_t& hardware) {"
+    local = "const auto record = nb::cast<nb::dict>(records[row]);"
+    inputs = "const auto c        = make_runtime_config(solution);"
+    fuse = "int(d.get('TDMFuse', 0))"
+    stored = "    return record\n"
     for name, texts in (
-        ("NewBindingRead", (grown, *rest)),
-        ("NewRecordRead", (record, *rest)),
-        ("NewQuotedRead", (quoted, *rest)),
-        ("NewUnitsRead", (checked, *rest)),
-        ("NewReader", (function, *rest)),
+        ("NewBindingRead", (binding + '\n    field(solution, "NewBindingRead");', *rest)),
+        (
+            "NewUnitsRead",
+            (_grown(binding, units, units + '\n  later(solution, "NewUnitsRead");'), *rest),
+        ),
+        (
+            "NewInputsRead",
+            (
+                _grown(binding, inputs, inputs + '\n  optional(solution, "NewInputsRead", 0);'),
+                *rest,
+            ),
+        ),
         ("NewReplayRead", (binding, replay + '\n    fields.get("NewReplayRead")', *rest[1:])),
         ("NewSupportRead", (binding, replay + '\n    support.get("NewSupportRead")', *rest[1:])),
         (
             "NewPolicyRead",
             (binding, replay, policy + '\n    state.get("NewPolicyRead")', *rest[2:]),
         ),
-        ("NewConversionRead", (binding, replay, policy, converted, loader)),
-        ("NewLoaderRead", (binding, replay, policy, conversion, stored)),
+        (
+            "NewConversionRead",
+            (
+                binding,
+                replay,
+                policy,
+                _grown(conversion, fuse, "int(d.get('NewConversionRead', 0))"),
+            )
+            + (loader,),
+        ),
+        (
+            "NewNestedRead",
+            (binding, replay, policy)
+            + (_grown(conversion, fuse, "int(d['InternalSupportParams'].get('NewNestedRead', 0))"),)
+            + (loader,),
+        ),
+        (
+            "NewLoaderRead",
+            (binding, replay, policy, conversion)
+            + (
+                _grown(
+                    loader, stored, '    record["index"] = solution.get("NewLoaderRead")\n' + stored
+                ),
+            ),
+        ),
+        (  # a new key of the record, read by the binding: its source field is what must be placed
+            "NewSolutionField",
+            (
+                _grown(binding, config, config + '\n  optional(record, "NewRecordKey", 0);'),
+                replay,
+                policy,
+                _grown(
+                    _grown(conversion, "'TDMFuse',\n", "'TDMFuse', 'NewRecordKey',\n"),
+                    fuse,
+                    fuse + ", NewRecordKey=d.get('NewSolutionField', 0)",
+                ),
+                loader,
+            ),
+        ),
     ):
         more = _model_fields(*texts)
         assert name in more
         with pytest.raises(genes.Unclassified, match=name):
             genes.model_coverage(more)
+    # a read the scanner cannot place is an error: a record key the loader does not write (read
+    # through any accessor, by index, or of a local record), a serialized key that went, a dict
+    # under a new name, a key made of nothing, a read by a computed key, a changed loader
+    for match, texts in (
+        (
+            "NewRecordRead",
+            (_grown(binding, config, config + '\n  optional(record, "NewRecordRead", 0);'), *rest),
+        ),
+        (
+            "NewQuotedRead",
+            (_grown(binding, config, config + '\n  later(record)["NewQuotedRead"];'), *rest),
+        ),
+        (
+            "NewLocalRead",
+            (_grown(binding, local, local + '\n    get(record, "NewLocalRead");'), *rest),
+        ),
+        (
+            "NewReader",
+            (
+                binding + '\nint later(const nb::dict& record) { return record["NewReader"]; }',
+                *rest,
+            ),
+        ),
+        ("kernel", (binding + "\nint later(const nb::dict& kernel) { return 0; }", *rest)),
+        (
+            "TDMFuse",
+            (binding, replay, policy, _grown(conversion, "'TDMFuse',\n", "\n"), loader),
+        ),
+        ("TDMFuse", (binding, replay, policy, _grown(conversion, fuse, "int(unknown)"), loader)),
+        (
+            "not a literal",
+            (binding, replay, policy, _grown(conversion, fuse, "int(d.get(name, 0))"), loader),
+        ),
+        (
+            "record.update",
+            (binding, replay, policy, conversion)
+            + (_grown(loader, stored, "    record.update(solution)\n" + stored),),
+        ),
+        (
+            "StateKeys",
+            (binding, replay, policy, conversion)
+            + (_grown(loader, "in SizeMapping.StateKeys:", "in SizeMapping.StateKeys[:9]:"),),
+        ),
+    ):
+        with pytest.raises(AssertionError, match=match):
+            _model_fields(*texts)
     # each binding function that reads a solution must be found
     for name in SOLUTION_READERS + RECORD_READERS:
         gone = re.sub(rf"\b{name}\(", f"renamed_{name}(", binding)
         assert gone != binding
-        with pytest.raises(AssertionError, match=name):
+        with pytest.raises(AssertionError, match=f"no function {name}"):
             _model_fields(gone, *rest)
     assert set(covered) == fields
     # a derived field is a field the catalog derives, and its sources are classified inputs
@@ -646,20 +831,29 @@ def test_the_blind_rule_counts_departures_from_the_preferred_values(genes):
 # --- with the generator and the scorer -------------------------------------------------------------
 
 
-def _opened(arch, label, layout="NN", pins=None):
+# The reference kernels a space is probed with: a job's own number, and four.
+REFERENCES = pytest.mark.parametrize("references", (None, 4), ids=("default", "four"))
+
+
+def _space(search, references):
+    return search.open_space() if references is None else search.open_space(references)
+
+
+def _opened(arch, label, layout="NN", pins=None, references=None):
     from kintsugi.advisor.zeroshot import synth
 
     search = synth.Synthesis(arch, label, layout, progress=lambda _m: None, pins=pins)
     search.choose_mode()
     search.make_sizes()
-    return search, search.open_space()  # the reference kernels a job probes with
+    return search, _space(search, references)
 
 
 @needs_scorer
-def test_gfx1201_fp16_takes_stream_k_modes_direct_to_vgpr_and_source_swap():
+@REFERENCES
+def test_gfx1201_fp16_takes_stream_k_modes_direct_to_vgpr_and_source_swap(references):
     from kintsugi.advisor.zeroshot.scoring import runtime_fields
 
-    search, record = _opened("gfx1201", "f16->f16/f32")
+    search, record = _opened("gfx1201", "f16->f16/f32", references=references)
     table = record["genes"]
     assert table["sk"]["domain"] == [0, 3, 4, 5] and table["swap"]["domain"] == [False, True]
     assert table["dtva"]["searched"] and table["dtvb"]["searched"]
@@ -691,8 +885,9 @@ def test_gfx1201_fp16_takes_stream_k_modes_direct_to_vgpr_and_source_swap():
 
 
 @needs_scorer
-def test_no_pinned_model_input_has_a_value_the_model_ranks_higher(genes):
-    search, _ = _opened("gfx1201", "f16->f16/f32")
+@REFERENCES
+def test_no_pinned_model_input_has_a_value_the_model_ranks_higher(genes, references):
+    search, _ = _opened("gfx1201", "f16->f16/f32", references=references)
     roles = genes.classify()
     sources = {source for found in genes.MODEL_DERIVED.values() for source in found}
     names = {name for name in set(genes.MODEL_PINNED) | sources if roles[name]["role"] == "pinned"}
@@ -708,8 +903,9 @@ def test_no_pinned_model_input_has_a_value_the_model_ranks_higher(genes):
 
 
 @needs_scorer
-def test_the_vector_roofline_prefers_only_the_pins_that_say_so(genes):
-    search, _ = _opened("gfx1201", "f32->f32/f32")
+@REFERENCES
+def test_the_vector_roofline_prefers_only_the_pins_that_say_so(genes, references):
+    search, _ = _opened("gfx1201", "f32->f32/f32", references=references)
     names = set(genes.ROOFLINE_ONLY) | {"ScheduleIterAlg", "StoreVectorWidth", "BufferLoad"}
     report = search.audit_pins(names=names | {"ClusterDim", "WavefrontSize", "PrefetchLocalRead"})
     better = {name for name, entry in report.items() for v in entry.values() if "gain" in v}
@@ -721,8 +917,9 @@ def test_the_vector_roofline_prefers_only_the_pins_that_say_so(genes):
 
 
 @needs_scorer
-def test_gfx1201_fp32_vector_kernels_take_dual_issue_and_prefer_it():
-    search, record = _opened("gfx1201", "f32->f32/f32")
+@REFERENCES
+def test_gfx1201_fp32_vector_kernels_take_dual_issue_and_prefer_it(references):
+    search, record = _opened("gfx1201", "f32->f32/f32", references=references)
     assert search.mode == "mac"
     table = record["genes"]
     assert table["dual"]["domain"] == [False, True] and table["dual"]["seeded_at"] is True
@@ -755,15 +952,23 @@ def test_gfx1201_fp32_vector_kernels_take_dual_issue_and_prefer_it():
 
 
 @needs_scorer
-def test_a_dual_issue_pin_is_never_dropped():
+@REFERENCES
+def test_a_dual_issue_pin_is_never_dropped(references):
     # off: set on every request of the ordinary starting grid, and the search stays as it is
-    search, record = _opened("gfx1201", "f32->f32/f32", pins={"UseDualFMAC": 0})
-    assert record["genes"]["dual"]["pinned"] == 0 and record["genes"]["dual"]["searched"] is True
+    search, record = _opened(
+        "gfx1201", "f32->f32/f32", pins={"UseDualFMAC": 0}, references=references
+    )
+    dual = record["genes"]["dual"]
+    assert dual["pinned"] == 0 and dual["searched"] is True and dual["domain"] == [False, True]
+    # the seeds ask for dual-issue, as without the pin; every request of the grid has it off
+    seeds = search.space.seeds()
+    assert all(genome["dual"] is True for genome in seeds)
+    assert all(params["UseDualFMAC"] is False for params in search.params(seeds, None))
     assert search.add(search.space.seeds()[:6]) and not any(
         kernel.state["UseDualFMAC"] for kernel in search.kernels
     )
     assert not search.refusals.get("the generator dropped the pinned UseDualFMAC")
-    on, record = _opened("gfx1201", "f32->f32/f32", pins={"UseDualFMAC": 1})
+    on, record = _opened("gfx1201", "f32->f32/f32", pins={"UseDualFMAC": 1}, references=references)
     assert record["genes"]["dual"]["pinned"] == 1 and record["genes"]["dual"]["searched"]
     base = dict(on.space.seeds()[0], wg0=16, wg1=16, du=16)
     rows = on.add([dict(base, tt0=4, tt1=4, grvw=4, vw=4), dict(base, tt0=3, tt1=3, grvw=1, vw=1)])
@@ -811,10 +1016,11 @@ def _has_profile(arch):
 
 
 @needs_scorer
-def test_gfx950_fp16_takes_several_shapes_direct_to_lds_and_wide_wave_tiles():
+@REFERENCES
+def test_gfx950_fp16_takes_several_shapes_direct_to_lds_and_wide_wave_tiles(references):
     if not _has_profile("gfx950"):
         pytest.skip("the scorer has no gfx950 profile")
-    search, record = _opened("gfx950", "f16->f16/f32")
+    search, record = _opened("gfx950", "f16->f16/f32", references=references)
     table = record["genes"]
     assert len(table["mi"]["domain"]) >= 2 and table["mi"]["searched"]
     assert table["dtl"]["domain"] == [0, 1, 2, 3]
@@ -836,7 +1042,8 @@ def test_gfx950_fp16_takes_several_shapes_direct_to_lds_and_wide_wave_tiles():
 
 
 @needs_scorer
-def test_a_search_is_the_same_for_the_same_seed(monkeypatch, genes):
+@REFERENCES
+def test_a_search_is_the_same_for_the_same_seed(monkeypatch, genes, references):
     from kintsugi.advisor.zeroshot import synth
 
     # a small seed lattice keeps two searches short
@@ -850,7 +1057,7 @@ def test_a_search_is_the_same_for_the_same_seed(monkeypatch, genes):
         )
         search.choose_mode()
         search.make_sizes()
-        record = search.open_space()
+        record = _space(search, references)
         search.add(search.space.seeds())
         search.add(search.space.feature_seeds([c.genome_compact for c in search.kernels]))
         archive, _ = search.map_elites(3, 16)
