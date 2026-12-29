@@ -25,7 +25,6 @@ from __future__ import annotations
 import collections
 import contextlib
 import functools
-import logging
 import os
 import struct
 import sys
@@ -858,52 +857,6 @@ class Budget:
                 self._changed.notify_all()
 
 
-_WITHDRAWN = object()  # in place of an error: the call is to be cancelled on its own thread
-
-
-class _Future(Future):
-    """A gate's future. ``withdrawn`` cancels it so that whoever waits for it is told before
-    its callbacks run: a callback that waits for something its caller holds then holds up
-    neither the caller, who may be waiting for this very future, nor another call."""
-
-    _held = None  # (thread, callbacks) while ``withdrawn`` cancels it on that thread
-
-    def add_done_callback(self, fn):
-        if self.done():
-            # Cancelled or finished already: it runs at once where it is added, as on a
-            # plain future, also on the thread that is delivering the cancellation.
-            return super().add_done_callback(fn)
-
-        def deliver(future):
-            # Added while the future was pending. Held back only when ``withdrawn``'s own
-            # cancel calls it, on its thread: the list is that thread's alone. If another
-            # thread cancelled the future as this was added, it runs where it is added.
-            held = self._held
-            if held is not None and held[0] == threading.get_ident():
-                held[1].append(fn)
-            else:
-                fn(future)
-
-        super().add_done_callback(deliver)
-
-    def withdrawn(self):
-        held = []
-        self._held = threading.get_ident(), held
-        try:
-            if self.cancel():
-                with contextlib.suppress(RuntimeError):  # told already
-                    self.set_running_or_notify_cancel()  # tells wait() and as_completed()
-        finally:
-            self._held = None
-        for fn in held:  # in the order they were added, as the standard library runs them
-            try:
-                fn(self)
-            except Exception:
-                logging.getLogger("concurrent.futures").exception(
-                    "exception calling callback for %r", self
-                )
-
-
 def _refuse(future, error):
     """Fail ``future``, started or not, with ``error`` unless it has an outcome. One its
     caller cancelled while it waited is told to whoever waits for it instead."""
@@ -952,7 +905,7 @@ class Gate:
     thread that withdraws them, one after the other. The callbacks of a withdrawn call run
     on that thread; they must not block on what that thread holds or on another call of the
     gate. A thread that must run no caller's callback, such as one that watches for a
-    cancellation, uses ``abandon`` instead: each call is then cancelled on its own thread.
+    cancellation, uses ``abandon`` instead: each call then ends on its own thread.
 
     A call submitted with ``most`` may be lent free slots while it runs, once ``lend`` has
     said so; they are freed with its own, after its executor has closed.
@@ -991,12 +944,14 @@ class Gate:
 
     def abandon(self):
         """Take the calls that have not started out of the line, and take no more, without
-        running anything of the caller's here or waiting for it. Each such call is cancelled
-        on its own thread, where whoever waits for its future is told before the future's
-        callbacks run (``_Future.withdrawn``): a callback that blocks holds up its own call
-        alone."""
+        running anything of the caller's here or waiting for it. A call taken out of the
+        line this way ends, on its own thread, with ``CancelledError`` as its exception: its
+        future is done, not ``cancelled()``. Whoever waits for it is told before its
+        callbacks run, by the standard library's own order (``Future.set_exception``): a
+        callback that blocks holds up its own call alone. One its caller cancelled meanwhile
+        stays cancelled."""
         for _, grant in self._budget._withdraw(self._claim, close=True):
-            grant.tell(None, None, _WITHDRAWN)
+            grant.tell(None, None, CancelledError())  # refused on its own thread
 
     def lend(self, on=True):
         """Let the budget lend the running calls of this gate the slots nothing waits for
@@ -1014,7 +969,7 @@ class Gate:
         with ``lent()``. ``lent`` is None for a call that cannot be told what it is lent: it
         is lent nothing.
         """
-        budget, claim, future = self._budget, self._claim, _Future()
+        budget, claim, future = self._budget, self._claim, Future()
         if type(slots) is not int or slots < 1:
             raise ValueError("slots must be a positive integer")
         if type(most) is not int or most < 0:
@@ -1029,7 +984,7 @@ class Gate:
         def tell(pool, inner, error):
             """How the call ended, for its own thread; the first to say so counts. ``inner``:
             the executor's future, None for a call that was not submitted to it. ``error``:
-            why it did not start (``_WITHDRAWN``: it is to be cancelled here)."""
+            why it did not start."""
             if not ended.is_set():
                 how.append((pool, inner, error))
                 ended.set()
@@ -1042,9 +997,6 @@ class Gate:
             ended.wait()
             pool, inner, error = how[0]
             how.clear()  # the executor's future keeps the callback that holds this list
-            if error is _WITHDRAWN:
-                future.withdrawn()
-                return
             closing = gone = kept = None
             try:
                 if not self._own:

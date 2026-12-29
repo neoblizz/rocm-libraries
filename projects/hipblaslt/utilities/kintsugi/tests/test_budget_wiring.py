@@ -14,7 +14,7 @@ import multiprocessing
 import os
 import sys
 import threading
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
+from concurrent.futures import CancelledError, ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from concurrent.futures import wait as wait_for
 from concurrent.futures.process import BrokenProcessPool
 from pathlib import Path
@@ -57,6 +57,14 @@ def what_a_worker_is_lent_stays_in_its_test(monkeypatch):
 
 
 # --- the budget lends its free slots ---------------------------------------------------------
+
+
+def abandoned(future):
+    """Whether ``future`` ended as a call that a gate's ``abandon`` took out of the line
+    does: done with ``CancelledError`` as its exception, and not ``cancelled()``."""
+    if not future.done() or future.cancelled():
+        return False
+    return isinstance(future.exception(0), CancelledError)
 
 
 def owned(made):
@@ -446,12 +454,12 @@ def test_what_a_dead_worker_left_running_keeps_its_slots_until_it_is_gone(
         (tool,) = [int(pid) for pid in os.listdir(tmp_path / "tools")]
         assert not gone([tool]) and shared.quarantined == 1 and shared._used == 1
         # A build that is cancelled meanwhile is not held up by that slot: the library it
-        # could not start is withdrawn.
+        # could not start is taken out of the line.
         cancelled = driver.library_pool(shared, cancelled=cancel.is_set)
         with pytest.raises(Cancelled), cancelled as submit:
             held_up = submit(ARCH, "next", "NN", tmp_path, (), {})
             cancel.set()
-            assert wait_for([held_up], WAIT).done and held_up.cancelled()
+            assert wait_for([held_up], WAIT).done and abandoned(held_up)
         assert not gone([tool]) and shared.quarantined == 1
         with driver.library_pool(shared) as submit:
             waiting = submit(ARCH, "next", "NN", tmp_path, (), {})
@@ -685,46 +693,51 @@ def test_a_real_worker_that_cannot_report_its_group_fails_its_library_and_no_oth
         assert "b" in found["written"] and "a" not in found["written"]
 
 
-def test_a_withdrawn_future_holds_back_only_the_callbacks_its_own_cancel_calls():
-    future, ran, within = budget_module._Future(), [], []
+def test_the_callbacks_of_an_abandoned_call_run_once_and_at_once_when_it_is_done(machine):
+    calls, shared, ran = Calls(), budget_module.Budget(1), []
     inside, go, lock = threading.Event(), threading.Event(), threading.RLock()
-    real = future.set_running_or_notify_cancel
-
-    def notify():  # the delivery is here between its cancel and its callbacks
-        # Added here, by the delivering thread itself, to the future it has cancelled: it
-        # runs at once as well, and is not held back with the one added before.
-        future.add_done_callback(note("within"))
-        within.extend(ran)
-        inside.set()
-        assert go.wait(WAIT)
-        return real()
 
     def note(name):
         return lambda _future: ran.append((name, threading.current_thread()))
+
+    def first(future):  # on the call's own thread, where the next one waits for it
+        ran.append(("first", threading.current_thread()))
+        future.add_done_callback(note("within"))  # the future is done: at once, here
+        inside.set()
+        go.wait(WAIT)
 
     def during(_future):
         with lock:  # the lock its registering thread holds
             ran.append(("during", threading.current_thread()))
 
-    future.set_running_or_notify_cancel = notify
-    future.add_done_callback(note("before"))
-    delivery = threading.Thread(target=future.withdrawn)
-    delivery.start()
-    assert inside.wait(WAIT) and future.cancelled()
-    # The one added before is held back, not lost; the one added within ran as it was added.
-    assert ran == within == [("within", delivery)]
-    with lock:
-        # Added to a future that is cancelled already: at once and here, as on a plain
-        # future, not handed to the thread that delivers the cancellation.
-        future.add_done_callback(during)
-        assert ran[1:] == [("during", threading.current_thread())]
-    go.set()
-    delivery.join(WAIT)
-    future.add_done_callback(note("after"))
-    # Each ran once: the earlier one on the delivering thread, after its waiters were told.
-    assert not delivery.is_alive()
-    assert [name for name, _ in ran] == ["within", "during", "before", "after"]
-    assert ran[2][1] is delivery and ran[3][1] is threading.current_thread()
+    with ThreadPoolExecutor(1) as threads, shared.gate(threads) as pool:
+        running, queued = pool.submit(calls.run, "running"), pool.submit(calls.run, "queued")
+        calls.wait_started(1)
+        queued.add_done_callback(first)
+        queued.add_done_callback(note("second"))
+        pool.abandon()  # as a cancellation watcher does: it runs nothing and waits for nothing
+        assert inside.wait(WAIT)
+        # Whoever waits for the call is told while its first callback still waits.
+        assert wait_for([queued], WAIT).done == {queued} and abandoned(queued)
+        delivery = ran[0][1]
+        assert delivery.name == "kintsugi-budget-call"
+        assert ran == [("first", delivery), ("within", delivery)]
+        with lock:
+            # Added to a future that is done: at once and here, as on any future, not
+            # handed to the thread that runs the earlier callbacks.
+            queued.add_done_callback(during)
+            assert ran[2:] == [("during", threading.current_thread())]
+        go.set()
+        until(lambda: len(ran) == 4)
+        queued.add_done_callback(note("after"))
+        # Each ran once: those added before the call ended on its own thread, in order.
+        assert [name for name, _ in ran] == ["first", "within", "during", "second", "after"]
+        assert ran[3][1] is delivery and ran[4][1] is threading.current_thread()
+        calls.release("running")
+        assert running.result(WAIT) == "running"
+    assert calls.started == ["running"]  # the abandoned call never ran
+    with shared.slots() as free:
+        assert free == 1
 
 
 @pytest.mark.parametrize("caller", ["leaves", "waits"])
@@ -737,7 +750,7 @@ def test_a_cancelled_pool_runs_no_callback_on_its_watcher_and_tells_waiters_firs
 
     def then(future):  # takes the lock its caller holds
         with lock:
-            seen.append((future.cancelled(), threading.current_thread().name))
+            seen.append((abandoned(future), threading.current_thread().name))
 
     def scenario():
         with lock, shared.slots():  # the caller holds a lock and the budget's one slot
@@ -749,15 +762,16 @@ def test_a_cancelled_pool_runs_no_callback_on_its_watcher_and_tells_waiters_firs
                 cancel.set()
                 if caller == "waits":  # for the futures, as a build does
                     found.extend(as_completed(made, timeout=WAIT))
-                else:  # leaves once the pool's watcher has withdrawn both
-                    until(lambda: made[0].cancelled() and made[1].cancelled())
-            found.append([future.cancelled() for future in made] + [list(seen)])
+                else:  # leaves once the pool's watcher has taken both out of the line
+                    until(lambda: made[0].done() and made[1].done())
+            found.append([abandoned(future) for future in made] + [list(seen)])
 
     thread = threading.Thread(target=scenario, daemon=True)
     thread.start()
     thread.join(2 * WAIT)
     # Neither the watcher nor the caller waited for the callback, which needs the caller's
-    # lock: both libraries are cancelled, whoever waits for them is told, the block is left.
+    # lock: both libraries ended with CancelledError as their exception, whoever waits for
+    # them is told, the block is left.
     assert not thread.is_alive() and found[-1] == [True, True, []]
     if caller == "waits":
         assert set(found[:-1]) == set(made) and len(found) == 3

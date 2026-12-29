@@ -587,15 +587,16 @@ def library_pool(budget, limit=None, cancelled=None, helpers=0):
     submitting again.
 
     Leaving the block waits for the running libraries, and raises ``jobs.Cancelled`` once
-    ``cancelled()``, read twice a second, has turned true; the libraries that have not
-    started by then are cancelled, and so is one submitted after that. The thread that
-    watches ``cancelled`` runs no callback: each such library's future is cancelled on a
-    thread of its own, and whoever waits for it is told before its callbacks run. The
-    libraries still queued when the block is left are cancelled by the thread that leaves
-    it, as always: their callbacks run on that thread and must not block on what it holds
-    or on another library of the pool. A library's slots are free
-    once its worker has exited and nothing is left of what it started; until then they stay
-    charged to the budget, which does not hold up the block (``_Library``).
+    ``cancelled()``, read twice a second, has turned true. The thread that watches
+    ``cancelled`` then takes the libraries that have not started out of the line and runs
+    no callback: each ends on a thread of its own with ``CancelledError`` as its exception
+    (its future is done, not ``cancelled()``), and whoever waits for it is told before its
+    callbacks run, by the standard library's own order. A library submitted after that is
+    cancelled as it is submitted. The libraries still queued when the block is left are
+    cancelled by the thread that leaves it, as always: their callbacks run on that thread
+    and must not block on what it holds or on another library of the pool. A library's
+    slots are free once its worker has exited and nothing is left of what it started; until
+    then they stay charged to the budget, which does not hold up the block (``_Library``).
     """
     slots = helper_slots(helpers)
     most = SPARE_MOST if helpers == SPARE else 0
