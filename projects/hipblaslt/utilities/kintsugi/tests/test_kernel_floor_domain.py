@@ -23,6 +23,7 @@ from .test_kernel_floor import TN, A, B, _domain, _floor, _types
 F8 = _types("F8", "F8")
 TALL, WIDE = {"MacroTile0": 16, "MacroTile1": 32}, {"MacroTile0": 32, "MacroTile1": 16}
 CHALLENGE_CAPS = {"max_mnk": 1 << 40, "max_elements": 1 << 30}
+BOTH = {A: 2, B: 2}  # the least reads of both operands raised
 # name: (the floor, the storage types if not the fixture's, the operand budget, the caps)
 CASES = {
     "reads, 32 KiB": (lambda: _floor(), None, 32 << 10, {}),
@@ -34,6 +35,10 @@ CASES = {
     "raised, 16 GiB, capped": (lambda: _floor({A: 4, B: 32}), None, 16 << 30, CHALLENGE_CAPS),
     "two families": (lambda: _floor(TALL, WIDE, problem_type=TN, types=F8), F8, 16 << 30, {}),
     "flat loads": (lambda: _floor({"BufferLoad": False}), None, 16 << 30, {}),
+    "both reads, 32 KiB": (lambda: _floor(BOTH), None, 32 << 10, {}),
+    "both reads, 32 KiB, capped": (lambda: _floor(BOTH), None, 32 << 10, {"max_elements": 10000}),
+    "both reads, 16 GiB": (lambda: _floor(BOTH), None, 16 << 30, {}),
+    "both reads, 16 GiB, capped": (lambda: _floor(BOTH), None, 16 << 30, CHALLENGE_CAPS),
 }
 
 
@@ -84,6 +89,7 @@ def _sizes(plain, domain, seed):
     for size in shapes.to_problems(inside):
         out.append(size)
         out += [dict(size, **{axis: size[axis] + step}) for axis in "mnk" for step in (-1, 1)]
+        out.append(dict(size, k=0))  # the epilogue of each
     return out
 
 
@@ -308,3 +314,108 @@ def test_a_row_outside_by_a_floor_that_did_not_hold_is_disclosed_as_unverified(t
     for name in set(held) - {"reasons"}:
         assert failed[name] == held[name], name
     assert set(failed) == {*held, "unverified"}
+
+
+# --- the epilogue beside a raised least size --------------------------------------------------
+
+
+def _limits(monkeypatch, domain, stratum):
+    """``(low, high)`` of the proposals ``boundary_strata`` makes for one stratum."""
+    seen = {}
+
+    def capture(sampler, count, low, high, domain, name, adjust=None):
+        seen[name] = (list(low), list(high))
+        return []
+
+    with monkeypatch.context() as patch:
+        patch.setattr(shapes, "_sample", capture)
+        shapes.boundary_strata(3, 8, domain, excluded={})
+    return seen.get(stratum)
+
+
+def test_the_epilogue_is_proposed_up_to_what_k_of_zero_admits(monkeypatch):
+    """Beside the raised N of 2, (m, 2, 1, 1) holds 9m + 1 bytes and (m, 2, 0, 1) holds 8m:
+    the epilogue ends at 4,096 of 32 KiB, past the 3,640 of the least positive size."""
+    plain, domain = _pair("reads, 32 KiB")
+    least = {"m": 1, "n": 2, "k": 1, "batch": 1}
+    assert shapes._upper(domain, least, "m", 32768) == 3640
+    ceiling = domain["box"]["n"][1]  # of N: below the 8,192 that K = 0 admits beside M = 1
+    assert ceiling == plain["box"]["n"][1] < 8192
+    assert _limits(monkeypatch, domain, shapes.EPILOGUE_ONLY) == (
+        [1, 2, 1, 1],
+        [4096, ceiling, 1, 80],
+    )
+    assert shapes.outside_reason({"m": 4096, "n": 2, "k": 0, "batch": 1}, domain) is None
+    assert shapes.outside_reason({"m": 4097, "n": 2, "k": 0, "batch": 1}, domain)
+    # Under a cap of 10,000 elements the least positive size ends at 3,332.
+    capped = _pair("reads, 32 KiB, capped")[1]
+    assert shapes._upper(capped, least, "m", 32768) == 3332
+    assert _limits(monkeypatch, capped, shapes.EPILOGUE_ONLY)[1][0] == 4096
+    # A domain without a floor has the limits of its least positive size.
+    unit, high = _limits(monkeypatch, plain, shapes.EPILOGUE_ONLY)
+    assert unit == [1, 1, 1, 1] and high == [6553, ceiling, 1, 80]
+    assert high == [
+        shapes._upper(plain, dict.fromkeys(shapes.AXES, 1), axis, top)
+        for axis, top in zip(shapes.AXES, (32768, 32768, 1, 80))
+    ]
+
+
+def test_epilogue_draws_reach_past_the_least_positive_size():
+    """Nine elements: (m, 2, 1, 1) has 3m + 2 of them and ends at M = 2, (m, 2, 0, 1) has 2m
+    and ends at 4. Every epilogue of the domain is drawn, those of M = 3 and 4 among them."""
+    domain = shapes.capped(_domain(_floor()), max_elements=9)
+    assert shapes._upper(domain, {"m": 1, "n": 2, "k": 1, "batch": 1}, "m", 32768) == 2
+    excluded = {}
+    sample = shapes.boundary_strata(3, 512, domain, excluded=excluded)
+    epilogue = {shapes.key(s) for s in sample if s["stratum"] == shapes.EPILOGUE_ONLY}
+    assert shapes.EPILOGUE_ONLY not in excluded
+    assert {(3, 2, 0, 1), (4, 2, 0, 1), (3, 3, 0, 1)} <= epilogue
+    assert epilogue == {
+        (m, n, 0, batch)
+        for m in range(1, 5)
+        for n in range(2, 5)
+        for batch in range(1, 4)
+        if m * n * batch <= 9
+    }
+
+
+def test_a_domain_whose_only_sizes_are_epilogues_is_not_empty():
+    """Both reads raised to 2 under five elements: (2, 2, 1, 1) needs eight, (2, 2, 0, 1)
+    four. The capped domain without the floor takes the epilogue and so does the floor."""
+    plain = shapes.capped(_domain(), max_elements=5)
+    domain = shapes.capped(_domain(_floor(BOTH)), max_elements=5)
+    only = {"m": 2, "n": 2, "k": 0, "batch": 1}
+    assert shapes.unfloored(domain) == plain
+    assert shapes.outside_reason(only, plain) is None
+    assert shapes.outside_reason(only, domain) is None
+    assert shapes.outside_reason(dict(only, k=1), domain) == "exceeds the max_elements cap"
+    # The invariant over every size up to three on each side, K = 0 among them.
+    floor = domain[shapes.FLOOR]
+    inside = []
+    for size in itertools.product(range(4), range(4), range(4), range(3)):
+        shape = dict(zip(shapes.AXES, size))
+        base = shapes.outside_reason(shape, plain)
+        refused = shapes.no_kernel_reason(shape, floor) if base is None else None
+        expected = base or (refused and f"no kernel: {refused}")
+        found = shapes.outside_reason(shape, domain)
+        assert _lower_bound_apart(found) == _lower_bound_apart(expected), size
+        inside += [size] * (found is None)
+    assert inside == [(2, 2, 0, 1)]
+    # The strata say why they hold nothing, and the epilogue is drawn.
+    excluded = {}
+    sample = shapes.boundary_strata(5, 4, domain, excluded=excluded)
+    assert [(shapes.key(s), s["stratum"]) for s in sample] == [((2, 2, 0, 1), shapes.EPILOGUE_ONLY)]
+    assert shapes.EPILOGUE_ONLY not in excluded and {"prime", "unaligned", "long_k"} <= set(
+        excluded
+    )
+    # Without caps too: 16 bytes hold the epilogue of the least size, 19 its K = 1.
+    tiny = _domain(_floor(BOTH), budget=16)
+    assert (
+        shapes.outside_reason(only, tiny) is None
+        and shapes.outside_reason(only, _domain(budget=16)) is None
+    )
+    assert (
+        shapes.outside_reason(dict(only, k=1), tiny) == "packed operands exceed the memory budget"
+    )
+    with pytest.raises(ValueError, match="leaves no size in the domain"):
+        _domain(_floor(BOTH), budget=15)

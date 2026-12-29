@@ -252,7 +252,7 @@ def floored(domain, floor):
     result[FLOOR] = copy.deepcopy(floor)
     for axis, value in least.items():
         result["box"][axis][0] = value
-    reason = outside_reason(_corner(result), result)
+    reason = _no_size(result)
     if reason:
         raise ValueError(f"the kernel floor leaves no size in the domain ({reason})")
     return result
@@ -272,6 +272,16 @@ def unfloored(domain):
 def _corner(domain):
     """The least size on every axis."""
     return {axis: domain["box"][axis][0] for axis in AXES}
+
+
+def _no_size(domain):
+    """Why a domain holds no size at all, or None. Its least size may not fit while the
+    epilogue of that size does (K = 0: A and B are empty): the domain then holds that."""
+    corner = _corner(domain)
+    reason = outside_reason(corner, domain)
+    if reason and EPILOGUE_ONLY in domain and outside_reason({**corner, "k": 0}, domain) is None:
+        return None
+    return reason
 
 
 def _project(domain):
@@ -296,8 +306,8 @@ def capped(domain, **caps):
         raise ValueError("the caps cannot hold a 1x1x1 GEMM")
     for axis, (_, high) in _project(plain)["box"].items():
         result["box"][axis][1] = high
-    corner = _corner(result)
-    if outside_reason(corner, result):
+    if _no_size(result):
+        corner = _corner(result)
         least = "x".join(str(corner[axis]) for axis in "mnk")
         raise ValueError(f"the caps cannot hold a {least} GEMM")
     return result
@@ -360,7 +370,7 @@ def boundary_strata(seed, per_stratum, domain, *, excluded=None):
     k = box["k"][1]
     cus = domain["compute_units"]
 
-    def draw(name, offset, low, high, adjust=None, *, count=per_stratum):
+    def draw(name, offset, low, high, adjust=None, *, count=per_stratum, at=None):
         literal = dict(zip(AXES, low))
         # A corner below the least size a kernel reads moves up to it: the stratum is kept.
         low = [max(value, box[axis][0]) for axis, value in zip(AXES, low)]
@@ -369,12 +379,20 @@ def boundary_strata(seed, per_stratum, domain, *, excluded=None):
                 excluded[name] = outside_reason(literal, domain)
             return []
         minimum = dict(zip(AXES, low))
+        if at and FLOOR in domain:
+            # Beside a floor the stratum is judged where ``adjust`` puts its sizes (``at``:
+            # K = 0 of the epilogue). The ceilings are not those of its raised least sizes,
+            # so limits taken at K = 1 would stop short of sizes the stratum holds.
+            minimum.update(at)
         reason = outside_reason(minimum, domain)
         if reason:
             if excluded is not None:
                 excluded[name] = reason
             return []
-        limits = [_upper(domain, minimum, axis, hi) for axis, hi in zip(AXES, high)]
+        limits = [
+            hi if axis in (at or ()) and FLOOR in domain else _upper(domain, minimum, axis, hi)
+            for axis, hi in zip(AXES, high)
+        ]
         sampler = qmc.Halton(d=4, scramble=True, seed=seed + offset)
         try:
             return _sample(sampler, count, low, limits, domain, name, adjust)
@@ -458,6 +476,7 @@ def boundary_strata(seed, per_stratum, domain, *, excluded=None):
             (1, 1, 1, 1),
             (LARGE_EDGE["m"], LARGE_EDGE["n"], 1, cus),
             lambda shape: shape.update(k=0),
+            at={"k": 0},
         )
     elif excluded is not None:
         excluded[EPILOGUE_ONLY] = "the recorded domain has no K = 0"
