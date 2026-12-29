@@ -2106,7 +2106,8 @@ text, number, boolean or null does not go: the attempt ends with the value named
 | `work/<n>.<k>/` | that host | The attempt's *stage*: `tree/`, the files of the library under the names they have in the job, and `record.json`, the record its worker returned |
 | `outcome/<n>.<k>` | that host, or the coordinator | How the attempt ended: `record`, or `dead` with the reason |
 | `published/<n>.<k>` | the coordinator | The journal of an accepted record: its claim and its files with their sha256, written before the first of them enters the job |
-| `hosts/<host>.json` | each host | Its heartbeat, replaced at a quarter of the lease: CPUs, running attempts; at its end, what its own guard recorded and the sha256 of the audit it wrote (`hosts/<host>.audit.json`) |
+| `hosts/<host>.json` | each host | Its heartbeat, replaced at a quarter of the lease: CPUs, running attempts, what its own guard has recorded |
+| `hosts/<host>.end.json` | each host, once | How it ended and what its own guard had recorded by then, with the sha256 of the audit that guard wrote (`hosts/<host>.audit.json`): its last heartbeat, in a file that is never replaced |
 | `closed` | the coordinator | It takes no more outcomes: every host stops |
 
 **Rules.**
@@ -2234,7 +2235,8 @@ text, number, boolean or null does not go: the attempt ends with the value named
   record: per task its attempts with host, outcome (`published`, `dead`, `refused`) and reason, a
   published one with what its host's guard had recorded when it published; and each host that took an
   attempt (its random name, CPUs, how it ended, its last heartbeat, what its own guard recorded by its
-  end and the sha256 of the audit it wrote). For a job with this section the freeze leaves `shards` out,
+  end, the sha256 of the audit it wrote and the most violations any of its files stated). For a job
+  with this section the freeze leaves `shards` out,
   as it leaves `evaluation` out; a job built on one host keeps its rule.
 - **The evidence of a host** is what each of its accepted outcomes states of its guard: a worker's
   record is refused unless it comes with a guard that had recorded no violation by then. Only the
@@ -2242,12 +2244,16 @@ text, number, boolean or null does not go: the attempt ends with the value named
   session audit. A host only
   schedules: each library ran in a process of its own, under a guard whose audit is sealed with it, so
   a violation of the host after a library was published cannot have reached that library, and one
-  before it is in the count the outcome carries. What the guard recorded by the host's end is listed
-  when the host lived to say it (it tries to write its last heartbeat for the lease), and a
-  violation there is a reason in the verdict if a library of that
-  host is in the job. A host that ended without saying so (a killed node) is listed as `lost`, and
-  is no reason: its libraries stand on their own audits. The coordinator's own host (`local`) runs
-  under the session's guard, which the job records.
+  before it is in the count the outcome carries. What the guard recorded by the host's end is said
+  by the host once, in a file of its own that is never replaced (it tries for the lease), so that
+  no older heartbeat can stand in its place; the coordinator waits for it for the lease, asking
+  the directory anew. A host that ended without saying so (a killed node) is listed as `lost`,
+  with its last heartbeat and, if its guard got to write its audit, that audit as the coordinator
+  reads it. The job lists for each host the most violations any of its files stated (an outcome,
+  a heartbeat, its last word, its audit): a later file that states fewer takes none back. A
+  violation anywhere in that is a reason in the verdict if a library of the host is in the job;
+  a lost host without one is no reason: its libraries stand on their own audits. The coordinator's
+  own host (`local`) runs under the session's guard, which the job records.
 - **Reading the state.** `python3 -m kintsugi.advisor.zeroshot.shards status --job DIR` prints the
   tasks, the running attempts with their hosts, the unclaimed ones, the ended attempts and the hosts'
   last heartbeats. A host is shown as lost when its last heartbeat is the one at which the coordinator

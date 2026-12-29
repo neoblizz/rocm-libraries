@@ -342,7 +342,7 @@ def tokens(job):
     """``{pid: host name}`` of the hosts that have worked on ``job``."""
     found = {}
     for path in (Path(job) / shards.DIRECTORY / "hosts").glob("host-*.json"):
-        if not path.name.endswith(".audit.json"):
+        if not path.name.endswith((".audit.json", ".end.json")):
             with contextlib.suppress(OSError, ValueError, shards.ShardError):
                 document = shards._document(path)
                 found[document["pid"]] = document["host"]

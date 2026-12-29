@@ -383,11 +383,16 @@ def verdict(result):
     for host in (result.get("shards") or {}).get("hosts") or []:
         # A worker host of a sharded build ran under a guard of its own. Each library of
         # its in the job came with a clean count of that guard; what the guard recorded
-        # by its end must be clean too, where the host lived to say it.
+        # by its end must be clean too, where the host lived to say it or its guard to
+        # write it, and so must every count any file of the host has stated.
         audit, guard = host.get("audit"), host.get("guard") or {}
-        dirty = bool(guard.get("violations")) or (
-            isinstance(audit, dict)
-            and not (audit.get("library_free") is True and audit.get("violations") == 0)
+        dirty = (
+            bool(guard.get("violations"))
+            or bool(host.get("violations"))
+            or (
+                isinstance(audit, dict)
+                and not (audit.get("library_free") is True and audit.get("violations") == 0)
+            )
         )
         # The coordinator's own host ran under the session's guard (above).
         if host.get("published") and not host.get("local") and dirty:

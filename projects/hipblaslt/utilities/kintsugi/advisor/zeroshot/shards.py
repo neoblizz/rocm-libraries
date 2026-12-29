@@ -42,8 +42,9 @@ else can write it), all JSON without duplicate keys::
     outcome/<n>.<k>    how the attempt ended: ``record`` or ``dead`` with the reason
     published/<n>.<k>  the journal of an accepted record: its claim and its files, written
                        before the first of them enters the job
-    hosts/<host>.json  a host's heartbeat, replaced at a quarter of the lease; at its end,
-                       what its own guard recorded
+    hosts/<host>.json  a host's heartbeat, replaced at a quarter of the lease
+    hosts/<host>.end.json  how the host ended and what its own guard had recorded by then:
+                       its last heartbeat, written once and never replaced
     closed             the coordinator takes no more outcomes: every host stops
 
 A claim, an offer and an outcome are each written whole and linked into place, so the first
@@ -162,6 +163,13 @@ class _Files:
 
     def host(self, token):
         return self.hosts / f"{token}.json"
+
+    def ended(self, token):
+        return self.hosts / f"{token}.end.json"
+
+    def audit(self, token):
+        """Where the guard of a worker host writes its audit when it stops."""
+        return self.hosts / f"{token}.audit.json"
 
 
 def _owned(path):
@@ -712,18 +720,21 @@ class Host:
         return self.status
 
     def finish(self, audit=None):
-        """Write this host's last heartbeat: how it ended and, for a host with a guard of its
-        own, the audit that guard wrote (``audit``: its file, sha256 and violation count).
-        Tried for the lease: it says what that guard had recorded by the host's end."""
+        """Say how this host ended and, for a host with a guard of its own, what that guard
+        wrote (``audit``: its sha256 and violation count): once, in a file that is never
+        replaced, and then as its last heartbeat. Tried for the lease: it is the evidence
+        of what the guard had recorded by the host's end."""
         if self._plan is None:
             return
         states = {0: "ended", 3: "refused", 5: "orphaned"}
+        last = self._stated(states.get(self.status, "stopped"), self._why, audit)
         lease_s = self._plan["lease_s"]
         deadline = time.monotonic() + lease_s
         while True:
             try:
                 _private(self.files.hosts)
-                self._beat(states.get(self.status, "stopped"), self._why, audit)
+                _publish(self.files.ended(self.token), last)
+                self._beat(last["state"], self._why, audit)
                 return
             except (OSError, ShardError):
                 if time.monotonic() >= deadline:
@@ -1106,14 +1117,13 @@ class Host:
 
     # --- the lease ---------------------------------------------------------------------------
 
-    def _beat(self, state, detail=None, audit=None):
-        from ...schema import atomic_write
-
+    def _stated(self, state, detail=None, audit=None):
+        """What this host says of itself now: a heartbeat."""
         with self._lock:
             live = sorted(f"{task}.{attempt}" for task, attempt in {*self._live, *self._reserved})
         self._beats += 1
         slurm = os.environ.get("SLURM_JOB_ID")
-        document = {
+        return {
             "schema": SCHEMA,
             "plan": self._digest,
             "host": self.token,
@@ -1133,6 +1143,11 @@ class Host:
             **({"audit": audit} if audit else {}),
             **({"slurm_job": slurm} if slurm else {}),
         }
+
+    def _beat(self, state, detail=None, audit=None):
+        from ...schema import atomic_write
+
+        document = self._stated(state, detail, audit)
         atomic_write(self.files.host(self.token), _data(document), overwrite=True)
 
     def _pulse(self):
@@ -1360,6 +1375,7 @@ class Coordinator:
         self._scope = None
         self._batch = 0  # complete batches of this build so far
         self._beats = {}  # host -> (its highest heartbeat count, when this process saw it rise)
+        self._violations = {}  # host -> the most violations any file of it has stated
         self._done = threading.Event()
         self._opened = self._closed = False
         self._failure = None  # the error that stopped the queue
@@ -1675,12 +1691,40 @@ class Coordinator:
             if self._state["heart"] is not None:
                 self._state["heart"].join(self._wait_s)  # it leaves no file half written
 
+    def _note(self, host, guard):
+        """Keep the most violations a file of ``host`` has stated of its guard: one that
+        states fewer later, or cannot be read, takes none back."""
+        count = guard.get("violations") if isinstance(guard, dict) else None
+        if type(count) is int and count > self._violations.get(host, 0):
+            self._violations[host] = count
+
+    def _sidecar(self, token):
+        """What the guard of a worker host wrote when it stopped, for a host that did not
+        live to say so itself: the sha256 of that audit and its violation count, as this
+        process reads them. None if there is no audit to be read."""
+        try:
+            with open(self.files.audit(token), "rb") as file:
+                data = file.read(MAX_RECORD + 1)
+            violations = json.loads(data)["violations"]
+            if len(data) > MAX_RECORD or type(violations) is not list:
+                return None
+        except (OSError, ValueError, LookupError, TypeError):
+            return None
+        return {
+            "sha256": _sha256(data),
+            "violations": len(violations),
+            "library_free": not violations,
+            "read": "by the coordinator",
+        }
+
     def section(self):
         """The ``shards`` section of the job record: the attempts of each task (a published
         one with what its host's guard had recorded by then) and each host that took one,
-        with how it ended and the audit its own guard wrote. A host that has not said how it
-        ended is waited for, for the lease at most, and is then listed as lost with its last
-        heartbeat: a killed host."""
+        with how it ended and what its own guard had recorded by then. A host says that
+        once, in a file that is never replaced (``Host.finish``); one that has not said it
+        is waited for, for the lease at most, and is then listed as lost with its last
+        heartbeat and, if its guard got to write one, its audit as this process reads it:
+        a killed host. ``violations`` is the most any file of the host has stated."""
         with self._lock:
             tasks = list(self._tasks)
         published = {
@@ -1693,23 +1737,31 @@ class Coordinator:
         deadline = time.monotonic() + self.plan["lease_s"]
         hosts = []
         for token in tokens:
-            found, unread = {}, None
+            said, unread = None, None
             while True:
-                _poke(self.files.hosts, self.token)  # its newest heartbeat, not a remembered one
                 try:
-                    found, unread = _document(self.files.host(token)), None
-                except FileNotFoundError:
-                    found, unread = {}, None  # it left no heartbeat
+                    _fresh(self.files.hosts, self.token)  # there now, not remembered absent
+                    try:
+                        said = _document(self.files.ended(token))
+                    except FileNotFoundError:
+                        said = None
+                    unread = None
                 except (OSError, ShardError) as error:
                     unread = error  # not to be read now: no evidence either way
-                ended = found.get("state") not in (None, "working")
-                if (unread is None and ended) or time.monotonic() >= deadline:
+                if (unread is None and said is not None) or time.monotonic() >= deadline:
                     break
                 time.sleep(self._poll_s)
             if unread is not None and token in published:
                 # What its guard recorded by its end is not known: no job is sealed without.
                 raise ShardError(f"the last heartbeat of the host {token} cannot be read: {unread}")
+            found = said or {}
             audit = found.get("audit") if isinstance(found.get("audit"), dict) else None
+            if said is None:
+                with contextlib.suppress(OSError, ShardError):
+                    found = _document(self.files.host(token))  # its last heartbeat
+                audit = self._sidecar(token)
+            self._note(token, found.get("guard"))
+            self._note(token, audit)
             hosts.append(
                 {
                     "host": token,
@@ -1717,10 +1769,11 @@ class Coordinator:
                     "local": self._host is not None and token == self._host.token,
                     "published": token in published,
                     "cpus": found.get("cpus"),
-                    "state": found.get("state") if ended else "lost",
+                    "state": found.get("state") if said is not None else "lost",
                     "beat": found.get("beat"),
                     "guard": found.get("guard"),
                     "audit": audit,
+                    "violations": self._violations.get(token, 0),
                 }
             )
         return {
@@ -1851,6 +1904,7 @@ class Coordinator:
             try:
                 found = _document(self.files.host(host))
                 beats[host] = (found.get("beat"), found.get("live"), began, time.monotonic())
+                self._note(host, found.get("guard"))
             except (OSError, ShardError, TypeError):
                 beats[host] = (None, None, began, time.monotonic())
         beat, live, read, ended = beats[host]
@@ -1932,6 +1986,8 @@ class Coordinator:
             task.trouble.pop("claim", None)
             entry["host"] = claim["host"]
             self._valid(task, claim, outcome)
+            if outcome["by"] == "host":
+                self._note(claim["host"], outcome.get("guard"))
             if outcome["state"] == "record":
                 record = self._accept(task, attempt, claim, outcome)
                 # What its host's guard had recorded when it published: sealed with the job.
@@ -2343,7 +2399,7 @@ def status(job):
     # The filesystem's clock where a file can be made here: two machines' clocks can differ.
     now = _poke(files.hosts, "status") or time.time()
     for name in listed:
-        if name.endswith(".json") and not name.endswith(".audit.json"):
+        if name.endswith(".json") and not name.endswith((".audit.json", ".end.json")):
             with contextlib.suppress(OSError, ShardError):
                 found = _document(files.hosts / name)
                 keys = ("host", "node", "cpus", "state", "live", "beat", "detail")

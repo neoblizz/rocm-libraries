@@ -842,25 +842,81 @@ def test_two_builds_that_begin_at_once_in_one_directory_are_one(tmp_path, monkey
     first.close()
 
 
-def test_the_last_heartbeat_of_a_host_is_written_again_until_it_is_there(tmp_path, monkeypatch):
-    """It says what the host's guard had recorded by its end: one failed write must not
-    make a host with a violation a lost one."""
+def test_a_host_says_how_it_ended_once_in_a_file_that_is_never_replaced(tmp_path, monkeypatch):
+    """What its guard had recorded by its end is evidence. It does not rest on the heartbeat
+    file, which a failed write leaves at an older heartbeat, and it is written again until
+    it is there."""
     host = shards.Host(tmp_path / "job")
-    host._plan, host._digest = {"lease_s": 5.0}, "0" * 64
-    beat, failed = host._beat, []
+    host._plan, host._digest = {"lease_s": 1.0}, "0" * 64
+    shards._private(host.files.hosts)
+    host._beat("working")
+    publish, failed = shards._publish, []
 
-    def late(*arguments):
-        if not failed:
-            failed.append(arguments)
+    def late(path, document):
+        if path.name.endswith(".end.json") and not failed:
+            failed.append(path)
             raise OSError(errno.EIO, "no answer")
-        return beat(*arguments)
+        return publish(path, document)
 
-    monkeypatch.setattr(host, "_beat", late)
+    def never(*arguments):
+        raise OSError(errno.EIO, "no answer")
+
+    monkeypatch.setattr(shards, "_publish", late)
+    monkeypatch.setattr(host, "_beat", never)  # its heartbeat file takes nothing more
     audit = {"sha256": "1" * 64, "violations": 2, "library_free": False}
     host.finish(audit)
-    found = shards._document(host.files.host(host.token))
-    assert failed and found["state"] == "ended" and found["audit"] == audit
-    assert found["guard"] == {"status": "guarded", "violations": 2}
+    said = shards._document(host.files.ended(host.token))
+    assert failed and (said["state"], said["audit"]) == ("ended", audit)
+    assert said["guard"] == {"status": "guarded", "violations": 2} and said["pid"] == os.getpid()
+    assert shards._document(host.files.host(host.token))["state"] == "working"
+    host.finish({"sha256": "2" * 64, "violations": 0, "library_free": True})  # said once
+    assert shards._document(host.files.ended(host.token)) == said
+
+
+def test_no_violation_a_file_of_a_host_stated_is_lost(tmp_path, monkeypatch):
+    """The job lists for each host the most violations any of its files stated, whatever a
+    later file says; of a host that did not live to say how it ended, the audit its guard
+    wrote is read where there is one. Each is a reason in the verdict for a host with a
+    library in the job."""
+    cases.install(monkeypatch, LABELS)
+    job = tmp_path / "shards" / "job"
+    queue = shards.Coordinator(harness.ARCH, job, lease_s=1.0)
+    hosts = []
+    for layout in ("NN", "NT", "TN"):
+        queue._submit(harness.ARCH, "a", layout, job, [], {})
+        host = shards.Host(job)
+        host._plan, host._digest = queue.plan, queue.digest
+        queue._tasks[-1].attempts.append({"attempt": 1, "host": host.token, "outcome": "published"})
+        hosts.append(host)
+    clean, killed, gone = hosts
+    # One ended clean, but a heartbeat of it had stated a violation while it worked.
+    queue._note(clean.token, {"status": "guarded", "violations": 1})
+    clean.finish({"sha256": "1" * 64, "violations": 0, "library_free": True})
+    # One was killed after its guard wrote its audit: it never said how it ended.
+    killed._beat("working")
+    report = {"violations": [{"path": "x"}, {"path": "y"}], "library_free": False}
+    killed.files.audit(killed.token).write_text(json.dumps(report))
+    # One was killed outright: a heartbeat, and nothing else.
+    gone._beat("working")
+    found = {host["host"]: host for host in queue.section()["hosts"]}
+    assert (found[clean.token]["state"], found[clean.token]["violations"]) == ("ended", 1)
+    assert found[clean.token]["audit"]["violations"] == 0
+    assert (found[killed.token]["state"], found[killed.token]["violations"]) == ("lost", 2)
+    written = killed.files.audit(killed.token).read_bytes()
+    assert found[killed.token]["audit"] == {
+        "sha256": hashlib.sha256(written).hexdigest(),
+        "violations": 2,
+        "library_free": False,
+        "read": "by the coordinator",
+    }
+    assert (found[gone.token]["state"], found[gone.token]["audit"]) == ("lost", None)
+    assert found[gone.token]["violations"] == 0 and type(found[gone.token]["beat"]) is int
+    result = {"libraries": [{"logic_file": "a"}], "shards": {"hosts": list(found.values())}}
+    reasons = driver.verdict(result)["reasons"]
+    for host in (clean, killed):
+        assert f"library-free: the guard of the host {host.token} recorded a violation" in reasons
+    assert not any(gone.token in reason for reason in reasons)
+    queue.close("stopped")
 
 
 def test_a_link_to_a_directory_in_a_job_is_not_entered(tmp_path):
