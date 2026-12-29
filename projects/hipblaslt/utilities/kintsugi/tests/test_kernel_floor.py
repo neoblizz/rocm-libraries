@@ -1870,7 +1870,7 @@ def test_the_sizes_of_a_synthesis_are_drawn_from_the_floored_domain():
     plain.make_sizes()
     search.make_sizes()
     assert shapes.FLOOR not in plain.domain and search.domain[shapes.FLOOR] == _floor()
-    for name in ("train", "unseen", "validation", "final_test"):
+    for name in ("train", "unseen", "routing", "final_test"):
         sizes = getattr(search, name)
         assert sizes and all(shapes.outside_reason(s, search.domain) is None for s in sizes)
         assert min(s["n"] for s in sizes) >= 2
@@ -3256,7 +3256,7 @@ def test_tensilelite_has_no_kernel_for_one_4_bit_element_of_a_transposed_b(ready
     assert shapes.outside_reason(size, search.domain) == (
         "no kernel: LeadingFree1SizesGreaterOrEqual 2"
     )
-    for name in ("train", "unseen", "validation", "final_test"):
+    for name in ("train", "unseen", "routing", "final_test"):
         assert min(s["n"] for s in getattr(search, name)) >= 2
     assert search.narrow_reads(1) == {A: 1, B: 2}
     assert not search.derives_without("BufferLoad") and not search.derives_without("BufferStore")
@@ -3354,7 +3354,7 @@ def test_a_library_serves_every_size_of_its_floored_domain(ready, tmp_path):
     assert certificate["train_worst_loss"] < 1
     assert certificate["missing_scores"] == certificate["final_test"]["missing_scores"] == 0
     assert "withdrawn_by_loader" not in record
-    assert set(sizes["splits"]) == {"train", "unseen", "validation", "final_test"}
+    assert set(sizes["splits"]) == {"train", "unseen", "routing", "final_test"}
     assert final["worst_case_searched"] > 0
     assert all(step["worst_case_sizes"] for step in record["rounds"])
     assert not [why for why in certificate["reasons"] if why.startswith("size domain")]

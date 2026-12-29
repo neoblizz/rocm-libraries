@@ -105,7 +105,7 @@ def shape_record(arch):
     domain = shapes.domain(arch, models.Types("H", "H", "H", "S"), profile=DEVICE)
     splits = {
         name: [[11, 13, 17, batch]]
-        for batch, name in enumerate(("train", "unseen", "validation", "final_test"), 1)
+        for batch, name in enumerate(("train", "unseen", "routing", "final_test"), 1)
     }
     return {
         "sizes": {

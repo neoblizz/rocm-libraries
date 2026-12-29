@@ -36,7 +36,7 @@ def _bare(seed=11):
     search.domain = shapes.domain("test", models.Types("H", "H", "H", "S"), profile=device)
     search.limits = dict(synth.DEFAULT_LIMITS)
     search.bands = {}
-    search.train, search.unseen, search.validation, search.final_test = [], [], [], []
+    search.train, search.unseen, search.routing, search.final_test = [], [], [], []
     search.last_unserved = search.last_missing_scores = 0
     search.last_unscored = np.zeros(0, dtype=bool)
     search.scorer = types.SimpleNamespace(compute_units=CUS)
@@ -212,7 +212,7 @@ def test_final_test_is_disjoint_and_has_its_own_seed(monkeypatch):
     assert len(set(by_stratum.values())) == len(by_stratum)
     assert by_stratum["final_test"] == 5 + synth.FINAL_TEST_SEED
     assert search.final_test
-    taken = {shapes.key(s) for s in search.train + search.unseen + search.validation}
+    taken = {shapes.key(s) for s in search.train + search.unseen + search.routing}
     assert not taken & {shapes.key(s) for s in search.final_test}
     assert len({shapes.key(s) for s in search.final_test}) == len(search.final_test)
 
@@ -255,8 +255,8 @@ def test_final_test_is_evaluated_once_and_fails_the_certificate(monkeypatch):
     assert any("worst" in reason for reason in result["reasons"])
     assert set(result) == {
         "sizes",
-        "worst",
-        "p95",
+        "worst_loss",
+        "p95_loss",
         "unserved",
         "uncovered",
         "missing_scores",
@@ -348,7 +348,7 @@ def _synthesize(monkeypatch, tmp_path, final_loss, build_check=None):
         def make_sizes(self):
             self.train = [_size(i, "sobol") for i in range(8)]
             self.unseen = [_size(100 + i, "unseen") for i in range(40)]
-            self.validation = []
+            self.routing = []
             self.final_test = [_size(1000 + i, "final_test") for i in range(40)]
 
         def ridge(self):
@@ -447,7 +447,11 @@ def test_synthesize_evaluates_the_final_test_once_and_a_failure_fails_the_librar
     certificate = record["certificate"]
     assert certificate["stop"] == "certificate passes"  # the round's own certificate passed
     assert certificate["passes"] is False
-    assert [r for r in certificate["reasons"] if r.startswith("final_test: worst 0.2000")]
+    assert [
+        r
+        for r in certificate["reasons"]
+        if r.startswith("final_test: worst throughput loss 0.2000")
+    ]
     assert certificate["final_test"]["sizes"] == 40 and not certificate["final_test"]["passes"]
     assert certificate["missing_scores_by_split"]["train"] == 0
     # the library is written and loads, and the job is still not complete
