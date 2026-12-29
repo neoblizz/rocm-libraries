@@ -74,6 +74,7 @@ import hashlib
 import json
 import os
 import re
+import stat
 import sys
 import threading
 from pathlib import Path
@@ -1302,11 +1303,42 @@ def _valid_variants(rows):
 _VALID = {"matrix": _valid_matrix, "variants": _valid_variants}
 
 
-def _cache_load(path, kind, key):
-    """The cached rows at ``path`` for ``key``, or None: absent, stale, altered, or not the full
-    answer a fresh enumeration would give."""
+def _entry_text(path):
+    """The text of the cache entry at ``path``, or None if it is not a regular file. Only a
+    regular file is opened and, where the platform can, without waiting: the open of a pipe
+    waits for its writer, a device's for its driver. OSError as for any read, and for a path
+    that cannot be examined."""
     try:
-        record = json.loads(path.read_text())
+        if not stat.S_ISREG(os.stat(path).st_mode):
+            return None
+    except (FileNotFoundError, NotADirectoryError):
+        pass  # no entry: the open says so, as before
+    no_wait = getattr(os, "O_NONBLOCK", 0)
+    if not no_wait:
+        with open(path) as entry:
+            return entry.read()
+    try:
+        fd = os.open(path, os.O_RDONLY | no_wait)
+    except BlockingIOError:  # a lease on the file, or data to recall: wait, as a read does
+        fd = os.open(path, os.O_RDONLY)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):  # put there since the path was examined
+            return None
+        os.set_blocking(fd, True)
+        with open(fd, closefd=False) as entry:
+            return entry.read()
+    finally:
+        os.close(fd)
+
+
+def _cache_load(path, kind, key):
+    """The cached rows at ``path`` for ``key``, or None: absent, not a regular file, stale,
+    altered, or not the full answer a fresh enumeration would give."""
+    try:
+        text = _entry_text(path)
+        if text is None:
+            return None
+        record = json.loads(text)
         if (
             record.get("schema") != CACHE_SCHEMA
             or record.get("kind") != kind
