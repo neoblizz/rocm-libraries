@@ -8,6 +8,7 @@ the runbook gives command lines: both go stale silently. The runbook's commands 
 build are run here as written, on a fake frozen job.
 """
 
+import ast
 import importlib
 import json
 import re
@@ -135,8 +136,9 @@ COMMAND = re.compile(r"python3 (?:-P )?-m (kintsugi[\w.]*)((?:\\\n|[^`\n])*)")
 SCRIPT = re.compile(r"kintsugi/scripts/([\w.-]+)((?:\\\n|[^`\n])*)")
 # The patterns of a wrapper's option loop: the arms of its ``case "$1"``, such as ``--a | --b)``.
 ARM = re.compile(r"^\s*(-[\w=*-]+(?:\s*\|\s*-[\w=*-]+)*)\)", re.MULTILINE)
-# The command each wrapper script the runbook names ends in, which takes its other options.
+# The command a wrapper script ends in, which takes the options the wrapper does not parse.
 FORWARDS = {"mcp-server.sh": "kintsugi.mcp"}
+SCRIPTS = {"mcp-server.sh", "mcp_client.py"}
 OPTION = re.compile(r"(?<![\w-])--[a-z][a-z0-9-]*")
 MAINS = {"kintsugi.mcp": "kintsugi.mcp.server"}
 # Options of other programs the runbook names: the ROCm compiler and the bench.
@@ -181,9 +183,22 @@ def usage(module, arguments, capsys):
 
 
 def declared(script):
-    """The options a wrapper script parses itself: those of its option loop, which are the
-    ones its usage line gives. No other option-shaped word of the script counts."""
+    """The options a script parses itself. A shell wrapper: those of its option loop, which
+    are the ones its usage line gives. A Python script: those its parser is given, and
+    ``--help``. No other option-shaped word of the script counts."""
     text = (PACKAGE / "scripts" / script).read_text(encoding="utf-8")
+    if script.endswith(".py"):
+        calls = [node for node in ast.walk(ast.parse(text)) if isinstance(node, ast.Call)]
+        names = [
+            argument.value
+            for call in calls
+            if isinstance(call.func, ast.Attribute) and call.func.attr == "add_argument"
+            for argument in call.args
+            if isinstance(argument, ast.Constant) and isinstance(argument.value, str)
+        ]
+        own = {name for name in names if OPTION.fullmatch(name)}
+        assert own and "argparse.ArgumentParser(" in text, script
+        return own | {"--help"}
     loop = text[text.index('case "$1" in') :]
     own = set(OPTION.findall(" ".join(ARM.findall(loop[: loop.index("esac")]))))
     (line,) = re.findall(rf"^# Usage: {re.escape(script)} (.*)$", text, re.MULTILINE)
@@ -192,8 +207,26 @@ def declared(script):
     return own
 
 
-def test_a_wrapper_declares_only_the_options_it_parses():
+def test_a_script_declares_only_the_options_it_parses():
     assert declared("mcp-server.sh") == {"--trace", "--hide-device", "--help"}
+    client = {"--out", "--request", "--request-file", "--parse-only", "--poll", "--then"}
+    assert declared("mcp_client.py") == client | {"--help"}
+
+
+def script_options(script, arguments, by_module):
+    """``{script: options}`` a runbook line gives each script it runs: the script named
+    first and, after ``--``, the server command it starts. Each option is one the script
+    parses or one of the command it ends in."""
+    own, _, command = arguments.replace("\\\n", " ").partition(" -- ")
+    given = set(OPTION.findall(own))
+    allowed = declared(script) | by_module.get(FORWARDS.get(script), set())
+    assert given <= allowed, (script, arguments)
+    found = {script: given}
+    if command:
+        started = SCRIPT.fullmatch(command.strip())
+        assert started and started[1] not in found, arguments
+        found.update(script_options(started[1], started[2], by_module))
+    return found
 
 
 def test_the_runbook_uses_only_options_its_commands_define(capsys):
@@ -213,15 +246,16 @@ def test_the_runbook_uses_only_options_its_commands_define(capsys):
         assert set(OPTION.findall(arguments)) <= options, (module, arguments)
         defined |= options
         by_module.setdefault(module, set()).update(options)
-    # A wrapper script adds the options it parses itself, and nothing else: an option the
-    # runbook gives it is one of those or one of the command it ends in.
-    scripts = SCRIPT.findall(runbook())
-    assert {script for script, _ in scripts} == set(FORWARDS)
-    for script, arguments in scripts:
-        own = declared(script)
-        given = set(OPTION.findall(arguments.replace("\\\n", " ")))
-        assert given and given <= own | by_module[FORWARDS[script]], (script, arguments)
-        defined |= own
+    # A script adds the options it parses itself, and nothing else: an option the runbook
+    # gives it is one of those or one of the command it ends in.
+    given = {}
+    for script, arguments in SCRIPT.findall(runbook()):
+        for name, options in script_options(script, arguments, by_module).items():
+            given.setdefault(name, set()).update(options)
+    assert set(given) == SCRIPTS and all(given.values()), given
+    assert set(FORWARDS.values()) <= set(by_module)
+    for script in SCRIPTS:
+        defined |= declared(script)
     assert set(OPTION.findall(runbook())) <= defined | EXTERNAL
 
 
