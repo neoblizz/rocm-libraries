@@ -1198,15 +1198,71 @@ class Space:
         those companions. Only then is it recorded as not taken, with TensileLite's reason.
         A value some carriers assemble with and others do not is ``fragile``: TensileLite
         generates code the assembler refuses, so each kernel that carries it is assembled.
+
+        ``derive.settle`` and ``assembles.many``, where the callables carry them, have the
+        requests answered side by side. Those a loop below is certain to make are answered
+        before it as one batch, one ``derive`` of all their genomes and one
+        ``assembles.many(certificates)`` of all their kernels, and the loop takes the answers:
+        what is asked, answered and kept is what the loops alone ask, answer and keep. A batch
+        is derived in another order than one request at a time, so ``derive.settle(genomes)``
+        is told the order the loops make their requests in.
         """
         digests = {}
         self.fragile = set()
+        settle = getattr(derive, "settle", None)
+        ready = {}  # request -> its entry and fragile values, answered ahead of the loops
+        order, placed = [], set()  # the genomes in the order the loops ask for them
+
+        def named(item, value, companions, pool):
+            return item.key, repr(value), repr(companions), id(pool)
+
+        def tried(item, value, companions, pool):
+            return [self.beside(genome, item, value, companions) for genome in pool]
+
+        def together(requests):
+            """Answer ``requests`` (the arguments of ``ask``) ahead of the loop that makes
+            them: their genomes derived as one batch, then their kernels assembled as one."""
+            if not requests:
+                return
+            for *_, pool in requests:
+                if id(pool) not in digests:
+                    digests[id(pool)] = [c.digest for c in derive(pool)]
+            found = iter(derive([genome for request in requests for genome in tried(*request)]))
+            derived = [[next(found) for _ in request[3]] for request in requests]
+            verdicts = {}
+            if assembles:
+                wanted = []  # the kernels the requests have assembled, in their order
+                for request, certificates in zip(requests, derived):
+                    answer(*request, wanted.append, certificates)
+                many = getattr(assembles, "many", None)
+                said = many(wanted) if many else [assembles(c) for c in wanted]
+                verdicts = dict(zip(map(id, wanted), said))
+            judge = assembles and (lambda certificate: verdicts[id(certificate)])
+            for request, certificates in zip(requests, derived):
+                held, self.fragile = self.fragile, set()
+                ready[named(*request)] = (answer(*request, judge, certificates), self.fragile)
+                self.fragile = held
 
         def ask(item, value, companions=(), pool=references):
+            request = (item, value, companions, pool)
+            if settle:
+                if id(pool) not in placed:
+                    placed.add(id(pool))
+                    order.extend(pool)
+                order.extend(tried(*request))
+            if named(*request) not in ready:
+                return answer(*request)
+            entry, fragile = ready.pop(named(*request))
+            self.fragile |= fragile
+            return entry
+
+        def answer(item, value, companions, pool, assembles=assembles, certificates=None):
+            """The entry of one request; ``certificates``: its genomes as already derived."""
             if id(pool) not in digests:
                 digests[id(pool)] = [c.digest for c in derive(pool)]
             base = digests[id(pool)]
-            certificates = derive([self.beside(genome, item, value, companions) for genome in pool])
+            if certificates is None:
+                certificates = derive(tried(item, value, companions, pool))
             carried = [c for c in certificates if c.legal and self.read(item, c.state) == value]
             entry = {"tried": len(certificates), "carried": len(carried)}
             if carried and all(c.legal and c.digest == d for c, d in zip(certificates, base)):
@@ -1241,6 +1297,16 @@ class Space:
             if self.genes[key].feature and key != "mi" and key not in self.inactive
         ]
         kept = {key: [self.genes[key].default] for key in probed}
+        if settle:
+            # The first of equal values: a later one is asked only where that one is not kept.
+            together(
+                [
+                    (self.genes[key], value, (), references)
+                    for key in probed
+                    for index, value in enumerate(self.domains[key])
+                    if value not in kept[key] and value not in self.domains[key][:index]
+                ]
+            )
         for key in probed:
             self.census[key] = {}
             for value in self.domains[key]:
@@ -1253,7 +1319,22 @@ class Space:
             "dropped",
             "not assembled",
         )  # noqa: E731
+
+        def left():
+            """``(key, value)`` of each entry not taken so far, in the order the loops meet
+            them: an entry two values share is asked again only where the first leaves it."""
+            found, seen = [], set()
+            for key in probed:
+                for value in self.domains[key]:
+                    entry = self.census[key].get(str(value), {})
+                    if untaken(entry) and id(entry) not in seen:
+                        seen.add(id(entry))
+                        found.append((key, value))
+            return found
+
         wider, fewer = list(wider), list(references[::2])
+        if settle and wider:
+            together([(self.genes[key], value, (), wider) for key, value in left()])
         for key in probed if wider else ():
             for value in self.domains[key]:
                 if untaken(self.census[key].get(str(value), {})):
@@ -1267,6 +1348,22 @@ class Space:
         shapes = [("mi", shape) for shape in (self.domains.get("mi") or ())[1:]]
         besides = [(c,) for c in alone] + [(m,) for m in shapes]
         besides += [(m, c) for m in shapes for c in alone]
+        if settle:
+            # In rounds: the next companion of every entry still not taken. One leaves when a
+            # companion is legal beside it, as its loop below stops there.
+            chains = [
+                (key, value, [c for c in besides if not any(other == key for other, _ in c)])
+                for key, value in left()
+            ]
+            chains = [chain for chain in chains if chain[2]]
+            while chains:
+                requests = [(self.genes[key], value, cs[0], fewer) for key, value, cs in chains]
+                together(requests)
+                chains = [
+                    (key, value, companions[1:])
+                    for (key, value, companions), request in zip(chains, requests)
+                    if companions[1:] and ready[named(*request)][0]["status"] != "legal"
+                ]
         for key in probed:
             for value in self.domains[key]:
                 entry = self.census[key].get(str(value), {})
@@ -1289,6 +1386,8 @@ class Space:
                             **{k: list(v) if k == "mi" else v for k, v in companions},
                             "reason": again["reason"],
                         }
+        if settle:
+            settle(order)
         for key in probed:
             item = self.genes[key]
             self.domains[key] = tuple(kept[key])

@@ -20,6 +20,7 @@ import contextlib
 import functools
 import hashlib
 import io
+import itertools
 import json
 import re
 from copy import deepcopy
@@ -32,6 +33,8 @@ from . import axes, coverage
 # activations and a per-row alpha vector, with the user-argument (grouped) entry. Each is a
 # runtime switch of the kernel; a feature the generator refuses for a type is dropped for it.
 EPILOGUE = dict(UseBias=1, Activation=True, ActivationType="hipblaslt_all", UseScaleAlphaVec=1)
+# What a helper is sent before a genome it is to assemble, not derive for its certificate.
+ASSEMBLE = "assemble"
 
 
 class ToolError(RuntimeError):
@@ -187,7 +190,7 @@ class Oracle:
         """Derive the uncached genomes of each later batch with ``pool`` (``helpers.HelperPool``)
         beside this process. Certificates, cache and counters are the same as without it, except
         that a certificate a helper derived carries no ``solution``, so ``assembles`` refuses
-        it: derive what is to be assembled before this call.
+        it: ``assemble_many`` is what assembles one.
 
         The helpers take this oracle's toolchain and ISA data, so they do not probe the
         assembler again.
@@ -363,6 +366,52 @@ class Oracle:
                     return f"{lines[0]}: {code}"[:200]
         return None
 
+    def assemble_many(self, certificates, assembles=None):
+        """What ``assembles`` says of each of ``certificates``, in their order; each kernel is
+        assembled once, however often it is listed.
+
+        With helpers the kernels are assembled side by side. A helper derives the genome again
+        to have its Solution, which no counter counts, and answers as ``assembles`` does.
+        ``assembles`` is how this process assembles one certificate (the method of that name
+        without it): give one that also takes a certificate a helper derived.
+        """
+        assembles = assembles or self.assembles
+        keys = [genome_key(certificate.genome) for certificate in certificates]
+        unique = dict(zip(keys, certificates))
+        if self._helpers is not None and len(unique) > 1:
+            found = self._helpers.map(
+                "derive",
+                [(ASSEMBLE, certificate.genome) for certificate in unique.values()],
+                local=lambda request: assembles(unique[genome_key(request[1])]),
+            )
+        else:  # nothing to share
+            found = [assembles(certificate) for certificate in unique.values()]
+        verdicts = dict(zip(unique, found))
+        return [verdicts[key] for key in keys]
+
+    def in_order(self, start, genomes):
+        """Put the certificates cached after the first ``start`` in the order ``derive_many``
+        caches them when it is asked for ``genomes`` one request at a time.
+
+        Requests grouped for the helpers are made in another order than one at a time. What
+        was derived is the same; ``cache`` lists it in the order of a process that asks one at
+        a time, which is the order its kernels are read in (``Synthesis.derived_kernels``).
+        """
+        late = set(itertools.islice(self.cache, start, None))
+        for key in map(genome_key, genomes):
+            if key in late:
+                late.remove(key)
+                self.cache[key] = self.cache.pop(key)
+
+    def alone(self, start, counters):
+        """Go back to the first ``start`` certificates and to ``counters`` (``derived``,
+        ``codegens``), and derive without helpers from here on: where a request that failed
+        while it was answered in batches is asked again from, by this process alone."""
+        for key in list(itertools.islice(self.cache, start, None)):
+            del self.cache[key]
+        self.derived, self.codegens = counters
+        self._helpers = None
+
     def instruction(self, shape, mx_block=0):
         """``(mnemonic, refusal)`` of the matrix instruction ``shape`` emits for these types
         (the scaled one of an MX block of ``mx_block`` elements).
@@ -415,17 +464,22 @@ class Oracle:
 def _helper(cls, arch, ptype, toolchain, isa_data):
     """In a helper process: the function that derives one genome for the owner's oracle and
     returns what synthesis reads of a certificate, ``(legal, reasons, state, digest, codegens)``.
+    Given ``(ASSEMBLE, genome)`` it derives the genome and returns what ``assembles`` says of
+    it: one oracle, and one kernel writer, serve both.
 
     The oracle is set up from the owner's toolchain and ISA data, and nothing is cached: the
-    owner asks for each genome once.
+    owner keeps every answer.
     """
     cls._load_isa(isa_data)
     oracle = cls(arch, ptype, toolchain=toolchain)
 
     def derive(genome):
+        assemble = type(genome) is tuple
         before = oracle.codegens
         with oracle._generator():
-            found = oracle._derive(genome)
+            found = oracle._derive(genome[1] if assemble else genome)
+        if assemble:
+            return oracle.assembles(found)
         return found.legal, found.reasons, found.state, found.digest, oracle.codegens - before
 
     return derive
