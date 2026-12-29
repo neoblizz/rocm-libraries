@@ -223,6 +223,9 @@ def install(
     """Patch the matrix, the pool and the gate for ``driver.build_all``."""
     monkeypatch.setattr(coverage, "_MATRIX", {arch: [row(label) for label in labels]})
     monkeypatch.setattr(coverage, "_VARIANTS", {arch: []})
+    # The fake form rows are listed for whatever owners are registered now: the owners an
+    # earlier test listed real rows for must not have ``variant_rows`` drop and probe them.
+    monkeypatch.setattr(coverage, "_VARIANT_OWNERS", {})
     monkeypatch.setattr(coverage, "_MX", {arch: {}})
     monkeypatch.setattr(driver, "ProcessPoolExecutor", Pool)
     Pool.worker = worker(overrides, pids)
