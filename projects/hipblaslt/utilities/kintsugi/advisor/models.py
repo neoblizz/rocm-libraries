@@ -736,9 +736,10 @@ class Roofline:
     def latency(self, geometry, problem, types, vector_rate=None):
         """``(microseconds, None)``, or ``(None, reason)`` when no split fits the loop count.
 
-        ``vector_rate``: the fraction of the peak a kernel without a matrix instruction reaches
-        (default 1/8, a flat guess); a caller that models the kernel's register blocking passes
-        its own.
+        An unsplit launch fits any K: at K = 0 it has no loop iteration and runs the epilogue
+        alone. ``vector_rate``: the fraction of the peak a kernel without a matrix instruction
+        reaches (default 1/8, a flat guess); a caller that models the kernel's register
+        blocking passes its own.
         """
         device = self.device
         m, n, k, batch = problem["m"], problem["n"], problem["k"], problem["batch"]
@@ -775,7 +776,8 @@ class Roofline:
             splits = [geometry.split] if geometry.split > 0 else SPLITS
             compute = math.inf
             for split in splits:
-                if split > loops:
+                # At K = 0 the loop count is 0 and the host still launches unsplit.
+                if split > max(loops, 1):
                     continue
                 units = tiles * split
                 rounds = math.ceil(units / slots) * resident

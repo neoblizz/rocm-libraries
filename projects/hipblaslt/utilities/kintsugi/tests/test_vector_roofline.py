@@ -1,0 +1,251 @@
+# Copyright Advanced Micro Devices, Inc., or its affiliates.
+# SPDX-License-Identifier: MIT
+
+"""The vector (no matrix instruction) path on the CPU: the roofline at K = 0. No generator, no
+scorer."""
+
+import json
+import math
+import types
+
+import numpy as np
+from kintsugi.advisor import models
+from kintsugi.advisor.zeroshot import launch, synth
+
+DEVICE = models.Hardware(
+    "gfxT", "test device", 64, 2.0, 500.0, 65536, {"f16": 160.0, "f32": 40.0, "f64": 20.0}
+)
+FIELDS = (
+    "tile0",
+    "tile1",
+    "depth",
+    "split",
+    "stream_k",
+    "threads",
+    "wave",
+    "lds",
+    "matrix",
+    "swap",
+)
+GEOMETRIES = (
+    (32, 32, 8, 1, False, 256, 32, 8192, False, False),  # unsplit
+    (64, 32, 16, -1, False, 128, 32, 12288, False, False),  # the host chooses the split
+    (16, 64, 4, 0, False, 64, 32, 0, False, False),  # the host chooses the split
+    (96, 48, 8, 4, False, 256, 32, 16384, False, False),  # split in four
+    (128, 128, 16, 0, True, 256, 32, 32768, False, False),  # Stream-K
+    (256, 256, 64, 1, False, 256, 64, 32768, True, False),  # unsplit, matrix instruction
+    (64, 256, 32, 2, False, 256, 64, 20480, True, True),  # split in two, free indices swapped
+)
+SIZES = (
+    (1, 1, 1, 1),
+    (7, 5, 3, 2),
+    (64, 64, 64, 1),
+    (100, 300, 17, 4),
+    (1024, 1024, 1024, 1),
+    (4096, 31, 65536, 1),
+    (3, 9234356, 1, 96),
+    (2731, 1, 8, 107139),
+    (333, 777, 129, 3),
+)
+TYPES = (("S", "S", "S", "S"), ("D", "D", "D", "D"))
+RATES = (None, 0.4)
+NO_SPLIT = "GlobalSplitU exceeds the loop count of this K"
+# ``Roofline.latency`` in microseconds over the grid (types, rates, geometries, sizes, in that
+# order) as it was before K = 0 had a price; null where a fixed split exceeds the loop count.
+BASE_POSITIVE_K = json.loads(
+    """
+[5.0834316, 5.0834872, 8.0243584, 7.9034624, 440.0670208, 3548.875456, 235910.3220992,
+79048.4279812, 59.042534800000006, 8.8114444, 8.8115, 13.0785024, 12.2257664, 437.6670208,
+3561.79392, 522097.5345280001, 87649.23390759999, 67.79229480000001, 5.7474316000000005,
+5.7474872, 10.696064, 7.484032, 440.0670208, 6985.5132928, 95972.36128, 156131.25065000003,
+65.15913, null, null, 12.9299328, null, 566.6549759999999, 7857.0812160000005, null, null,
+130.43687719999997, 20.069774, 20.0698296, 20.074688000000002, 20.128652799999998, 436.3790208,
+13858.7809664, 815519.0718592001, 278126.6207492, 74.23918119999999, 35.539546800000004,
+35.53960240000001, 35.54446080000001, 35.5984256, 439.45102080000004, 27604.7243136,
+854693.2638592002, 291473.826522, 89.708954, null, null, 15.605152, null, 125.77936,
+5276.6976064, null, null, 50.85694759999999, 4.7950732, 4.7951288, 5.7174912, 6.173312,
+144.7880192, 2222.4726752, 173500.6252288, 58290.9485572, 24.7278852, 6.5045772,
+6.5046327999999995, 9.6552192, 7.612031999999999, 142.3880192, 2223.1185984, 272457.59361279994,
+46132.54490919999, 26.268685199999997, 5.4590732, 5.4591288, 7.4300672, 6.04224, 144.7880192,
+2276.1929664, 80369.86497279999, 114857.9361412, 27.0958212, null, null, 10.3347072, null,
+234.4660992, 2542.0591872000005, null, null, 85.0204292, 10.8423052, 10.8423608, 10.8472192,
+10.901184, 141.10001920000002, 4409.8529152, 316239.1900288, 108202.7827972, 28.1018372,
+35.539546800000004, 35.53960240000001, 35.54446080000001, 35.5984256, 439.45102080000004,
+27604.7243136, 854693.2638592002, 291473.826522, 89.708954, null, null, 15.605152, null,
+125.77936, 5276.6976064, null, null, 50.85694759999999, 5.5668632, 5.566974399999999,
+11.4487168, 10.606924800000002, 871.3340416, 7093.150912, 341958.0441984, 114901.85596239999,
+109.8850696, 12.4228888, 12.423, 16.6948608, 19.2515328, 868.9340416000001, 7106.261376,
+914331.8690559999, 153698.06781520002, 129.1845896, 6.2948632, 6.2949744, 11.3532672,
+9.768063999999999, 871.3340416, 13965.826585600002, 127011.12255999999, 226379.30129999996,
+121.51826, null, null, 16.9977216, null, 1053.401088, 15696.835967999998, null, null,
+198.99548240000001, 34.515547999999995, 34.5156592, 34.525375999999994, 34.6333056, 868.1580416,
+27711.9379328, 1598569.3437184002, 545199.2174984, 142.8543624, 66.4790936, 66.47920479999999,
+66.4889216, 66.5968512, 874.3020416, 55204.8486272, 1693150.1277184, 577418.853044,
+174.81790800000005, null, null, 22.179232000000003, null, 209.10428800000003, 10540.4319808,
+null, null, 67.9747592, 4.9901464, 4.9902576, 6.8349823999999995, 7.146624, 280.7760384,
+4440.9153504000005, 217138.6504576, 73386.8971144, 41.255770399999996, 7.8091544, 7.8092656,
+12.081126399999999, 10.024064, 278.37603839999997, 4441.5708736, 415051.9872256,
+70664.68981839999, 46.1373704, 5.7181464, 5.718257599999999, 9.6601344, 6.88448, 280.7760384,
+4548.3259327999995, 95806.1299456, 143832.6722824, 45.3916424, null, null, 11.8072704, null,
+389.02333439999995, 5066.7919104, null, null, 108.16258640000001, 16.0606104, 16.0607216,
+16.0704384, 16.178368, 277.6000384, 8814.0818304, 600009.5800575999, 205351.54159439998,
+50.5796744, 66.4790936, 66.47920479999999, 66.4889216, 66.5968512, 874.3020416, 55204.8486272,
+1693150.1277184, 577418.853044, 174.81790800000005, null, null, 22.179232000000003, null,
+209.10428800000003, 10540.4319808, null, null, 67.9747592]
+"""
+)
+# The same for the Stream-K geometry with every K set to 0: Stream-K had a price there.
+BASE_STREAM_K_AT_ZERO = json.loads(
+    """
+[6.6480004, 6.648028, 6.649638400000001, 6.696, 12.469808, 6.6987904, 88939.1898112,
+30028.0226436, 10.342184, 6.6480004, 6.648028, 6.649638400000001, 6.696, 12.469808, 6.6987904,
+88939.1898112, 30028.0226436, 10.342184, 7.672000799999999, 7.6720559999999995, 7.6752768,
+7.768, 20.909616, 7.7735807999999995, 145409.5796224, 49002.021287200005, 16.603167999999997,
+7.672000799999999, 7.6720559999999995, 7.6752768, 7.768, 20.909616, 7.7735807999999995,
+145409.5796224, 49002.021287200005, 16.603167999999997]
+"""
+)
+
+
+def _grid(k=None):
+    """``(geometry, size, types, rate)`` in the tables' order; ``k`` replaces every K."""
+    for letters in TYPES:
+        for rate in RATES:
+            for fields in GEOMETRIES:
+                geometry = models.Geometry(**dict(zip(FIELDS, fields)))
+                for m, n, own, batch in SIZES:
+                    size = dict(m=m, n=n, k=own if k is None else k, batch=batch)
+                    yield geometry, size, models.Types(*letters), rate
+
+
+def _epilogue_only_us(geometry, size, letters):
+    """An unsplit launch at K = 0: its rounds of epilogue against the HBM time of D."""
+    m, n, batch = size["m"], size["n"], size["batch"]
+    if geometry.swap:
+        m, n = n, m
+    d_bytes = models.TYPE_BYTES[letters.d]
+    tiles = math.ceil(m / geometry.tile0) * math.ceil(n / geometry.tile1) * batch
+    waves = max(1, geometry.threads // geometry.wave)
+    resident = 4 if geometry.lds <= 0 else max(1, min(4, DEVICE.lds_bytes // geometry.lds))
+    resident = max(1, min(resident, 16 // waves if waves < 16 else 1))
+    clock = DEVICE.clock_ghz * 1e9
+    bandwidth = DEVICE.l2_bytes_per_clock_per_cu * clock
+    epilogue = geometry.tile0 * geometry.tile1 * d_bytes / bandwidth + 600 / clock
+    compute = math.ceil(tiles / (DEVICE.compute_units * resident)) * resident * epilogue
+    memory = m * n * batch * d_bytes / (DEVICE.hbm_gbps * 1e9)
+    hidden = max(compute, memory) + models.OVERLAP_LOSS * min(compute, memory)
+    return hidden * 1e6 + DEVICE.launch_us
+
+
+def test_positive_k_latencies_are_what_they_were():
+    model = models.Roofline(DEVICE)
+    found = [model.latency(g, size, letters, vector_rate=r) for g, size, letters, r in _grid()]
+    assert [value for value, _ in found] == BASE_POSITIVE_K
+    assert all(reason == (NO_SPLIT if value is None else None) for value, reason in found)
+    assert sum(value is None for value in BASE_POSITIVE_K) == 40  # the two fixed splits
+
+
+def test_an_unsplit_launch_is_priced_at_k_zero():
+    """K = 0 is an epilogue-only request. The host launches an unsplit kernel there, and its
+    automatic split is 1 (``AutoGSU::calculate``), so the kernel has its epilogue's price."""
+    model = models.Roofline(DEVICE)
+    priced = 0
+    for geometry, size, letters, rate in _grid(k=0):
+        if geometry.stream_k or geometry.split > 1:
+            continue
+        value, reason = model.latency(geometry, size, letters, vector_rate=rate)
+        assert reason is None and value == _epilogue_only_us(geometry, size, letters)
+        assert value >= models.ideal_us(size, letters, DEVICE) - 1e-9
+        assert value < model.latency(geometry, dict(size, k=1), letters, vector_rate=rate)[0]
+        priced += 1
+    assert priced == len(TYPES) * len(RATES) * 4 * len(SIZES)
+
+
+def test_a_fixed_split_and_stream_k_are_unchanged_at_k_zero():
+    model = models.Roofline(DEVICE)
+    stream = []
+    for geometry, size, letters, rate in _grid(k=0):
+        found = model.latency(geometry, size, letters, vector_rate=rate)
+        if geometry.stream_k:
+            stream.append(found)
+        elif geometry.split > 1:
+            assert found == (None, NO_SPLIT)
+    assert stream == [(value, None) for value in BASE_STREAM_K_AT_ZERO]
+    # The runtime never dispatches the fixed split there: its minimum-K predicate refuses it,
+    # and admits the unsplit kernel and the automatic split.
+    nn = {"TransposeA": False, "TransposeB": False}
+    letters, size = models.Types("S", "S", "S", "S"), dict(m=64, n=64, k=0, batch=1)
+    for split, refused in ((4, True), (2, True), (1, False), (-1, False)):
+        kernel = {"GlobalSplitU": split, "_GlobalAccumulation": "MultipleBuffer"}
+        reason = models.not_applicable(kernel, size, letters, nn)
+        assert (reason == f"GlobalSplitUCheckMinK {split}x32") if refused else reason is None
+
+
+def test_the_advisor_scores_a_regular_kernel_at_k_zero():
+    kernel = types.SimpleNamespace(
+        solution={"MacroTile0": 32, "MacroTile1": 32, "DepthU": 8, "GlobalSplitU": 1},
+        stream_k=False,
+    )
+    sizes = [dict(m=100, n=300, k=0, batch=4), dict(m=100, n=300, k=17, batch=4)]
+    plain = {"TransposeA": False, "TransposeB": False}
+    letters = models.Types("S", "S", "S", "S")
+    scores = models.roofline_scores(models.Roofline(DEVICE), [kernel], sizes, plain, letters)
+    assert sorted(scores.latency) == [(0, 0), (0, 1)] and scores.reasons == {}
+    assert scores.latency[0, 0] < scores.latency[0, 1]
+
+
+def _kernel(**fields):
+    """A stored vector kernel as the replay reads one (``Synthesis._stored``)."""
+    state = {
+        "MacroTile0": 32,
+        "MacroTile1": 32,
+        "DepthU": 8,
+        "NumThreads": 256,
+        "WavefrontSize": 32,
+        "LdsNumBytes": 8192,
+        "EnableMatrixInstruction": False,
+        "ThreadTile": [4, 4],
+        "GlobalSplitU": 1,
+        "TileProcessingStrategy": "None",
+        "WorkAssignment": "StaticGrid",
+    }
+    return types.SimpleNamespace(state=dict(state, **fields))
+
+
+def test_a_vector_library_has_a_utility_at_an_epilogue_only_size():
+    """``Synthesis._score`` of a vector library: Origami rejects every kernel, the roofline
+    prices them. A regular kernel the runtime dispatches at K = 0 is no longer worth nothing."""
+    letters = models.Types("S", "S", "S", "S")
+    search = object.__new__(synth.Synthesis)
+    search.mode, search.types, search.device = "mac", letters, DEVICE
+    search.logic_type = {"TransposeA": False, "TransposeB": False}
+    search.roofline = models.Roofline(DEVICE)
+    search.launch = launch.record(
+        "gfxT", types.SimpleNamespace(policy={"uniform_summation_order": False})
+    )
+    kernels = [
+        _kernel(),
+        _kernel(GlobalSplitU=-1, MacroTile0=64),
+        _kernel(TileProcessingStrategy="StreamK", GlobalSplitU=0, MacroTile1=64),
+    ]
+    sizes = [dict(m=100, n=300, k=k, batch=4) for k in (0, 17)]
+    for size in sizes:
+        size["ideal_us"] = models.ideal_us(size, letters, DEVICE)
+    shape = (len(kernels), len(sizes))
+    search.scorer = types.SimpleNamespace(
+        admits=lambda solutions, problems, runs=False, undecided=None: (
+            np.ones(shape, dtype=bool),
+            np.ones(shape, dtype=bool),
+        ),
+        matrix=lambda solutions, problems: (
+            np.full(shape, np.inf),
+            {"the model rejected the launch": len(kernels) * len(sizes)},
+        ),
+    )
+    (latency, admitted, utility, launchable), _ = search._score(kernels, sizes)
+    assert np.isinf(latency).all() and admitted.all() and launchable.all()
+    assert ((utility > 0) & (utility <= 1)).all()
+    for row, kernel in enumerate(kernels[:2]):  # the two regular kernels, at K = 0
+        geometry = models.Geometry.of(search._stored(kernel), search.logic_type, stream_k=False)
+        expected = _epilogue_only_us(geometry, sizes[0], letters)
+        assert utility[row, 0] == sizes[0]["ideal_us"] / expected

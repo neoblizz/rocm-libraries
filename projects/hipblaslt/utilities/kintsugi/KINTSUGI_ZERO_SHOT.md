@@ -1723,9 +1723,10 @@ A thread tile reads TT0 + TT1 operands per TT0·TT1 FMAs, so small tiles are LDS
 2. residency (≤ 4) from LDS and waves, and `busy = min(1, waves·resident/4)`;
 3. the per-iteration maximum of compute (`2·MT0·MT1·DU / (peak/CUs·busy·rate)`) and an L2 operand term;
 4. an epilogue term plus 600 clocks;
-5. the best GSU split s in {1,2,4,8,16,32} with `s ≤ ⌈K/DU⌉`; a split s > 1 adds `8·m·n·batch·s` bytes of
-   reduction traffic at HBM bandwidth plus one extra launch. Stream-K uses its own work division and a
-   fix-up term;
+5. the best GSU split s in {1,2,4,8,16,32} with `s ≤ max(1, ⌈K/DU⌉)`; a split s > 1 adds `8·m·n·batch·s`
+   bytes of reduction traffic at HBM bandwidth plus one extra launch. At K = 0 (an epilogue-only size)
+   the loop count is 0 and the launch is unsplit, as the host makes it: it costs its epilogue rounds
+   alone. Stream-K uses its own work division and a fix-up term;
 6. with compute time C and HBM time M in seconds, the result is
    `1e6·(max(C, M) + 0.05·min(C, M)) + launch_us`.
 
