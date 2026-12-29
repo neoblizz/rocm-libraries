@@ -405,20 +405,57 @@ def _parse(server, **arguments):
     )
 
 
-@needs_generator
-def test_mcp_never_substitutes_a_type_the_person_stated(tmp_path, monkeypatch):
-    labels = ["i8->i32/i32", "i8->i8/i32", "i8->bf16/f32", F16, "f8->bf16/f32", "f8n->bf16/f32"]
+STATED = ["i8->i32/i32", "i8->i8/i32", "i8->bf16/f32", F16, "f8->bf16/f32", "f8n->bf16/f32"]
+SCALED = (
+    ({"a_type": "fp8", "scale_ab": True}, "scale_ab=True"),
+    ({"a_type": "mxfp8"}, "mx=True"),
+)
+
+
+def _stated_server(tmp_path, monkeypatch, typed):
+    """A server over six rows of the typed table. ``typed``: each row has its table key, as
+    listing the forms of a type needs it."""
     rows = [
         row(label, "excluded" if label in ("i8->bf16/f32", "f8n->bf16/f32") else "served", "why")
-        for label in labels
+        for label in STATED
     ]
     for item in rows:
         item["origami_scoreable"] = True
+        if typed:
+            item["key"] = list(coverage.candidates()[item["type"]]["key"])
     monkeypatch.setattr(coverage, "_MATRIX", {"gfx1201": rows, "gfx942": rows})
-    # A scaled or MX request reads the form list: no form of these types has a kernel.
-    monkeypatch.setattr(coverage, "_VARIANTS", {"gfx1201": [], "gfx942": []})
+    monkeypatch.setattr(coverage, "_VARIANTS", {})
+    monkeypatch.setattr(coverage, "_VARIANT_OWNERS", {})
     monkeypatch.setattr(coverage, "_MX", {"gfx1201": {}, "gfx942": {}})
-    server = Server(tmp_path, library_free=True)
+    # Rows probed from a hand-made matrix stay out of an on-disk cache.
+    monkeypatch.setattr(coverage, "CACHE_DIR", None)
+    monkeypatch.setattr(coverage, "_CACHE_DIR_SET", True)
+    return Server(tmp_path, library_free=True)
+
+
+def _never_plain(server, reason):
+    """A scaled and an MX request get a question with ``reason`` and no library."""
+    for arguments, field in SCALED:
+        scaled = _parse(server, arch="gfx1201", **arguments)
+        assert not scaled["ready"] and scaled["data_types"]["served"] == []
+        assert scaled["next_tool"] is None
+        (question,) = scaled["questions"]
+        assert field in question and reason(field) in question, question
+        built = server.handlers.call(
+            "kintsugi_build_library", dict(arguments, arch="gfx1201", description="library")
+        )
+        assert built["needs_input"] == scaled["questions"] and not server.jobs.jobs
+
+
+@needs_generator
+@pytest.mark.parametrize("forms", ["empty", "empty-typed", "unlistable", "probed"])
+def test_mcp_never_substitutes_a_type_the_person_stated(tmp_path, monkeypatch, forms):
+    """``empty``: no form of these types has a kernel (``-typed``: the rows have their table
+    key). ``unlistable``: the rows have no table key, so listing their forms fails.
+    ``probed``: the forms of typed rows, probed here."""
+    server = _stated_server(tmp_path, monkeypatch, typed=forms in ("empty-typed", "probed"))
+    if forms.startswith("empty"):
+        monkeypatch.setattr(coverage, "_VARIANTS", {"gfx1201": [], "gfx942": []})
     stated = _parse(server, arch="gfx1201", a_type="int8", d_type="bf16", compute_type="fp32")
     assert not stated["ready"] and stated["data_types"]["served"] == []
     assert stated["data_types"]["not_served"][0]["type"] == "i8->bf16/f32"
@@ -427,13 +464,106 @@ def test_mcp_never_substitutes_a_type_the_person_stated(tmp_path, monkeypatch):
     for arguments in ({"a_type": "int32"}, {"a_type": "fp16", "b_type": "fp8"}):
         unknown = _parse(server, arch="gfx1201", **arguments)  # no KeyError
         assert not unknown["ready"] and unknown["data_types"]["not_served"][0]["status"]
-    for arguments in ({"a_type": "fp8", "scale_ab": True}, {"a_type": "mxfp8"}):
-        scaled = _parse(server, arch="gfx1201", **arguments)
-        assert not scaled["ready"] and scaled["data_types"]["served"] == []
+    if forms.startswith("empty"):
+        _never_plain(server, lambda field: f"No library the driver builds has {field}")
+        assert coverage._VARIANTS["gfx1201"] == []  # read, not probed again
+    elif forms == "unlistable":
+        _never_plain(
+            server, lambda field: "The build cannot list its variants (list index out of range)"
+        )
+    else:
+        # The A/B scaling forms of the fp8 type were probed in every layout: none has a kernel.
+        _never_plain(
+            server,
+            lambda field: (
+                "The probes refuse UseScaleAB="
+                if field.startswith("scale_ab")
+                else f"No library the driver builds has {field}"
+            ),
+        )
+        fp8 = "f8->bf16/f32"
+        listed = {
+            item["variant"]: item for item in coverage._VARIANTS["gfx1201"] if item["type"] == fp8
+        }
+        # These rows name no matrix instruction to seed a search with: no kernel is tried.
+        untried = {"unresolved": {"reason": "no kernel tried", "pairs": len(coverage.LAYOUTS)}}
+        assert set(coverage.LAYOUTS) == {"NN", "NT", "TN", "TT"}
+        only = coverage.buildable("gfx1201", types=[fp8])
+        assert "scale" not in only["classes"]
+        for name in ("UseScaleAB=Scalar", "UseScaleAB=Vector"):
+            found = listed[name]
+            assert found["class"] == "scale" and found["label"] == f"{fp8}+{name}"
+            assert found["layouts"] == dict.fromkeys(coverage.LAYOUTS, "unresolved"), found
+            assert found["reasons"] == dict.fromkeys(coverage.LAYOUTS, "no kernel tried"), found
+            assert only["not_buildable"]["scale"][name] == untried
     open_ = _parse(server, arch="gfx1201", a_type="int8")
     assert open_["ready"] and set(open_["data_types"]["served"]) == {"i8->i32/i32", "i8->i8/i32"}
     fnuz = _parse(server, arch="gfx942", a_type="fp8", d_type="bf16")
     assert fnuz["data_types"]["not_served"][0]["type"] == "f8n->bf16/f32"
+
+
+STATED_FIELDS = {
+    "i8->i32/i32": dict(DataType="I8", DestDataType="I", ComputeDataType="I"),
+    "i8->i8/i32": dict(DataType="I8", DestDataType="I8", ComputeDataType="I"),
+    "i8->bf16/f32": dict(DataType="I8", DestDataType="B", ComputeDataType="S"),
+    F16: dict(DataType="H", DestDataType="H", ComputeDataType="S"),
+    "f8->bf16/f32": dict(DataType="F8", DestDataType="B", ComputeDataType="S"),
+    "f8n->bf16/f32": dict(DataType="F8N", DestDataType="B", ComputeDataType="S"),
+}
+
+
+@needs_generator
+def test_the_stated_rows_have_the_fields_of_the_typed_gemm_table():
+    for label, expected in STATED_FIELDS.items():
+        found = coverage.fields(label)
+        assert {name: found[name] for name in expected} == expected
+
+
+LOOKUP_ERRORS = [
+    IndexError("no key of this row"),
+    KeyError("seeding"),
+    OSError("no cache file"),
+    RuntimeError("the probe died"),
+    ValueError("no such form"),
+    ImportError("no generator"),
+]
+
+
+def _unlistable(tmp_path, monkeypatch, error):
+    """A server whose form list raises ``error``, and the architectures it was asked for."""
+    server = _stated_server(tmp_path, monkeypatch, typed=False)
+    calls = []
+
+    def unlistable(arch, *args, **kwargs):
+        calls.append(arch)
+        raise error
+
+    monkeypatch.setattr(coverage, "variant_rows", unlistable)
+    return server, calls
+
+
+@pytest.mark.parametrize("error", LOOKUP_ERRORS)
+def test_a_form_list_that_cannot_be_read_is_a_question_not_a_plain_library(
+    tmp_path, monkeypatch, error
+):
+    """Without the generator: the fields and the fp8 encoding of the rows are given."""
+    monkeypatch.setattr(coverage, "fields", lambda label: dict(STATED_FIELDS[label]))
+    monkeypatch.setattr(coverage, "fp8_encodings", lambda arch: frozenset({"OCP"}))
+    server, calls = _unlistable(tmp_path, monkeypatch, error)
+    _never_plain(server, lambda field: f"The build cannot list its variants ({error})")
+    assert calls == ["gfx1201"] * 2 * len(SCALED)  # each parse and each build
+
+
+@needs_generator
+@pytest.mark.parametrize("error", LOOKUP_ERRORS)
+def test_a_form_list_that_cannot_be_read_leaves_a_plain_request_alone(tmp_path, monkeypatch, error):
+    server, calls = _unlistable(tmp_path, monkeypatch, error)
+    _never_plain(server, lambda field: f"The build cannot list its variants ({error})")
+    asked = len(calls)
+    # The types themselves are still read, without the form list.
+    open_ = _parse(server, arch="gfx1201", a_type="int8")
+    assert open_["ready"] and set(open_["data_types"]["served"]) == {"i8->i32/i32", "i8->i8/i32"}
+    assert len(calls) == asked == 2 * len(SCALED)
 
 
 # --- tool failures -------------------------------------------------------------------------
