@@ -23,6 +23,7 @@ import re
 import signal
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -84,6 +85,15 @@ def _hold(steer, mark, mine):
         if driver._stopped() or os.getppid() != parent or time.monotonic() > deadline:
             return
         time.sleep(0.02)
+
+
+def _marked(tree, awaited):
+    """Write the mark the stub waits for into its stage, once the stub has made the tree."""
+    deadline = time.monotonic() + harness.WAIT_S
+    while not tree.is_dir() and time.monotonic() < deadline:
+        time.sleep(0.01)
+    with contextlib.suppress(OSError):
+        (tree / ".stub-finished-{}-{}".format(*awaited)).write_text("")
 
 
 def _sha(text):
@@ -163,6 +173,10 @@ def worker(arch, label, layout, out_dir, deny, options):
     how = steer.get("hold", {}).get(name)
     if how == "before":
         _hold(steer, mark, mine)
+    if stage and (label, layout) in harness.WAITS:
+        # The stub waits for another library's mark, which no private stage ever gets.
+        awaited = harness.WAITS[label, layout]
+        threading.Thread(target=_marked, args=(Path(stage), awaited), daemon=True).start()
     record = harness.worker(arch, label, layout, out_dir, deny, options)
     cheat = steer.get("cheat_first", {}).get(name)
     if cheat and stage and _first(steer, f"cheated-{label}-{layout}"):

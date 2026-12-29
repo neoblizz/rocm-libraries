@@ -11,7 +11,9 @@ for both. The libraries are the stub's; each library process notes its start
 
 import json
 import os
+import shutil
 import signal
+import time
 
 import pytest
 from kintsugi.advisor.zeroshot import freeze
@@ -283,15 +285,28 @@ def _interrupted(tmp_path, run, notes, with_worker):
     return job, steer, release, worker, build
 
 
+def _resume(run, job, steer, before=None):
+    """The build that resumes ``job`` after its coordinator was killed, started again while
+    it is refused: a layer may hold a job for its dead coordinator until a lease ran out.
+    ``before()`` runs once the build is started."""
+    deadline = time.monotonic() + 5 * LEASE_S
+    while True:
+        build = run.coordinate(job, steer=steer, shards={"lease_s": LEASE_S, "resume": True})
+        if before is not None:
+            before()
+        result = run.finish(build)
+        if build.returncode != failures.REFUSED or time.monotonic() > deadline:
+            return _built(result)
+        time.sleep(0.5)
+
+
 def test_a_killed_coordinator_resumes_and_starts_no_finished_library_again(
     tmp_path, run, notes, plain
 ):
     job, steer, release, worker, dead = _interrupted(tmp_path, run, notes, with_worker=True)
     lost = {note["library"] for note in failures.held(notes, dead.pid)}
     assert len(lost) == 2 and failures.ran(notes) == dict.fromkeys(NAMES, 1)
-    build = run.coordinate(job, steer=steer, shards={"lease_s": LEASE_S, "resume": True})
-    release.touch()
-    result = _built(run.finish(build))
+    result = _resume(run, job, steer, before=release.touch)
     worker.wait(timeout=120)
     _started_once(job, notes, result)
     # Published before the stop, or still running on the live host: not started again. What
@@ -654,6 +669,24 @@ def test_hosts_that_differ_from_the_plan_refuse_and_say_in_what(tmp_path, run, n
     assert freeze.verify(job)["status"] == "verified"
 
 
+def test_a_host_given_the_plan_of_another_job_writes_nothing_into_that_job(tmp_path, run, notes):
+    steer = {"notes": str(notes)}
+    job = tmp_path / "shards" / "job"
+    _built(run.build(job, steer=steer, shards={"lease_s": LEASE_S}))
+    # A directory that holds the plan of ``job``, which the operator did not name.
+    given = tmp_path / "given" / "job"
+    (given / "shards").mkdir(parents=True)
+    (given / "shards").chmod(0o700)
+    shutil.copy(job / "shards" / "plan.json", given / "shards" / "plan.json")
+    before = failures.snapshot(job)
+    host = run.host(given, steer=steer)
+    assert host.wait(timeout=120) == 3, host.log.read_text()[-400:]
+    after = failures.snapshot(job)
+    assert sorted(after.keys() ^ before.keys()) == []
+    assert after == before
+    assert failures.starts(notes) and host.pid not in {n["session"] for n in failures.starts(notes)}
+
+
 def test_a_host_of_another_cpu_model_cannot_let_itself_into_a_strict_plan(
     tmp_path, run, notes, plain
 ):
@@ -831,7 +864,7 @@ def test_a_host_whose_coordinator_died_finishes_what_it_runs_and_ends(tmp_path, 
     # No coordinator comes back: the host ends by itself once its libraries have ended.
     failures.until(lambda: worker.poll() is not None, "the host to end by itself", 10 * LEASE_S)
     # What it finished is there for the build that resumes the job.
-    result = _built(run.build(job, steer=steer, shards={"lease_s": LEASE_S, "resume": True}))
+    result = _resume(run, job, steer)
     _started_once(job, notes, result)
     assert len(kept) == len(lost) == 2
     assert failures.ran(notes) == {name: 1 + (name in lost) for name in NAMES}
