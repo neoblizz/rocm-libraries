@@ -99,6 +99,12 @@ def test_a_no_before_the_next_feature_does_not_disable_the_one_before_it(
         ("fp16 library, bias no longer necessary.", {"bias": False}),
         ("fp16 library\nbias no\ntarget gfx1201", {"bias": False}),
         ("fp16 library with bias no more than 8 kernels", {"bias": False}),
+        # The "no" moves only to a feature word that follows it at once, on its own line.
+        ("fp8 library - MX no - swizzle off", {"mx": False, "swizzle": False}),
+        ("fp16 library, bias no longer needed\tactivation on", {"bias": False}),
+        ("fp16 library\nbias no\ngradient off", {"bias": False, "gradient": False}),
+        ("fp16 library, gradient off. Bias no longer backward-compatible", {"bias": False}),
+        ("fp16 library with bias no fancy gradient", {"bias": False}),
         ("fp8 library, no MXFP8", {"mx": False}),
         ("fp8 library without mx", {"mx": False}),
         ("fp8 library, MXFP8 off", {"mx": False}),
