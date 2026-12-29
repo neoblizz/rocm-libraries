@@ -67,6 +67,7 @@ DEFAULT_TARGETS = {"worst": 0.05, "p95": 0.03, "flat": 1e-3, "hole_rounds": 4}
 # Seed offset of the final test sample: far from held-out (7919), validation (31337) and the
 # adversarial samples (104729 + training size count).
 FINAL_TEST_SEED = 1000003
+READ_WIDTHS = ("GlobalReadVectorWidthA", "GlobalReadVectorWidthB")
 MODE_PROBE = {"m": 1024, "n": 1024, "k": 1024, "batch": 1}
 
 
@@ -213,6 +214,7 @@ class Synthesis:
     # The size lattice of an MX plan (axis: element multiple). Empty: no size is moved.
     lattice = {}
     form = None  # the form a variant label names; a base label has none
+    types = None  # models.Types of the problem type, once the oracle has resolved it
 
     def __init__(
         self,
@@ -370,7 +372,11 @@ class Synthesis:
         for genome in genomes:
             genome = gene_module.pinned_genome(genome, held)
             item = mac_params(genome) if instruction is None else mi_params(genome, instruction)
-            out.append(always_on_module.pin(item, pins))
+            item = always_on_module.pin(item, pins)
+            if instruction is not None and genome.get("grvw") and self.types is not None:
+                # After the pins: a pinned read width is the wide read, which this one narrows.
+                item.update(self.narrow_reads(genome["grvw"]))
+            out.append(item)
         return out
 
     # --- genes -----------------------------------------------------------------------------
@@ -684,6 +690,75 @@ class Synthesis:
         leading = [index for index, lead in ((0, not trans_a), (1, trans_b)) if lead] or [0, 1]
         return {index: width for index in leading}
 
+    def narrow_reads(self, width):
+        """The global read widths of a narrow-read genome: ``width`` elements of each operand,
+        raised to a whole number of bytes (a read of one 4-bit element is half a byte, which
+        TensileLite refuses)."""
+        out = {}
+        for name, char in zip(READ_WIDTHS, (self.types.a, self.types.b)):
+            # The fewest elements that fill whole bytes: 1 of 8 bits or more, 2 of 4, 4 of 6.
+            group = 8 // math.gcd(8, int(8 * models.TYPE_BYTES.get(char, 1)))
+            out[name] = -(-width // group) * group
+        return out
+
+    def placed(self, seeds):
+        """``seeds`` with the narrow-read ones at depths the matrix instruction takes.
+
+        The seed grid puts them at its smallest depths. An instruction that sums more K per
+        call than such a depth derives no kernel there (TensileLite: no loop iteration), and
+        a type built on it would have no narrow-read seed at all. They move, in order, to the
+        smallest depths of the grid that hold a call; a depth with no such place is left out.
+        """
+        if self.mode != "mi":
+            return seeds
+        grid = sorted({genome["du"] for genome in seeds})
+        narrow = sorted({genome["du"] for genome in seeds if genome.get("grvw")})
+        moved = dict(zip(narrow, (depth for depth in grid if depth >= self.instruction[2])))
+        out = []
+        for genome in seeds:
+            if genome.get("grvw"):
+                if genome["du"] not in moved:
+                    continue
+                genome = dict(genome, du=moved[genome["du"]])
+            out.append(genome)
+        return out
+
+    def dropped_pins(self, genome, state):
+        """The pins the derived ``state`` of ``genome`` does not carry. A pinned read width is
+        not dropped by a narrow-read genome, which asks for a narrower one."""
+        seen = runtime_fields(state)
+        narrowed = READ_WIDTHS if self.mode == "mi" and genome.get("grvw") else ()
+        return [
+            name
+            for name, pinned in self.pins.items()
+            if name not in narrowed and seen.get(name) != pinned
+        ]
+
+    def beyond_limits(self, shapes):
+        """How many of ``shapes`` no kernel derived so far can reach, by the 32-bit limit that
+        stops it: ``offsets`` where every kernel fails a buffer offset check
+        (``models.offset_limit``), ``launch`` where the others are refused for the work items
+        of their launch grid (``launch.reason``). Limits of TensileLite's kernels and of the
+        host's launch, not of the search: no kernel it could add reaches such a size."""
+        out = {"offsets": 0, "launch": 0}
+        if not shapes or not self.kernels:
+            return out
+        stored = [self._stored(certificate) for certificate in self.kernels]
+        guarded = [launch_module.carries(solution) for solution in stored]
+        for shape in shapes:
+            kinds = set()
+            for solution, carried in zip(stored, guarded):
+                if models.offset_limit(solution, shape, self.logic_type, self.types):
+                    kinds.add("offsets")
+                elif carried and launch_module.reason(solution, shape) == "work items":
+                    kinds.add("launch")
+                else:
+                    kinds = None
+                    break
+            if kinds:
+                out["offsets" if kinds == {"offsets"} else "launch"] += 1
+        return out
+
     def add(self, genomes):
         """Derive ``genomes``; score the new legal ones on the training sizes. Returns rows."""
         shaping = {k: v for k, v in self.pins.items() if k not in gene_module.shadow(self.pins)}
@@ -707,8 +782,7 @@ class Synthesis:
                 continue
             if certificate.legal and self.pins:
                 # A pin is never dropped: a kernel the generator derives without it is no candidate.
-                seen = runtime_fields(certificate.state)
-                lost = [name for name, pinned in self.pins.items() if seen.get(name) != pinned]
+                lost = self.dropped_pins(genome, certificate.state)
                 reasons = [f"the generator dropped the pinned {name}" for name in lost]
             if not certificate.legal or (self.pins and reasons):
                 self.refused += 1
@@ -1521,6 +1595,7 @@ def _synthesize(
     seeds = seed_genomes(synth.mode)
     if synth.space is not None:
         seeds = synth.space.seeded(seeds)
+    seeds = synth.placed(seeds)
     say(f"seeding {len(seeds)} first-principles genomes ({synth.mode})")
     stages.lap("seeds")
     synth.add(seeds)
@@ -1619,6 +1694,8 @@ def _synthesize(
                 "heldout_uncovered_examples": [
                     {k: s[k] for k in (*shape_module.AXES, "regime")} for s in uncovered[:8]
                 ],
+                # of those, the sizes beyond a 32-bit limit of every kernel derived
+                "heldout_beyond_limits": synth.beyond_limits(uncovered),
                 "train_uncovered": train_split["unadmitted_sizes"],
                 "adversarial_uncovered": hunt["uncovered"],
                 "adversarial_searched": hunt["searched"],
@@ -1872,6 +1949,11 @@ def _synthesize(
             "meaning": "sizes no kernel of the frontier admits (the runtime would find no "
             "solution); counted as regret 1 holes, never inside the regret statistics; a "
             "size admitted without a model score is in missing_scores instead",
+            "heldout_beyond_limits": final["heldout_beyond_limits"],
+            "beyond_limits_meaning": "of the uncovered held-out sizes, those every kernel "
+            "TensileLite derived in this search is refused at by a 32-bit limit: its buffer "
+            "load or store offsets (offsets), else the work items of its launch grid "
+            "(launch). They stay counted above; the others are sizes a kernel could serve",
         },
         "regret_reference": (
             "the frontier's best kernel at each size (Origami runtime latency)"
