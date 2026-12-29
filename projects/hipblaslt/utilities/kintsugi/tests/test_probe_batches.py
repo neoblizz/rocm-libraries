@@ -455,8 +455,8 @@ def test_a_probe_that_fails_in_batches_fails_as_the_serial_probe_fails(how, at, 
 
 
 # The tool fails in a helper, as when too many run at once; a helper fails with an error that
-# cannot be printed.
-@pytest.mark.parametrize("how", ("crowded", "mute"))
+# cannot be printed, or whose type cannot be asked for its name.
+@pytest.mark.parametrize("how", ("crowded", "mute", "nameless"))
 def test_a_failure_in_a_helper_is_no_verdict_and_never_the_librarys(how, monkeypatch):
     """Whatever fails in a helper leaves the kernel without a verdict. The loop then makes
     the library's own attempt at it, at its own point, with every helper idle: the probe
@@ -683,14 +683,41 @@ def test_a_companion_listed_twice_is_asked_and_assembled_as_often_as_the_loops_a
     assert len(oracle.assembled) == runs
 
 
+def test_only_the_rounds_of_the_third_pass_read_what_a_batch_said():
+    """Ahead of the first two loops the helpers are asked and what they said is not read
+    here: it may be anything. The rounds of the third pass read it, and where it is no
+    verdict they stop; the loops then assemble every kernel at its point."""
+    space, oracle = space_of("mac"), cases.oracle()
+    references, wider = pools(space)
+    cases.serial_probe(space, references, oracle.derive_many, oracle.assembles, wider)
+    expected, runs = outcome(space, oracle), list(oracle.assembled)
+    space, oracle = space_of("mac"), cases.oracle()
+    start, asked = len(oracle.cache), []
+
+    def many(certificates):
+        asked.append(len(certificates))
+        return object() if len(asked) < 3 else [object()] * len(certificates)
+
+    space.probe(
+        references,
+        oracle.derive_many,
+        oracle.assembles,
+        wider=wider,
+        settle=lambda genomes: oracle.in_order(start, genomes),
+        many=many,
+    )
+    same(outcome(space, oracle), expected)
+    assert len(asked) >= 3 and all(asked) and oracle.assembled == runs
+
+
 def test_a_batch_of_kernels_only_fills_verdicts():
     """``assemble_many`` asks the helpers and nothing else: a verdict for each kernel in the
     order asked, or none where a helper failed in any way; it raises nothing of the tool or
     the generator, counts and caches nothing, and this process assembles no kernel."""
     plain = cases.oracle()
     genomes = [dict(genome, swap=True) for genome in pools(space_of("mac"))[1][:12]]
-    failed = {3: "ToolError", 5: "KeyError", 7: "SystemExit"}
-    for index, how in zip(failed, ("crowded", "mute", "exit")):
+    failed = {3: "crowded", 5: "mute", 7: "exit", 9: "nameless"}  # the ways a helper fails
+    for index, how in failed.items():
         genomes[index]["trap"] = [how, "swap", True]
     certificates = plain.derive_many(genomes)
     expected = {i: plain.assembles(c) for i, c in enumerate(certificates) if i not in failed}
@@ -705,8 +732,8 @@ def test_a_batch_of_kernels_only_fills_verdicts():
         said = shared.assemble_many([*certificates, *certificates[:5]])
         for position, verdict in enumerate(said):
             index = position % len(certificates)
-            if index in failed:
-                assert verdict == (oracle_module.UNANSWERED, failed[index])
+            if index in failed:  # one constant, whatever failed: nothing of the error
+                assert verdict == oracle_module.UNANSWERED
                 assert not oracle_module.answered(verdict)
             else:
                 assert verdict == expected[index] and oracle_module.answered(verdict)
@@ -863,6 +890,29 @@ def test_a_failure_in_a_helper_is_the_error_of_the_library_without_helpers(
     assert str(shared.value) == str(serial.value)
     same(left_by_add(search), left_by_add(plain))
     assert not search.oracle.beside
+
+
+def test_what_is_collected_ahead_of_the_loop_of_add_raises_nothing():
+    """A fragile value that cannot be printed: finding the kernels that carry a fragile value
+    raises (the pairs are sorted by their text). Ahead of the loop, where the kernels to ask
+    the helpers for are collected, that is nothing: no helper is asked, and the loop raises
+    it at its first legal kernel, after it recorded the refusal before it, as without
+    helpers."""
+    plain = search_of("mac")
+    wider = pools(plain.space)[1]
+    batch = [dict(wider[0], dtl=1), wider[1], wider[2]]
+    plain.space.fragile = {("lsu", cases.Mute(4))}
+    with pytest.raises(RuntimeError, match="has no repr") as serial:
+        plain.add(batch)
+    expected = left_by_add(plain)
+    assert expected["refused"] == 1 and len(expected["refusals"]) == 1
+    with helpers.HelperPool(2) as pool:
+        search = search_of("mac", pool)
+        search.space.fragile = {("lsu", cases.Mute(4))}
+        with pytest.raises(RuntimeError, match="has no repr") as shared:
+            search.add(batch)
+    assert str(shared.value) == str(serial.value)
+    same(left_by_add(search), expected)
 
 
 def test_the_librarys_process_assembles_nothing_while_a_helper_works(monkeypatch):

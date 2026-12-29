@@ -1163,9 +1163,12 @@ class Synthesis:
             # at a kernel it takes a verdict a helper gave, one for each time the kernel is
             # listed, and where there is none it assembles the kernel itself, there.
             wanted = []
-            for certificate in certificates:
-                if certificate.legal:
-                    self.space.unassembled(certificate, wanted.append)
+            try:
+                for certificate in certificates:
+                    if certificate.legal:
+                        self.space.unassembled(certificate, wanted.append)
+            except (Exception, SystemExit):  # ahead of the loop nothing is raised: it is the
+                wanted = []  # loop that meets this, at its own point, and no helper is asked
             ahead = {}
             for certificate, verdict in zip(wanted, self.oracle.assemble_many(wanted)):
                 if oracle_module.answered(verdict):

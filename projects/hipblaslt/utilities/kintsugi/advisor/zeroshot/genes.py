@@ -1225,11 +1225,12 @@ class Space:
         def tried(item, value, companions, pool):
             return [self.beside(genome, item, value, companions) for genome in pool]
 
-        def together(requests):
+        def together(requests, rounds=False):
             """Ahead of the loop that makes ``requests`` (the arguments of ``ask``): their
             genomes derived as one batch, and the kernels they have assembled given to
-            ``many`` as one. Returns, for the rounds of the third pass, the entry of each
-            request whose kernels all have a verdict, else None; nothing is recorded."""
+            ``many`` as one. For the ``rounds`` of the third pass, and only for them, what
+            ``many`` said is read: returns the entry of each request whose kernels all have
+            a verdict, else None. Nothing is recorded."""
             if not requests:
                 return []
             for *_, pool in requests:
@@ -1242,8 +1243,11 @@ class Space:
                 for request, certificates, part in zip(requests, derived, parts):
                     answer(*request, part.append, certificates)
             wanted = [kernel for part in parts for kernel in part]
+            said = many(wanted) if many and wanted else ()
+            if not rounds:
+                return None
             verdicts = {}
-            for kernel, why in zip(wanted, many(wanted) if many and wanted else ()):
+            for kernel, why in zip(wanted, said):
                 if why is None or type(why) is str:  # anything else: no verdict on the kernel
                     verdicts[id(kernel)] = why
             judge = assembles and (lambda certificate: verdicts[id(certificate)])
@@ -1369,7 +1373,7 @@ class Space:
                 requests = [(self.genes[key], value, cs[0], fewer) for key, value, cs in chains]
                 chains = [
                     (key, value, companions[1:])
-                    for (key, value, companions), entry in zip(chains, together(requests))
+                    for (key, value, companions), entry in zip(chains, together(requests, True))
                     if companions[1:] and entry is not None and entry["status"] != "legal"
                 ]
         for key in probed:

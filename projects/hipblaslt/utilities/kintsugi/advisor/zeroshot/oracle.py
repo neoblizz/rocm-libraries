@@ -34,9 +34,10 @@ from . import axes, coverage
 # runtime switch of the kernel; a feature the generator refuses for a type is dropped for it.
 EPILOGUE = dict(UseBias=1, Activation=True, ActivationType="hipblaslt_all", UseScaleAlphaVec=1)
 # What a helper is sent before a genome it is to assemble, not derive for its certificate, and
-# what it answers before its reason when it has no verdict on the kernel.
+# what stands for the assembler's verdict on a kernel where there is none: a constant, made of
+# nothing the failure that left none could break.
 ASSEMBLE = "assemble"
-UNANSWERED = "unanswered"
+UNANSWERED = ("unanswered",)
 
 
 class ToolError(RuntimeError):
@@ -49,7 +50,7 @@ class ProblemRefused(ValueError):
 
 def answered(verdict):
     """Whether ``verdict`` is the assembler's on a kernel (None: it assembles; else its words)
-    and not a helper's ``(UNANSWERED, why)``."""
+    and not ``UNANSWERED``."""
     return verdict is None or type(verdict) is str
 
 
@@ -377,7 +378,7 @@ class Oracle:
     def assemble_many(self, certificates):
         """What the helpers say of each of ``certificates``, in their order: the assembler's
         verdict on its kernel as ``assembles`` gives it (None, or its words), or
-        ``(UNANSWERED, why)`` where there is none (``answered`` tells them apart).
+        ``UNANSWERED`` where there is none (``answered`` tells them apart).
 
         The helpers the pool may run now assemble the kernels side by side, each kernel once
         however often it is listed. A helper derives the genome again to have its Solution,
@@ -390,7 +391,7 @@ class Oracle:
         certificates = list(certificates)
         keys = [genome_key(certificate.genome) for certificate in certificates]
         unique = dict(zip(keys, certificates))
-        found = [(UNANSWERED, "no helper was asked")] * len(unique)
+        found = [UNANSWERED] * len(unique)
         # The pool grows before the batch is shared, as before a batch of derivations.
         if self._helpers is not None and unique and self._helpers.grow():
             requests = [(ASSEMBLE, certificate.genome) for certificate in unique.values()]
@@ -475,8 +476,7 @@ def _helper(cls, arch, ptype, toolchain, isa_data):
     returns what synthesis reads of a certificate, ``(legal, reasons, state, digest, codegens)``.
     Given ``(ASSEMBLE, genome)`` it derives the genome and returns what ``assembles`` says of
     it: one oracle, and one kernel writer, serve both. Whatever fails here on the way is no
-    verdict, ``(UNANSWERED, the error's type)``, never the owner's failure
-    (``Oracle.assemble_many``).
+    verdict (``UNANSWERED``), never the owner's failure (``Oracle.assemble_many``).
 
     The oracle is set up from the owner's toolchain and ISA data, and nothing is cached: the
     owner keeps every answer.
@@ -493,8 +493,8 @@ def _helper(cls, arch, ptype, toolchain, isa_data):
                 with oracle._generator():
                     found = oracle._derive(genome)
                 return oracle.assembles(found)
-            except (Exception, SystemExit) as error:  # the tool, its files, the generator
-                return UNANSWERED, type(error).__name__  # not its text: printing it can fail
+            except (Exception, SystemExit):  # the tool, its files, the generator: no verdict
+                return UNANSWERED  # nothing of the error: reading it can fail in its turn
         before = oracle.codegens
         with oracle._generator():
             found = oracle._derive(genome)

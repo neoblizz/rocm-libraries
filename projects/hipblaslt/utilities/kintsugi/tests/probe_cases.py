@@ -38,6 +38,20 @@ class Mute(Quiet):
         raise RuntimeError("this value has no repr")
 
 
+def nameless():
+    """An error whose type cannot be asked for its name."""
+
+    class Unnamed(type):
+        @property
+        def __name__(cls):
+            raise RuntimeError("this error's type has no name")
+
+    class Nameless(Exception, metaclass=Unnamed):
+        pass
+
+    return Nameless("the stub assembler failed, and its error has no name")
+
+
 def tile(genome):
     """The two tile genes of a genome of either kernel family."""
     return [genome.get(f"wt{side}", genome.get(f"tt{side}")) for side in (0, 1)]
@@ -111,7 +125,8 @@ class ProbeOracle(helper_cases.StubOracle):
       written, ``"exit"`` the generator exits while the kernel is written again,
       ``"crowded"`` the tool fails in a helper only, as when too many run at once,
       ``"flaky"`` it fails in a helper and, in the owner, ``owner_failures`` more times,
-      ``"mute"`` a helper only fails, with an error that cannot be printed,
+      ``"mute"`` a helper only fails, with an error that cannot be printed (``"nameless"``:
+      with one whose type cannot be asked for its name),
       ``"twice"`` the tool fails in a helper, and in the owner from its second attempt on,
       ``"beside"`` it fails in the owner only, and only while a helper still has work, and
       ``"reread"`` it fails in a helper only, and the generator fails when the owner derives
@@ -163,6 +178,8 @@ class ProbeOracle(helper_cases.StubOracle):
                 raise OSError(28, "No space left on device for a trapped kernel")
             if trap[0] == "mute" and helper_cases.in_helper():
                 raise KeyError(Mute(4))
+            if trap[0] == "nameless" and helper_cases.in_helper():
+                raise nameless()
             failing = trap[0] == "assemble" or helper_cases.in_helper()
             if trap[0] == "beside":
                 failing = working
