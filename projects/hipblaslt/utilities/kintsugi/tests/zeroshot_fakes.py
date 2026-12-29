@@ -11,7 +11,7 @@ import re
 from concurrent.futures import Future
 from pathlib import Path
 
-from kintsugi.advisor.zeroshot import coverage, driver, guard, oracle, provenance, scoring
+from kintsugi.advisor.zeroshot import budget, coverage, driver, guard, oracle, provenance, scoring
 
 LAYOUTS = coverage.LAYOUTS
 # The header a zero-shot library carries with the default epilogue, and one without it.
@@ -49,6 +49,16 @@ def server(work_dir, **options):
     found = Server(work_dir, library_free=True, **options)
     found.session_guard = guard.active()
     return found
+
+
+def machine(monkeypatch):
+    """Pin what bounds a CPU budget (``budget.detect``), whatever the host is: 8 usable CPUs,
+    plenty of memory and descriptors, and no operator or Slurm setting."""
+    monkeypatch.setattr(budget, "_available", lambda: 8)
+    monkeypatch.setattr(budget, "_memory_mb", lambda environ: 1 << 20)
+    monkeypatch.setattr(budget, "_files", lambda: None)
+    for name in (budget.LIMIT_VARIABLE, budget.WORKER_MEMORY_VARIABLE, "SLURM_JOB_ID"):
+        monkeypatch.delenv(name, raising=False)
 
 
 def row(label, status="served", reason="r"):

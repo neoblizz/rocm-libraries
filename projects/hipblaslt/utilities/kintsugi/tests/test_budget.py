@@ -42,14 +42,10 @@ needs_tasks = pytest.mark.skipif(not Path("/proc/self/task").exists(), reason="n
 @pytest.fixture
 def machine(monkeypatch):
     """A machine with 8 usable CPUs, plenty of memory and descriptors and no operator or Slurm
-    setting."""
-    monkeypatch.setattr(budget_module, "_available", lambda: 8)
-    monkeypatch.setattr(budget_module, "_memory_mb", lambda environ: 1 << 20)
-    monkeypatch.setattr(budget_module, "_files", lambda: None)
-    settings = (budget_module.LIMIT_VARIABLE, budget_module.WORKER_MEMORY_VARIABLE)
-    for name in (*settings, DIES, TOGETHER):
+    setting (``fakes.machine``), and no stub worker told to die or to wait for others."""
+    fakes.machine(monkeypatch)
+    for name in (DIES, TOGETHER):
         monkeypatch.delenv(name, raising=False)
-    monkeypatch.delenv("SLURM_JOB_ID", raising=False)
 
 
 # --- detection ---------------------------------------------------------------------------
@@ -680,6 +676,8 @@ def test_the_entry_points_limit_their_own_threads(tmp_path, call, threads):
     """The driver CLI and a library-free server set the limits once, at start, for themselves
     and every worker and tool they start."""
     environ = {k: v for k, v in os.environ.items() if k not in budget_module.THREAD_VARIABLES}
+    # The child starts in an empty directory: it imports what this process imports from.
+    environ["PYTHONPATH"] = os.pathsep.join(path for path in sys.path if path)
     done = subprocess.run(
         [sys.executable, "-c", ENTRY.format(call=call)],
         cwd=tmp_path,
