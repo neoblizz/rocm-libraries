@@ -176,6 +176,92 @@ The exchange is newline-delimited JSON-RPC:
 
 ---
 
+## Steps 4 and 5 on several hosts
+
+Steps 4 and 5 build on one host. The driver's command line builds the same job on any number of
+hosts ([design §3.12][d-3.12]): each host builds one share of the libraries, sharing nothing with
+the others while it builds, and one command merges the shares into the job.
+
+Every host needs the same checkout and Python environment at the same path, the same ROCm
+installation (compiler, HIP version and the libraries they load), the CPU-only variables of step
+4, and the same value of every variable Kintsugi and the generator read: every `KINTSUGI_*`
+variable except `KINTSUGI_CPU_BUDGET`, `KINTSUGI_WORKER_MEMORY_MB`, `KINTSUGI_COVERAGE_CACHE`,
+`KINTSUGI_MX_WORKERS` and `KINTSUGI_CACHE_DIR`, and the generator's own (`Tensile_*`, `TENSILE_*`,
+`ROCM_VERSION`, `ROCM_PATH`, `HIP_PATH` and the others the design lists). Hosts that build one job
+share nothing: a share and the merge do not use `KINTSUGI_COVERAGE_CACHE` while they build, say so
+in one line, and refuse a cache directory inside `<out_dir>` or `<out_dir>.shares`. Unset a
+compiler launcher (`Tensile_ASM_COMPILER_LAUNCHER`, `Tensile_CXX_COMPILER_LAUNCHER`) and the
+generator's debug switches (`ENABLE_DEBUG_STINKYTOFU_ASM`, `ENABLE_DEBUG_STINKYTOFU_LOGICAL`): a
+share and the merge refuse to start with one set.
+`<out_dir>` must not exist, must not lie inside the Kintsugi package, the generator or the rocisa
+module, and every host must see it under one resolved path (its parent directory at the same path,
+with no symbolic link that hosts resolve differently): the records carry that path and the plan's
+digest covers it. A share built where it resolves to another path is not merged; the merge says
+`build again share K (<its directory>: it was built for the job '<that path>': every host must
+resolve the job to one path, and this one resolves it to <path>)`. Keep the path short: a share
+stages its libraries below `<out_dir>.shares/K-of-N/<16 hex digits>/tree/<name of out_dir>` and
+refuses to start if that path with 1024 more bytes is longer than a path may be on the host.
+
+```sh
+# Share K of N, on any host, in any order. Each writes <out_dir>.shares/K-of-N/<a new directory>.
+python3 -m kintsugi.advisor.zeroshot.driver --arch ARCH --out <out_dir> --share K/N
+
+# As a Slurm array of N tasks: sbatch -a 1-N share.sh, where share.sh runs
+python3 -m kintsugi.advisor.zeroshot.driver --arch ARCH --out <out_dir> \
+    --share "$SLURM_ARRAY_TASK_ID/$SLURM_ARRAY_TASK_COUNT"
+
+# Or as a plain loop over machines reached with ssh (set the same environment there):
+#   for K in 1 2 3; do ssh "host$K" "cd <checkout> && <the share command with $K/3>" & done; wait
+
+# Then, once, on any host that can read <out_dir>.shares:
+python3 -m kintsugi.advisor.zeroshot.driver --arch ARCH --out <out_dir> --merge-shares N
+```
+
+- Give every share and the merge the same request options (the type, variant, pin and attach
+  options): a share built from another plan is not merged. The worker and helper counts are each
+  host's own.
+- A share is a build of its own and takes the CPUs a build takes. Shares that run at once on one
+  host each need their part of it: give each its own worker count (`--workers`), a Slurm allocation
+  or `KINTSUGI_CPU_BUDGET`. Each bounds the libraries and the probes of discovery of a share and of
+  the merge.
+- A share prints `SHARE K/N: ... outcome sha256 ...` and exits with 0 when it is complete, every
+  library of it was built and its session audit holds no refused read, with 1 when it is
+  complete but a library failed or its session refused a read, with 2 when it refused to start or
+  to write its outcome (the reason is printed; an attempt whose outcome was refused is dead), and
+  leaves no `outcome.json` when it was stopped: then run that share again. Nothing of an attempt
+  without an outcome is read, and its directory can be removed. A command that was killed alone
+  leaves the processes it started running, as any build does: end them on that host before the
+  share is run again there. What they still write goes into the dead attempt.
+- A complete share is taken as it is, failed libraries included, as a build on one host keeps
+  them. To replace one, remove its directory (the share names it) and run that share again: of
+  several complete attempts the merge takes the first by directory name that it can take.
+- The merge names the shares that are missing or cannot be taken, with the reason, and creates
+  nothing until every share is whole: build those again and merge again. It refuses an `<out_dir>`
+  that exists. A merge is finished when its command printed the verdict line (`CHECKS PASSED`,
+  `CHECKS FAILED` or `FAILED: N libraries in <out_dir> ...`) and exited. If it failed or was stopped
+  before that and left an `<out_dir>`, remove it (make it writable first if it was frozen) and merge
+  again, whatever it holds: a frozen job whose command did not end may lack its session audit. A
+  merge changes nothing in the shares.
+- Only a directory `<out_dir>.shares/K-of-N/<16 hex digits>` with an `outcome.json` is an attempt
+  of a share. A copy under another name, a link, or a directory without an outcome is not read; the
+  merge says so. Do not copy or rename attempts: build the share again.
+- The merge checks every file of every share against the share's outcome and against its own
+  plan, and reads each share's session audit itself. What it cannot know is whether a whole
+  attempt was replaced by another consistent one: the `outcome sha256` each share printed is in
+  the job's `shards` section (`outcome_sha256`) to compare.
+- Each share runs discovery, and so does the merge, without a coverage cache: N shares pay for
+  the probes N times, in parallel, and the merge once more. The job's audits name the job's own
+  paths, as those of a job built on one host do.
+- `--mixed-cpus` on the merge takes shares built on another CPU model. The job records it; compare
+  such a job with one built on a single CPU model before relying on it.
+- The job is checked with steps 6 and 7 like any other, except for the trace review: `attest`
+  refuses a job made from shares, since one trace cannot cover the processes that built them.
+  External attestation, and so promotion through it (step 11), is not available for such a job
+  yet, and dataset isolation is not proven for it. Each share's own session audit is in its
+  directory, and the job's `shards` section holds its sha256.
+
+---
+
 ## Step 6. Check the files
 
 Four records exist and are different things:
@@ -361,5 +447,6 @@ space CLI (`python -m tensilelite.Kintsugi.space …`) and `KINTSUGI_UPDATE_GOLD
 [d-1.1]: KINTSUGI_ZERO_SHOT.md#11-goal
 [d-1.4]: KINTSUGI_ZERO_SHOT.md#14-what-accepted-does-and-does-not-mean
 [d-3.11]: KINTSUGI_ZERO_SHOT.md#311-write-validate-publish-freeze
+[d-3.12]: KINTSUGI_ZERO_SHOT.md#312-a-job-built-as-shares-sharespy
 [d-3.5]: KINTSUGI_ZERO_SHOT.md#35-scoring-origami-roofline-and-runtime-dispatch
 [d-7]: KINTSUGI_ZERO_SHOT.md#7-the-default-evaluation-methodology
