@@ -664,6 +664,7 @@ def build_all(
         if share is not None:
             run(share.mine(first), stage=str(share.tree))
             share.built(records)
+            stages.close()
             return {
                 "schema": shares_module.SCHEMA,
                 "kind": "share",
