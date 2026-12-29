@@ -1024,7 +1024,9 @@ by every seed instead, and its other value is seeded. Where a library takes flat
 `far` is also set on up to 32 legal seeds with the narrowest read (a request past an offset can have a
 leading size of 1) and on the kernel its limits are taken from, with its wide and its narrowest read;
 every such seed reads one ahead. That kernel and its narrowest-read form are seeds with buffer loads
-too: the limits leave every size up to them to that kernel, so the search must hold it.
+too where no seed kernel addresses the operands up to the limits (`Synthesis.reached`): the limits
+leave every size up to them to a buffer-load kernel, so the search must hold one. Where a seed
+kernel reaches them, the search is given no buffer-load kernel it did not have.
 
 **Why a read-width gene exists.** The runtime predicate `LeadingFree0/1SizesGreaterOrEqual(GRVW)`
 refuses a leading free size below the global read width, and the generator picks the widest. Without
@@ -1052,20 +1054,22 @@ offset is inside the domain exactly where the search holds kernels for it.
 requires BufferStore (flat store workspace addressing not supported)", with the automatic split and
 with a split of 1), so `BufferStoreOffsetLimitCheck` bounds every kernel, flat loads or not.
 
-| Library (probe on a CPU node) | `far` | TensileLite's words beside a read-ahead of 1 |
+| Library (probe on a CPU node) | `far` | TensileLite's words beside a read-ahead of 1, or why the gene is withdrawn |
 |---|---|---|
 | gfx950 fp64 NN and TT (built without the epilogue, which the kernel writer refuses for fp64) | m, k and n, k | taken |
-| gfx950 fp32 NN, searched without the epilogue (an always-on attachment, §6.1), publishing `Activation` or `UseScaleAlphaVec` | m, k | taken |
-| the same, publishing `UseBias` or "shipped" | withdrawn | "published with UseBias: TensileLite: BufferLoad=0 does not support UseBias due to no suppress no load." |
-| gfx1201 fp32 NT and fp64 NT (vector kernels) and gfx1250 fp32 TN, without the epilogue | m, n and k | taken; a vector seed reads one ahead and takes it alone |
+| gfx950 fp32 NN, searched without the epilogue (an always-on attachment, §6.1), publishing nothing, `Activation` or `UseScaleAlphaVec` | m, k | taken |
+| the same, publishing `UseBias` or "shipped" | withdrawn | "published as Cijk_Ailk_Bljk_S_B_Bias_UserArgs: BufferLoad=0 does not support UseBias due to no suppress no load." (the probe of the search's own type takes it) |
+| gfx1201 fp64 NT (vector kernels) and gfx1250 fp32 TN, without the epilogue | m, n and k | taken; a vector seed reads one ahead and takes it alone |
+| gfx1201 fp32 NT without the epilogue (vector kernels) | withdrawn | the probe takes m and n, and the library has no floor (TensileLite derives matrix-instruction kernels for the type that the search cannot use, §3.4): "the size domain has no floor to take TensileLite's answer from" |
 | every build with the default epilogue: gfx950 fp32 and fp16 NN, gfx1201 fp16 NN, gfx1201 fp32 NN and NT, gfx1250 fp32 TN, gfx950 fp8×fp4 NN (MX) | not taken | "BufferLoad=0 does not support UseBias due to no suppress no load." |
 | gfx950 fp16 NN without the epilogue | not taken | "BufferLoad=0 does not support sub-dword data types (flat addressing not validated)" |
 
 Alone, on a matrix-instruction seed (which reads two ahead), the generator answers "BufferLoad=0 does
 not support PrefetchGlobalRead>=2" in every one of these libraries; the census keeps it as `alone`.
-A library that does not take the gene is searched as before it existed: the same seeds, kernels,
-selection and certificate (compared on four libraries; only the generator's derivation count grows,
-by the 16 to 194 requests of the probe).
+A library that does not take the gene, or whose gene is withdrawn, is searched as before the gene
+existed: the same seeds, kernels, selection, bands and certificate (compared on six reduced
+libraries, a vector library with bands among them; only the generator's derivation count grows, by
+the 8 to 194 requests of the probe).
 
 **Why flat-load kernels carry a predicate.** A flat-load kernel is for the requests no buffer-load
 kernel addresses. Origami reads `BufferLoad` only as its last tie-break and a flat-load kernel reads
@@ -1082,15 +1086,22 @@ size it is for (`synth.confined`):
   still addresses the operands the size leads, whatever the other sizes are. It is found by
   bisecting `models.offset_limit`, the one implementation of the runtime's predicate; no formula is
   copied.
-- That kernel is one kernel TensileLite derives (`Synthesis.far_kernel`), not the least of each
+- That kernel is one kernel a library can hold (`Synthesis.far_kernel`), not the least of each
   field: a floor kernel (§3.4) holds the least depth and tile of its family, which need not be one
-  kernel's. Of the floor's smallest tiles, those with the least `MacroTile1` are each asked at
-  every registry depth from the family's shallowest up, and the first the generator derives is
-  kept; of several, the one with the largest limits. A request at or below every limit is then
-  addressed by that kernel, and the store offset depends on `MacroTile1` alone, so it stores
-  whatever the size domain holds. It is a seed of the search, with its narrowest-read form, and
-  the flat-load family is seeded on both: what the smallest tile stores, a flat-load kernel of
-  each size stores.
+  kernel's. Of the floor's smallest tiles (of the families the search holds), those with the
+  least `MacroTile1` are each asked at every registry depth from the family's shallowest up, and
+  the first that the generator derives and its library loader takes is kept (`Synthesis.loads`:
+  gfx1250 fp32 derives a 16×16 kernel at `DepthU` 4 that the loader invalidates, "gfx1250 requires
+  lrvwA == 4 for datatype S, actual value: 2"); of several, the one with the largest limits. A
+  request at or below every limit is then addressed by that kernel, and the store offset depends
+  on `MacroTile1` alone, so it stores whatever the size domain holds. The flat-load family is
+  seeded on it and on its narrowest-read form: what the smallest tile stores, a flat-load kernel
+  of each size stores.
+- The gene is settled once the floor and the gene space are both known (`Synthesis.settle_far`,
+  in `make_sizes`): it keeps the sizes that have a limit, and is withdrawn, with the reason,
+  where the library holds no flat-load kernel (a published type that refuses them, a library
+  without a floor, no size past an offset). A library whose probe took no flat loads has no
+  record and draws no far stratum.
 - The record keeps what the predicates rest on (`sizes.far`, and `predicate` in the gene's row):
   the kernel with its genome, tile, depth and reads, the limit per size (`above`), per size the
   operand's other size and the least value of it that puts the operand past the offset (`beside`),

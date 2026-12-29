@@ -314,7 +314,7 @@ def test_the_far_limits_are_those_of_one_kernel_the_generator_derives():
     assert Synthesis.far_record(search) is None and search.asked_for == []
     assert search._no_far == "no buffer-load kernel to take the offsets from"
     # no flat loads, and why: the generator's answer for the published type, a planned type
-    # it refuses as a whole, no reference kernel, no derived tile
+    # it refuses as a whole, no floor, no derived tile
     refusing = _floor_search([wide], 4, lambda g: 4, derives_without=lambda name: False)
     assert Synthesis.far_record(refusing) is None and Synthesis.far_gates(refusing) == {}
     assert refusing._no_far == "published as Cijk_Ailk_Bljk_D_B_Bias: " + BIAS
@@ -323,7 +323,7 @@ def test_the_far_limits_are_those_of_one_kernel_the_generator_derives():
     assert Synthesis.far_record(piecemeal) is None and "one by one" in piecemeal._no_far
     nothing = _floor_search([wide], 4, lambda g: 4, kernel_floor=lambda: None)
     nothing.derives_without = lambda name: False
-    assert Synthesis.far_record(nothing) is None and "no reference kernel" in nothing._no_far
+    assert Synthesis.far_record(nothing) is None and "has no floor" in nothing._no_far
     underived = _floor_search([wide], 4, lambda g: 64)
     assert Synthesis.far_record(underived) is None
     assert underived._no_far == "no buffer-load kernel to take the offsets from"
@@ -639,16 +639,17 @@ def test_the_family_holds_the_far_kernel_and_its_narrow_form_for_each_size():
     from kintsugi.advisor.zeroshot import genes
     from kintsugi.advisor.zeroshot.synth import Synthesis
 
-    def search(bias, **kernel):
+    def search(bias, reached=False, **kernel):
         space, asked = _probed(genes, "mi", bias), []
         if not bias:
-            space.domains["far"] = (0, "m", "k")  # as open_space leaves it for NN
+            space.domains["far"] = (0, "m", "k")  # as the sizes leave it for NN
         parents = space.seeds()[::7]
         fake = SimpleNamespace(space=space, asked=asked)
         fake.kernels = [SimpleNamespace(genome_compact=genome) for genome in parents]
         record = {"kernel": dict({"genome": dict(parents[0])}, **kernel), "above": {"m": 1, "k": 1}}
         fake.far_record = lambda: asked.append(1) or record
         fake.floor_parents = lambda: Synthesis.floor_parents(fake)
+        fake.reached = lambda: reached
         return fake, parents
 
     fake, parents = search(bias=False)
@@ -657,7 +658,7 @@ def test_the_family_holds_the_far_kernel_and_its_narrow_form_for_each_size():
     # flat-load parent of each size: what the smallest tile stores, a flat-load kernel of
     # either size stores
     tile = lambda g: (g["wt0"], g["wt1"], g["wg0"], g["wg1"], g["du"])  # noqa: E731
-    smallest = [g for g in seeded if g.get("far") and tile(g) == tile(parents[0]) and not g["sk"]]
+    smallest = [g for g in seeded if g.get("far") and tile(g) == tile(parents[0])]
     assert sorted((g["far"], g["grvw"]) for g in smallest) == [
         ("k", 0),
         ("k", 1),
@@ -666,33 +667,57 @@ def test_the_family_holds_the_far_kernel_and_its_narrow_form_for_each_size():
     ]
     assert all(genome["pgr"] == 1 for genome in seeded if genome.get("far"))
     usual = fake.space.feature_seeds(parents)
-    extra = seeded[len(usual) :]
-    assert seeded[: len(usual)] == usual and all(tile(g) == tile(parents[0]) for g in extra)
-    assert len(extra) == len({repr(sorted(g.items())) for g in extra}) <= 24
-    # that kernel is a seed as it is, with buffer loads: every size up to the limits is left
-    # to it. And each of these in every Stream-K mode the target takes: a persistent kernel
-    # launches on a grid the host refuses, and a far size is where a grid is large
-    assert fake.space.domains["sk"] == (0, 3, 4, 5)
-    for read in (0, 1):
-        for mode in (0, 3, 4, 5):
-            usual_loads = dict(parents[0], grvw=read, sk=mode)
-            assert usual_loads in seeded, (read, mode)
-            for size in ("m", "k"):
-                assert dict(usual_loads, far=size, pgr=1) in seeded, (read, mode, size)
-    assert parents[0] in extra and dict(parents[0], grvw=1) in extra
+    narrow = dict(parents[0], grvw=1)
+    assert seeded[: len(usual)] == usual and len(seeded) == len(usual) + 4
+    # no seed kernel addresses the operands up to the limits: that kernel and its narrow form
+    # are seeds as they are, with buffer loads, each before its flat-load forms
+    assert seeded[len(usual) :] == [
+        parents[0],
+        narrow,
+        dict(narrow, far="m", pgr=1),
+        dict(narrow, far="k", pgr=1),
+    ]
+    # where a seed kernel reaches them, the search is given no buffer-load kernel it lacked
+    held, _ = search(bias=False, reached=True)
+    assert Synthesis.feature_seeds(held) == [g for g in seeded if g not in (parents[0], narrow)]
     # a kernel derived only with a narrower read as asked has no wide form of its own; one
     # that reads the narrowest already is its own narrow form
     reads = {"GlobalReadVectorWidthA": 1}
-    narrow = dict(parents[0], grvw=1)
-    forms = [narrow, *(dict(narrow, sk=mode) for mode in (3, 4, 5))]
     fake, parents = search(bias=False, **{"with": reads})
-    assert Synthesis.floor_parents(fake) == forms
-    fake.far_record = lambda: {"kernel": {"genome": dict(parents[0], grvw=1)}}
-    assert Synthesis.floor_parents(fake) == forms
+    assert Synthesis.floor_parents(fake) == [narrow]
+    fake.far_record = lambda: {"kernel": {"genome": dict(narrow)}}
+    assert Synthesis.floor_parents(fake) == [narrow]
     # a target that takes no flat loads is seeded as its space says, and asks for no kernel
     fake, parents = search(bias=True)
     assert Synthesis.feature_seeds(fake) == fake.space.feature_seeds(parents)
     assert fake.asked == []
+
+
+def test_a_seed_kernel_reaches_the_limits_only_with_the_depth_and_tile_they_are_taken_from():
+    from kintsugi.advisor.zeroshot.synth import Synthesis, far_sizes
+
+    single, layout = models.Types("S", "S", "S", "S"), _layout("NN")
+    gates = far_sizes(_floor(DepthU=8, MacroTile1=16), layout, single)["above"]
+    kernel = lambda **fields: SimpleNamespace(
+        state=dict(_floor(**fields), BufferLoad=True)
+    )  # noqa: E731
+    fake = SimpleNamespace(far_gates=lambda: gates, logic_type=layout, types=single, kernels=[])
+    assert Synthesis.reached(fake) is False  # nothing derived yet
+    # NN: M by the depth, K by MacroTile1. A deeper loop or a wider tile ends before a limit
+    fake.kernels = [kernel(DepthU=16, MacroTile1=16), kernel(DepthU=4, MacroTile1=32)]
+    assert Synthesis.reached(fake) is False
+    # a flat-load kernel addresses nothing through an offset: it does not count
+    flat = kernel(DepthU=8, MacroTile1=16)
+    flat.state["BufferLoad"] = False
+    fake.kernels.append(flat)
+    assert Synthesis.reached(fake) is False
+    # a wide read shifts the pointer: the same depth and tile end before the limit
+    fake.kernels.append(kernel(DepthU=8, MacroTile1=16, GlobalReadVectorWidthA=16))
+    assert Synthesis.reached(fake) is False
+    fake.kernels.append(kernel(DepthU=8, MacroTile0=64, MacroTile1=16))
+    assert Synthesis.reached(fake) is True
+    fake.kernels = [kernel(DepthU=2, MacroTile1=4)]  # one that reaches further on both
+    assert Synthesis.reached(fake) is True
 
 
 @needs_generator

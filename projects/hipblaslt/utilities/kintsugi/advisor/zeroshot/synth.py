@@ -631,21 +631,42 @@ class Synthesis:
 
         Flat loads also on the kernel their limits are taken from and on its narrowest-read
         form: a flat-load kernel of each size then stores whatever the library's smallest
-        tile stores. Those two are seeds as they are, with buffer loads, too: the limits
-        leave every size up to them to that kernel, so the search must hold it.
+        tile stores. Those two are seeds as they are, with buffer loads, where no kernel
+        derived so far addresses the operands up to the limits (``reached``): the limits
+        leave every size up to them to a buffer-load kernel, so the search must hold one.
+        Where a seed kernel reaches them, the search is given no kernel it did not have.
         """
         if self.space is None:
             return []
         seeds = self.space.feature_seeds([c.genome_compact for c in self.kernels])
         item = self.space.genes["far"]
         sizes = self.space.feature_values(item)
-        for parent in self.floor_parents() if sizes else ():
+        parents = self.floor_parents() if sizes else []
+        held = bool(parents) and self.reached()
+        for parent in parents:
             forms = [
                 self.space.beside(parent, item, size, self.space.companions.get(("far", size), ()))
                 for size in sizes
             ]
-            seeds += [seed for seed in (parent, *forms) if seed not in seeds]
+            own = [] if held else [parent]
+            seeds += [seed for seed in (*own, *forms) if seed not in seeds]
         return seeds
+
+    def reached(self):
+        """Whether a buffer-load kernel derived so far addresses the operands up to every
+        far limit, as the kernel the limits are taken from does."""
+        gates, top, seen = self.far_gates(), int(shape_module.INDEX_MAX), set()
+        names = (*LOAD_EXTENTS, *LOAD_MULTIPLES)
+        for certificate in self.kernels:
+            state = certificate.state
+            extents = tuple(state.get(name, 1) for name in names)
+            if state.get("BufferLoad") is not True or extents in seen:
+                continue
+            seen.add(extents)
+            limits = far_sizes(dict(zip(names, extents)), self.logic_type, self.types)["above"]
+            if all(limits.get(size, top) >= limit for size, limit in gates.items()):
+                return True
+        return False
 
     def _assembles(self, certificate):
         """``oracle.assembles`` of a certificate. One a helper derived carries no Solution: it
@@ -1059,7 +1080,7 @@ class Synthesis:
             asked = (floor or {}).get("evidence", {}).get("BufferLoad", {})
             kernel = None
             if floor is None:
-                self._no_far = "no reference kernel to ask TensileLite about buffer loads"
+                self._no_far = "the size domain has no floor to take TensileLite's answer from"
             elif not self.derives_without("BufferLoad"):
                 refused = next(iter(asked.get("refused") or {}), floor_module.KEPT_ON)
                 self._no_far = f"published as {asked.get('asked_of')}: {refused}"
@@ -1116,23 +1137,13 @@ class Synthesis:
 
     def floor_parents(self):
         """The genomes of the kernel the far limits are taken from and of its form with the
-        narrowest global read, each as it is and in every Stream-K mode the target takes: a
-        far size is where a launch grid is large, and a persistent kernel has no launch
-        limit."""
+        narrowest global read."""
         record = self.far_record()
         if not record:
             return []
         genome = record["kernel"]["genome"]
         narrow = dict(genome, grvw=min(v for v in self.space.domains["grvw"] if v > 0))
-        found = [narrow] if "with" in record["kernel"] or narrow == genome else [genome, narrow]
-        item, companions = self.space.genes["sk"], self.space.companions
-        modes = () if "sk" in self.space.inactive else self.space.domains["sk"]
-        return found + [
-            self.space.beside(parent, item, mode, companions.get(("sk", mode), ()))
-            for mode in modes
-            for parent in found
-            if mode != gene_module.stream_k(parent)
-        ]
+        return [narrow] if "with" in record["kernel"] or narrow == genome else [genome, narrow]
 
     def confined(self, genomes, params):
         """``(genomes, params)`` with the size predicate of each flat-load request set.
