@@ -32,7 +32,10 @@
 
 #include <gtest/gtest.h>
 
+#include <hip/hip_runtime.h>
+
 #include <cstdint>
+#include <iostream>
 #include <limits>
 #include <map>
 #include <memory>
@@ -47,6 +50,8 @@
 #include <Tensile/ContractionTaskPredicates.hpp>
 #include <Tensile/MLPClassification.hpp>
 #include <Tensile/MasterSolutionLibrary.hpp>
+#include <Tensile/Tensile.hpp>
+#include <Tensile/hip/HipSolutionAdapter.hpp>
 
 #if defined(TENSILE_MSGPACK)
 #include <Tensile/msgpack/MessagePack.hpp>
@@ -706,4 +711,126 @@ TEST(PredictionLibraryTest, LaunchGridLimitGivesTheSameAnswerInBothSummationOrde
     auto selected = lib.findTopSolutions(launchProblem(kLargestBatch, 0), hardware, 1);
     ASSERT_EQ(selected.size(), 1u);
     EXPECT_EQ(selected.front(), only);
+}
+
+namespace
+{
+    struct LaunchCase
+    {
+        char const*       name;
+        int               argsVersion;
+        int16_t           globalSplitU;
+        TensileLite::dim3 clusterDim;
+        size_t            m;
+        size_t            n;
+        size_t            batch;
+        // The workgroup grid the launch gets for the case (255 threads per workgroup).
+        TensileLite::dim3 numWorkGroups;
+        // The guard's answer with a HIP that launches clusters, and without one.
+        bool fitsWithClusterLaunch;
+        bool fitsAsWorkItems;
+    };
+}
+
+// launchGridFits() is what selection asks. It has to give the launch guard's own
+// answer, so that a kernel is passed over only when its launch would be refused.
+// "folded" is the one-dimensional grid of kernel arguments version 1, "3D" the grid of
+// version 0, "cluster" a kernel with a 2x2 cluster.
+TEST(PredictionLibraryTest, LaunchGridFitsAnswersAsTheLaunchGuardDoes)
+{
+    // M and N that give this many 64-wide tiles.
+    const size_t     wideX   = 4294967298;
+    const size_t     wide    = size_t(64) * 16843010;
+    const size_t     odd     = size_t(64) * 16843009;
+    const size_t     wider   = size_t(64) * wideX;
+    const size_t     tall    = size_t(64) * 131070;
+    const size_t     taller  = size_t(64) * 131071;
+    const LaunchCase cases[] = {
+        {"folded, at the limit", 1, 0, {1, 1, 1}, 64, 64, 16843009, {16843009, 1, 1}, true, true},
+        {"folded, one more", 1, 0, {1, 1, 1}, 64, 64, 16843010, {16843010, 1, 1}, false, false},
+        {"3D, each fits", 0, 0, {1, 1, 1}, 64, 64, 16843010, {1, 1, 16843010}, true, true},
+        {"3D, x above", 0, 0, {1, 1, 1}, wide, 64, 1, {16843010, 1, 1}, false, false},
+        {"split by 4, above", 1, 4, {1, 1, 1}, 64, 64, 4210753, {16843012, 1, 1}, false, false},
+        {"split by 4, fits", 1, 4, {1, 1, 1}, 64, 64, 4210752, {16843008, 1, 1}, true, true},
+        {"cluster, z at 65535", 1, 0, {2, 2, 1}, 64, 64, 65535, {2, 2, 65535}, true, true},
+        {"cluster, z at 65536", 1, 0, {2, 2, 1}, 64, 64, 65536, {2, 2, 65536}, false, true},
+        {"cluster, y at 65535", 1, 0, {2, 2, 1}, 64, tall, 1, {2, 131070, 1}, true, true},
+        {"cluster, y at 65536", 1, 0, {2, 2, 1}, 64, taller, 1, {2, 131072, 1}, false, true},
+        {"cluster, padded x", 1, 0, {2, 2, 1}, odd, 64, 1, {16843010, 2, 1}, true, false},
+        {"cluster, x past 32 bits", 1, 0, {2, 2, 1}, wider, 64, 1, {wideX, 2, 1}, false, false},
+    };
+
+    hip::HipAMDGPU hardware;
+    initLaunchHardware(hardware);
+    hip::SolutionAdapter adapter;
+
+    for(auto const& test : cases)
+    {
+        SCOPED_TRACE(test.name);
+        auto solution                         = makeLaunchSolution(0, kLaunchTile);
+        solution->internalArgsSupport.version = test.argsVersion;
+        solution->sizeMapping.globalSplitU    = test.globalSplitU;
+        solution->sizeMapping.clusterDim      = test.clusterDim;
+        auto problem                          = ContractionProblemGemm::GEMM(
+            false, false, test.m, test.n, 64, test.m, 64, test.m, 1.0, false, test.batch);
+
+        KernelInvocation kernel;
+        kernel.kernelName    = "launch-grid-probe-no-such-kernel";
+        kernel.workGroupSize = {kLaunchThreads, 1, 1};
+        kernel.numWorkGroups = test.numWorkGroups;
+        kernel.numWorkItems
+            = {kLaunchThreads * test.numWorkGroups.x, test.numWorkGroups.y, test.numWorkGroups.z};
+        kernel.clusterDim     = test.clusterDim;
+        kernel.sharedMemBytes = 0;
+
+        // A grid the guard accepts goes on to the kernel lookup and fails there.
+        const bool guardAccepts = adapter.launchKernel(kernel) != hipErrorInvalidValue;
+#ifdef HIP_HAS_CLUSTER_LAUNCH
+        EXPECT_EQ(guardAccepts, test.fitsWithClusterLaunch);
+#else
+        EXPECT_EQ(guardAccepts, test.fitsAsWorkItems);
+#endif
+        EXPECT_EQ(solution->launchGridFits(problem, hardware), guardAccepts);
+
+        // For the record: LaunchLimits is another rule than the guard's.
+        Task task(hardware, problem, *solution);
+        std::cout << "launch guard " << (guardAccepts ? "accepts" : "refuses") << ", LaunchLimits "
+                  << (Predicates::Contraction::LaunchLimits()(task) ? "accepts" : "refuses") << ": "
+                  << test.name << std::endl;
+    }
+
+    // A split the problem asks for counts as the kernel's own does ("split by 4").
+    {
+        auto solution = makeLaunchSolution(0, kLaunchTile);
+        auto problem  = launchProblem(4210753);
+        EXPECT_TRUE(solution->launchGridFits(problem, hardware));
+        problem.setParams().setGSU(4);
+        EXPECT_FALSE(solution->launchGridFits(problem, hardware));
+    }
+
+    // An automatic split is the one the launch computes. Whatever it is, a grid that is
+    // too large without it stays too large.
+    {
+        auto solution                      = makeLaunchSolution(0, kLaunchTile);
+        solution->sizeMapping.globalSplitU = -1;
+        EXPECT_FALSE(solution->launchGridFits(launchProblem(kLargestBatch + 1), hardware));
+        EXPECT_TRUE(solution->launchGridFits(launchProblem(kLargestBatch), hardware));
+    }
+
+    // What the launch decides for itself is never refused here.
+    {
+        auto solution = makeLaunchSolution(0, kLaunchTile);
+        auto problem  = launchProblem(kLargestBatch + 1);
+        ASSERT_FALSE(solution->launchGridFits(problem, hardware));
+        problem.setA2AStagingKeep(true);
+        EXPECT_TRUE(solution->launchGridFits(problem, hardware));
+        problem.setA2AStagingKeep(false);
+        solution->sizeMapping.clusterDim = {2, 0, 1};
+        EXPECT_TRUE(solution->launchGridFits(problem, hardware));
+        solution->sizeMapping.clusterDim = {0, 1, 1};
+        EXPECT_FALSE(solution->launchGridFits(problem, hardware));
+        solution->sizeMapping.clusterDim = {1, 1, 1};
+        setPersistent(solution, true);
+        EXPECT_TRUE(solution->launchGridFits(problem, hardware));
+    }
 }
