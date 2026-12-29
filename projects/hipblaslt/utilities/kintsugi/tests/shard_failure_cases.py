@@ -97,7 +97,7 @@ def _hold(steer, mark, mine, deaf=False):
     while why is None:
         if any(os.path.exists(file) for file in files):
             why = "released"
-        elif driver._stopped() and not deaf:
+        elif not deaf and driver._stopped():
             why = "stopped"
         elif os.getppid() != parent:
             why = "orphaned"
@@ -140,15 +140,20 @@ def _watched(steer, mark, mine):
         time.sleep(0.02)
 
 
-def _trespassing(path):
+def _trespassing(steer, path):
     """Make the stub's synthesis in this process write the file ``path`` first: under the
-    guard of its library, as a mistaken path in a real synthesis would be."""
+    guard of its library, as a mistaken path in a real synthesis would be. A note says
+    what the write did (``trespasses``)."""
     plain = harness.synthesize
 
     def synthesize(*arguments, **options):
-        with contextlib.suppress(OSError):  # a guard that denies it raises
+        denied = None
+        try:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(PLANTED)
+        except OSError as error:  # a guard that denies it raises
+            denied = type(error).__name__
+        _note(steer, f"trespass-{os.getpid()}", {"file": str(path), "denied": denied})
         return plain(*arguments, **options)
 
     harness.synthesize = synthesize
@@ -251,7 +256,7 @@ def worker(arch, label, layout, out_dir, deny, options):
         stub["failures"] = dict(stub.get("failures") or {}, **{name: "die"})
         os.environ[harness.STUB_ENV] = json.dumps(stub)  # of this process only
     if name in steer.get("trespass_first", ()) and _first(steer, f"trespassed-{label}-{layout}"):
-        _trespassing(Path(out_dir, driver.slug(label), f"{MARK}.txt"))
+        _trespassing(steer, Path(out_dir, driver.slug(label), f"{MARK}.txt"))
     if stage and (label, layout) in harness.WAITS:
         # The stub waits for another library's mark, which no private stage ever gets.
         awaited = harness.WAITS[label, layout]
@@ -331,6 +336,18 @@ def lost(directory):
     """The files, by their names in the job, whose write was made and answered with an
     error (``lost``)."""
     return [note["file"] for note in _notes(directory, "lost")]
+
+
+def trespasses(directory):
+    """A note per write a library tried in the job outside its stage: ``denied`` is the
+    error it got, None if the file was written."""
+    return _notes(directory, "trespass")
+
+
+def pauses(directory):
+    """A note per process that waits before it writes a file (``pause``): ``file`` is that
+    file's name in the job."""
+    return _notes(directory, "paused")
 
 
 def stalled(directory):
@@ -458,9 +475,47 @@ def _environment(cpus, steer, extra):
     return environment
 
 
+class _Kept(subprocess.Popen):
+    """A process whose end is read without taking it out of the process table: until
+    ``kill`` has ended its session, its number cannot become another session's."""
+
+    _ended = _swept = None
+
+    def poll(self):
+        if self._ended is None:
+            with contextlib.suppress(ChildProcessError):
+                found = os.waitid(os.P_PID, self.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT)
+                if found is not None:
+                    killed = found.si_code in (os.CLD_KILLED, os.CLD_DUMPED)
+                    self._ended = -found.si_status if killed else found.si_status
+        return self._ended
+
+    def wait(self, timeout=None):
+        deadline = None if timeout is None else time.monotonic() + timeout
+        while self.poll() is None:
+            if deadline is not None and time.monotonic() > deadline:
+                raise subprocess.TimeoutExpired(self.args, timeout)
+            time.sleep(0.02)
+        return self._ended
+
+    @property
+    def returncode(self):
+        return self._ended
+
+    @returncode.setter
+    def returncode(self, value):
+        """Set by ``subprocess``, which this class does not ask how the process ended."""
+
+    def reap(self):
+        """Take the process, which ended, out of the process table."""
+        with contextlib.suppress(ChildProcessError):
+            os.waitpid(self.pid, 0)
+        self._swept = True
+
+
 def _run(command, environment, log):
     with open(log or os.devnull, "ab") as output:
-        return subprocess.Popen(
+        return _Kept(
             [sys.executable, "-m", MODULE, *command],
             env=environment,
             stdin=subprocess.DEVNULL,
@@ -520,20 +575,37 @@ def alive(pid):
     return bool(status) and status[0] != "Z"
 
 
+def _killed(pid, session):
+    """Kill the process ``pid`` if it is of ``session``: through a descriptor of that
+    process, so that the signal cannot reach another one that got its number meanwhile."""
+    try:
+        descriptor = os.pidfd_open(pid)
+    except OSError:
+        return  # gone
+    try:
+        if (_stat(pid) or [None] * 4)[3] == session:
+            signal.pidfd_send_signal(descriptor, signal.SIGKILL)
+    except OSError:
+        pass  # gone meanwhile
+    finally:
+        os.close(descriptor)
+
+
 def kill(process):
-    """End a process started here with everything of its session, as a host that dies does."""
+    """End a process started here with everything of its session, as a host that dies
+    does. The process leaves the process table last: while it is there its number names
+    no other session, so every process of that session is one of its own."""
+    if process._swept:
+        return  # ended here before: its number may be another session's by now
 
     def swept():
-        ended, found = process.poll() is not None, members(process.pid)
-        if ended and process.pid in found:
-            return True  # its number is another session's by now: nothing of this one is left
+        found = members(process.pid)
         for pid in found:
-            if (_stat(pid) or [None] * 4)[3] == process.pid:  # still of this session
-                with contextlib.suppress(ProcessLookupError, PermissionError):
-                    os.kill(pid, signal.SIGKILL)
-        return not found and ended
+            _killed(pid, process.pid)
+        return not found and process.poll() is not None
 
     until(swept, f"the session of process {process.pid} to end", 60)
+    process.reap()
 
 
 def until(condition, what, timeout=120.0):
@@ -610,6 +682,25 @@ GARBLE = {
 PIPE = "a pipe"  # in place of the file: who opens it to read waits for a writer
 
 
+class _Nothing:
+    """What ``os.scandir`` gives of a directory that holds nothing."""
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        raise StopIteration
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *error):
+        return False
+
+    def close(self):
+        pass
+
+
 def _inject(patch, host, steer, job=None):
     """Make this process the host ``STEER["host"]`` describes.
 
@@ -630,7 +721,8 @@ def _inject(patch, host, steer, job=None):
     the shard directory that finds nothing is remembered, and answered from memory, until
     this process itself changes that directory, as the client of a network filesystem does
     (``_remember``); ``lookups``: such a lookup is only noted. ``pause``: ``[file,
-    release]``, this process writes the file of that name in the job only once the file
+    release]``, this process writes the file of that name in the job (with a name that
+    ends in ``/``: the first file it writes in that directory) only once the file
     ``release`` exists. ``manifest: "real"``: the manifest is the one ``shards.manifest``
     computes, with fixed digests for what the stub does not have, and ``reads`` gives what
     this host reads instead of its own Python version, NumPy version, CPU model or package
@@ -649,7 +741,18 @@ def _inject(patch, host, steer, job=None):
                         return []
             return plain_listdir(path)
 
+        plain_scandir = os.scandir
+
+        def scandir(path="."):
+            if isinstance(path, (str, os.PathLike)):
+                found = Path(path)
+                faulty = host["stale"].get(found.name) and found.parent.name == shards.DIRECTORY
+                if faulty and not listdir(path):
+                    return _Nothing()
+            return plain_scandir(path)
+
         patch.setattr(os, "listdir", listdir)
+        patch.setattr(os, "scandir", scandir)
     if host.get("garble"):
         from kintsugi import schema
 
@@ -744,11 +847,15 @@ def _inject(patch, host, steer, job=None):
 
         held, release = host["pause"]
         late_write, late_bytes = schema.atomic_write, Path.write_bytes
-        written = Path(os.path.abspath(job)) / held
+        root, first = Path(os.path.abspath(job)), []
+        written = root / held
 
         def wait(path):
-            if Path(os.path.abspath(path)) == written:
-                _note(steer, f"paused-{os.getpid()}", {"file": held, "pid": os.getpid()})
+            found = Path(os.path.abspath(path))
+            if found == written or (held.endswith("/") and found.parent == written and not first):
+                first.append(found)
+                name = found.relative_to(root).as_posix()
+                _note(steer, f"paused-{os.getpid()}", {"file": name, "pid": os.getpid()})
                 deadline = time.monotonic() + HOLD_S
                 while not os.path.exists(release) and time.monotonic() < deadline:
                     time.sleep(0.02)
