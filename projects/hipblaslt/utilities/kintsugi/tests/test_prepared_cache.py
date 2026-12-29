@@ -387,11 +387,20 @@ def test_prepare_publishes_no_entry_that_could_not_stand_in_for_the_probes(targe
     target.keys["source"] = "another tree"
     target.verdicts["TT"] = FAILED
     fresh(monkeypatch)
-    before = kinds(target.cache)
+    before, held = kinds(target.cache), snapshot(target.cache)
     report = coverage.prepare(ARCH)
     assert report["complete"] is False
     assert states(report) == {"matrix": "missing", "variants": "written", f"mx {LABEL}": "written"}
     assert kinds(target.cache) == sorted([*before, "mx", "variants"])
+    # Nor is such a matrix taken where an earlier build left it in the cache.
+    fresh(monkeypatch)
+    failing = coverage.matrix(ARCH)
+    stored = next(path for path in target.cache.glob("matrix-*.json") if path.name not in held)
+    assert failing[0]["status"] == "error" and stored.is_file()
+    fresh(monkeypatch)
+    report = coverage.prepare(ARCH)
+    assert report["complete"] is False and states(report)["matrix"] == "failed"
+    stored.unlink()
     target.verdicts.clear()
     fresh(monkeypatch)
     report = coverage.prepare(ARCH)

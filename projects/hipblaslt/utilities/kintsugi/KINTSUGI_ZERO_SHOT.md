@@ -265,7 +265,8 @@ hand.
   guard with the rules of a build's session, and writes nothing while it probes. Once the probes have
   ended without a read that the guard refused, it publishes each missing entry whole, reads it back as a
   build would, and exits 0 only if every entry is there and equal to what was probed. A matrix or a
-  type's MX cases with a tool failure are not published, and after a refused read nothing is. With
+  type's MX cases with a tool failure are not published (a matrix with one that the cache already holds
+  is reported, since every build would keep it), and after a refused read nothing is. With
   `--read-only-cache` (`coverage.set_cache_dir(path, read_only=True)`) a build reads the entries and
   creates or replaces nothing in the directory, not even the directory: what the cache does not hold it
   names in its progress, probes for itself and does not keep, and the MX probe processes it starts are

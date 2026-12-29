@@ -1430,10 +1430,11 @@ def prepare(arch, workers=1, progress=None):
     ``{"name", "file", "rows", "state"}`` with the state ``kept`` (the cache held it: taken
     on its key, digest and shape, not probed again), ``written``, ``missing`` (not
     published: a tool failure among its verdicts, rows that do not survive the encoding, a
-    directory that cannot be written) or ``differs`` (it reads back, but not as it was
-    probed here). ``complete``: every entry is kept or written, so a build that reads this
-    cache probes none of them and plans from the same rows. ``workers``: the processes
-    that probe at one time.
+    directory that cannot be written), ``failed`` (the cache holds a matrix with a tool
+    failure, which every build would keep: remove the file) or ``differs`` (it reads back,
+    but not as it was probed here). ``complete``: every entry is kept or written, so a
+    build that reads this cache probes none of them and plans from the same rows.
+    ``workers``: the processes that probe at one time.
 
     CoverageError without a cache directory this process may write, without a key for
     ``arch``, and when the guard refused a read during the call: nothing this call
@@ -1488,20 +1489,24 @@ def prepare(arch, workers=1, progress=None):
     entries, published = [], []
     for name, rows in probed.items():
         path, key, read = held(name)
+        # A tool failure is no fact about the target: a matrix that holds one is not for
+        # builds to keep (the MX cases of a type with one are never stored, ``mx._store``).
+        failed = name == "matrix" and any(
+            verdict["status"] == "error" for row in rows for verdict in row["layouts"].values()
+        )
         state = "kept"
-        if read is None:
-            # A tool failure is no fact about the target: such a matrix is probed again.
-            failed = name == "matrix" and any(
-                verdict["status"] == "error" for row in rows for verdict in row["layouts"].values()
-            )
-            published.append(path)
+        if read is None and not failed:
             if name.startswith("mx "):
                 mx._store(arch, name[3:], *rows)
-            elif not failed:
+            else:
                 _cache_store(path, name, key, rows)
             read, state = held(name)[2], "written"
+            if read is not None:
+                published.append(path)
         if read is None:
             state = "missing"
+        elif failed:
+            state = "failed"
         elif not _read_back(rows, read):
             state = "differs"
         count = len(rows[0] if name.startswith("mx ") else rows)
