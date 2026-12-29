@@ -673,6 +673,12 @@ namespace TensileLite
         // Always true for other kernels.
         bool                 clusterLaunchGridFits(Problem const&  problem,
                                                    Hardware const& hardware) const;
+        // False only when the launch guard (hip::SolutionAdapter::launchKernel) would
+        // refuse the grid that generateSingleCall launches for this problem. True for
+        // everything this cannot say that of: a persistent kernel (its grid is resolved
+        // at launch), a handwritten kernel (it builds its own), an A2AGemm staging-keep
+        // launch, and a grid that cannot be computed.
+        bool                 launchGridFits(Problem const& problem, Hardware const& hardware) const;
         origami::reduction_t getSKReduction(Problem const& problem, Hardware const& hardware) const;
         size_t               getSKGrid(Problem const&       problem,
                                        Hardware const&      hardware,
@@ -1206,6 +1212,10 @@ namespace TensileLite
                                          Hardware const*             hardware,
                                          int32_t                     autoWGM) const;
         uint32_t calculateAutoGSU(Problem const& problem, Hardware const* hardware) const;
+        // The same value. `report` off leaves out the TENSILE_AUTO_GSU_ALGO trace, for a
+        // caller that only probes.
+        uint32_t
+            calculateAutoGSU(Problem const& problem, Hardware const* hardware, bool report) const;
 
         double calculateDimensionM(Problem const&  problem) const;
         double calculateDimensionN(Problem const&  problem) const;
