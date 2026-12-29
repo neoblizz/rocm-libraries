@@ -774,7 +774,9 @@ def test_a_listener_that_fails_is_dropped_and_the_job_goes_on(tmp_path):
         job.progress("two")
         return {"outcome": "accepted"}
 
-    job = jobs.Jobs(tmp_path).start("library", talks, wait=30, listener=gone).describe()
+    job = jobs.Jobs(tmp_path).start("library", talks, wait=30, listener=gone)
+    job.detach(gone)  # as the tool does when its request ends: the listener is gone already
+    job = job.describe()
     assert job["state"] == "succeeded" and heard == ["one"]
     assert [item["message"] for item in job["progress"]] == ["one", "two"]
 
@@ -1268,6 +1270,11 @@ def test_three_modes_end_to_end_over_stdio(tmp_path, root):
         capabilities = client.tool("kintsugi_capabilities")
         assert capabilities["tensilelite_loader"]["available"] is True
         assert capabilities["backends"]["auto"]["resolves_to"] == "roofline"
+        # The list a client reads states the wait this server was started with.
+        listed = client.request("tools/list")["result"]["tools"]
+        starter = next(tool for tool in listed if tool["name"] == "kintsugi_build_library")
+        waits = starter["inputSchema"]["properties"]["wait_seconds"]["description"]
+        assert waits.endswith("(default 1)")
 
         # Mode 3: a complete Origami library from plain English, within its budget, no GPU.
         parsed = client.tool("kintsugi_parse_request", description=LIBRARY_REQUEST)
