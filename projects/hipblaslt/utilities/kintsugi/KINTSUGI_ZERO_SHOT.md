@@ -1972,7 +1972,7 @@ against 1–12 in the 12-25 baseline.
     efficiency 0.806303 → 0.819870 and routing worst throughput loss 0.767837 → 0.724548. Run 7 fp32 NT used
     15 bands. Run 8 used none.
   - **Caveat:** the runtime's AI includes beta, so with beta ≠ 0 a size near a band edge can route to the
-    neighbouring band. The dispatch replays (`dispatched_train` on train; `regret_on` on the unseen,
+    neighbouring band. The dispatch replays (`dispatched_train` on train; `loss_on` on the unseen,
     worst-case and final test sizes) admit a kernel only inside its band, as the emitted library does.
     The routing sizes go through neither: `choose_bands` routes them by each candidate partition and
     compares that with the unbanded order (`fallback_at_routing_sizes`). The best-member reference ignores the
@@ -2063,7 +2063,7 @@ zero such misses there. Separate dense and local totals would make this explicit
 
 For round r = 0 … `extra_rounds` (default 4, so at most 5 rounds):
 
-1. **Unseen throughput loss** (`regret_on`) uses the kernel the runtime dispatches (`picks`), recorded
+1. **Unseen throughput loss** (`loss_on`) uses the kernel the runtime dispatches (`picks`), recorded
    next to the best-member throughput loss (`unseen_loss_best_member`). Their per-size difference is the
    **dispatch loss** (§3.7).
    - **[changed by `cf0ead3`]** the MI selection check originally used best-member throughput loss, which overstated quality wherever
@@ -2116,12 +2116,12 @@ For round r = 0 … `extra_rounds` (default 4, so at most 5 rounds):
    | Label | Condition |
    |---|---|
    | `round check passed` | The round's check passes |
-   | `resource cutoff: hole rounds exhausted (certificate fails)` | Last round reached |
-   | `no progress: adversarial worst regret flat for 2 rounds` | From round 2: over the last three worst-case throughput losses a₀, a₁, a₂, stop if min(a₁, a₂) > a₀ − 1e-3 (fixed constant, not `flat`) |
-   | `stalled: hole-targeted search found no new kernel` | No new kernel and an unchanged shortlist |
+   | `round limit reached: failing sizes remain` | Last round reached |
+   | `no progress: the worst-case loss did not fall in 2 rounds` | From round 2: over the last three worst-case throughput losses a₀, a₁, a₂, stop if min(a₁, a₂) > a₀ − 1e-3 (fixed constant, not `min_gain`) |
+   | `stalled: the search found no new kernel for the failing sizes` | No new kernel and an unchanged shortlist |
 
 6. **Feedback:**
-   - Build `dedupe(unservable_holes[:32] + holes)` minus train (unservable: uncovered or unscored),
+   - Build `dedupe(unservable_sizes[:32] + above_limit)` minus train (unservable: uncovered or unscored),
      truncated to `32 + (64 − min(32, #unservable))`. The sizes fed back are recorded per round as
      `feedback_sizes`.
      - That is at most 64 sizes when at least 32 are unservable, and at most 96 when none are; these are
