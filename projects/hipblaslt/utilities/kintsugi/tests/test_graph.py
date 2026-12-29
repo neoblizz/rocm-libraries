@@ -277,10 +277,14 @@ def test_split_workspace_guard_matches_the_runtime_cap():
     assert failed["limit"] == SPLIT_WORKSPACE_LIMIT and "1024 MiB" in failed["reason"]
     assert record_of(graph, large)["status"] == "blocked"
     assert trace_of(graph, removal)["split-workspace"]["observed"] == 0
+
+
+def test_split_workspace_limit_is_the_cap_the_library_compiles_in():
     header = HIPBLASLT / "tensilelite/include/Tensile/ContractionTaskPredicates.hpp"
-    if header.is_file():
-        define = re.search(r"#define MAX_GSU_WORKSPACE_SIZE (.+)", header.read_text()).group(1)
-        assert math.prod(int(factor) for factor in define.split("*")) == SPLIT_WORKSPACE_LIMIT
+    if not header.is_file():
+        pytest.skip(f"requires the hipBLASLt source {header.name}")
+    define = re.search(r"#define MAX_GSU_WORKSPACE_SIZE (.+)", header.read_text()).group(1)
+    assert math.prod(int(factor) for factor in define.split("*")) == SPLIT_WORKSPACE_LIMIT
 
 
 def test_workspace_guard_needs_the_bytes_per_element():
@@ -347,6 +351,26 @@ def test_launch_geometry_follows_the_solution_name():
     assert graph["source"]["compute_units"] == dict(value=32, source="plan")
     formulas = {item["id"]: item for item in graph["constraints"] if item["kind"] == "derived"}
     assert formulas["derived:grid_occupancy"]["formula"] == "workgroups / compute units"
+    # An automatic split that no edit of the row resolves leaves what depends on it unknown.
+    remapped = edit(
+        0,
+        parameter=NON_DIRECTIONAL,
+        before=8,
+        after=1,
+        rows=1000,
+        solution_name=NAME.replace("_GSU1_", "_GSUn1_"),
+    )
+    launch = by_id(build_graph(report_for(remapped))["nodes"])["problem:0"]["launch"]
+    assert launch == {
+        "tiles": [8, 1],
+        "tile_grid": 8,
+        "split": None,
+        "workgroups": None,
+        "grid_occupancy": None,
+        "summation_loops": None,
+        "depth_loops": 32.0,
+        "partial_tiles": [True, False],
+    }
 
 
 def test_transposed_output_swaps_the_tile_grid():
@@ -355,6 +379,17 @@ def test_transposed_output_swaps_the_tile_grid():
     report = report_for(proposal, include_additions=True)
     report["problem_type"]["Index01B"] = 0
     assert by_id(build_graph(report)["nodes"])["problem:0"]["launch"]["tiles"] == [2, 16]
+
+
+def test_a_data_type_the_bench_cannot_name_gets_no_bench_arguments():
+    report = report_for(edit(0))
+    graph = build_graph(report)
+    assert graph["problem_type"]["bench"]["a_type"] == "f16_r"
+    assert by_id(graph["nodes"])["problem:0"]["bench_arguments"][:2] == ["-m", "16"]
+    report["problem_type"]["DataType"] = "C"  # complex: planned, and no hipblaslt-bench type
+    graph = build_graph(report)
+    assert graph["problem_type"]["DataType"] == "C" and graph["problem_type"]["bench"] is None
+    assert by_id(graph["nodes"])["problem:0"]["bench_arguments"] is None
 
 
 def test_measured_guards_replay_the_decision():
@@ -420,6 +455,17 @@ def test_noisy_launches_fail_the_convergence_guard():
         stopped["status"] == "fail"
         and stopped["reason"] == "1 of 10 timed launches did not converge"
     )
+
+
+def test_a_launch_that_failed_before_its_probe_names_no_installed_kernel():
+    proposal = edit(0)
+    report = report_for(proposal)
+    # As the runner records it: no probe answered, so there is no incumbent and no command.
+    untimed(report, proposal, "error", "bench exited 1").update(incumbent=None, commands={})
+    graph = build_graph(report)
+    assert record_of(graph, proposal)["status"] == "error"
+    assert record_of(graph, proposal)["measurement"]["installed_solution_index"] is None
+    assert by_id(graph["nodes"])["solution:0"]["installed_index"] is None
 
 
 def test_forecasts_are_compared_with_measurements_not_trusted():
@@ -497,8 +543,18 @@ def test_rows_the_planner_refused_keep_their_reasons():
                 "incumbent": "Missing SolutionUID",
             },
         ),
+        dict(
+            identity,
+            exact_index=4,
+            solution_index=4,
+            problem=dict(m=0, n=8, k=8, batch=1),
+            reasons={"problem": "Problem dimensions must be positive"},
+        ),
     ]
     graph = build_graph(report_for(proposal, unresolved=unresolved))
+    stop = edges(graph, "blocked_by", source="problem:4")[0]
+    assert stop["target"] == "constraint:problem-dimensions" and stop["rows"] == [4]
+    assert stop["reason"] == "Problem dimensions must be positive"
     stop = edges(graph, "blocked_by", source=f"parameter:1:{MAPPING}")[0]
     assert stop["target"] == "constraint:incumbent-value" and stop["rows"] == [1, 2]
     assert edges(graph, "blocked_by", source=f"parameter:3:{SPLIT}")[0]["target"] == (
@@ -509,6 +565,18 @@ def test_rows_the_planner_refused_keep_their_reasons():
     assert blockers["constraint:incumbent-value"]["blocked"] == 2
     assert blockers["constraint:incumbent-value"]["sources"] == [f"parameter:1:{MAPPING}"]
     assert by_id(graph["nodes"])["solution:1"]["rows"] == [1, 2]
+
+
+def test_kernels_the_planner_found_equivalent_name_each_other():
+    plan = candidates(edit(0), edit(1, solution_id="0uOther"), edit(2, solution_id="0uThird"))
+    plan["equivalence"] = [
+        dict(level="active_signature", members=["0uExample", "0uOther"]),
+        dict(level="code_object", members=["0uThird"]),  # a group of one says nothing
+    ]
+    nodes = by_id(build_graph(prioritize(plan, predictions(plan)))["nodes"])
+    assert nodes["solution:0"]["equivalent"] == ["0uOther"]
+    assert nodes["solution:1"]["equivalent"] == ["0uExample"]
+    assert nodes["solution:2"]["equivalent"] == []
 
 
 def test_previews_are_never_counted_as_wins(tmp_path):
@@ -577,6 +645,15 @@ def test_every_command_is_accepted_by_the_command_line():
     assert queue.include_additions and queue.limit == 2 and queue.target == [f"{MAPPING}=4"]
     assert str(arguments(commands["export"]["argv"][3:]).report[0]) == "saved report.json"
     assert graph["summary_index"]["next_edits"][0]["command"].startswith("measure:")
+    # Two targets of one parameter cannot be replanned with one --target: the queue names
+    # none, and each edit's own command still names its own.
+    halved = edit(3, parameter=NON_DIRECTIONAL, before=8, after=2)
+    graph = build_graph(report_for(retargeted, halved))
+    commands = by_id(graph["runnable_commands"])
+    assert arguments(commands["measure"]["argv"][3:]).target == []
+    for proposal, target in ((retargeted, 4), (halved, 2)):
+        measure = commands[record_of(graph, proposal)["commands"]["measure"]]
+        assert arguments(measure["argv"][3:]).target == [f"{MAPPING}={target}"]
 
 
 LOGIC_YAML = """\
@@ -649,9 +726,15 @@ def test_logic_file_adds_stored_state_and_silent_rows(tmp_path, monkeypatch):
     assert table["compute_units"] == 8 and table["exact"] == [
         (dict(m=1, n=2, batch=3, k=4), 0, 1.5)
     ]
-    for text in ("- not logic\n", "Solutions: 3\n", "a: [unclosed\n"):
+    for text, message in (
+        ("- not logic\n", "expected TensileLite library logic"),
+        ("Solutions: 3\n", "expected TensileLite library logic"),
+        ("a: [unclosed\n", "invalid YAML"),
+        ("Solutions: [3]\n", "expected solution mappings"),
+        ("Solutions: []\nExactLogic: [[16, 64, 1]]\n", "invalid ExactLogic row"),
+    ):
         listed.write_text(text)
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=message):
             read_logic(listed)
 
 
@@ -678,7 +761,7 @@ def test_several_reports_keep_separate_graphs(tmp_path, capsys):
     assert [len(graph["edits"]) for graph in graphs] == [1, 2]
     assert [graph["source"]["report_path"] for graph in graphs] == ["a.json", "b.json"]
     assert {graph["title"] for graph in graphs} == {"Both"}
-    with pytest.raises(SchemaError):
+    with pytest.raises(SchemaError, match="expected at least one Kintsugi report"):
         build_graphs([])
     paths = []
     for name, report in (("a.json", first), ("b.json", second)):
@@ -715,6 +798,9 @@ def test_bundled_example_builds_a_graph():
         dict(reason="This example kernel does not support the requested mapping.", count=1)
     ]
     assert all(arguments(command["argv"][3:]) for command in graph["runnable_commands"])
+    # Each command is one the command line knows: replan, replay the structure, or run.
+    parsed = {arguments(command["argv"][3:]).command for command in graph["runnable_commands"]}
+    assert parsed == {"candidates", "structure", "run"}
 
 
 def test_every_runtime_edit_names_the_evidence_it_rests_on():
@@ -1354,3 +1440,7 @@ def test_structure_plan_must_match_the_report(structural):
         )["runnable_commands"]
     )
     assert "--no-structure" not in full["graph"]["argv"] and "--logic" in full["graph"]["argv"]
+    # Without the logic file, a kernel of the plan that the report never names is not drawn.
+    partial = build_graph(report_for(edit(0)), structure=structural.plan)
+    assert "solution:1" not in by_id(partial["nodes"])
+    assert partial["source"]["structure"]["kernels"] == 1
