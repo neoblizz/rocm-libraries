@@ -528,7 +528,8 @@ def test_client_builds_polls_and_calls_the_later_tools(tmp_path):
     assert run.saved("build-result.json") == COMPLETE["document"]
     assert run.saved("kintsugi_freeze_check.json") == {"verified": True}
     assert run.saved("kintsugi_challenge_sizes.json") == {**JOB, "cases": 16}
-    for line in ("progress: started", "job library-1: running", "result: COMPLETE"):
+    # The job's first line stands alone; a poll's line starts with its time.
+    for line in ("progress: started", "\njob library-1: running\n", "result: COMPLETE"):
         assert line in run.stdout
     transcript = run.transcript()
     assert {m["dir"] for m in transcript} == {"client->server", "server->client", "meta"}
@@ -602,6 +603,14 @@ def test_client_says_that_a_request_is_not_ready(tmp_path):
     assert lines[at + 1 : at + 3] == ["kintsugi_parse_request: the server asks:", "  - Which type?"]
 
 
+def test_client_calls_a_request_ready_to_build_only_when_it_builds_it(tmp_path):
+    """A request the server is ready to serve with another tool is not this client's to build."""
+    other = {"ready": True, "mode": "analytical", "next_tool": "kintsugi_optimize_gemm"}
+    run = Run(tmp_path, kintsugi_parse_request=[{"document": other}])
+    assert run.status == 1 and "ready to build" not in run.stdout
+    assert "this client builds libraries only" in run.stdout
+
+
 TABLE = [
     "gfxX: 1 of 2 libraries built (0 passed the selection check), 1 failed; 4 kernels",
     "data type     NN       NT",
@@ -617,7 +626,7 @@ def test_client_prints_the_support_table_then_how_the_job_ended(tmp_path):
     lines = run.stdout.splitlines()
     end = lines.index("result: INCOMPLETE: one failed")
     assert lines[end - len(TABLE) : end] == TABLE
-    assert lines[end - len(TABLE) - 1].endswith(" job library-1: incomplete")  # the last poll
+    assert " job library-1: incomplete" in lines[end - len(TABLE) - 1]  # the last poll
     assert run.status == 1 and run.saved("build-result.json") == document
 
 
@@ -653,7 +662,7 @@ def test_client_prints_no_table_for_a_record_without_its_text(tmp_path, result):
     run = Run(tmp_path, kintsugi_job=[{"document": document, "verdict": "COMPLETE"}])
     lines = run.stdout.splitlines()
     assert run.status == 0, run.stderr
-    assert lines[lines.index("result: COMPLETE") - 1].endswith(" job library-1: succeeded")
+    assert " job library-1: succeeded" in lines[lines.index("result: COMPLETE") - 1]
 
 
 @pytest.mark.parametrize(
@@ -803,7 +812,7 @@ STUCK = {"code": -32603, "message": "stuck"}
         (
             {"kintsugi_job": [{"reply": {"id": 99, "result": {"content": []}}}]},
             0,
-            "job library-1: running",
+            "\njob library-1: running\n",
             "tools/call: not an answer to request 6",
         ),
         ({"kintsugi_job": [{"reply": {"id": "same"}}]}, 0, "", "not an answer to request 6"),
@@ -834,7 +843,12 @@ STUCK = {"code": -32603, "message": "stuck"}
             "kintsugi_capabilities failed",
         ),
         # No server, or a line that is no message.
-        ({"kintsugi_job": [{"exit": 3}]}, 3, "job library-1: running", "no reply to tools/call"),
+        (
+            {"kintsugi_job": [{"exit": 3}]},
+            3,
+            "\njob library-1: running\n",
+            "no reply to tools/call",
+        ),
         ({"kintsugi_job": [{"line": "a diagnostic"}]}, 0, "", "not a message: 'a diagnostic"),
         # An answer about another job, or an error flag on a job that did not fail.
         (

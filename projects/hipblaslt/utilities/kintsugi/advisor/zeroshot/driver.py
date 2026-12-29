@@ -703,8 +703,8 @@ def build_all(
     workers = budget.workers(count, workers)
     counted = support_module.counted
     progress(
-        f"building {counted(count, 'library', 'libraries')} for "
-        f"{counted(len(served), 'data type')} on {arch} ({len(mx_tasks)} of them for MX cases) "
+        f"building {counted(count, 'library', 'libraries')} ({len(mx_tasks)} of them for MX "
+        f"cases) for {counted(len(served), 'data type')} on {arch} "
         f"with {counted(workers, 'worker process', 'worker processes')}: "
         + ", ".join(v["type"] for v in served)
     )

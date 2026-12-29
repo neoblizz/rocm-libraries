@@ -108,7 +108,8 @@ def library_line(row):
         f"worst throughput loss on unseen sizes {loss:.1%}" if _number(loss) else None,
         f"{counted(above, 'size')} above the limit" if _number(above) else None,
     ]
-    check = "passed" if state == "passed" else "not passed"
+    passed = row.get("selection_check_passed", row.get("certificate_passes"))
+    check = {True: "passed", False: "not passed"}.get(passed, "not recorded")
     detail = ", ".join(filter(None, found))
     return (
         f"{name}: built, {counted(row.get('kernels') or 0, 'kernel')}; selection check {check}"

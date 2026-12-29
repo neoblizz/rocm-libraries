@@ -133,6 +133,8 @@ def test_the_cli_says_verified_only_when_the_freeze_verified(
     assert driver.main(["--arch", ARCH, "--out", str(out)]) == (0 if check == "verified" else 1)
     printed = capsys.readouterr().out.splitlines()[-1]
     assert printed.startswith(line.format(ARCH, out)), printed
+    # The line counts the libraries the table holds: the job has a row for each of the four.
+    assert len(results[0]["libraries"]) + len(results[0]["mx_libraries"]) == 4
     assert ("freeze verified" in printed) == (check == "verified")
     said = {
         "verified": "freeze verified",

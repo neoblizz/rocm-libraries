@@ -450,10 +450,9 @@ def _ask(what, questions):
 
 def _server(info):
     """``name version`` of the server's ``serverInfo``; anything else as the JSON it is."""
-    if isinstance(info, dict) and all(
-        isinstance(info.get(key), str) for key in ("name", "version")
-    ):
-        return f"{info['name']} {info['version']}"
+    words = [info.get(key) for key in ("name", "version")] if isinstance(info, dict) else []
+    if words and all(isinstance(word, str) and word.isprintable() for word in words):
+        return " ".join(words)
     return json.dumps(info)
 
 
@@ -511,16 +510,14 @@ def run(session, request, out, *, parse_only=False, poll=600.0, then=()):
     _save(out, RECORDS[PARSE], parsed.document)
     document = _object(parsed, PARSE)
     ready, mode, following = (document.get(key) for key in ("ready", "mode", "next_tool"))
-    if ready is True:
-        print(f"request: ready to build (mode {mode}, next tool {following})")
-    else:
-        print("request: not ready to build")
     if ready is not True:
+        print("request: not ready to build")
         asked = parsed.questions or _listed(document.get("questions"))
         return _ask(PARSE, asked or ["the request is not ready"])
     if mode != "library" or following != BUILD:
         print(f"{PARSE}: mode {mode}, next tool {following}: this client builds libraries only")
         return 1
+    print(f"request: ready to build (mode {mode}, next tool {following})")
     if parse_only:
         return 0
 

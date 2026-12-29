@@ -505,7 +505,6 @@ def test_the_cli_prints_the_table_and_ends_with_the_verdict(tmp_path, monkeypatc
         rf"(COMPLETE|CHECKS PASSED): 4 of 4 libraries built for {ARCH} in {re.escape(str(out))} \("
     )
     assert re.match(said, printed[-1]), printed[-1]
-    assert printed[-1].endswith(" s); freeze verified")
 
 
 @pytest.mark.parametrize(
@@ -536,6 +535,11 @@ def test_the_cli_prints_the_table_and_ends_with_the_verdict(tmp_path, monkeypatc
             library("a", "NT", 3, heldout_worst_regret=None, residual_holes=float("nan")),
             "a NT: built, 3 kernels; selection check not passed",
         ),
+        # A row without a selection check, as a record written before the check has it.
+        (
+            library("a", "NT", 3, passed=None),
+            "a NT: built, 3 kernels; selection check not recorded",
+        ),
         (
             library("a", "TT", outcome="failed", logic_file=None, error="KeyError: 'x'\nmore"),
             "a TT: failed: KeyError: 'x'",
@@ -555,7 +559,7 @@ def test_a_build_says_what_it_builds_and_how_each_library_ended(tmp_path, monkey
     said = []
     driver.build_all(ARCH, tmp_path / "job", progress=said.append)
     assert re.fullmatch(
-        rf"building 4 libraries for 1 data type on {ARCH} \(0 of them for MX cases\) with "
+        rf"building 4 libraries \(0 of them for MX cases\) for 1 data type on {ARCH} with "
         r"[1-9]\d* worker process(es)?: a",
         said[0],
     )
