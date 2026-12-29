@@ -58,7 +58,7 @@ def outcome(space, oracle):
         "inactive": dict(space.inactive),
         "seed_values": dict(space.seed_values),
         "companions": list(space.companions.items()),
-        "fragile": sorted(space.fragile, key=str),
+        "fragile": set(space.fragile),
         "counters": (oracle.derived, oracle.codegens),
         "cache": list(oracle.cache),
         "certificates": view(oracle.cache.values()),
@@ -391,7 +391,7 @@ def left_by(space, oracle):
     return {
         "census": json.dumps(space.census),
         "companions": list(space.companions.items()),
-        "fragile": sorted(space.fragile, key=str),
+        "fragile": set(space.fragile),
         "counters": (oracle.derived, oracle.codegens),
         "cache": list(oracle.cache),
         "certificates": view(oracle.cache.values()),
