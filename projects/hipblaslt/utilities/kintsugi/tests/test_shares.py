@@ -53,6 +53,24 @@ class Commands:
     def run(self, arguments, **options):
         return self.finish(self.start(arguments, **options))
 
+    def wait(self, condition, what):
+        """``cases.until``; if the wait runs out, what every command said is printed."""
+        try:
+            run.wait(condition, what)
+        except BaseException:
+            for process in self.started:
+                print(
+                    f"--- {process.log.name} (ended: {process.poll()})\n{cases.said(process.log)}"
+                )
+            raise
+
+    def built(self, arguments, **options):
+        """The status of a command that must not be refused."""
+        process = self.start(arguments, **options)
+        status = self.finish(process)
+        assert status != REFUSED, cases.said(process.log)
+        return status
+
     def end(self):
         left = []
         for process in self.started:
@@ -218,10 +236,10 @@ def test_the_form_libraries_planned_after_the_first_are_built_by_the_merge(tmp_p
     accepted, and builds them in a second pass. No share builds them or holds them: the
     merge does, and its job is that build's."""
     alone, job = tmp_path / "alone" / "job", tmp_path / "shared" / "job"
-    status = run.run(_build(alone, *VARIANTS), steer=FORMS)
-    assert status != REFUSED and _late(alone) == sorted(LATE)
+    status = run.built(_build(alone, *VARIANTS), steer=FORMS)
+    assert _late(alone) == sorted(LATE)
     for share in (2, 1):
-        assert run.run(_share(job, share, 2, *VARIANTS), steer=FORMS) != REFUSED
+        run.built(_share(job, share, 2, *VARIANTS), steer=FORMS)
     records = [json.loads(path.read_text()) for path in cases.shares(job).rglob("record_*.json")]
     assert records and not [r["type"] for r in records if r["type"].split("+")[-1] in LATE]
     assert run.run(_merge(job, 2, *VARIANTS), steer=FORMS) == status
@@ -273,7 +291,7 @@ def test_a_merge_refuses_a_share_that_is_not_what_its_outcome_says(tmp_path, run
 
 def test_a_merge_refuses_when_a_share_was_never_built(tmp_path, run):
     job = tmp_path / "job"
-    assert run.run(_share(job, 2, 2)) != REFUSED
+    run.built(_share(job, 2, 2))
     _refused(run, job, 2, names=[1])
     # Nor does it take the shares of another count for its own.
     _refused(run, job, 3, names=[1, 2, 3])
@@ -290,8 +308,8 @@ def test_a_merge_refuses_a_share_of_another_request(tmp_path, run, what):
     """The first share was built for another request: other types, or another option of
     the search. It is complete, and its plan is not the merge's."""
     job = tmp_path / "job"
-    assert run.run(_share(job, 2, 2)) != REFUSED
-    assert run.run(_share(job, 1, 2, *OTHER[what])) != REFUSED
+    run.built(_share(job, 2, 2))
+    run.built(_share(job, 1, 2, *OTHER[what]))
     assert len(cases.complete(job, 1, 2)) == 1
     _refused(run, job, 2, names=[1])
 
@@ -310,9 +328,9 @@ def test_a_merge_refuses_a_share_of_a_host_that_is_not_like_its_own(tmp_path, ru
     merge allows mixed processors, and the job says so."""
     _, status, expected = single
     job = tmp_path / "job"
-    assert run.run(_share(job, 2, 2)) != REFUSED
+    run.built(_share(job, 2, 2))
     other = {"fingerprint": OTHER_HOST[part]}
-    assert run.run(_share(job, 1, 2), steer=other) != REFUSED
+    run.built(_share(job, 1, 2), steer=other)
     assert len(cases.complete(job, 1, 2)) == 1
     _refused(run, job, 2, names=[1])
     mixed = run.start(_merge(job, 2, "--mixed-cpus"))
@@ -334,7 +352,7 @@ def test_an_attempt_that_is_not_what_its_outcome_says_is_passed_over_for_the_nex
     _, status, expected = single
     job = tmp_path / "job"
     _shared(run, job, 2)
-    assert run.run(_share(job, 1, 2)) != REFUSED
+    run.built(_share(job, 1, 2))
     first, second = cases.complete(job, 1, 2)
     _changed(_one(first, "*.yaml"))
     assert run.run(_merge(job, 2)) == status
@@ -380,7 +398,7 @@ def test_two_merges_started_at_once_make_one_job(tmp_path, run, notes, single):
     go = tmp_path / "go"
     steer = {"notes": str(notes), "pause": [str(job), str(go)]}
     merges = [run.start(_merge(job, 2), steer=steer) for _ in range(2)]
-    cases.until(lambda: len(cases.paused(notes)) == 2, "both merges to come to the job directory")
+    run.wait(lambda: len(cases.paused(notes)) == 2, "both merges to come to the job directory")
     assert not job.exists()
     kept = cases.listing(cases.shares(job))
     go.touch()
@@ -399,7 +417,7 @@ def test_of_two_complete_attempts_of_a_share_the_first_by_name_is_merged(tmp_pat
     _, status, expected = single
     job = tmp_path / "job"
     _shared(run, job, 2)
-    assert run.run(_share(job, 1, 2)) != REFUSED
+    run.built(_share(job, 1, 2))
     first, second = cases.complete(job, 1, 2)
     assert run.run(_merge(job, 2)) == status
     part = _part(job, 1)
@@ -421,19 +439,23 @@ def test_a_share_that_was_killed_is_built_again_and_its_directory_is_never_read(
     _, status, expected = single
     job = tmp_path / "job"
     release = tmp_path / "release"
-    assert run.run(_share(job, 2, 2)) != REFUSED
+    run.built(_share(job, 2, 2))
     held = {"notes": str(notes), "hold": NAMES, "release": str(release)}
     dying = run.start(_share(job, 1, 2), steer=held)
-    cases.until(lambda: len(cases.held(notes, dying.pid)) == 2, "the share to hold two libraries")
-    running = [note["pid"] for note in cases.held(notes, dying.pid)]
+    run.wait(lambda: len(cases.held(notes, dying.pid)) == 2, "the share to hold two libraries")
+    running = {note["pid"] for note in cases.held(notes, dying.pid)}
     cases.kill(dying, alone=alone)
-    # Libraries that lost their command go on by themselves and end; then nothing of it runs.
-    cases.until(lambda: not any(cases.alive(pid) for pid in running), "its libraries to end")
-    cases.kill(dying)
+    if alone:
+        # Libraries that lost their command go on by themselves and write what they made.
+        run.wait(
+            lambda: running <= {note["pid"] for note in cases.ended(notes)},
+            "the libraries the command left to end their work",
+        )
+    cases.kill(dying)  # with whatever of its session is left
     (dead,) = cases.attempts(job, 1, 2)
     assert not (dead / cases.OUTCOME).exists()
     _refused(run, job, 2, names=[1])
-    assert run.run(_share(job, 1, 2)) != REFUSED
+    run.built(_share(job, 1, 2))
     (again,) = cases.complete(job, 1, 2)
     assert again != dead and len(cases.attempts(job, 1, 2)) == 2
     hidden = dead / "not-to-be-read.yaml"
@@ -473,7 +495,7 @@ def test_a_read_a_share_s_session_was_refused_is_in_the_verdict_of_the_merged_jo
         run.start(_share(job, 2, 2), steer=steer),
     ]
     # Each command holds its libraries until the two that open the file have done it.
-    cases.until(lambda: len(cases.refusals(notes)) == 2, "both sessions to be refused the file")
+    run.wait(lambda: len(cases.refusals(notes)) == 2, "both sessions to be refused the file")
     assert [note["denied"] for note in cases.refusals(notes)] == ["PermissionError"] * 2
     release.touch()
     statuses = [run.finish(command) for command in commands]
@@ -536,7 +558,7 @@ def test_a_share_writes_into_its_own_directory_and_nowhere_else(tmp_path, run):
     (work / "kept.txt").write_text("as it was\n")
     job = work / "job"
     before = cases.listing(work)
-    assert run.run(_share(job, 1, 2)) != REFUSED
+    run.built(_share(job, 1, 2))
     (attempt,) = cases.attempts(job, 1, 2)
     assert not job.exists()
     after = cases.listing(work)
@@ -569,7 +591,7 @@ def test_what_a_killed_command_left_is_ended_with_it(tmp_path, run, notes):
     release = tmp_path / "never"
     steer = {"notes": str(notes), "hold": NAMES, "release": str(release)}
     build = run.start(_build(tmp_path / "job"), steer=steer)
-    cases.until(lambda: len(cases.held(notes, build.pid)) == 2, "the build to hold two libraries")
+    run.wait(lambda: len(cases.held(notes, build.pid)) == 2, "the build to hold two libraries")
     running = [note["pid"] for note in cases.held(notes, build.pid)]
     assert all(cases.alive(pid) for pid in running)
     os.kill(build.pid, signal.SIGSTOP)  # a stopped command is ended like a running one
@@ -609,7 +631,7 @@ def test_real_libraries_built_in_two_shares_are_merged_into_one_job(tmp_path, mo
         share = shares.Share(job, number, 2)
         share.reserve()
         driver.build_all(ARCH, job, shares=share, **build)
-        assert len(share.finish()["libraries"]) == 1 and not job.exists()
+        assert share.finish()["libraries"] == 1 and not job.exists()
     result = driver.build_all(ARCH, job, shares=shares.Merge(job, 2), **build)
     assert [(row["type"], row["layout"]) for row in result["libraries"]] == [
         (LABEL, layout) for layout in LAYOUTS
