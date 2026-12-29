@@ -255,11 +255,8 @@ def test_a_stated_field_the_build_ignores_is_a_question(tmp_path, monkeypatch, a
 
     # Every row is a field the parse tool takes too: the parse below is checked for each.
     assert set(arguments) <= set(TOOL_SCHEMAS["kintsugi_parse_request"]["properties"])
-    if set(arguments) <= set(TOOL_SCHEMAS["kintsugi_parse_request"]["properties"]):
-        parsed = server.handlers.call(
-            "kintsugi_parse_request", dict(ALL, mode="library", **arguments)
-        )
-        assert not parsed["ready"]
+    parsed = server.handlers.call("kintsugi_parse_request", dict(ALL, mode="library", **arguments))
+    assert not parsed["ready"]
 
 
 def test_a_layout_is_required_and_no_defaults_are_echoed(tmp_path, monkeypatch):
@@ -1963,6 +1960,9 @@ def test_a_job_that_published_no_library_was_never_frozen_and_gets_no_evaluation
     fakes.install(monkeypatch)
     frozen = build(server)
     assert frozen["state"] == "succeeded"
+    # What is replaced is the failed job's own directory under the test's, and no other build's.
+    assert tmp_path.resolve() in out.resolve().parents
+    assert out.resolve() != Path(frozen["result"]["out_dir"]).resolve()
     shutil.rmtree(out)
     shutil.copytree(frozen["result"]["out_dir"], out)
     check = server.handlers.call("kintsugi_freeze_check", known)
