@@ -75,8 +75,11 @@ def test_the_edits_of_a_row_are_measured_at_the_requests_workspace(tmp_path, mon
     )
     device = SimpleNamespace(id="0")
     for given in (4096, 0, None):
+        seen.clear()
         gpu._edits(Path("logic.yaml"), 0, tmp_path, "label", "bench", device, 3, None, print, given)
-        assert seen["workspace"] == given and seen["devices"] == "0"
+        assert seen["devices"] == "0"
+        # a request's workspace is passed on; without one the call is the one it always was
+        assert seen.get("workspace", "not passed") == ("not passed" if given is None else given)
     monkeypatch.undo()
     runs = []
 
