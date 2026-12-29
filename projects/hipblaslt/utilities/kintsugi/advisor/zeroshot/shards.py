@@ -1634,22 +1634,28 @@ class Coordinator:
                 "its directory does not answer"
             )
 
-    def owned(self):
-        """ShardError unless the job is still this coordinator's, by what its heartbeat file
-        holds now: asked before the build writes the job record."""
-        self._mine(True)
-
-    def finish(self, record=None):
-        """End this coordinator's heartbeat: its build wrote the job record (``record``, its
-        file), or will not. Until then a resume finds a coordinator at work. ShardError, and
-        the record removed, if another coordinator took the job over while it was written."""
+    def finish(self, record=None, data=None):
+        """End this coordinator's heartbeat, after writing the job record if one is given
+        (``record``: its file, which must not exist; ``data``: its bytes). Until then a
+        resume finds a coordinator at work. ShardError if another coordinator took the job
+        over: asked before the record is written and after it, and a record this one wrote
+        meanwhile is removed while it still holds these bytes; another's is never touched."""
         try:
             if record is not None:
                 self._mine(True)
-        except _Superseded:
-            with contextlib.suppress(OSError):
-                os.unlink(record)
-            raise
+                try:
+                    descriptor = os.open(record, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
+                except FileExistsError:
+                    raise _Superseded(f"{self.files.job} has another coordinator's job record")
+                with os.fdopen(descriptor, "wb") as output:
+                    output.write(data)
+                try:
+                    self._mine(True)
+                except _Superseded:
+                    with contextlib.suppress(OSError):
+                        if Path(record).read_bytes() == data:
+                            os.unlink(record)
+                    raise
         finally:
             self._state["stop"].set()
             if self._state["heart"] is not None:
@@ -1809,14 +1815,17 @@ class Coordinator:
             last = self._beats[host] = (None, read)
         lease_s = self.plan["lease_s"]
         name, dropped = f"{task.number}.{task.attempt}", False
-        if type(beat) is int and isinstance(live, list):
+        # A heartbeat read before the claim was says nothing of the attempt.
+        if type(beat) is int and isinstance(live, list) and read >= task.seen:
             if name in live:
                 task.unlisted = None
             elif task.unlisted is None:
                 task.unlisted = beat
             else:
                 dropped = beat >= task.unlisted + 2
-        quiet = time.monotonic() - max(task.seen, last[1]) > lease_s
+        # As of when the heartbeat was read: nothing is known of the host after that, and a
+        # step that publishes meanwhile can take longer than the lease.
+        quiet = read - max(task.seen, last[1]) > lease_s
         if not (quiet or dropped):
             return
         why = (

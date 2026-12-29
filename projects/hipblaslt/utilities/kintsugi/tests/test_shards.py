@@ -627,6 +627,27 @@ def test_a_coordinator_that_another_took_the_job_from_stops_without_closing_it(
         assert outcome["state"] == "dead" and "another coordinator took" in outcome["reason"]
 
 
+def test_a_coordinator_superseded_during_its_merge_writes_no_job_record(tmp_path, monkeypatch):
+    cases.install(monkeypatch, LABELS)
+    job = tmp_path / "shards" / "job"
+    report, pause = coverage.report, threading.Event()
+
+    def taken(*arguments, **options):
+        # What a coordinator that resumed the job elsewhere leaves, while this one merges.
+        path = job / "shards" / "coordinator.json"
+        other = dict(shards._document(path), token="coordinator-0123456789abcdef", beat=1)
+        while "kintsugi-shard-coordinator" in {thread.name for thread in threading.enumerate()}:
+            path.write_text(json.dumps(other))  # until this one's heartbeat has read it
+            pause.wait(0.05)
+        return report(*arguments, **options)
+
+    monkeypatch.setattr(coverage, "report", taken)
+    with pytest.raises(shards.ShardError, match="another coordinator took"):
+        cases.build(job, lease_s=4.0)
+    assert not (job / "zero-shot-job.json").exists()
+    assert shards._document(job / "shards" / "coordinator.json")["token"].endswith("abcdef")
+
+
 def test_two_builds_that_begin_at_once_in_one_directory_are_one(tmp_path, monkeypatch):
     cases.install(monkeypatch, LABELS)
     job = tmp_path / "shards" / "job"
