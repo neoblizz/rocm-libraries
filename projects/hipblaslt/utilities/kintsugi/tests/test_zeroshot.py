@@ -475,7 +475,7 @@ def test_certificate_fails_on_training_loss_with_clean_unseen():
         sizes_above_limit=0,
     )
     assert not verdict["passes"]
-    assert any(reason.startswith("train:") for reason in verdict["reasons"])
+    assert any(reason.startswith("train sizes:") for reason in verdict["reasons"])
 
 
 def test_certificate_fails_on_empty_splits_unserved_sizes_and_sizes_above_the_limit():

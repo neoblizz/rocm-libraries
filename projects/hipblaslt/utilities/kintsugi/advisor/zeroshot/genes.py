@@ -710,7 +710,9 @@ def model_coverage(fields, arch=None):
         else:
             bad.append(name)
     if bad:
-        raise Unclassified(f"the cost model reads fields that are neither a gene nor pinned: {bad}")
+        raise Unclassified(
+            f"the cost model reads fields that are neither searched nor pinned: {bad}"
+        )
     return out
 
 

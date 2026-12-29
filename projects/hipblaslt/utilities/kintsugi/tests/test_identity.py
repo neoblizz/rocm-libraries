@@ -492,7 +492,7 @@ def _rejection(root, job):
         (_row, [(JOB, "b NT", "libraries[1].unseen_worst_loss")]),
         (_derivation_counter, [(SECOND, "b NT", "timing.total.derivations")]),
         (_scorer_calls, [(SECOND, "b NT", "timing.stages[-1].scorer_calls")]),
-        (_genome, [(SECOND, "b NT", "kernels[2].genome.b")]),
+        (_genome, [(SECOND, "b NT", "kernels[2].searched_parameters.b")]),
         (
             _source_hash,
             [(FROZEN, None, "provenance.sources.sha256"), (JOB, None, "provenance.sources.sha256")],

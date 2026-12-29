@@ -255,8 +255,8 @@ def test_final_test_is_evaluated_once_and_fails_the_certificate(monkeypatch):
     assert any("worst" in reason for reason in result["reasons"])
     assert set(result) == {
         "sizes",
-        "worst",
-        "p95",
+        "worst_loss",
+        "p95_loss",
         "unserved",
         "uncovered",
         "missing_scores",
@@ -447,7 +447,11 @@ def test_synthesize_evaluates_the_final_test_once_and_a_failure_fails_the_librar
     certificate = record["certificate"]
     assert certificate["stop"] == "certificate passes"  # the round's own certificate passed
     assert certificate["passes"] is False
-    assert [r for r in certificate["reasons"] if r.startswith("final_test: worst 0.2000")]
+    assert [
+        r
+        for r in certificate["reasons"]
+        if r.startswith("final_test: worst throughput loss 0.2000")
+    ]
     assert certificate["final_test"]["sizes"] == 40 and not certificate["final_test"]["passes"]
     assert certificate["missing_scores_by_split"]["train"] == 0
     # the library is written and loads, and the job is still not complete

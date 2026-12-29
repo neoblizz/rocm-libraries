@@ -193,7 +193,7 @@ def test_without_bands_the_training_replay_keeps_the_fallback_order():
     assert picks.tolist() == [0] * len(search.train)
     assert f.tolist() == [0.4] * len(LOW) + [1.0] * len(HIGH)
     verdict = _verdict(search, _train_summary(search, f, servable))
-    assert not verdict["passes"] and any(r.startswith("train: ") for r in verdict["reasons"])
+    assert not verdict["passes"] and any(r.startswith("train sizes: ") for r in verdict["reasons"])
 
 
 def test_a_training_size_refused_by_its_band_kernel_is_served_by_nothing():
@@ -212,7 +212,7 @@ def test_a_training_size_refused_by_its_band_kernel_is_served_by_nothing():
     assert f[1 : len(LOW)].tolist() == [0.98] * (len(LOW) - 1)
     # Without the band mask the replay would launch the wide kernel everywhere at loss 0 and pass.
     verdict = _verdict(search, _train_summary(search, f, servable))
-    assert not verdict["passes"] and any(r.startswith("train: ") for r in verdict["reasons"])
+    assert not verdict["passes"] and any(r.startswith("train sizes: ") for r in verdict["reasons"])
 
 
 def test_a_model_score_does_not_route_a_size_out_of_its_band():
