@@ -104,20 +104,21 @@ def test_first_call_writes_and_second_call_hits(fake, monkeypatch):
     assert second[0]["refusals"]["[16, 16, 4]"] == ("isa", "refused")
 
 
-@pytest.mark.parametrize("part", ["scorer", "generator", "source", "profile"])
-def test_a_changed_dependency_misses(fake, monkeypatch, part):
+@pytest.mark.parametrize(
+    "part, changed",
+    [
+        ("scorer", "other"),
+        ("generator", "other"),
+        ("source", "other"),
+        ("profile", "other"),
+        ("value", {"HasX": False}),  # the assembler's capabilities: the toolchain digest
+    ],
+    ids=["scorer", "generator", "source", "profile", "toolchain"],
+)
+def test_a_changed_dependency_misses(fake, monkeypatch, part, changed):
     calls, caps, cache = fake
     coverage.matrix(ARCH)
-    caps[part] = "other"  # the assembler facts stay the same
-    monkeypatch.setattr(coverage, "_MATRIX", {})
-    coverage.matrix(ARCH)
-    assert calls["probe"] == 8 and len(files(cache)) == 2
-
-
-def test_changed_toolchain_misses(fake, monkeypatch):
-    calls, caps, cache = fake
-    coverage.matrix(ARCH)
-    caps["value"] = {"HasX": False}
+    caps[part] = changed  # one part of the key; the others stay the same
     monkeypatch.setattr(coverage, "_MATRIX", {})
     coverage.matrix(ARCH)
     assert calls["probe"] == 8 and len(files(cache)) == 2
