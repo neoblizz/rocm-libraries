@@ -29,6 +29,8 @@ else can write it), all JSON without duplicate keys::
                        the manifest every host must match (``manifest``)
     owner              the coordinator that began the build: of two that begin at once in
                        one directory, one
+    owner.<r>          the coordinator that resumed it for the r-th time: of two that resume
+                       at once, one
     coordinator.json   the coordinator's heartbeat: a job has one coordinator at a time
     tasks/<n>.json     the arguments of task n; n counts on over the batches of a build
     batches/<b>.json   batch b, complete: the build's scope and the sha256 of each of its
@@ -145,6 +147,10 @@ class _Files:
 
     def journal(self, task, attempt):
         return self.published / f"{task}.{attempt}"
+
+    def takeover(self, number):
+        """The file whose maker is the coordinator of resume ``number`` of the job."""
+        return self.root / f"owner.{number}"
 
     def stage(self, task, attempt):
         return self.work / f"{task}.{attempt}"
@@ -1053,21 +1059,18 @@ def _heartbeat(path, document, period, state):
     token in the file ends it, and ``state["superseded"]`` says so."""
     from ...schema import atomic_write
 
-    beat = 0
-    while True:
-        if beat:
-            try:
-                token = _document(path).get("token")
-            except (OSError, ShardError):
-                token = document["token"]  # unreadable now: written again below
-            if token != document["token"]:
-                state["superseded"] = True
-                return
+    beat = 1  # written by the coordinator itself when it made the job its own
+    while not state["stop"].wait(period):
+        try:
+            token = _document(path).get("token")
+        except (OSError, ShardError):
+            token = document["token"]  # unreadable now: written again below
+        if token != document["token"]:
+            state["superseded"] = True
+            return
         beat += 1
         with contextlib.suppress(OSError):
             atomic_write(path, _data(dict(document, beat=beat)), overwrite=True)
-        if state["stop"].wait(period):
-            return
 
 
 class _Task:
@@ -1267,14 +1270,25 @@ class Coordinator:
             )
 
     def _own_it(self):
-        """Start this coordinator's heartbeat: the job is its own."""
-        self._state["mine"] = True
+        """Make the job this coordinator's and start its heartbeat. ShardError if another
+        resume of the job did so first, or the heartbeat cannot be written."""
+        from ...schema import atomic_write
+
         document = {
             "schema": SCHEMA,
             "plan": self.digest,
             "token": self.token,
             "host": self._host.token if self._host is not None else None,
         }
+        try:
+            mine = {"schema": SCHEMA, "coordinator": self.token}
+            if self._resume and not _publish(self.files.takeover(self._resumes), mine):
+                raise ShardError(f"{self.files.job} has a coordinator at work")
+            self._state["mine"] = True
+            # Before anything else is done as its coordinator: the file names this one.
+            atomic_write(self.files.coordinator, _data(dict(document, beat=1)), overwrite=True)
+        except OSError as error:
+            raise ShardError(f"{self.files.job} cannot be made this build's: {error}") from None
         self._state["heart"] = threading.Thread(
             target=_heartbeat,
             args=(self.files.coordinator, document, self.plan["lease_s"] / 4, self._state),
@@ -1289,6 +1303,10 @@ class Coordinator:
         """The name of the stopped coordinator's own host, as a set (empty if it had none).
         ShardError if the coordinator this build is resumed from is still at work: it did
         not say it stopped, and its heartbeat changes within half the lease."""
+        # Which resume of the job this one is: the next that no coordinator has made its own.
+        self._resumes = 1
+        while os.path.lexists(self.files.takeover(self._resumes)):
+            self._resumes += 1
         try:
             was = _document(self.files.coordinator)
         except FileNotFoundError:
@@ -1309,8 +1327,13 @@ class Coordinator:
         startable(self.files.job, True)  # it may have written the job record meanwhile
         return own
 
-    def _mine(self):
-        """_Superseded once another coordinator's heartbeat took this one's place."""
+    def _mine(self, read=False):
+        """_Superseded once another coordinator's heartbeat took this one's place: as the
+        heartbeat last found it, or (``read``) as the file says now."""
+        if read and self._state["mine"] and not self._state["superseded"]:
+            with contextlib.suppress(OSError, ShardError):
+                if _document(self.files.coordinator).get("token") != self.token:
+                    self._state["superseded"] = True
         if self._state["superseded"]:
             raise _Superseded(f"another coordinator took {self.files.job} over")
 
@@ -1898,7 +1921,7 @@ class Coordinator:
         """
         from . import coverage
 
-        self._mine()
+        self._mine(True)
         stage = self.files.stage(task.number, attempt)
         claim = _document(self.files.claim(task.number, attempt))
         bound = {
@@ -1993,6 +2016,7 @@ class Coordinator:
                 }
                 if not _publish(journal, note):
                     raise _Refused("another publication of the attempt is recorded")
+            self._mine(True)  # copying takes time: one superseded meanwhile links nothing
             for part, target in parts:
                 try:
                     os.link(part, target)  # never in place of a file

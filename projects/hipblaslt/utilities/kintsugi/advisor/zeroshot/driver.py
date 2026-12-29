@@ -884,10 +884,14 @@ def build_all(
         _withdraw_unreported(out_dir, quarantine, records, queue is not None)
         for record in records:
             logic = record.get("logic_file")
-            if logic and Path(logic).is_file():
+            if not logic:
+                continue
+            if Path(logic).is_file():
                 Path(logic).rename(quarantine / Path(logic).name)
-                record["logic_file"] = None
-                record["outcome"] = "withdrawn: library-free audit missing or failed"
+            elif queue is None or not (quarantine / Path(logic).name).is_file():
+                continue  # else withdrawn by the coordinator this build was resumed from
+            record["logic_file"] = None
+            record["outcome"] = "withdrawn: library-free audit missing or failed"
         rows, mx_rows = listed(False), listed(True)
     stages.lap("gate")
     gate = coverage.report(
