@@ -399,9 +399,10 @@ _FEATURE = "|".join(
 # once, after "longer", "more" or an article at most, and not as the first part of a
 # hyphenated word.
 _REACHES = (
-    r"[^\S\n]+(?:(?:longer|more)[^\S\n]+)?(?:(?:an?|any|the)[^\S\n]+)?"
+    r"[ \t]+(?:(?:longer|more)[ \t]+)?(?:(?:an?|any|the)[ \t]+)?"
     rf"(?:{_FEATURE})(?![a-z0-9]|-[a-z])"
 )
+_LINE_END = r"[\n\r\x0b\x0c\x1c-\x1e\x85\u2028\u2029]"  # str.splitlines
 _WORD_NUMBERS = {
     "a": 1,
     "an": 1,
@@ -484,13 +485,14 @@ def _negated_in_clause(clause, position):
     return re.search(_NEGATION, clause[:position]) is not None
 
 
-def _moved(rest, found):
-    """Whether the "no" that ``found`` (``_POST_NEG``) matched at the start of ``rest`` negates
-    the feature word right after it and not the feature before it: a bare "no" on the line of
-    both ("mxfp8 no swizzle", "mxfp8 no longer swizzled"). ``rest`` has its line ends."""
-    if found[0].strip() != "no" or "\n" in found[0]:
+def _moved(feature, rest, found):
+    """Whether the "no" that ``found`` (``_POST_NEG``) matched in ``rest``, the text after
+    ``feature``, negates the feature word right after it and not ``feature``: a bare "no" on
+    one line with both, only spaces or tabs between ("mxfp8 no swizzle", "mxfp8 no longer
+    swizzled"). The texts have their line ends."""
+    if re.search(_LINE_END, feature) or not re.fullmatch(r"[ \t]*no", found[0]):
         return False
-    return re.match(_REACHES, rest[found.end() :].split("\n", 1)[0]) is not None
+    return re.match(_REACHES, re.split(_LINE_END, rest[found.end() :], 1)[0]) is not None
 
 
 def _flag(text, words, name, questions, marked=None):
@@ -505,9 +507,10 @@ def _flag(text, words, name, questions, marked=None):
         clause = text[start:end]
         for found in re.finditer(word, clause):
             before = re.search(rf"{_NEG}(?:[a-z0-9_-]+\s+)?$", clause[: found.start()])
+            feature = marked[start + found.start() : start + found.end()]
             rest = marked[start + found.end() : end]
             after = re.match(_POST_NEG, rest)
-            states.add(not (before or (after and not _moved(rest, after))))
+            states.add(not (before or (after and not _moved(feature, rest, after))))
         start = boundary.end() if boundary else end
     if len(states) > 1 and questions is not None:
         questions.append(f"The description both requests and disables {name}. Which setting?")
