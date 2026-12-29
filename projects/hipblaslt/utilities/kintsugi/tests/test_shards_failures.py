@@ -1629,13 +1629,14 @@ def _without_helpers(result):
     return found, rows
 
 
-def test_a_library_with_lent_helpers_that_dies_is_built_again_and_leaves_no_helper(
-    tmp_path, monkeypatch, run, notes
+@pytest.mark.parametrize("dies", [False, True], ids=["nothing-dies", "a-library-dies"])
+def test_a_host_lends_its_spare_slots_and_the_job_is_the_one_built_without_helpers(
+    tmp_path, monkeypatch, run, notes, dies
 ):
-    """The plan says ``spare``: a host lends the slots it has no library for to its running
-    libraries, as helpers. One of those libraries dies after its helpers started: none of
-    them is left, the library is built again, and the job is the one built without helpers
-    but for the rows that say how many helpers each library had."""
+    """The plan says ``spare``: a worker host lends the slots it has no library for to its
+    running libraries, as helpers. The job is the one built on one host without helpers but
+    for the rows that say how many helpers each library had. ``dies``: one of the host's
+    libraries dies after its helpers started: none of them is left, and it is built again."""
     labels = ["b"]  # four libraries
     single = _built(run.build(tmp_path / "single" / "job", labels=labels))
     reference, none = _without_helpers(single)
@@ -1645,36 +1646,49 @@ def test_a_library_with_lent_helpers_that_dies_is_built_again_and_leaves_no_help
     # A library goes on once eight processes are alive: every slot of the worker host is
     # taken, by its libraries and by the helpers it lent them.
     monkeypatch.setenv(wiring.STUB, json.dumps({"meet": [str(meet), 8]}))
-    steer = {"notes": str(notes), "die_one": True}
-    # The coordinator's own host holds its two libraries: the other two are the worker's.
+    steer = {"notes": str(notes), "die_one": dies}
+    # The coordinator's own host holds what it takes: the other libraries are the worker's.
     held = dict(steer, hold=dict.fromkeys(LAST, "before"), release=str(release))
     job = tmp_path / "shards" / "job"
     worker = run.host(job, cpus=8, steer=steer)
     settings = {"labels": labels, "helpers": "spare", "shards": {"lease_s": 3600.0}}
     build = run.coordinate(job, steer=held, **settings)
-    failures.until(lambda: failures.dying(notes), "a library of the worker host to die")
-    (died,) = failures.dying(notes)
-    assert died["session"] == worker.pid
-    task = died["attempt"].split(".")[0]
-    failures.until(
-        lambda: (job / "shards" / "offers" / f"{task}.2").exists(), "its task to be offered again"
-    )
+    died = None
+    if dies:
+        failures.until(lambda: failures.dying(notes), "a library of the worker host to die")
+        (died,) = failures.dying(notes)
+        assert died["session"] == worker.pid
+        again = job / "shards" / "offers" / f"{died['attempt'].split('.')[0]}.2"
+        failures.until(again.exists, "its task to be offered again")
+    else:
+        failures.until(lambda: len(os.listdir(meet)) >= 8, "the host's eight slots to be taken")
     release.touch()
     result = _built(run.finish(build))
     assert worker.wait(timeout=120) == 0
     assert json.loads((job / "shards" / "plan.json").read_text())["helpers"] == "spare"
     started = _started_once(job, notes, result, LAST)
-    assert failures.ran(notes) == {name: 1 + (name == died["library"]) for name in LAST}
-    assert _outcomes(_attempts(result)[died["library"]]) == ["dead", "published"]
+    dead = died["library"] if dies else None
+    assert failures.ran(notes) == {name: 1 + (name == dead) for name in LAST}
+    assert {name: _outcomes(entries) for name, entries in _attempts(result).items()} == {
+        name: ["dead", "published"] if name == dead else ["published"] for name in LAST
+    }
     noted = {int(name) for name in os.listdir(meet)}  # every library and every helper
     assert {note["pid"] for note in started} <= noted and len(noted) >= 8
-    # The library that died had helpers of its own when it did.
-    assert failures.offsprings(notes, died["pid"]) & noted
-    # Nothing is left of any library or helper, the dead library's among them.
+    if dies:  # the library that died had helpers of its own when it did
+        assert failures.offsprings(notes, died["pid"]) & noted
+    # Nothing is left of any library or helper, a dead library's among them.
     _ended(worker, build)
     assert not [pid for pid in noted if failures.alive(pid)]
-    # The job is the one built without helpers, but for the rows about the helpers.
+    # The job is the one built without helpers, but for the rows about the helpers; the
+    # libraries of the worker host's first wave each had one or more.
     found, rows = _without_helpers(result)
     assert found == reference
     assert rows and all(failed is None for _, _, failed in rows.values())
+    lent = {name for name, (expected, listed, _) in rows.items() if expected == len(listed) >= 1}
+    first = {
+        f"b/record_{note['library'].split()[1]}.json"
+        for note in started
+        if note["session"] == worker.pid and note["attempt"][-2:] == ".1" and note != died
+    }
+    assert first and first <= lent
     assert freeze.verify(job)["status"] == "verified"
