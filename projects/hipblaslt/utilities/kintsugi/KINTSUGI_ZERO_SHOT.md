@@ -1778,16 +1778,20 @@ A thread tile reads TT0 + TT1 operands per TT0·TT1 FMAs, so small tiles are LDS
 2. residency (≤ 4) from LDS and waves, and `busy = min(1, waves·resident/4)`;
 3. the per-iteration maximum of compute (`2·MT0·MT1·DU / (peak/CUs·busy·rate)`) and an L2 operand term;
 4. an epilogue term plus 600 clocks;
-5. the best GSU split s in {1,2,4,8,16,32} with `s ≤ ⌈K/DU⌉`; a split s > 1 adds `8·m·n·batch·s` bytes of
-   reduction traffic at HBM bandwidth plus one extra launch. Stream-K uses its own work division and a
-   fix-up term;
+5. the best GSU split s in {1,2,4,8,16,32} with `s ≤ max(1, ⌈K/DU⌉)`; a split s > 1 adds `8·m·n·batch·s`
+   bytes of reduction traffic at HBM bandwidth plus one extra launch. At K = 0 (an epilogue-only size)
+   the loop count is 0 and only the unsplit launch fits, which is what the host launches for a split
+   of 1 and for its automatic split: the compute time is the epilogue rounds alone. A fixed split above
+   the loop count has no price, at K = 0 as at any K. Stream-K uses its own work division and a fix-up
+   term;
 6. with compute time C and HBM time M in seconds, the result is
    `1e6·(max(C, M) + 0.05·min(C, M)) + launch_us`.
 
 **This model has never been validated.** It has **no per-tile latency floor**, so it overrates large
 tiles at small sizes. That is the leading **hypothesis** for the measured fp32 losses ([history §3][h-3]); it has not
-been isolated experimentally. For fp64 the peak is assumed to be fp32/32, because no nominal fp64 peak is
-on record. MAC types are flagged `origami_unscoreable` in the library records and are listed
+been isolated experimentally. For fp64 and complex double (f64c, double precision) the synthesis takes
+the profile's fp64 peak where Origami lists an fp64 matrix instruction, and otherwise assumes fp32/32.
+MAC types are flagged `origami_unscoreable` in the library records and are listed
 under `data_types.not_ranked_by_origami` in the answer of `kintsugi_parse_request`.
 
 **Scale.** About 9–10 M Origami calls per MI library (run 6).
