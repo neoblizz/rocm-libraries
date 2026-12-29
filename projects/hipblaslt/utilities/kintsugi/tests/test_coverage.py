@@ -7,6 +7,7 @@ Synthetic matrices test the gate; real gfx1201/gfx942 matrices need TensileLite'
 ROCm compiler (assembler, HIP headers) and a current origami-score. CPU only.
 """
 
+import copy
 import importlib
 import json
 import os
@@ -862,10 +863,13 @@ def test_a_toolchain_that_cannot_answer_stops_the_enumeration_with_its_reason(mo
             plain.instruction(shape)
 
     # So is an assembler that cannot be run on a kernel TensileLite wrote.
-    def cannot_run(*_arguments):
-        raise OSError("no such assembler")
+    class CannotRun(type(assembler)):
+        def __call__(self, *_arguments, **_options):
+            raise OSError("no such assembler")
 
-    broken = oracle.Oracle("gfx942", ptype, toolchain=(cannot_run, capabilities))
+    stuck = copy.copy(assembler)
+    stuck.__class__ = CannotRun
+    broken = oracle.Oracle("gfx942", ptype, toolchain=(stuck, capabilities))
     certificate = broken.derive(synth.mi_probe(shape))
     assert certificate.legal
     with pytest.raises(oracle.ToolError, match="the assembler could not run: no such assembler"):
