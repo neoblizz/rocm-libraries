@@ -13,7 +13,6 @@ import json
 from pathlib import Path
 
 import pytest
-
 from kintsugi.advisor.zeroshot import driver, freeze
 
 from . import parallel_harness as harness
