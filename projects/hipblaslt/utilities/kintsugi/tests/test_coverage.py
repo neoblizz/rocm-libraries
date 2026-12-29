@@ -160,6 +160,29 @@ def test_api_rules_match_hipblaslt_type_map():
 def test_gate_requires_every_served_pair_with_its_logic_file(tmp_path):
     rows = [row(F16, "served"), row(BF16, "served"), row(I8, "excluded", "no instruction")]
     libs = every(tmp_path, "gfxX", [F16, BF16])
+    # The headers the gate accepts name the label's types and the layout's transposes, by
+    # TensileLite's own type ids: not only whatever the gate derives for the same label.
+    data_type = importlib.import_module("tensilelite.Common.DataType").DataType
+    for lib in libs:
+        header = coverage._header(lib["logic_file"])[1]
+        a, b, d, c = (data_type(t).value for t in coverage.candidates()[lib["type"]]["key"][:4])
+        expected = dict(
+            DataType=a,
+            MacDataTypeA=a,
+            MacDataTypeB=b,
+            DataTypeA=a,
+            DataTypeB=b,
+            DestDataType=d,
+            ComputeDataType=c,
+            F32XdlMathOp=0,
+            TransposeA=lib["layout"][0] != "N",
+            TransposeB=lib["layout"][1] != "N",
+            UseScaleAB="",
+            UseScaleCD=False,
+            MXBlockA=0,
+            MXBlockB=0,
+        )
+        assert {key: header[key] for key in expected} == expected, (lib["type"], lib["layout"])
     report = coverage.report("gfxX", rows, libs, out_dir=tmp_path)
     assert report["passes"] and report["counts"]["covered"] == 8 and report["kind"] == "gate"
     assert report["excluded"][0]["reason"] == "no instruction"
@@ -494,19 +517,52 @@ def test_gfx1201_matrix_serves_mixed_outputs_and_complex_and_excludes_by_capabil
 
 @needs_generator
 @needs_scorer
-def test_gfx1201_scaled_fp8_and_int8_variants_are_legal_and_scoped():
-    from kintsugi.advisor.zeroshot import axes
+def test_gfx1201_scaled_fp8_and_int8_variants_are_legal_and_scoped(monkeypatch):
+    from kintsugi.advisor.zeroshot import axes, oracle
 
+    real_search = coverage._search
     rows = {item["type"]: item for item in coverage.matrix("gfx1201")}
-    for label, name in (
-        ("f8->bf16/f32", "UseScaleAB=Scalar"),
-        ("f8->bf16/f32", "UseScaleAB=Vector+UseScaleCD"),
-        ("i8->i8/i32", "UseScaleAB=Vector"),
+    for label, name, scaling in (
+        ("f8->bf16/f32", "UseScaleAB=Scalar", {"UseScaleAB": "Scalar"}),
+        (
+            "f8->bf16/f32",
+            "UseScaleAB=Vector+UseScaleCD",
+            {"UseScaleAB": "Vector", "UseScaleCD": True},
+        ),
+        ("i8->i8/i32", "UseScaleAB=Vector", {"UseScaleAB": "Vector"}),
     ):
+        seed = list(rows[label]["seeding"]["matrix_instruction"])  # a copy: the expectation
         instruction = rows[label]["seeding"]["matrix_instruction"]
         form = axes.form_of(f"{label}+{name}", "NN")
+        assert form.fields == scaling and form.pins == {}
+        searches, problems = [], []
+
+        def search(oracle_, shapes, fma, **options):
+            found = real_search(oracle_, shapes, fma, **options)
+            problems.append((dict(oracle_.requested_type), fma))
+            first, mi = [list(shape) for shape in shapes[:1]], found["mi"] and list(found["mi"])
+            searches.append((first, options.get("grid"), options.get("pins"), dict(found, mi=mi)))
+            return found
+
+        monkeypatch.setattr(coverage, "_search", search)
         verdict = coverage._variant("gfx1201", rows[label], form, "NN", instruction)
+        monkeypatch.setattr(coverage, "_search", real_search)
         assert verdict[0] == "scoped" and form.cls == "scale", verdict
+        # The probe's one search starts with the type's own instruction, which assembles:
+        # no other instruction and no grid stood in for it.
+        assert [call[:3] for call in searches] == [([seed], False, {})]
+        # ... of the scaled problem, with no fused multiply-add kernel beside it.
+        assert problems == [(dict(oracle.problem_type(label, "NN", False), **scaling), False)]
+        plain = oracle.problem_type(label, "NN", False)
+        assert all(plain.get(key) != value for key, value in scaling.items())
+        assert seed and searches[0][3]["mi"] == seed, (label, name, searches)
+        assert list(rows[label]["seeding"]["matrix_instruction"]) == seed
+        # With the kernel the type itself is served with: no other instruction, and no
+        # other tile or depth of the grid, stands in for it.
+        ptype = dict(oracle.problem_type(label, "NN", False), **scaling)
+        scaled = oracle.Oracle("gfx1201", ptype)
+        found = coverage._search(scaled, [list(seed)], False, grid=False, pins={})
+        assert found["mi"] == seed, (label, name, found)
 
 
 @needs_generator
