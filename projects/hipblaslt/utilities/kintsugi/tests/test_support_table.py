@@ -343,12 +343,13 @@ def test_mx_rows_that_name_no_case_or_repeat_one_are_not_counted_twice():
     first = record["mx_libraries"][0]
     record["mx_libraries"] += [dict(first, kernels=99), dict(first, mx=None), dict(first, mx="x")]
     assert support.matrix(record)["rows"][0]["mx"] == support.matrix(mx_job())["rows"][0]["mx"]
+    # A supported case the check does not require: not requested, of a data type without a row.
     record["coverage"]["mx"]["served"].append(f"other TN {BLOCK} column/column")
     table = support.matrix(record)
     assert table["rows"][-1] == {
         "data_type": "other",
         "cells": {},
-        "mx": {"TN": mx_cell(cases=1, failed=1)},
+        "mx": {"TN": mx_cell(cases=1, not_requested=1)},
     }
     # The row has no cell of a plain transpose: it is in the MX grid only.
     grid = table["text"][: table["text"].index("data type  MX TN           MX TT")]
