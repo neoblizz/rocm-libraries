@@ -926,7 +926,9 @@ def build_all(
     one if omitted).
     ``discovery_workers``: processes probing the types when they are not known yet (1: in
     this process; see ``coverage.matrix``), and the forms if above 1 (else the job's worker
-    count probes them); the job is the same for any count.
+    count probes them); None: the job's worker count probes both. Where ``workers`` states
+    none, that count is the CPUs of ``budget``, for the MX cases too
+    (``mx.default_workers``); the job is the same for any count.
     ``shares``: a ``shares.Share`` builds its share of the job's first libraries into its own
     directory and returns once they have ended (the caller then writes the share's outcome);
     a ``shares.Merge`` takes those libraries from the shares of the job instead of building
@@ -946,6 +948,12 @@ def build_all(
     budget = budget or budget_module.Budget(workers)  # ValueError before anything is written
     # The operator's cap on the slots of this build's libraries, helpers included.
     limit = budget_module.cap(workers)
+    # A stated count probes as it is. Without one the probes take the CPUs of the budget, not
+    # of the machine: an allocation can be a small part of it.
+    probe_workers = workers or budget.cpus
+    mx_workers = workers or mx_module.default_workers(budget.cpus)
+    if discovery_workers is None:
+        discovery_workers = probe_workers
     out_dir = Path(out_dir).resolve()
     if shares is None:
         out_dir.mkdir(parents=True, exist_ok=True)  # else the merge makes it, and it alone
@@ -968,13 +976,13 @@ def build_all(
     if mx_cases is not None:
         # ValueError before scope.json is written, against the cases the job is about to plan.
         scope["mx_cases"] = mx_module.scope_cases(
-            coverage.mx_matrix(arch, progress, workers), mx_scope, mx_cases
+            coverage.mx_matrix(arch, progress, mx_workers), mx_scope, mx_cases
         )
     # The forms are probed with the job's worker count unless discovery was given its own,
     # and before any library is written: if they cannot be probed, nothing is left behind.
     form_workers = discovery_workers
     if not callable(form_workers) and form_workers <= 1:
-        form_workers = workers or max(1, (os.cpu_count() or 2) // 3)
+        form_workers = probe_workers
     variant_list = coverage.variant_rows(arch, progress, form_workers)
     if shares is None:
         (out_dir / "scope.json").write_text(json.dumps(scope, indent=1) + "\n")
@@ -1010,7 +1018,7 @@ def build_all(
         for layout, v in verdict["layouts"].items()
         if v["status"] == "served"
     }
-    cases = coverage.mx_matrix(arch, progress, workers)
+    cases = coverage.mx_matrix(arch, progress, mx_workers)
     mx_tasks = [
         (plan["case"].split(" ")[0], plan["case"].split(" ")[1], plan)
         for plan in mx_module.plans(
@@ -1382,8 +1390,8 @@ def main(argv=None):
         type=int,
         help="the most CPU slots the build holds at once, for its libraries and their helpers "
         "together (default, and 0: every CPU the process may use, within KINTSUGI_CPU_BUDGET, "
-        "its Slurm allocation, its memory and its open-file limit) and, when given, the "
-        "processes for probing the types too",
+        "its Slurm allocation, its memory and its open-file limit), and the processes that "
+        "probe the types, the forms and the MX cases (default: the CPUs of the build's budget)",
     )
     parser.add_argument(
         "--helpers",
@@ -1514,7 +1522,7 @@ def main(argv=None):
                 out,
                 deny=deny,
                 workers=args.workers,
-                discovery_workers=args.workers or 1,
+                discovery_workers=args.workers or None,  # none stated: the CPUs of the budget
                 helpers=args.helpers,
                 types=args.types,
                 always_on=settings,
