@@ -429,6 +429,7 @@ def small_library(arch, label, layout, tmp_path, seeds=96, keep=3):
     return search, rows, target, logic
 
 
+@pytest.mark.slow
 @needs_scorer
 @pytest.mark.parametrize(
     "arch,label,layout,name",

@@ -13,7 +13,7 @@ import os
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-from kintsugi.advisor.zeroshot import budget as budget_module
+import pytest
 from kintsugi.advisor.zeroshot import coverage, driver
 
 from . import zeroshot_fakes as fakes
@@ -60,6 +60,7 @@ def library(directory, layout):
     return record, document, (audit["pid"], times["started"], times["stopped"])
 
 
+@pytest.mark.slow
 @needs_generator
 @needs_scorer
 def test_real_libraries_are_the_same_built_alone_and_side_by_side(tmp_path, monkeypatch):
@@ -70,9 +71,8 @@ def test_real_libraries_are_the_same_built_alone_and_side_by_side(tmp_path, monk
         if layout not in LAYOUTS:
             verdict["status"] = "excluded"
     monkeypatch.setattr(driver, "ProcessPoolExecutor", ProcessPoolExecutor)
-    monkeypatch.setattr(budget_module, "_available", lambda: 8)
-    monkeypatch.delenv(budget_module.LIMIT_VARIABLE, raising=False)
-    monkeypatch.delenv("SLURM_JOB_ID", raising=False)
+    # Two workers must fit whatever the host's CPUs, memory, descriptors and settings are.
+    fakes.machine(monkeypatch)
     built = {}
     for name, workers in (("alone", 1), ("together", 2)):
         (tmp_path / name).mkdir()
