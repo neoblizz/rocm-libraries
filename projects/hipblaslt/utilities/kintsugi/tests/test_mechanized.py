@@ -244,6 +244,43 @@ def test_type_coverage_accepts_an_incomplete_job(tmp_path, monkeypatch):
     assert gate["kind"] == "gate" and not gate["passes"]
 
 
+def test_the_coverage_check_of_a_job_takes_the_settings_the_job_recorded(tmp_path, monkeypatch):
+    """Under the section's name of today, or under the name and the keys an earlier build
+    recorded them with: this reads a record, whatever names a call may use."""
+    from kintsugi.mcp.tools import _recorded_settings
+
+    today = {"kernel_parameters": {"StreamK": 3}, "epilogue": ["UseBias"], "unmet": []}
+    earlier = {"in_process": {"StreamK": 3}, "post_selection": ["UseBias"], "unmet": []}
+    assert _recorded_settings({"required_settings": today}) == today
+    assert _recorded_settings({"always_on": earlier}) == earlier
+    only = {"in_process": {"StreamK": 3}}
+    assert _recorded_settings({"always_on": only}) == only
+    # No section, or an empty one: the job recorded no settings.
+    assert _recorded_settings({}) is None
+    assert _recorded_settings({"required_settings": {}}) is None
+    # The tool gives the gate what the job's record holds.
+    fakes.install(monkeypatch)
+    server = fakes.server(tmp_path)
+    job = build(server)
+    gate, seen = coverage.report, []
+
+    def report(arch, **given):
+        seen.append(given["always_on"])
+        return gate(arch, **given)
+
+    monkeypatch.setattr(coverage, "report", report)
+    check = {"job_id": job["job_id"]}
+    result = server.jobs.get(job["job_id"]).result
+    recorded = result["required_settings"]
+    assert recorded and {"kernel_parameters", "epilogue"} <= set(recorded)
+    assert server.handlers.call("kintsugi_problem_type_support", check)["kind"] == "gate"
+    assert seen == [recorded]
+    del result["required_settings"]
+    result["always_on"] = earlier  # as an earlier build recorded the section
+    assert server.handlers.call("kintsugi_problem_type_support", check)["kind"] == "gate"
+    assert seen == [recorded, earlier]
+
+
 # --- 2. reject what the build ignores --------------------------------------------------------
 
 
@@ -256,7 +293,6 @@ def test_type_coverage_accepts_an_incomplete_job(tmp_path, monkeypatch):
         {"description": f"every data type for {ARCH} on 32 CUs"},
         {"description": f"every data type for {ARCH} with relu"},
         {"backend": "roofline"},
-        {"basis": "pool"},
         {"efficiency_reference": "best_kernel"},
         {"hardware": {"compute_units": 32}},
         {"compute_units": 32},
@@ -278,14 +314,34 @@ def test_a_stated_field_the_build_ignores_is_a_question(tmp_path, monkeypatch, a
     result = server.handlers.call("kintsugi_build_library", dict(ALL, **arguments))
     assert result["needs_input"] and not calls
     assert "request" not in result and result["effective_request"]["source"] == "zero-shot"
-    from kintsugi.mcp.tools import TOOL_SCHEMAS, current_arguments
+    from kintsugi.mcp.tools import TOOL_SCHEMAS
 
-    # Every row is a field the parse tool takes too (a former name as the current one it is
-    # served under): the parse below is checked for each.
-    taken = set(current_arguments(arguments))
-    assert taken <= set(TOOL_SCHEMAS["kintsugi_parse_request"]["properties"])
+    # Every row is a field the parse tool takes too: the parse below is checked for each.
+    assert set(arguments) <= set(TOOL_SCHEMAS["kintsugi_parse_request"]["properties"])
     parsed = server.handlers.call("kintsugi_parse_request", dict(ALL, mode="library", **arguments))
     assert not parsed["ready"]
+
+
+def test_the_former_name_of_a_field_the_build_ignores_is_refused(tmp_path, monkeypatch):
+    """``basis`` was the name of ``efficiency_reference``, which the build asks about (a row
+    above). By the former name it is no field of either tool: the call is refused, not
+    asked about, and no job starts."""
+    from kintsugi.mcp.tools import TOOL_SCHEMAS
+
+    fakes.install(monkeypatch)
+    server = Server(tmp_path, library_free=True)
+    calls = []
+    monkeypatch.setattr(server.jobs, "start", lambda *a, **k: calls.append(a))
+    arguments = {"basis": "pool"}
+    for tool, asked in (
+        ("kintsugi_build_library", dict(ALL, **arguments)),
+        ("kintsugi_parse_request", dict(ALL, mode="library", **arguments)),
+    ):
+        assert not set(arguments) & set(TOOL_SCHEMAS[tool]["properties"]), tool
+        with pytest.raises(InvalidArguments) as refused:
+            server.handlers.call(tool, asked)
+        assert str(refused.value) == "arguments.basis is not a known field", tool
+    assert not calls and server.jobs.jobs == {}
 
 
 def test_a_layout_is_required_and_no_defaults_are_echoed(tmp_path, monkeypatch):
@@ -719,18 +775,25 @@ def test_tracer_detection_reads_tracer_pid(tmp_path):
     assert attest.tracer(tmp_path / "missing")["status"] == "unavailable"
 
 
-def test_a_library_free_server_needs_every_device_mask(monkeypatch):
+def test_a_library_free_server_needs_every_device_mask(monkeypatch, capsys):
     from kintsugi.mcp import server as server_module
 
+    no_option = "unrecognized arguments: --library-free"
+    unmasked = "ROCR_VISIBLE_DEVICES must be -1"
     for mask in ("HIP_VISIBLE_DEVICES", "ROCR_VISIBLE_DEVICES", "CUDA_VISIBLE_DEVICES"):
         monkeypatch.setenv(mask, "-1")
     assert server_module.arguments(["--no-existing-logic"]).require_masks is True
-    assert server_module.arguments(["--library-free"]).require_masks is True  # the former name
+    with pytest.raises(SystemExit):  # the option's former name is not an option
+        server_module.arguments(["--library-free"])
+    assert no_option in capsys.readouterr().err
     monkeypatch.setenv("ROCR_VISIBLE_DEVICES", "0")
     with pytest.raises(SystemExit):
         server_module.arguments(["--no-existing-logic"])
-    with pytest.raises(SystemExit):
+    assert unmasked in capsys.readouterr().err
+    with pytest.raises(SystemExit):  # nor with a device unmasked: refused for its name
         server_module.arguments(["--library-free"])
+    said = capsys.readouterr().err
+    assert no_option in said and unmasked not in said
     relaxed = server_module.arguments(["--no-existing-logic", "--no-require-masks"])
     assert relaxed.require_masks is False
     assert server_module.arguments([]).require_masks is False
@@ -1123,7 +1186,7 @@ def _planned(tmp_path, monkeypatch, labels=(LABEL,), **arguments):
 
 @pytest.mark.generator
 def test_a_plan_times_every_challenge_case_on_both_sides(tmp_path, monkeypatch):
-    server, job, out, plan = _planned(tmp_path, monkeypatch, gates=BAR)
+    server, job, out, plan = _planned(tmp_path, monkeypatch, acceptance_criteria=BAR)
     document = json.loads((out / "evaluation/plan.json").read_text())
     assert plan["label"] == "acceptance" and not plan["flags_validated"]
     assert plan["flags_detail"] == "no bench --help capture"
@@ -1286,7 +1349,7 @@ def test_an_incomplete_freeze_needs_its_exact_reasons_and_is_diagnostic(tmp_path
     reasons = job["result"]["verdict"]["reasons"]
     plan = _plan_call(server, job, acknowledge=reasons)
     assert plan["label"] == "diagnostic"
-    acceptance = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    acceptance = server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
     assert not acceptance["passes"] and acceptance["checks"]["plan"]["status"] == "fail"
 
 
@@ -1381,9 +1444,9 @@ def test_the_server_never_reads_a_dataset_it_is_denied_or_one_outside_its_roots(
     with pytest.raises(InvalidArguments, match="inside the work directory or an evaluation root"):
         _plan_call(server, job, dataset=str(outside))
     server.evaluation_roots = [tmp_path.parent]
-    plan = _plan_call(server, job, dataset=str(outside), gates=BAR)
+    plan = _plan_call(server, job, dataset=str(outside), acceptance_criteria=BAR)
     assert plan["dataset"]["withheld_from_build"] == "unproven"
-    acceptance = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    acceptance = server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
     assert (
         acceptance["checks"]["dataset"]["status"] == "fail"
         and "dataset" in acceptance["not_passed"]
@@ -1475,7 +1538,9 @@ def _attested(tmp_path, monkeypatch, **arguments):
 
 @pytest.mark.generator
 def test_complete_results_record_and_promote(tmp_path, monkeypatch):
-    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    server, job, out, plan = _attested(
+        tmp_path, monkeypatch, acceptance_criteria=BAR, bench_help=HELP
+    )
     receipt = plan["plan_sha256"]
     assert plan["flags_validated"] is True
     recorded = _record(server, job, _write(out, _rows(out, receipt), files=3), receipt)
@@ -1491,7 +1556,7 @@ def test_complete_results_record_and_promote(tmp_path, monkeypatch):
     assert fakes.load(out / "evaluation/results.json") == {
         k: v for k, v in recorded.items() if k != "job_id"
     }
-    acceptance = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    acceptance = server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
     assert acceptance["passes"], acceptance["checks"]
     assert acceptance["checks"]["device_profile"]["detail"].startswith("unknown profile")
     assert acceptance["checks"]["acceptance_criteria"]["detail"].startswith(
@@ -1504,12 +1569,12 @@ def test_complete_results_record_and_promote(tmp_path, monkeypatch):
 
 @pytest.mark.generator
 def test_an_unattested_job_or_unvalidated_flags_are_not_eligible(tmp_path, monkeypatch):
-    server, job, out, plan = _planned(tmp_path, monkeypatch, gates=BAR)
+    server, job, out, plan = _planned(tmp_path, monkeypatch, acceptance_criteria=BAR)
     receipt = plan["plan_sha256"]
     assert (
         _record(server, job, _write(out, _rows(out, receipt)), receipt)["status"] == "checks_passed"
     )
-    acceptance = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    acceptance = server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
     assert not acceptance["passes"] and acceptance["not_passed"] == [
         "external_audit",
         "bench_flags",
@@ -1558,7 +1623,7 @@ def test_each_result_gap_is_a_named_reason(tmp_path, monkeypatch, kind, words):
 
 @pytest.mark.generator
 def test_missing_kernel_ids_never_pass_parity(tmp_path, monkeypatch):
-    server, job, out, plan = _planned(tmp_path, monkeypatch, gates=BAR)
+    server, job, out, plan = _planned(tmp_path, monkeypatch, acceptance_criteria=BAR)
     receipt = plan["plan_sha256"]
     rows = _break(_rows(out, receipt), "no-uids")
     recorded = _record(server, job, _write(out, rows), receipt)
@@ -1571,7 +1636,7 @@ def test_missing_kernel_ids_never_pass_parity(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("order", ["first", "last", "other-file-first", "other-file-last"])
 def test_two_records_of_one_step_are_a_duplicate_whatever_their_order(tmp_path, monkeypatch, order):
-    server, job, out, plan = _planned(tmp_path, monkeypatch, gates=BAR)
+    server, job, out, plan = _planned(tmp_path, monkeypatch, acceptance_criteria=BAR)
     receipt = plan["plan_sha256"]
     rows = _rows(out, receipt)
     # A second record of one timing step, with another measurement: neither is chosen.
@@ -1589,7 +1654,7 @@ def test_two_records_of_one_step_are_a_duplicate_whatever_their_order(tmp_path, 
     reason = f"duplicate result: {other['id']} (2 records)"
     assert reason in recorded["reasons"]
     assert sum(r.startswith("duplicate result") for r in recorded["reasons"]) == 1
-    acceptance = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    acceptance = server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
     assert acceptance["checks"]["results"]["status"] == "fail"
     assert reason in acceptance["checks"]["results"]["detail"]
     assert not acceptance["passes"] and "results" in acceptance["not_passed"]
@@ -1599,7 +1664,9 @@ def test_two_records_of_one_step_are_a_duplicate_whatever_their_order(tmp_path, 
 def test_every_ingest_is_kept_and_the_latest_is_the_one_evaluated(tmp_path, monkeypatch):
     from kintsugi.advisor.zeroshot import evaluation
 
-    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    server, job, out, plan = _attested(
+        tmp_path, monkeypatch, acceptance_criteria=BAR, bench_help=HELP
+    )
     receipt = plan["plan_sha256"]
     short = _break(_rows(out, receipt), "no-time")
     first = _record(server, job, _write(out, short, "short"), receipt)
@@ -1614,10 +1681,10 @@ def test_every_ingest_is_kept_and_the_latest_is_the_one_evaluated(tmp_path, monk
     # results.json is derived: without it the review is the same and the result sets are kept
     # (the acceptance check, which compares the two, then fails).
     check = {"job_id": job["job_id"]}
-    assert server.handlers.call("kintsugi_promotion_check", check)["passes"]
+    assert server.handlers.call("kintsugi_acceptance_check", check)["passes"]
     (out / "evaluation/results.json").unlink()
     assert evaluation.review(out) == {k: v for k, v in again.items() if k != "job_id"}
-    acceptance = server.handlers.call("kintsugi_promotion_check", check)
+    acceptance = server.handlers.call("kintsugi_acceptance_check", check)
     assert not acceptance["passes"] and acceptance["not_passed"] == ["results"]
     assert acceptance["checks"]["results"] == {
         "status": "fail",
@@ -1776,7 +1843,7 @@ def test_a_bar_that_cannot_be_evaluated_is_refused(tmp_path, monkeypatch, bar, w
     server, job, _ = _frozen_job(tmp_path, monkeypatch, labels=(LABEL,))
     _challenge(server, job)
     with pytest.raises(InvalidArguments, match=words):
-        _plan_call(server, job, gates=bar)
+        _plan_call(server, job, acceptance_criteria=bar)
 
 
 @pytest.mark.generator
@@ -1785,7 +1852,9 @@ def test_a_bar_is_evaluated_on_the_measurements(tmp_path, monkeypatch):
         "schema": "kintsugi.acceptance-criteria/1",
         "criteria": {"min_speedup": 100000, "min_geomean_speedup": 1.1, "max_slower_fraction": 0},
     }
-    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=high, bench_help=HELP)
+    server, job, out, plan = _attested(
+        tmp_path, monkeypatch, acceptance_criteria=high, bench_help=HELP
+    )
     receipt = plan["plan_sha256"]
     rows = _rows(out, receipt)
     recorded = _record(server, job, _write(out, rows, "measured"), receipt)
@@ -1799,7 +1868,7 @@ def test_a_bar_is_evaluated_on_the_measurements(tmp_path, monkeypatch):
         "status": "pass",
         "over": "fraction of the fresh cases whose ratio is below 1",
     }
-    acceptance = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    acceptance = server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
     assert not acceptance["passes"] and acceptance["not_passed"] == ["acceptance_criteria"]
     assert (
         "min_speedup fail: measured 1.2, required 100000"
@@ -1810,7 +1879,7 @@ def test_a_bar_is_evaluated_on_the_measurements(tmp_path, monkeypatch):
         row.pop("time_us", None)
     recorded = _record(server, job, _write(out, rows, "unmeasured"), receipt)
     assert {c["status"] for c in recorded["speedup"]["criteria"].values()} == {"unavailable"}
-    acceptance = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    acceptance = server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
     assert acceptance["checks"]["acceptance_criteria"]["status"] == "unavailable"
 
 
@@ -1818,7 +1887,9 @@ def test_a_bar_is_evaluated_on_the_measurements(tmp_path, monkeypatch):
 def test_a_plan_changed_after_it_was_issued_is_never_read(tmp_path, monkeypatch):
     from kintsugi.advisor.zeroshot import evaluation
 
-    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    server, job, out, plan = _attested(
+        tmp_path, monkeypatch, acceptance_criteria=BAR, bench_help=HELP
+    )
     receipt = plan["plan_sha256"]
     rows = _rows(out, receipt)
     assert _record(server, job, _write(out, rows), receipt)["status"] == "checks_passed"
@@ -1842,7 +1913,7 @@ def test_a_plan_changed_after_it_was_issued_is_never_read(tmp_path, monkeypatch)
     ):
         with pytest.raises((InvalidArguments, evaluation.EvaluationError), match="changed after"):
             call()
-    acceptance = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    acceptance = server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
     assert acceptance["checks"]["plan"]["status"] == "fail"
     assert acceptance["checks"]["results"]["status"] == "fail" and not acceptance["passes"]
     # Both gates say why: the plan is not the one its retained receipt names.
@@ -1862,7 +1933,7 @@ def test_a_plan_changed_after_it_was_issued_is_never_read(tmp_path, monkeypatch)
         _record(server, job, _write(out, rows, "resigned"), receipt)
     with pytest.raises(evaluation.EvaluationError, match="not the one issued for this freeze"):
         evaluation.review(out)
-    acceptance = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    acceptance = server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
     assert acceptance["checks"]["results"]["status"] == "fail" and not acceptance["passes"]
     assert acceptance["checks"]["plan"] == {"status": "fail", "detail": changed}
     assert acceptance["checks"]["results"]["detail"] == changed
@@ -1876,7 +1947,7 @@ def test_a_plan_changed_after_it_was_issued_is_never_read(tmp_path, monkeypatch)
         _record(server, job, _write(out, rows, "receipt-resigned"), receipt)
     with pytest.raises(evaluation.EvaluationError, match="recorded under another plan"):
         evaluation.review(out)
-    acceptance = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    acceptance = server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
     assert acceptance["checks"]["results"]["status"] == "fail" and not acceptance["passes"]
     # The session that issued the plan plans nothing again over a receipt that names another
     # plan, or over one it cannot read.
@@ -1891,12 +1962,12 @@ def test_a_plan_changed_after_it_was_issued_is_never_read(tmp_path, monkeypatch)
         _plan_call(server, job)
     kept.write_text(issued)
     path.write_text(original)
-    assert server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})["passes"]
+    assert server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})["passes"]
     other = {"job_id": job["job_id"], "plan_sha256": "0" * 64}
     with pytest.raises(InvalidArguments, match="not the receipt this session issued"):
-        server.handlers.call("kintsugi_promotion_check", other)
+        server.handlers.call("kintsugi_acceptance_check", other)
     server.issued_plans.clear()  # a later session: the caller's receipt is what is checked
-    acceptance = server.handlers.call("kintsugi_promotion_check", other)
+    acceptance = server.handlers.call("kintsugi_acceptance_check", other)
     assert acceptance["checks"]["results"]["status"] == "fail" and not acceptance["passes"]
     assert acceptance["checks"]["results"]["detail"] == (
         "the plan is not the one issued under this plan_sha256"
@@ -2041,7 +2112,7 @@ def test_a_job_that_published_no_library_was_never_frozen_and_gets_no_evaluation
         with pytest.raises(InvalidArguments, match=refusal):
             call()
     assert server.handlers.call("kintsugi_freeze_check", known)["status"] == "not frozen"
-    acceptance = server.handlers.call("kintsugi_promotion_check", known)
+    acceptance = server.handlers.call("kintsugi_acceptance_check", known)
     assert not acceptance["passes"] and acceptance["checks"]["freeze"]["status"] == "fail"
     # A freeze put into its directory is not its own: the job's build issued none.
     out = Path(job["result"]["out_dir"])
@@ -2056,7 +2127,7 @@ def test_a_job_that_published_no_library_was_never_frozen_and_gets_no_evaluation
     check = server.handlers.call("kintsugi_freeze_check", known)
     assert check["status"] == "mismatch"
     assert check["detail"] == "a verified freeze, but not the one this job's build issued"
-    acceptance = server.handlers.call("kintsugi_promotion_check", known)
+    acceptance = server.handlers.call("kintsugi_acceptance_check", known)
     assert not acceptance["passes"] and acceptance["checks"]["freeze"] == {
         "status": "fail",
         "detail": "not the freeze the job's build issued",

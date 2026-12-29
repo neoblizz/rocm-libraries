@@ -12,7 +12,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from types import SimpleNamespace
+from types import MappingProxyType, SimpleNamespace
 
 import pytest
 from kintsugi.advisor.zeroshot import always_on
@@ -522,28 +522,56 @@ def test_the_table_writer_counts_the_headers_it_can_read_and_writes_a_row_per_li
 def test_mcp_schema_checks_always_on(tmp_path):
     server = Server(tmp_path, library_free=True)
     for bad in (
-        {"in_process": {"StreamK": 2}},
-        {"in_process": {"DepthU": 64}},
-        {"post_selection": ["Relu"]},
-        {"post_selection": "all"},
+        {"kernel_parameters": {"StreamK": 2}},
+        {"kernel_parameters": {"DepthU": 64}},
+        {"epilogue": ["Relu"]},
+        {"epilogue": "all"},
         {"epilogue": True},
     ):
         with pytest.raises(InvalidArguments):
             server.handlers.call(
                 "kintsugi_build_library",
-                {"description": "fp16 NN on gfx1201", "always_on": bad},
+                {"description": "fp16 NN on gfx1201", "required_settings": bad},
             )
+    # By its former name the argument is no field of the tool, whatever it holds: such
+    # values under the former names of the settings, and good ones.
+    for former in (
+        {"in_process": {"StreamK": 2}},
+        {"in_process": {"DepthU": 64}},
+        {"post_selection": ["Relu"]},
+        {"post_selection": "all"},
+        {"epilogue": True},
+        {"in_process": {"StreamK": 3}},
+        {"in_process": {"StreamK": 4}},
+        {"post_selection": ["Activation"]},
+        {"kernel_parameters": {"StreamK": 3}},
+    ):
+        with pytest.raises(InvalidArguments) as refused:
+            server.handlers.call(
+                "kintsugi_build_library",
+                {"description": "fp16 NN on gfx1201", "always_on": former},
+            )
+        assert str(refused.value) == "arguments.always_on is not a known field"
 
 
-def test_always_on_needs_a_library_free_server(tmp_path, monkeypatch):
+def test_always_on_needs_a_library_free_server(tmp_path, monkeypatch, capsys):
     for mask in ("HIP_VISIBLE_DEVICES", "ROCR_VISIBLE_DEVICES", "CUDA_VISIBLE_DEVICES"):
         monkeypatch.setenv(mask, "-1")
     server = Server(tmp_path)
     with pytest.raises(InvalidArguments, match="zero-shot"):
         server.handlers.call(
             "kintsugi_build_library",
+            {
+                "description": "fp16 NN on gfx1201",
+                "required_settings": {"kernel_parameters": {"StreamK": 3}},
+            },
+        )
+    with pytest.raises(InvalidArguments) as unknown:  # by the former names: no such field
+        server.handlers.call(
+            "kintsugi_build_library",
             {"description": "fp16 NN on gfx1201", "always_on": {"in_process": {"StreamK": 3}}},
         )
+    assert str(unknown.value) == "arguments.always_on is not a known field"
     with pytest.raises(SystemExit):
         server_module.arguments(["--required-settings", '{"kernel_parameters": {"StreamK": 3}}'])
     with pytest.raises(SystemExit):
@@ -554,16 +582,70 @@ def test_always_on_needs_a_library_free_server(tmp_path, monkeypatch):
         ["--no-existing-logic", "--required-settings", '{"kernel_parameters": {"StreamK": 3}}']
     )
     assert options.required_settings.in_process == {"StreamK": 3}
-    # The options' former names and the settings' former names are still taken.
-    former = server_module.arguments(
-        ["--library-free", "--always-on", '{"in_process": {"StreamK": 3}}']
+    # The former names of the two options and of a setting are not taken: each alone, the
+    # two options as a command line of before gave them, the settings option without a
+    # zero-shot server, and one setting under both of its names.
+    capsys.readouterr()
+    settings, former = '{"kernel_parameters": {"StreamK": 3}}', '{"in_process": {"StreamK": 3}}'
+    both = '{"kernel_parameters": {"StreamK": 3}, "in_process": {"StreamK": 3}}'
+    no_option = "unrecognized arguments: "
+    not_settings = (
+        "--required-settings: required_settings takes {'kernel_parameters': {...}, "
+        "'epilogue': [...]}"
     )
-    assert former.no_existing_logic and former.required_settings == options.required_settings
-    with pytest.raises(SystemExit):
-        server_module.arguments(["--always-on", '{"in_process": {"StreamK": 3}}'])
-    with pytest.raises(SystemExit):  # one setting under both of its names
-        both = '{"kernel_parameters": {"StreamK": 3}, "in_process": {"StreamK": 3}}'
-        server_module.arguments(["--no-existing-logic", "--required-settings", both])
+    for given, said in (
+        (["--library-free"], no_option + "--library-free"),
+        (["--no-existing-logic", "--always-on", settings], f"{no_option}--always-on {settings}"),
+        (["--no-existing-logic", "--required-settings", former], not_settings),
+        (
+            ["--library-free", "--always-on", former],
+            f"{no_option}--library-free --always-on {former}",
+        ),
+        (["--always-on", former], f"{no_option}--always-on {former}"),
+        (["--no-existing-logic", "--required-settings", both], not_settings),
+    ):
+        with pytest.raises(SystemExit):
+            server_module.arguments(given)
+        assert said in capsys.readouterr().err, given
+
+
+def test_a_server_default_takes_the_setting_names_of_today_only(tmp_path):
+    """A mapping with any other key is refused before it is parsed, in the words
+    ``always_on.parse`` has for a mapping it cannot take; ``parse`` itself also reads the
+    keys of an earlier record. Settings that are parsed already pass as they are."""
+    said = "required_settings takes {'kernel_parameters': {...}, 'epilogue': [...]}"
+    for given in (
+        {"in_process": {"StreamK": 3}},
+        {"post_selection": "shipped"},
+        {"in_process": {"StreamK": 3}, "post_selection": ["UseBias"]},
+        # A former name beside the current name of the same setting, or of the other one.
+        {"kernel_parameters": {"StreamK": 3}, "in_process": {"StreamK": 3}},
+        {"epilogue": ["UseBias"], "post_selection": ["UseBias"]},
+        {"kernel_parameters": {"StreamK": 3}, "post_selection": ["UseBias"]},
+        {"in_process": {"StreamK": 3}, "epilogue": ["UseBias"]},
+        # A key that never was a setting.
+        {"epilogue": [], "typo": 1},
+        # A former name in a mapping that is no dict: ``parse`` takes none of those.
+        MappingProxyType({"in_process": {"StreamK": 3}}),
+    ):
+        for library_free in (True, False):
+            with pytest.raises(always_on.AlwaysOnError) as refused:
+                Server(tmp_path, library_free=library_free, always_on=given)
+            assert str(refused.value) == said, given
+    today = {"kernel_parameters": {"StreamK": 3}, "epilogue": ["UseBias"]}
+    server = Server(tmp_path / "today", library_free=True, always_on=dict(today))
+    assert server.always_on == always_on.parse(today) and server.always_on.as_dict() == today
+    for index, part in enumerate(
+        ({"kernel_parameters": {"StreamK": 3}}, {"epilogue": ["UseBias"]})
+    ):
+        server = Server(tmp_path / f"part{index}", library_free=True, always_on=part)
+        assert server.always_on == always_on.parse(part) and server.always_on
+    for index, nothing in enumerate((None, {})):
+        assert not Server(tmp_path / f"none{index}", always_on=nothing).always_on
+    # What a record held under the earlier keys is read by ``parse``, and passes parsed.
+    parsed = always_on.parse({"in_process": {"StreamK": 3}, "post_selection": ["UseBias"]})
+    assert parsed == always_on.parse(today)
+    assert Server(tmp_path / "parsed", library_free=True, always_on=parsed).always_on is parsed
 
 
 # The live case skips only without the executable: a scorer that is there and fails is a failure.
@@ -589,7 +671,7 @@ def test_mcp_build_passes_server_and_call_settings_to_the_driver(tmp_path, monke
         return {"arch": arch, "outcome": "built", "required_settings": settings}
 
     monkeypatch.setattr(driver, "build_all", build_all)
-    server = Server(tmp_path, library_free=True, always_on={"in_process": {"StreamK": 3}})
+    server = Server(tmp_path, library_free=True, always_on={"kernel_parameters": {"StreamK": 3}})
     monkeypatch.setattr(
         server.handlers,
         "_zero_shot_types",
@@ -599,7 +681,7 @@ def test_mcp_build_passes_server_and_call_settings_to_the_driver(tmp_path, monke
         "kintsugi_build_library",
         {
             "description": "an Origami library of fp16 for gfx1201",
-            "always_on": {"post_selection": ["Activation"]},
+            "required_settings": {"epilogue": ["Activation"]},
             "wait_seconds": 30,
         },
     )
@@ -611,7 +693,7 @@ def test_mcp_build_passes_server_and_call_settings_to_the_driver(tmp_path, monke
             "kintsugi_build_library",
             {
                 "description": "an Origami library of fp16 for gfx1201",
-                "always_on": {"in_process": {"StreamK": 4}},
+                "required_settings": {"kernel_parameters": {"StreamK": 4}},
             },
         )
 
@@ -741,7 +823,7 @@ def test_a_job_passes_settings_to_workers_and_reports_unmet_patterns(tmp_path, m
 
 def test_a_server_default_needs_library_free(tmp_path):
     with pytest.raises(ValueError, match="--no-existing-logic"):
-        Server(tmp_path, always_on={"in_process": {"StreamK": 3}})
+        Server(tmp_path, always_on={"kernel_parameters": {"StreamK": 3}})
 
 
 def test_mcp_guidance_separates_scaled_variants_from_attached_scaling(tmp_path):
@@ -752,7 +834,7 @@ def test_mcp_guidance_separates_scaled_variants_from_attached_scaling(tmp_path):
     plain = Server(tmp_path / "a", library_free=True).handlers._epilogue_note()
     assert "no gradient, aux output or A/B scaling" in plain
     shipped = Server(
-        tmp_path / "b", library_free=True, always_on={"post_selection": "shipped"}
+        tmp_path / "b", library_free=True, always_on={"epilogue": "shipped"}
     ).handlers._epilogue_note()
     assert "UseScaleAB" in shipped and "required_settings epilogue" in shipped
 

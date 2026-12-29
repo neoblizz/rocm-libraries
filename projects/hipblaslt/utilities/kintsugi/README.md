@@ -967,7 +967,6 @@ Exit codes describe the stage, not individual edits.
 | `KINTSUGI_LOGIC_ROOT` | The MCP server's logic tree when `--logic-root` is not given (default: this checkout's) |
 | `KINTSUGI_BENCH` | The MCP server's `hipblaslt-bench` when `--bench` is not given (default: on `PATH`) |
 | `KINTSUGI_NO_EXISTING_LOGIC` | Any value but empty or `0` starts the MCP server so that it reads no existing logic (`--no-existing-logic`) |
-| `KINTSUGI_LIBRARY_FREE` | The former name of `KINTSUGI_NO_EXISTING_LOGIC`, still read |
 | `KINTSUGI_CPU_BUDGET` | The most CPUs zero-shot builds use together (`--cpu-budget`; also caps the CPU slots of the zero-shot driver CLI) |
 | `KINTSUGI_WORKER_MEMORY_MB` | Memory budgeted per zero-shot worker process when the CPU budget is capped by memory (default 512) |
 | `KINTSUGI_COVERAGE_CACHE` | Directory of the on-disk zero-shot coverage matrix (`--coverage-cache`) |

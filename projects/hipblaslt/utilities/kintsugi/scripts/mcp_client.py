@@ -60,15 +60,6 @@ RECORDS = {
     PARSE: "parsed-request.json",
     BUILD: "build-result.json",
 }
-# Tools and arguments the server renamed (former name -> name). A ``--then`` call uses the
-# names the server advertises, so a command line written for either works with a server of
-# either age.
-RENAMED = {
-    "kintsugi_type_coverage": "kintsugi_problem_type_support",
-    "kintsugi_challenge_sizes": "kintsugi_evaluation_sizes",
-    "kintsugi_promotion_check": "kintsugi_acceptance_check",
-}
-RENAMED_ARGUMENTS = {"gates": "acceptance_criteria", "always_on": "required_settings"}
 BUILD_WAIT = 30  # seconds the build call waits, so that the job's ID is known early
 WIDTH = 116  # columns of a printed capability line; a longer one continues indented
 EXIT_WAIT = 120  # seconds the server gets to stop once its input is closed
@@ -557,26 +548,6 @@ def _described(capabilities):
     return [part for line in lines for part in wrap.wrap(line)]
 
 
-def _other_name(name, renamed):
-    """The other name of something that was renamed (former or current), else None."""
-    return renamed.get(name) or next((old for old, new in renamed.items() if new == name), None)
-
-
-def _as_offered(later, offered):
-    """A ``--then`` call under the names the server advertises: a renamed tool, or a renamed
-    argument, takes its other name where the server offers that one and not the one given.
-    Anything else is left as it is, for the checks that follow."""
-    tool = later.tool
-    if tool not in offered and _other_name(tool, RENAMED) in offered:
-        tool = _other_name(tool, RENAMED)
-    properties = _properties(offered[tool])[1] if tool in offered else {}
-    arguments = {}
-    for name, value in later.arguments.items():
-        other = _other_name(name, RENAMED_ARGUMENTS)
-        arguments[other if name not in properties and other in properties else name] = value
-    return later._replace(tool=tool, arguments=arguments)
-
-
 def _ask(what, questions):
     print(f"{what}: the server asks:")
     for question in questions:
@@ -613,9 +584,6 @@ def run(session, request, out, *, parse_only=False, poll=600.0, then=()):
     hello = session.start()
     print("server:", _server(hello.get("serverInfo")))
     offered = session.tools()
-    # What was renamed is called by the names this server advertises; a record keeps the
-    # file name of the tool as it was given.
-    then = [_as_offered(later, offered) for later in then]
     planned = [
         (CAPABILITIES, {}),
         (PARSE, {"description": request}),

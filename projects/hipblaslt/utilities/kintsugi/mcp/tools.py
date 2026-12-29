@@ -170,73 +170,6 @@ ZERO_SHOT = (
     "a GPU and no existing logic is read"
 )
 
-# Former names of tools, arguments and settings. A call that uses one is served as its current
-# name; tools/list and every reply show only the current ones.
-FORMER_TOOLS = {
-    "kintsugi_type_coverage": "kintsugi_problem_type_support",
-    "kintsugi_challenge_sizes": "kintsugi_evaluation_sizes",
-    "kintsugi_promotion_check": "kintsugi_acceptance_check",
-}
-FORMER_ARGUMENTS = {
-    "always_on": "required_settings",
-    "gates": "acceptance_criteria",
-    "basis": "efficiency_reference",
-}
-FORMER_SETTINGS = {"in_process": "kernel_parameters", "post_selection": "epilogue"}
-# Former values of an argument, by its current name.
-FORMER_VALUES = {"efficiency_reference": {"pool": "best_kernel"}}
-
-
-def current_tool(name):
-    """The current name of a tool called by a former name; any other name unchanged."""
-    return FORMER_TOOLS.get(name, name) if isinstance(name, str) else name
-
-
-def current_arguments(arguments):
-    """``arguments`` with former argument, value and setting names replaced by the current
-    ones. InvalidArguments for a call that gives one argument under both of its names; the
-    refusal names the current one."""
-    found = dict(arguments)
-    for former, name in FORMER_ARGUMENTS.items():
-        if former in found:
-            if name in found:
-                raise InvalidArguments(f"Specify {name} only once.")
-            found[name] = found.pop(former)
-    for name, values in FORMER_VALUES.items():
-        if isinstance(found.get(name), str):
-            found[name] = values.get(found[name], found[name])
-    settings = found.get("required_settings")
-    if isinstance(settings, dict):
-        found["required_settings"] = reported_settings(settings)
-    return found
-
-
-def reported_settings(settings):
-    """Required settings under the names a reply shows (``kernel_parameters``, ``epilogue``),
-    from a document that may still carry the former ones."""
-    found = dict(settings or {})
-    for former, name in FORMER_SETTINGS.items():
-        if former in found and name not in found:
-            found[name] = found.pop(former)
-    return found
-
-
-def settings_argument(settings):
-    """Required settings as ``always_on.parse`` takes them, from a document that names them as
-    a reply does or by their former names. InvalidArguments for a setting given under both."""
-    if not isinstance(settings, dict):
-        return settings
-    former = {name: old for old, name in FORMER_SETTINGS.items()}
-    found = {}
-    for name, value in settings.items():
-        key = former.get(name, name)
-        if key in found:
-            current = FORMER_SETTINGS.get(key, key)
-            raise InvalidArguments(f"{current} is given twice: also by its former name {key}")
-        found[key] = value
-    return found
-
-
 _NAME = {"type": "string", "minLength": 1, "maxLength": 32}
 _SIZE = {"type": "integer", "minimum": 1, "maximum": (1 << 31) - 1}
 
@@ -1067,14 +1000,13 @@ class Handlers:
     def call(self, name, arguments, listener=None):
         """Check the arguments against the tool's schema and run it.
 
-        A former name of a tool, an argument or a setting is taken as the current one. Raises
-        KeyError for an unknown tool and InvalidArguments for arguments the schema refuses.
+        Raises KeyError for an unknown tool and InvalidArguments for arguments the schema
+        refuses.
         """
-        name = current_tool(name)
         handler = getattr(self, name.removeprefix("kintsugi_"), None)
         if handler is None or not name.startswith("kintsugi_") or name not in TOOL_SCHEMAS:
             raise KeyError(name)
-        arguments = current_arguments(arguments or {})
+        arguments = arguments or {}
         check(TOOL_SCHEMAS[name], arguments)
         return handler(arguments, listener)
 
@@ -1141,7 +1073,7 @@ class Handlers:
         stated = {name: value for name, value in arguments.items() if name not in WAIT}
         stated.update(request.constraints())
         if settings or "required_settings" in arguments:
-            stated["required_settings"] = reported_settings(settings.as_dict())
+            stated["required_settings"] = settings.as_dict()
         try:
             selection = Selection(request, stated, settings)
         except ValueError as error:
@@ -1174,7 +1106,7 @@ class Handlers:
         try:
             return always_on.merge(
                 getattr(self.server, "always_on", None),
-                settings_argument(arguments.get("required_settings")),
+                arguments.get("required_settings"),
             )
         except always_on.AlwaysOnError as error:
             raise InvalidArguments(str(error)) from None
@@ -1233,7 +1165,7 @@ class Handlers:
     def _epilogue_note(self, settings=None):
         if settings is None:
             settings = getattr(self.server, "always_on", None)
-        required = reported_settings(settings.as_dict()) if settings else {}
+        required = settings.as_dict() if settings else {}
         parameters, epilogue = required.get("kernel_parameters"), required.get("epilogue")
         if not epilogue:
             return (
@@ -2242,9 +2174,7 @@ def _effective_request(selection, served):
         # The fixed limits of the selection check, under the name the build's constants use.
         "limits": constants["limits"],
         "seed": constants["seed"],
-        "required_settings": (
-            reported_settings(selection.settings.as_dict()) if selection.settings else {}
-        ),
+        "required_settings": selection.settings.as_dict() if selection.settings else {},
         "description": selection.request.text,
     }
 
@@ -2255,7 +2185,7 @@ def _required_settings_capabilities(server):
 
     default = always_on.parse(getattr(server, "always_on", None)).as_dict()
     return {
-        "server_default": reported_settings(default),
+        "server_default": default,
         "kernel_parameters": {name: list(v) for name, v in always_on.IN_PROCESS.items()},
         "epilogue": {name: list(fields) for name, fields in always_on.PATTERNS.items()},
     }
