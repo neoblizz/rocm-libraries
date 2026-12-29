@@ -28,7 +28,10 @@ client option that is not a condition; ``unclassified`` reports any other.
 No bench flag is built in. The methodology gives the arguments of a condition; the request a
 rendered command makes the client issue is then derived from that command and the client's
 own defaults (``request_of``) and must be the condition and nothing else (``check_case``).
-The dispatch replay reads the same derived request.
+The dispatch replay reads the same derived request. A condition whose parameters the
+shipped default methodology keeps at the client's default request (``BASE``) is excluded
+by the plan (``left_to_base``) when the library's base cases issue that request: they time
+it. A base case that does not issue that request leaves the condition planned and named.
 """
 
 from __future__ import annotations
@@ -40,6 +43,7 @@ import math
 import os
 import re
 import shlex
+import string
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -169,7 +173,7 @@ OTHER_OPTIONS = {
 }
 OPERANDS = "abcd"
 PLACEHOLDERS = (
-    {"activation", "bias_type", "bias_source", "workspace_bytes"}
+    {"activation", "bias_type", "bias_source", "workspace_bytes", "alpha"}
     | {f"ld{operand}" for operand in OPERANDS}
     | {f"stride_{operand}" for operand in OPERANDS}
 )
@@ -203,6 +207,9 @@ MODEL_FIELDS = (
     + tuple(f"stride_{operand}" for operand in OPERANDS)
     + ("workspace_bytes",)
 )
+# The value of each parameter in the client's default request: no padding, alpha 1 and the
+# default of --workspace, copied from SOURCES["bench"] (an expression there; a test pins it).
+BASE = {"padding": 0, "alpha": 1, "workspace_bytes": 128 << 20}
 
 
 class CatalogError(RuntimeError):
@@ -1081,6 +1088,7 @@ class Condition:
     changes: tuple = ()  # (field, value or a key of _WANTED): the condition on the base request
     options: tuple = ()  # client options that state it: all must exist
     parameters: tuple = ()  # values the methodology must give
+    optional: tuple = ()  # values it gives when the arguments hold the placeholder of the name
     setting: str = ""  # the methodology entry, if not the name
     predicates: tuple = ()  # runtime predicates beyond those that read the property
     client: tuple = ()  # (placeholder, value) pairs the catalog itself supplies
@@ -1180,6 +1188,7 @@ def _fixed():
             "alpha",
             (("alpha", "not 1"),),
             ("alpha",),
+            optional=("alpha",),
             meaning="a host alpha other than 1",
         ),
         Condition(
@@ -1437,6 +1446,8 @@ def case_values(condition, size, layout, parameters):
             values[f"stride_{operand}"] = rows * columns + parameters["padding"]
     if condition.name == "workspace":
         values["workspace_bytes"] = parameters["workspace_bytes"]
+    if isinstance(parameters, dict):
+        values.update({n: parameters[n] for n in condition.optional if n in parameters})
     return values
 
 
@@ -1457,11 +1468,159 @@ def methodology_gaps(condition, entry, command):
     elif placed > 1:
         gaps.append(f"the timing command holds {{condition}} {placed} times: once places it")
     parameters = entry.get("parameters") or {}
+    stating = [name for name in condition.optional if name in _placed(entry.get("arguments"))]
+    if not isinstance(parameters, dict):
+        if condition.parameters or stating:
+            return [*gaps, f"conditions entry {key}: parameters must be an object"]
+        parameters = {}  # nothing reads them: left as they are
     for name in condition.parameters:
         value = parameters.get(name)
         if type(value) is not int or value < 1:
             gaps.append(f"conditions entry {key} gives no integer parameter {name}")
+    gaps += [
+        f"conditions entry {key} gives no numeric parameter {name}"
+        for name in stating
+        if not _number(parameters.get(name))
+    ]
     return gaps
+
+
+def _number(value):
+    """Whether a value is a finite number, as a parameter the arguments may state is."""
+    return type(value) is int or (type(value) is float and math.isfinite(value))
+
+
+def _placed(arguments):
+    """The placeholders of an entry's arguments, as the methodology's check names them."""
+    try:
+        return {name for _, name, _, _ in string.Formatter().parse(str(arguments)) if name}
+    except ValueError:
+        return set()
+
+
+def _computed(condition):
+    """``{parameter: [(option, placeholder)]}`` of a condition: the options whose value is
+    computed from each parameter (``case_values``)."""
+    prefix = {"ld": "ld", "stride": "stride_"}.get(condition.padded)
+    if prefix:
+        return {"padding": [(prefix + operand, prefix + operand) for operand in OPERANDS]}
+    options = [name for name in condition.options if name != "batch_count"]
+    return {name: [(option, name)] for option, name in zip(options, _parameters(condition))}
+
+
+def _parameters(condition):
+    return (*condition.parameters, *condition.optional)
+
+
+def _default(condition, name, value):
+    """Whether a parameter holds its value in the client's default request (``BASE``): an
+    integer; the alpha may be written as a real number."""
+    kinds = (int, float) if name in condition.optional else (int,)
+    return type(value) in kinds and value == BASE.get(name)
+
+
+def binding(condition, entry, given=None):
+    """The parameters of a methodology entry that its cases must request (``unrequested``).
+
+    ``given`` is ``{parameters an override gave a value}`` for an entry of the default
+    Kintsugi ships. There a parameter the condition must give always binds. One the
+    arguments may state themselves (``optional``: the alpha) binds when an override gave it
+    or the arguments hold its placeholder: the default's own alpha says nothing of arguments
+    an override wrote without ``{alpha}``. ``given`` None is a replacement methodology, read
+    as before for the parameters it had to give: only the optional one, new with its
+    placeholder, binds there, when the arguments hold it.
+    """
+    recorded, placed = entry.get("parameters"), _placed(entry.get("arguments"))
+    if not isinstance(recorded, dict):
+        return []
+    names = []
+    for name, computed in _computed(condition).items():
+        binds = any(field in placed for _, field in computed)  # the arguments read it
+        if name in condition.parameters:
+            binds = given is not None
+        elif given is not None:
+            binds = binds or name in given
+        if binds and name in recorded:
+            names.append(name)
+    return names
+
+
+def unrequested(condition, entry, given, values, request, command, size, layout, header):
+    """Why a case does not request what the binding parameters of its entry give (empty: it
+    does). ``given``: see ``binding``.
+
+    ``request`` is the request of the case, ``values`` its placeholder values
+    (``case_values``), ``command`` its command with ``PLACE`` for the arguments. In every
+    field a parameter computes, the request must be the one its options alone make with
+    the computed values. Arguments that give an option another value, or build one around
+    the placeholder, would time that value under the recorded parameter.
+    """
+    names = binding(condition, entry, given)
+    pairs = [(name, *pair) for name in names for pair in _computed(condition)[name]]
+    key = condition.setting or condition.name
+    # One that binds beside arguments without its placeholder is a number too.
+    odd = [name for name in names if name in condition.optional and not _number(values[name])]
+    if odd or not pairs:
+        return [f"conditions entry {key} gives no numeric parameter {name}" for name in odd]
+    alone = " ".join(f"--{option} {values[field]}" for _, option, field in pairs)
+    wanted, problems = request_of(command, size, layout, header, alone, restatable(condition))
+    if problems:  # the values themselves are no request of the options
+        stated = ", ".join(f"{name} {entry['parameters'][name]}" for name in names)
+        return [f"conditions entry {key} gives {stated}: {problems[0]}"]
+    other = {
+        name: [
+            field for found, _, field in pairs if found == name and request[field] != wanted[field]
+        ]
+        for name in names
+    }
+    return [
+        f"conditions entry {key} gives parameter {name} {entry['parameters'][name]}, and a "
+        f"case of its arguments requests another {', '.join(fields)}"
+        for name, fields in other.items()
+        if fields
+    ]
+
+
+def left_to_base(condition, entry, timed=True):
+    """``(reason, evidence)`` if a methodology entry leaves ``condition`` to the base cases.
+
+    It does when its arguments are the condition's options, each with the placeholder
+    computed from a parameter and nothing else, and every parameter holds its value in the
+    client's default request (``BASE``). Each case would then issue the library's base
+    request, which the base cases time: the condition gets no case of its own. Any other
+    entry is checked as a case. This is the shipped default's to say, for the client it is
+    written for (``evaluation``): a replacement methodology states a value to time.
+    ``timed`` False: the condition needs a batch and no base case of the library has one,
+    and the reason says that no case issues such a request.
+    """
+    computed = _computed(condition)
+    if not computed or not isinstance(entry, dict):
+        return None
+    wanted = sorted(
+        (f"--{option}", f"{{{field}}}") for found in computed.values() for option, field in found
+    )
+    words = str(entry.get("arguments")).split()
+    given = entry.get("parameters")
+    if len(words) % 2 or sorted(zip(words[::2], words[1::2])) != wanted:
+        return None
+    if not isinstance(given, dict) or set(given) != set(computed):
+        return None
+    if not all(_default(condition, name, given[name]) for name in computed):
+        return None
+    stated = ", ".join(f"{name} {given[name]}" for name in computed)
+    key = condition.setting or condition.name
+    reason = f"the methodology gives {stated}, the value of the client's default request, "
+    if timed:
+        reason += (
+            f"which the base cases time; another value in conditions.{key}.parameters is "
+            "timed as this condition, on a fresh size that fits it"
+        )
+    else:
+        reason += (
+            "and no base case of the library has a batch above 1: no case issues such a "
+            f"request; another value in conditions.{key}.parameters needs a fresh size with one"
+        )
+    return reason, {"parameters": {name: given[name] for name in computed}}
 
 
 def restatable(condition):

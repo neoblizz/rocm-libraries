@@ -14,10 +14,14 @@ which the processes inherit:
 - ``orphan``: ``["label layout", directory]``. That library's worker ends itself while its
   helpers derive candidates that never finish; each such helper notes itself in the directory
   first.
+
+``leave_a_tool`` stands in for a library's worker that dies with a tool of its own running.
 """
 
 import json
 import os
+import subprocess
+import sys
 import time
 
 from kintsugi.advisor.zeroshot import budget as budget_module
@@ -138,6 +142,27 @@ def worker(arch, label, layout, out_dir, deny, options):
     """``driver._worker`` with the stub synthesis above, in the process that runs it."""
     synth.synthesize = synthesize
     return harness.REAL_WORKER(arch, label, layout, out_dir, deny, options)
+
+
+TOOL = """import os, sys, time
+deadline = time.monotonic() + float(sys.argv[2])
+while not os.path.exists(sys.argv[1]) and time.monotonic() < deadline:
+    time.sleep(0.02)
+"""
+
+
+def leave_a_tool(arch, label, layout, out_dir, deny, options):
+    """In place of ``driver._worker``: the library "dies" starts a tool that runs until the
+    file ``end`` is in ``out_dir`` (``PATIENCE`` at most), notes it in ``out_dir``/tools and
+    ends its process without a word. Any other library returns its label."""
+    if label != "dies":
+        return label
+    tool = subprocess.Popen(  # joins this worker's process group
+        [sys.executable, "-c", TOOL, os.path.join(out_dir, "end"), str(PATIENCE)]
+    )
+    with open(os.path.join(out_dir, "tools", str(tool.pid)), "w"):
+        pass
+    os._exit(71)
 
 
 def divide(dividend):
