@@ -16,11 +16,21 @@ import platform
 import signal
 import sys
 import threading
+import time
 from concurrent.futures import Future
 
 import pytest
 from kintsugi.advisor.jobs import Cancelled
-from kintsugi.advisor.zeroshot import attest, budget, coverage, driver, freeze, provenance, shards
+from kintsugi.advisor.zeroshot import (
+    always_on,
+    attest,
+    budget,
+    coverage,
+    driver,
+    freeze,
+    provenance,
+    shards,
+)
 
 from . import budget_wiring_cases as wiring
 from . import parallel_harness as harness
@@ -31,7 +41,11 @@ from .test_budget_wiring import without_helpers
 LABELS = cases.LABELS  # 12 libraries; every "refused" one fails
 # What ``cases.build`` passes a coordinator besides its own settings: one made by hand to
 # resume such a build must have the same plan.
-SAME = {"lease_s": cases.LEASE_S, "search": driver.search_configuration()}
+SAME = {
+    "lease_s": cases.LEASE_S,
+    "search": driver.search_configuration(),
+    "request": driver._asked(),
+}
 LAYOUTS = ("NN", "NT", "TN", "TT")
 NAMES = [f"{label} {layout}" for label in LABELS for layout in LAYOUTS]
 
@@ -163,6 +177,9 @@ def test_a_job_built_by_any_number_of_hosts_is_the_job_of_one(
     # No stage holds a published file, and each publication was recorded before it.
     assert not list((job / "shards" / "work").glob("*/tree"))
     assert len(list((job / "shards" / "published").iterdir())) == 12
+    # The batches of the job end with a file that says so.
+    ended = shards._document(job / "shards" / "batches" / "2.json")
+    assert ended["end"] is True and not (job / "shards" / "batches" / "3.json").exists()
     # The record a worker wrote under its stage names the job's paths.
     record = json.loads((job / "a" / "record_NN.json").read_text())
     assert record["logic_file"] == str(job / "a" / f"{harness.ARCH}_Stub_a_NN.yaml")
@@ -523,9 +540,14 @@ def test_a_stopped_build_resumes_and_builds_no_published_library_again(
         with pytest.raises(shards.ShardError, match="plan of another build: attempts differ"):
             cases.build(job, resume=True, attempts=3)
         resumed = {"lease_s": cases.LEASE_S, "resume": True}
-        with pytest.raises(shards.ShardError, match="plan of another build: its scope differs"):
+        with pytest.raises(shards.ShardError, match="plan of another build: request differ"):
             driver.build_all(
                 harness.ARCH, job, types=["a"], progress=lambda _: None, shards=resumed
+            )
+        attached = {"post_selection": ["UseBias"]}
+        with pytest.raises(shards.ShardError, match="plan of another build: request differ"):
+            driver.build_all(
+                harness.ARCH, job, always_on=attached, progress=lambda _: None, shards=resumed
             )
         with pytest.raises(shards.ShardError, match="plan of another build: search differ"):
             driver.build_all(
@@ -576,6 +598,84 @@ def test_a_resume_is_held_to_the_scope_the_stopped_build_wrote(tmp_path, monkeyp
         resumed.scope(dict(scope, types=scope["types"][:1]))
     resumed.scope(scope)
     resumed.close("stopped")
+
+
+def test_a_job_with_nothing_but_its_plan_is_resumed_by_the_same_request_only(tmp_path, monkeypatch):
+    """The plan holds what was asked of the build: its types, forms and MX cases, its pins
+    and attachments, its request and a scorer profile the caller gave. A coordinator that
+    stopped right after its plan left no task to compare a resume with."""
+    cases.install(monkeypatch, LABELS)
+    job = tmp_path / "shards" / "job"
+    attached = always_on.parse({"post_selection": ["UseBias"]})
+    asked = driver._asked(settings=attached, mx_cases={"required": ["b", "a"], "excluded": []})
+    first = shards.Coordinator(harness.ARCH, job, **dict(SAME, request=asked))
+    first._open()  # its plan, and nothing after it
+    first.close("stopped")
+    assert shards._document(job / "shards" / "plan.json")["request"]["always_on"] == {
+        "in_process": {},
+        "post_selection": ["UseBias"],
+    }
+    before = {path: path.read_bytes() for path in job.rglob("*") if path.is_file()}
+    others = [
+        driver._asked(),
+        driver._asked(settings=attached),
+        driver._asked(["a"], settings=attached, mx_cases={"required": ["a", "b"], "excluded": []}),
+        dict(asked, request={"constraints": {"sizes": [1]}}),
+        dict(asked, profile={"device": "another"}),
+        dict(asked, variants={"all": True, "classes": [], "forms": []}),
+    ]
+    for other in others:
+        with pytest.raises(shards.ShardError, match="plan of another build: request differ"):
+            shards.Coordinator(harness.ARCH, job, **dict(SAME, resume=True, request=other))
+    assert {path: path.read_bytes() for path in job.rglob("*") if path.is_file()} == before
+    # The same request in another order of its MX cases is the same request.
+    same = driver._asked(settings=attached, mx_cases={"excluded": [], "required": ["a", "b"]})
+    shards.Coordinator(harness.ARCH, job, **dict(SAME, resume=True, request=same)).close("stopped")
+
+
+def test_a_resume_watches_also_for_a_heartbeat_that_is_not_to_be_seen(tmp_path, monkeypatch):
+    """Only what a coordinator said itself spares a resume the watch: where its heartbeat
+    cannot be seen the resume waits for half the lease, and gives way to one that appears."""
+    cases.install(monkeypatch, LABELS)
+    job = tmp_path / "shards" / "job"
+    with pytest.raises(Cancelled):
+        cases.build(job, cancelled=lambda: True, lease_s=4.0)
+    heartbeat = job / "shards" / "coordinator.json"
+    was = heartbeat.read_bytes()
+    heartbeat.unlink()
+    settings = dict(SAME, lease_s=4.0, resume=True)
+    began = time.monotonic()
+    shards.Coordinator(harness.ARCH, job, **settings).close("stopped")
+    assert time.monotonic() - began >= 2.0
+    join = _meanwhile(lambda: (time.sleep(0.5), heartbeat.write_bytes(was)))
+    with pytest.raises(shards.ShardError, match="has a coordinator at work"):
+        shards.Coordinator(harness.ARCH, job, **settings)
+    join()
+
+
+def test_a_late_batch_the_stopped_build_planned_is_found_by_the_file_that_ends_them(
+    tmp_path, monkeypatch
+):
+    """A resume that plans no late batch closes the job's batches with a file of its own
+    making: it is refused by the batch that is there, whatever a look for it answers."""
+    cases.install(monkeypatch, LABELS)
+    job = tmp_path / "shards" / "job"
+    with fakes.session(tmp_path):
+        with pytest.raises(Cancelled):
+            cases.build(job, cancelled=lambda: len(_records(job)) >= 4)
+        first = shards._document(job / "shards" / "batches" / "1.json", shards.MAX_RECORD)
+        late = dict(first, batch=2, first=len(first["tasks"]), tasks=["0" * 64])
+        assert shards._publish(job / "shards" / "batches" / "2.json", late)
+        seen = os.path.lexists
+
+        def unseen(path):  # what a look for the file answers when its directory does not
+            return not str(path).endswith("batches/2.json") and seen(path)
+
+        monkeypatch.setattr(os.path, "lexists", unseen)
+        with pytest.raises(shards.ShardError, match="a batch 2, which this build did not plan"):
+            cases.build(job, resume=True)
+    assert not (job / "zero-shot-job.json").exists()
+    assert shards._document(job / "shards" / "batches" / "2.json", shards.MAX_RECORD) == late
 
 
 def test_a_resume_that_plans_no_library_takes_no_job_and_writes_no_record(tmp_path, monkeypatch):

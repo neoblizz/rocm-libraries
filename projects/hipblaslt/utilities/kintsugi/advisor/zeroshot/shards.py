@@ -838,6 +838,9 @@ class Host:
                 batch = _document(self.files.batch(self._batches + 1), MAX_RECORD)
                 if batch.get("plan") != self._digest:
                     raise ShardError("it is of another plan")
+                if batch.get("end") is True:  # the job has no more batches
+                    self._trouble.pop("batch", None)
+                    break
                 first, digests = int(batch["first"]), list(batch["tasks"])
             except FileNotFoundError:
                 self._trouble.pop("batch", None)
@@ -1275,6 +1278,7 @@ class Coordinator:
         launch=(),
         mixed_cpus=False,
         search=None,
+        request=None,
     ):
         if type(lease_s) not in (int, float) or not math.isfinite(lease_s) or lease_s <= 0:
             raise ValueError("the shard lease must be a positive number of seconds")
@@ -1306,9 +1310,11 @@ class Coordinator:
                     "lease_s": float(lease_s),
                     "attempts": attempts,
                     "helpers": helpers,
-                    # What every library is searched with: a resume with other settings is
-                    # another build before it compares a task.
+                    # What every library is searched with and what was asked of the build
+                    # (``driver._asked``): a resume that asks anything else is another build
+                    # before it looks at a task, also of a job that has none yet.
                     "search": search,
+                    "request": request,
                 }
             )
         )
@@ -1440,17 +1446,17 @@ class Coordinator:
     def _take_over(self, lease_s):
         """The name of the stopped coordinator's own host, as a set (empty if it had none).
         ShardError if the coordinator this build is resumed from is still at work: it did
-        not say it stopped, and its heartbeat changes within half the lease."""
+        not say it stopped, and its heartbeat changes within half the lease. Only what it
+        said itself spares the watch: a heartbeat that is not to be seen does not."""
         # Which resume of the job this one is: the next whose file no coordinator has made,
         # to take the job over or, at its end, to keep it (``finish``).
         self._resumes = 1
         while os.path.lexists(self.files.takeover(self._resumes)):
             self._resumes += 1
-        self._watched = (None, None)
         try:
             was = _document(self.files.coordinator)
         except FileNotFoundError:
-            return set()
+            was = {}  # none to be seen: watched like one that stands still
         self._watched = (was.get("token"), was.get("beat"))
         own = {was["host"]} if isinstance(was.get("host"), str) else set()
         with contextlib.suppress(OSError, ShardError):
@@ -1472,6 +1478,8 @@ class Coordinator:
             _poke(self.files.root, self.token)  # what the file holds now, not what is remembered
             try:
                 now = _document(self.files.coordinator)
+            except FileNotFoundError:
+                now = {}
             except (OSError, ShardError) as error:
                 if time.monotonic() > deadline + lease_s:  # no evidence that it stands still
                     raise ShardError(
@@ -1660,6 +1668,7 @@ class Coordinator:
                 for task in mine:
                     self._replay(task)
                 self._own_it()  # its first batch is the stored one, or completes it
+                self._tidy(mine)  # at once: a link the stopped one had pending finds no copy
             for task in mine:
                 if task.unwritten is not None and not _publish(
                     self.files.task(task.number), task.unwritten
@@ -1669,10 +1678,9 @@ class Coordinator:
             if not stored and not _publish(path, document):
                 raise other
             self._batch += 1
-            if self._resume:
-                if self._batch > 1:
-                    for task in mine:
-                        self._replay(task)
+            if self._resume and self._batch > 1:
+                for task in mine:
+                    self._replay(task)
                 self._tidy(mine)
             for task in mine:
                 task.batch = self._batch
@@ -1834,17 +1842,45 @@ class Coordinator:
                     process.wait()
         if superseded is not None and reason is None:
             raise superseded
-        ended = reason is None and superseded is None  # synthesis ended, however little it was
-        if ended and self._resume and os.path.lexists(self.files.batch(self._batch + 1)):
-            raise ShardError(
-                f"{self.files.job} holds the plan of another build: it has a batch "
-                f"{self._batch + 1}, which this build did not plan"
-            )
+        if reason is None and superseded is None:
+            self._end_batches()  # synthesis ended, however little it was
         if stuck:
             raise ShardError(
                 f"the shard queue of {self.files.job} did not end ({' and '.join(stuck)}): "
                 "its directory does not answer"
             )
+
+    def _end_batches(self):
+        """Close the sequence of the job's batches: the file after the last one says that
+        there is none, so a late batch that was planned and one that was not are told
+        apart by a file that is there, never by one that is not seen. ShardError if the
+        job holds a batch there (the stopped build planned one this build did not), or if
+        the file cannot be written for the lease."""
+        number = self._batch + 1
+        end = {"schema": SCHEMA, "plan": self.digest, "batch": number, "end": True}
+        other = ShardError(
+            f"{self.files.job} holds the plan of another build: it has a batch "
+            f"{number}, which this build did not plan"
+        )
+        deadline = time.monotonic() + self.plan["lease_s"]
+        while True:
+            try:
+                if not self._state["mine"]:
+                    # A resume that planned no library never took the job: it only reads.
+                    with contextlib.suppress(FileNotFoundError):
+                        if _read(self.files.batch(number), MAX_RECORD) != _data(end):
+                            raise other
+                    return
+                self._fence()
+                if _publish(self.files.batch(number), end):
+                    return
+                raise other
+            except OSError as error:
+                if time.monotonic() >= deadline:
+                    raise ShardError(
+                        f"the end of the batches of {self.files.job} cannot be written: {error}"
+                    ) from None
+                time.sleep(self._poll_s)
 
     def finish(self, record=None, data=None):
         """End this coordinator's heartbeat, after writing the job record if one is given

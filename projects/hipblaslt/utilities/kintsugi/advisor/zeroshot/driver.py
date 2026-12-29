@@ -453,6 +453,28 @@ def _timing(stages, arch):
     return dict(stages.record(), discovery=stages_module.produced(arch, stages))
 
 
+def _asked(types=None, selection=None, mx_cases=None, settings=None, request=None, probe=None):
+    """What a caller asked of a build besides its search settings, in one canonical form:
+    the types, the form selection, the MX cases, the always-on settings, the request and
+    the scorer profile of a probe the caller gave (without one, the profile is what the
+    scorer says of the architecture). A sharded build keeps it in its plan, so that a
+    resume is held to it before it has compared a single task."""
+    profile = probe.get("runtime_profile") if isinstance(probe, dict) else None
+    asked = {
+        "types": sorted(types) if types else None,
+        "variants": selection or None,
+        "mx_cases": (
+            {name: sorted(mx_cases[name]) for name in sorted(mx_cases)}
+            if isinstance(mx_cases, dict)
+            else mx_cases
+        ),
+        "always_on": settings.as_dict() if settings else None,
+        "request": request,
+        "profile": profile,
+    }
+    return json.loads(json.dumps(asked, sort_keys=True, default=str))
+
+
 def _withdraw_unreported(out_dir, quarantine, records, sharded=False):
     """Move to ``quarantine`` every logic file in the job that no worker record names: a
     worker that died after publishing left the file without a record or an audit. Those of
@@ -788,6 +810,7 @@ def build_all(
             cancelled=cancelled,
             progress=progress,
             search=search,
+            request=_asked(types, selection, mx_cases, settings, request, probe),
             **shards,
         )
     options = {name: search[name] for name in SEARCH_OPTIONS}
@@ -935,9 +958,12 @@ def build_all(
                 progress(f"zero-shot: {len(late)} form libraries no accepted library admits")
                 tasks += late
                 run(late)
-    finally:
+    except BaseException:
         if queue is not None:
-            queue.close()  # every host stops working on the job, however synthesis ended
+            queue.close("failed")  # every host stops; the job's batches are not at their end
+        raise
+    if queue is not None:
+        queue.close()  # every host stops: synthesis ended, and with it the job's batches
     order = {task: index for index, task in enumerate(tasks)}
     order.update(
         {(t[0], t[1], t[2]["case"]): len(tasks) + index for index, t in enumerate(mx_tasks)}
