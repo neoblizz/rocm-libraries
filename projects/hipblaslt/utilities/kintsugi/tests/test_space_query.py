@@ -372,7 +372,9 @@ def test_parity_command_exits_by_what_it_measured(capsys, tmp_path):
 # library type whose sampling stopped early, which leaves the gate incomplete.
 STRATUM = "Equality|dict|released"
 EXHAUSTED = dict(stratum=STRATUM, checked=3, target=200, pool=3, reason="exhausted")
-STOPPED = dict(type="Equality", checked=7, target=2000, pool=90, reason="sampling stopped")
+STOPPED = dict(
+    type="Equality", checked=7, target=2000, pool=90, reason="sampling stopped before the target"
+)
 
 
 @pytest.mark.parametrize(
@@ -396,7 +398,7 @@ STOPPED = dict(type="Equality", checked=7, target=2000, pool=90, reason="samplin
             3,
             [
                 "gate incomplete: 0 disagreements, 1 shortfall",
-                "  Equality: 7 of 2000 (sampling stopped)",
+                "  Equality: 7 of 2000 (sampling stopped before the target)",
             ],
         ),
     ],

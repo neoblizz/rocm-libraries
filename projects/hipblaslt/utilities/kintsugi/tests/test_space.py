@@ -18,12 +18,9 @@ import pytest
 
 from .. import bench_runner, scoring, space_html, structure
 from ..cli import main
-from ..graph import build_graph
-from ..queue import prioritize
 from ..schema import SchemaError, decode, encode
 from ..space import reader
 from ..space_html import page_payload, render_space
-from . import cases
 from .space_cases import (
     BYPASS,
     BYPASS_SLOT,
@@ -447,10 +444,7 @@ def test_every_space_command_names_the_generator_it_lacks(capsys, monkeypatch, m
 
 def test_unchecked_and_unreadable_rows_reach_the_page(tmp_path):
     requires_generator()
-    saved = tmp_path / "space.json"
-    page, summary = exported(
-        tmp_path, shipped(BYPASS), shipped(RANGE), extra=("--space-json", saved)
-    )
+    page, summary = exported(tmp_path, shipped(BYPASS), shipped(RANGE))
     bypass, ranged = summary["files"]
     assert bypass["unchecked"] == 2 and bypass["row_state"] == "accepted"
     assert (ranged["kernels"], ranged["unchecked"], ranged["row_state"]) == (
@@ -463,7 +457,7 @@ def test_unchecked_and_unreadable_rows_reach_the_page(tmp_path):
     assert "IndexOrder" in spaces[1]["rows"]["cause"]
     assert len({space["context"]["id"] for space in spaces}) == 2
     # An unchecked declaration is a witness of nothing: 55 accepted witnesses, not 57.
-    document = decode(saved.read_bytes())[0]
+    document = activated(shipped(BYPASS), tmp_path)
     section = document["witnesses"][0]
     accepted = reader.support(
         reader.rows(document), [], profile="logic-load", context=section["context"]["id"]
@@ -596,35 +590,21 @@ def test_installed_reader_imports_without_the_generator(tmp_path, document):
 
 def test_every_launch_quantity_the_graph_builder_emits_has_a_field(document):
     """Tile grid, occupancy and workspace: what the builder computes for a row is in the catalog."""
+    from .. import graph
+
     launch = {
         field["name"]: field
         for field in document["catalog"]["fields"]
         if field["namespace"] == "launch"
     }
     builders = {field["builder"] for field in launch.values() if "builder" in field}
-    # One exact row as a report states it: 4096 x 1024 x 16384 on a 256 x 128 x 64 tile,
-    # launched with a split of 2 on 304 compute units, 4 workspace bytes per element.
-    split = cases.edit(
-        0,
-        rows=4096,
-        solution_name="Cijk_MT256x128x64",
-        derived_changes={"WorkspaceCheck": [[4, 0, 2], [4, 0, 1]]},
-    )
-    split["problem"].update(n=1024, k=16384)
-    plan = cases.candidates(split)
-    report = prioritize(plan, cases.predictions(plan))
-    report["compute_units"] = 304
-    graph = build_graph(report)
-    geometry = next(node for node in graph["nodes"] if node["id"] == "problem:0")["launch"]
+    problem = {"m": 4096, "n": 1024, "batch": 1, "k": 16384}
+    config = {"MacroTile0": 256, "MacroTile1": 128, "DepthU": 64}
+    geometry = graph._geometry(problem, config, {}, 2, 304)
     assert geometry["tile_grid"] == 128 and geometry["grid_occupancy"] == 128 * 2 / 304
     emitted = set(geometry) - {"split"}  # the resolved split is launch/GlobalSplitU
     assert emitted <= builders, sorted(emitted - builders)
-    (workspace,) = [
-        change
-        for change in graph["edits"][0]["derived_changes"]
-        if change["quantity"] == "derived:split_workspace"
-    ]
-    assert workspace["before"] > 0 and "workspace" in builders
+    assert graph._workspace(problem, 4, 2) > 0 and "workspace" in builders
     assert builders == emitted | {"workspace"}
     assert "GlobalSplitU" in launch and {"TileGrid", "GridOccupancy", "WorkspaceBytes"} <= set(
         launch

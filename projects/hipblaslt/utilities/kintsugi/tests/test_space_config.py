@@ -261,12 +261,6 @@ def test_export_joins_logic_files_and_a_config(capsys, tmp_path, configs):
             "no 9",
             marks=needs_generator,  # only the generator can say that there is no group 9
         ),
-        pytest.param(
-            ("export", "--config", CONFIG, "--arch", "gfx942", "--report", "report.json")
-            + ("--output", "page.html"),
-            "evidence attaches to the kernels of logic files: give --logic",
-            marks=needs_generator,  # asked once the generator's loader is found
-        ),
         (
             ("region", "--config", CONFIG, "--output", CONFIG, "--arch", "gfx942"),
             "cannot overwrite",
@@ -277,6 +271,15 @@ def test_unclear_requests_are_usage_errors(capsys, tmp_path, monkeypatch, argume
     monkeypatch.chdir(tmp_path)
     code, _, err = cli(capsys, "space", *arguments)
     assert code == 2 and message in err, err
+
+
+@needs_generator  # the question is asked once the generator's loader is found
+def test_evidence_for_a_config_alone_is_a_usage_error(capsys, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    export = ("space", "export", "--config", CONFIG, "--arch", "gfx942", "--output", "page.html")
+    code, _, err = cli(capsys, *export, "--report", "report.json")
+    refusal = "evidence attaches to the kernels of logic files: give --logic"
+    assert code == 2 and refusal in err, err
 
 
 def test_the_page_keeps_the_two_profiles_apart(configs):
@@ -655,6 +658,9 @@ def test_without_playwright_the_browser_tests_skip(monkeypatch):
 
 
 def test_configuring_pytest_changes_no_environment(pytestconfig, monkeypatch):
+    before = dict(os.environ)
+    conftest.pytest_configure(pytestconfig)
+    assert os.environ == before
     # The sentinel asks for a browser to be found: configuring must not resolve it into a path.
     monkeypatch.setenv(conftest.VARIABLE, conftest.AUTOMATIC)
     before = dict(os.environ)

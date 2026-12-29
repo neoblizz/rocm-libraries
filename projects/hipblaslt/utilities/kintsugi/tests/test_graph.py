@@ -281,8 +281,6 @@ def test_split_workspace_guard_matches_the_runtime_cap():
 
 def test_split_workspace_limit_is_the_cap_the_library_compiles_in():
     header = HIPBLASLT / "tensilelite/include/Tensile/ContractionTaskPredicates.hpp"
-    if not header.is_file():
-        pytest.skip(f"requires the hipBLASLt source {header.name}")
     define = re.search(r"#define MAX_GSU_WORKSPACE_SIZE (.+)", header.read_text()).group(1)
     assert math.prod(int(factor) for factor in define.split("*")) == SPLIT_WORKSPACE_LIMIT
 
