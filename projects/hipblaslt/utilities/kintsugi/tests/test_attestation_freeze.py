@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 from kintsugi.advisor import library as advisor_library
-from kintsugi.advisor.zeroshot import acceptance, attest, driver, freeze, guard, provenance
+from kintsugi.advisor.zeroshot import acceptance, attest, driver, freeze, guard, names, provenance
 
 from . import zeroshot_fakes as fakes
 
@@ -99,7 +99,7 @@ def _gate(out):
 def _traced_on_disk(job_path):
     """Edit the saved job record so that it says its session ran under a tracer."""
     document = json.loads(job_path.read_text())
-    document["library_free"]["session"]["tracer"] = TRACER
+    document["file_read_audit"]["session"]["tracer"] = TRACER
     job_path.chmod(0o644)
     job_path.write_text(json.dumps(document))
 
@@ -234,7 +234,7 @@ def test_a_path_is_shown_denied_only_by_worker_audits_that_can_be_read(tmp_path)
     held, audits = tmp_path / "held", tmp_path / "audit"
     audits.mkdir()
     session = {"status": "guarded", "deny_roots": [str(held)], "allowed_roots": []}
-    job = {"library_free": {"session": session}}
+    job = {"file_read_audit": {"session": session}}
     (audits / "a_NN.json").write_text("{")  # cut off
     (audits / "a_NT.json").write_text("[]")  # JSON, and no audit
     unproven = (False, "the job has no worker audit")
@@ -451,7 +451,7 @@ def test_attest_refuses_a_job_whose_guards_denied_no_root(tmp_path, monkeypatch,
 
     def no_root(arch, label, layout, out_dir, *rest):
         record = plain(arch, label, layout, out_dir, *rest)
-        audit = Path(record["library_free_audit"]["file"])
+        audit = Path(record["file_read_audit"]["file"])
         audit.write_text(json.dumps(dict(json.loads(audit.read_text()), denied_roots=[])))
         fakes.rewrote(record, audit)
         return record
@@ -461,7 +461,7 @@ def test_attest_refuses_a_job_whose_guards_denied_no_root(tmp_path, monkeypatch,
         job = fakes.server(tmp_path).handlers.call("kintsugi_build_library", dict(ALL))
     out = Path(job["result"]["out_dir"])
     assert job["result"]["freeze"]["status"] == "frozen"
-    assert job["result"]["library_free"]["session"]["deny_roots"] == []
+    assert job["result"]["file_read_audit"]["session"]["deny_roots"] == []
     assert attest.main([str(_trace(out)), "--job", str(out)]) == 2
     assert "the job records no deny roots to check the trace against" in capsys.readouterr().err
     assert not (out / attest.OUTPUT).exists()
@@ -626,7 +626,7 @@ def test_the_freeze_refuses_records_and_audits_that_changed(tmp_path, monkeypatc
     def edit(out_dir, label, layout, record):
         if layout != "TT":
             return
-        audit = Path(record["library_free_audit"]["file"])
+        audit = Path(record["file_read_audit"]["file"])
         failed = out_dir / "a" / "record_TN.json"
         if kind == "audit":  # still a clean audit, of another process
             audit.write_text(json.dumps(dict(json.loads(audit.read_text()), pid=1)))
@@ -843,3 +843,76 @@ def test_each_command_of_the_runbook_exits_nonzero_for_a_directory_that_is_not_f
     assert run.returncode == code, run.stderr[-2000:]
     assert said in run.stdout + run.stderr
     assert list(job.iterdir()) == []  # a refusal writes nothing
+
+
+# --- a job frozen with earlier names ----------------------------------------------------------
+
+
+def _cli_built(tmp_path, monkeypatch):
+    """A traced job of the fake build by the driver's command line, frozen under today's
+    names; the workers have the pids ``_trace`` gives them."""
+    monkeypatch.setattr(attest, "tracer", lambda _path=None: TRACER)
+    fakes.install(monkeypatch, pids=WORKERS)
+    monkeypatch.setattr(
+        provenance, "base", lambda **_: {"server": provenance.server_mode(True, [])}
+    )
+    out = tmp_path / "job"
+    assert driver.main(["--arch", ARCH, "--out", str(out)]) == 0
+    return out.resolve()
+
+
+def test_a_job_frozen_with_the_earlier_names_verifies_and_is_attested_as_todays(
+    tmp_path, monkeypatch
+):
+    """The freeze check, the reconciliation of each library, the trace review and the check
+    that loads it give an earlier job what they give the same job under today's names."""
+    out = _cli_built(tmp_path, monkeypatch)
+    trace = _trace(out)
+    assert attest.main([str(trace), "--job", str(out)]) == 0
+    today = {"job": fakes.load(out / freeze.JOB), "check": freeze.verify(out)}
+    today.update(audit=_stored(out), gate=_gate(out))
+    today["entries"] = [freeze._reconcile(out, row) for row in today["job"]["libraries"]]
+    assert today["check"]["status"] == "verified" and today["audit"]["status"] == "clean"
+    assert today["gate"] == {"status": "pass", "detail": "clean"}
+
+    fakes.freeze_earlier_names(out)
+    # As the earlier build left it: every sealed document holds the earlier names.
+    job = fakes.load(out / freeze.JOB)
+    assert job["library_free"]["all_library_free"] is True and "file_read_audit" not in job
+    assert job["library_free"]["session"]["tracer"] == TRACER
+    record = fakes.load(out / "a" / "record_NN.json")
+    assert record["library_free_audit"]["library_free"] is True
+    assert "file_read_audit" not in record and "clean" not in record["library_free_audit"]
+    worker = fakes.load(out / "audit" / "a_NN.json")
+    assert worker["library_free"] is True and "clean" not in worker
+    assert fakes.load(out / freeze.RECORD)["provenance"]["server"]["library_free"] is True
+
+    # The freeze: its hashes are of the bytes on disk, whatever names they hold.
+    check = freeze.verify(out)
+    assert check["status"] == "verified" and check["digest"] != today["check"]["digest"]
+    assert (
+        check["verdict"] == today["check"]["verdict"] == {"status": "checks_passed", "reasons": []}
+    )
+    read = names.current("job", job)
+    assert {k: v for k, v in read.items() if k != "written"} == {
+        k: v for k, v in today["job"].items() if k != "written"
+    }
+    # Each library is reconciled with its earlier record and audit as with today's.
+    entries = [freeze._reconcile(out, row) for row in read["libraries"]]
+    hashed = ("record_sha256", "audit_sha256")
+    assert [{k: v for k, v in entry.items() if k not in hashed} for entry in entries] == [
+        {k: v for k, v in entry.items() if k not in hashed} for entry in today["entries"]
+    ]
+    # The audit the job carries is of the freeze it had; the review of the trace gives the
+    # same record for this one.
+    assert attest.load(out, check["digest"])["status"] == "refused"
+    assert attest.main([str(trace), "--job", str(out)]) == 0
+    stored = _stored(out)
+    assert stored["freeze_digest"] == check["digest"]
+    assert dict(stored, freeze_digest=None) == dict(today["audit"], freeze_digest=None)
+    assert attest.load(out, check["digest"]) == stored and _gate(out) == today["gate"]
+    # An earlier audit that is not clean fails the reconciliation as today's does.
+    path = out / "audit" / "a_NN.json"
+    path.write_text(json.dumps(dict(worker, library_free=False)))
+    with pytest.raises(freeze.FreezeError, match="a NN: the worker's file-read audit is not clean"):
+        freeze._reconcile(out, read["libraries"][0])

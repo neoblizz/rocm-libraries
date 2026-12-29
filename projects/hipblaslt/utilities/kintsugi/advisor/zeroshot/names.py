@@ -38,7 +38,7 @@ from pathlib import Path
 ROWS = ("libraries[]", "mx_libraries[]")  # the summary rows of a job record
 
 # The kinds of document: the record of a zero-shot job (zero-shot-job.json, which is also
-# the result its MCP job returns), a library's record_<layout>.json, zero-shot-freeze.json, a
+# the result its MCP job returns), a library's record_<layout>.json, freeze.json, a
 # file-read audit, the evaluation's plan, results, criteria and one stored result set, the
 # evaluation sizes, and ``build``: the result of a build from the logic tree (one library, or
 # a set with its ``data_types`` rows and ``libraries``). Nothing in the package reads a
@@ -106,8 +106,96 @@ VERDICTS = {
     ),
 }
 
+# Where a build from the logic tree states its candidate kernels, its coverage and its
+# coverage sizes: the result of one library and each library of a set. A row of a set
+# (``data_types[]``) repeats some of them; a reply that asks holds the ``request``.
+_CONTEXT = ("context", "libraries[].context")
+_COVERAGE = ("coverage", "libraries[].coverage")
+_DERIVED = ("coverage.after_derivation", "libraries[].coverage.after_derivation")
+_COVERAGE_SIZES = ("coverage_sizes", "libraries[].coverage_sizes")
+_REFERENCE = (*_COVERAGE, "data_types[]", "request")
+
 # What the MCP server reports of itself and of a request.
-SERVER = {}
+# In the records: how Origami ranks (its device profile, and whether it models the kernels
+# of a problem type), the request a job seals, and the file-read audit of a build that reads
+# no existing logic (it was the "library-free" audit; its files keep their names).
+_MATCHES = {"reported": "matches_runtime"}  # the status of a device profile
+_PROBES = ("provenance.scorer.probe", "origami_ranking")  # where a job holds its scorer probe
+# The problem-type rows of a job: each row, and the verdict of each of its layouts.
+_PROBLEM_TYPES = (
+    "served_types[]",
+    "served_types[].layouts{}",
+    "not_served[]",
+    "not_served[].layouts{}",
+)
+# The settings a request requires, where the server seals them once more: in the effective
+# request, in its stated constraints and in the scope's copy of those.
+_REQUESTS = ("effective_request", "effective_request.constraints", "scope.constraints")
+_REQUIRED_SETTINGS = tuple(f"{where}.required_settings" for where in _REQUESTS)
+SERVER = {
+    "job": (
+        ((*ROWS, "per_type{}", *_PROBLEM_TYPES), "origami_scoreable", "ranked_by_origami"),
+        ("", "zero_shot_native", "origami_ranking"),
+        (_PROBES, "runtime_profile", "device_profile"),
+        (tuple(f"{probe}.device_profile" for probe in _PROBES), "status", _MATCHES),
+        ("effective_request", "certificate_targets", "limits"),
+        (_REQUESTS, "always_on", "required_settings"),
+        (_REQUIRED_SETTINGS, "in_process", "kernel_parameters"),
+        (_REQUIRED_SETTINGS, "post_selection", "epilogue"),
+        ("", "library_free", "file_read_audit"),
+        ("file_read_audit", "all_library_free", "all_clean"),
+        (ROWS, "library_free", "file_read_audit_clean"),
+        ("provenance.server", "library_free", "no_existing_logic"),
+        # A job merged from shares says of each what its session audit holds.
+        ("shards.parts[].session", "library_free", "clean"),
+    ),
+    "library": (
+        # A library of vector (MAC) kernels says so in a section of its record.
+        ("", "origami_unscoreable", "not_ranked_by_origami"),
+        ("", "library_free_audit", "file_read_audit"),
+        ("file_read_audit", "library_free", "clean"),
+        ("file_read_audit.helpers[].audit", "library_free", "clean"),  # what a helper sent
+    ),
+    # The freeze holds the job's provenance and scope again.
+    "freeze": (
+        ("provenance.scorer.probe", "runtime_profile", "device_profile"),
+        ("provenance.scorer.probe.device_profile", "status", _MATCHES),
+        ("scope.constraints", "always_on", "required_settings"),
+        ("scope.constraints.required_settings", "in_process", "kernel_parameters"),
+        ("scope.constraints.required_settings", "post_selection", "epilogue"),
+        ("provenance.server", "library_free", "no_existing_logic"),
+    ),
+    # The audit a guard writes: of a worker, of a helper, of the session.
+    "audit": (
+        ("", "library_free", "clean"),
+        ("", "schema", {"kintsugi.library-free-audit/1": "kintsugi.file-read-audit/1"}),
+    ),
+    # The candidate kernels of a build from the logic tree (earlier: its pool) and what its
+    # efficiencies are measured against (earlier: its basis), wherever a result states them.
+    "build": (
+        ("", "pool_family", "candidate_logic_files"),  # the reply of kintsugi_find_logic
+        ((*_CONTEXT, "data_types[]"), "pool_sources", "candidate_logic_files"),
+        ((*_CONTEXT, "data_types[]"), "pool_kernels", "candidate_kernels"),
+        (_CONTEXT, "pool_stream_k_kernels", "candidate_stream_k_kernels"),
+        (_CONTEXT, "pool_notes", "candidate_notes"),
+        ("ranking[].candidates[]", "pool_efficiency", "efficiency_vs_best_kernel"),
+        (_REFERENCE, "basis", "efficiency_reference"),
+        (_REFERENCE, "efficiency_reference", {"pool": "best_kernel"}),
+        ((*_COVERAGE, "data_types[]"), "reference", {"whole pool": "all candidate kernels"}),
+        (_COVERAGE, "sizes_unreachable_by_pool", "sizes_unreachable_by_candidates"),
+        (_DERIVED, "unserved_by_pool", "unserved_by_candidates"),
+        (
+            _COVERAGE_SIZES,
+            "small_or_irregular_outside_pool",
+            "small_or_irregular_outside_candidates",
+        ),
+        (
+            _COVERAGE_SIZES,
+            "small_or_irregular_outside_pool_count",
+            "small_or_irregular_outside_candidates_count",
+        ),
+    ),
+}
 
 # The end summary and the support table.
 SUMMARY = {}

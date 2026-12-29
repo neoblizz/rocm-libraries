@@ -109,7 +109,7 @@ _MEASURED = (
 )
 _SLOTS = ("cpus", "bound_by", "limits", "build_checks", "worker_memory_mb")
 _HASHES = ("sha256", "record_sha256", "audit_sha256")
-_SESSION = ("library_free", "session")
+_SESSION = ("file_read_audit", "session")
 
 RUN_DEPENDENT = (
     # Times, memory and processes. Stage names, their order, facts and counters stay.
@@ -152,16 +152,16 @@ RUN_DEPENDENT = (
         APART,
         "how many roots the session denied",
     ),
-    Rule((LIBRARY,), ("library_free_audit", "pid"), MASKED, "the worker's process id"),
+    Rule((LIBRARY,), ("file_read_audit", "pid"), MASKED, "the worker's process id"),
     Rule(
         (LIBRARY,),
-        ("library_free_audit", "distinct_paths"),
+        ("file_read_audit", "distinct_paths"),
         MASKED,
         "files the worker opened: they follow its process layout",
     ),
     Rule(
         (LIBRARY,),
-        ("library_free_audit",),
+        ("file_read_audit",),
         UNHELPED,
         "how many helpers ran, and which one a failing call went to, is not part of the "
         "result; each listed one is checked clean first",
@@ -196,9 +196,9 @@ RUN_DEPENDENT = (
     # The paths a build writes of its own files. Any other text stays as recorded.
     Rule((JOB,), ("out_dir",), ROOTED, "where the job was built"),
     Rule((JOB,), (_ROWS, ANY, "logic_file"), ROOTED, "a library's file in the job"),
-    Rule((JOB,), ("library_free", "audit_dir"), ROOTED, "the job's audit directory"),
+    Rule((JOB,), ("file_read_audit", "audit_dir"), ROOTED, "the job's audit directory"),
     Rule((LIBRARY,), ("logic_file",), ROOTED, "the library's file in the job"),
-    Rule((LIBRARY,), ("library_free_audit", "file"), ROOTED, "the worker's audit in the job"),
+    Rule((LIBRARY,), ("file_read_audit", "file"), ROOTED, "the worker's audit in the job"),
 )
 
 _FINAL = (MASKED, DROPPED, ORDINAL, APART, TAIL, DIAGNOSED, TIMELESS, DERIVED, ROOTED)
@@ -416,27 +416,25 @@ class _Job:
     def audited(self, record):
         """The name of the audit a library record names, once it is checked: sealed, clean,
         under the job's ``audit/`` and of the record's own worker."""
-        audit = record.get("library_free_audit")
+        audit = record.get("file_read_audit")
         audit = audit if isinstance(audit, dict) else {}
         name = f"audit/{Path(str(audit.get('file'))).name}"
         sealed = self.documents.get(name)
         if (
             audit.get("file") != f"{self.recorded}/{name}"
-            or audit.get("library_free") is not True
+            or audit.get("clean") is not True
             or audit.get("violations") != 0
             or not _clean(sealed)
             or type(audit.get("pid")) is not int
             or sealed.get("pid") != audit["pid"]
             or name in self.audits
         ):
-            raise ValueError(
-                f"{self.name}: its library-free audit is not sealed, clean and its own"
-            )
+            raise ValueError(f"{self.name}: its file-read audit is not sealed, clean and its own")
         self.audits.add(name)
         return name
 
     def unhelped(self, audit):
-        """A ``library_free_audit`` without its helper rows, once each is accounted for by a
+        """A ``file_read_audit`` without its helper rows, once each is accounted for by a
         sealed audit: the rule of ``helpers.unaccounted``, on the bytes the freeze hashed."""
         if not isinstance(audit, dict):
             return audit
@@ -463,7 +461,7 @@ class _Job:
         summary = row.get("audit")
         if not isinstance(summary, dict) or summary.get("file") != f"{self.recorded}/{name}":
             return "recorded no audit of its own"
-        if summary.get("library_free") is not True or summary.get("violations") != 0:
+        if summary.get("clean") is not True or summary.get("violations") != 0:
             return "reported an audit that is not clean"
         sealed = self.documents.get(name)
         if not _clean(sealed):
@@ -576,7 +574,7 @@ def _clean(audit):
     """Whether a sealed audit file records a guard that saw no violation."""
     return (
         isinstance(audit, dict)
-        and audit.get("library_free") is True
+        and audit.get("clean") is True
         and audit.get("violations") in ([], 0)
     )
 
@@ -1041,6 +1039,15 @@ def guard_policy(job_dir):
     return _viewed(job_dir)[1]
 
 
+def frozen_view(job_dir):
+    """``(view, freeze digest)`` of the job in ``job_dir`` from one read: its ``view``, and
+    the digest of the freeze the bytes of that view verified under (the job's mark). A
+    caller that kept the digest a build issued knows by it that the view is that build's.
+    ValueError as ``view``."""
+    found = _frozen(job_dir)
+    return found[0], found[2]
+
+
 def _spelled_as_listed(tree, given):
     """ValueError if the pinned directory answers to a name that it does not list, as one
     with case-insensitive lookups does. The freeze's own check finds the names it writes
@@ -1080,6 +1087,11 @@ def _spelled_as_listed(tree, given):
 
 def _viewed(job_dir):
     """``(view, guard policy)`` of the job in ``job_dir``."""
+    return _frozen(job_dir)[:2]
+
+
+def _frozen(job_dir):
+    """``(view, guard policy, freeze digest)`` of the job in ``job_dir``, from one read."""
     given = Path(job_dir)
     try:
         # Pinned first, by the one open of the name as it is given: no path is walked before
@@ -1118,6 +1130,8 @@ def _current(name, document):
         return names.current("job", document)
     if name == FROZEN:
         return names.current("freeze", document)
+    if name == SCOPE:  # the scope a job record holds, as the build wrote it apart
+        return names.current("job", {"scope": document})["scope"]
     if _is_record(name):
         return names.current("library", document)
     return names.current("audit", document) if name.startswith("audit/") else document
@@ -1138,7 +1152,7 @@ def _view(given, tree):
     if (verdict or {}).get("status") not in VERDICTS or frozen.get("verdict") != verdict:
         raise ValueError(f"{given}: the job record does not hold the verdict the freeze sealed")
     # The one file of a view that the freeze does not seal: it must be the sealed scope.
-    scope = _json(SCOPE, _read(tree, SCOPE))
+    scope = _current(SCOPE, _json(SCOPE, _read(tree, SCOPE)))
     if not _equal(scope, job.get("scope")) or not _equal(scope, frozen.get("scope")):
         raise ValueError(f"{given}: {SCOPE} is not the scope the job and its freeze hold")
     forms = (job.get("coverage") or {}).get("variants") or {}
@@ -1241,7 +1255,7 @@ def _view(given, tree):
                 value = value.get(key, _GONE) if isinstance(value, dict) else _GONE
             if value is not _GONE:
                 policy.setdefault(where, {})[".".join(rule.path)] = value
-    return found, policy
+    return found, policy, check["digest"]
 
 
 def _canonical(value):

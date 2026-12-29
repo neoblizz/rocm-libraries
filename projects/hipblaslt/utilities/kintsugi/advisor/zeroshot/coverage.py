@@ -486,7 +486,7 @@ def probe(arch, label, layout="NN"):
             legal_matrix_instruction=legal_mi,
         )
         if mi_ok:
-            return out("served", "", origami_scoreable=True, **details)
+            return out("served", "", ranked_by_origami=True, **details)
         if fma and not found["mac"]:  # the search stopped at an instruction Kintsugi cannot use
             try:
                 found["mac"] = _search(plain, [], True)["mac"]
@@ -497,7 +497,7 @@ def probe(arch, label, layout="NN"):
                 "served",
                 "no matrix instruction on the target that Origami models for this type; MAC "
                 "kernels, chosen under the runtime's fallback order",
-                origami_scoreable=False,
+                ranked_by_origami=False,
                 **details,
             )
         cause = (
@@ -551,7 +551,7 @@ def _same_kernel(arch, label, layout, nn):
         return None
     instruction = (
         (nn.get("kernel_family") or {}).get("matrix_instruction")
-        if nn["origami_scoreable"]
+        if nn["ranked_by_origami"]
         else None
     )
     try:
@@ -586,14 +586,14 @@ _RANK = {"error": 0, "inconclusive": 1, "gap": 2, "served": 3, "excluded": 4}
 def _row(label, verdicts):
     """A label's row: the details of one layout, per-layout verdicts and the most severe status.
 
-    The details say how the type is served (``origami_scoreable``, ``kernel_family``): those of the
+    The details say how the type is served (``ranked_by_origami``, ``kernel_family``): those of the
     first served layout Origami scores, so that the row holds a matrix instruction whenever a
     served layout uses one, else of the first served layout, else NN's. NN is the first layout:
     a row keeps NN's unless NN is not served, or takes MAC kernels where another layout,
     probed on its own, takes a matrix instruction."""
     nn = verdicts["NN"]
     served = [v for v in verdicts.values() if v["served"]]
-    scored = [v for v in served if v.get("origami_scoreable")]
+    scored = [v for v in served if v.get("ranked_by_origami")]
     details = (scored or served or [nn])[0]
     statuses = {v["status"] for v in verdicts.values()}
     status = min(statuses, key=_RANK.get)
@@ -607,7 +607,7 @@ def _row(label, verdicts):
         layouts={
             layout: {
                 key: v[key]
-                for key in ("status", "reason", "origami_scoreable")
+                for key in ("status", "reason", "ranked_by_origami")
                 if v.get(key) is not None
             }
             for layout, v in verdicts.items()
@@ -740,7 +740,7 @@ def _variants_of(arch, row, forms, unowned_mx=False, evidence=True):
             entry.setdefault("pins", {})[layout] = pins
 
     family = row.get("kernel_family") or {}
-    instruction = family.get("matrix_instruction") if row.get("origami_scoreable") else None
+    instruction = family.get("matrix_instruction") if row.get("ranked_by_origami") else None
     for layout, listed in forms.items():
         for form in listed:
             record(form, layout, *_variant(arch, row, form, layout, instruction))
@@ -1040,7 +1040,7 @@ CACHE_READ_ONLY = False
 # directory, and in the mode, that are set at that moment.
 _CACHE_LOCK = threading.RLock()
 _HELD = threading.local()  # ``pending``: the records this thread's ``prepare`` will publish
-_VERDICT_KEYS = {"status", "reason", "origami_scoreable"}
+_VERDICT_KEYS = {"status", "reason", "ranked_by_origami"}
 _VARIANT_KEYS = {"type", "variant", "class", "layouts", "reasons", "status"}
 _VARIANT_OPTIONAL = {"label", "via", "pins", "count"}
 
@@ -1187,7 +1187,7 @@ def profile_digest(arch):
     from .shapes import MEMORY_SETTING
 
     probe = probe_native(arch=arch)
-    report = probe.get("runtime_profile") or {}
+    report = probe.get("device_profile") or {}
     facts = {
         "available": probe.get("available"),
         "detail": probe.get("detail"),
@@ -1200,7 +1200,9 @@ def profile_digest(arch):
 
 
 def _cache_key(arch):
-    """Everything the rows of ``arch`` are computed from, or None when a part has no digest."""
+    """Everything the rows of ``arch`` are computed from, or None when a part has no digest.
+    The package sources are part of it, so a cache written before a key of the rows was
+    renamed has another key and is not read."""
     key = {
         "arch": arch,
         "toolchain": toolchain_digest(arch),
@@ -1254,7 +1256,7 @@ def _valid_verdict(verdict):
         and set(verdict) <= _VERDICT_KEYS
         and verdict.get("status") in _RANK
         and isinstance(verdict.get("reason"), str)
-        and isinstance(verdict.get("origami_scoreable", False), bool)
+        and isinstance(verdict.get("ranked_by_origami", False), bool)
     )
 
 
@@ -1499,7 +1501,7 @@ def _shared(kind, memo, arch, compute, progress, extra=None):
     and read from or written to the on-disk cache under the key of ``arch`` with ``extra``.
 
     A CoverageError is every waiting caller's answer too. An enumeration during which the
-    library-free guard refused a read ends in one (``discovery.unrefused``): a probe turns the
+    file-read guard refused a read ends in one (``discovery.unrefused``): a probe turns the
     refusal into a verdict, and such rows are neither kept nor cached."""
     from . import discovery
 
@@ -1842,7 +1844,7 @@ def load_job(record, job_dir=None):
             "schema 1 job: labels translated by LEGACY_LABELS; no scope recorded, so it is gated against the whole architecture"
         )
         scope = None
-        audit = (job.get("library_free") or {}).get("audit_dir")
+        audit = (job.get("file_read_audit") or {}).get("audit_dir")
         out_dir = str(Path(audit).parent) if audit else None
     else:
         recorded = job.get("scope")

@@ -21,6 +21,8 @@ name (`kintsugi_freeze_check`, `kintsugi_evaluation_sizes`, `kintsugi_evaluation
 the same files, but the tools serve only the session that built the job: the trace is complete
 only once the server has exited, a job cannot be looked up after that, and a server never reads a
 dataset under one of its deny paths.
+`kintsugi_strace_review` is the tool form of the trace review of step 6, for the session that built
+the job.
 
 Paths are relative to `projects/hipblaslt/utilities/kintsugi/` unless they say otherwise.
 `<out_dir>` is the job's output directory (step 6).
@@ -53,10 +55,10 @@ capability fields and `coverage.covered` below instead.
   binding or in Python: the profile follows from Origami and a device record.
 - A device record of the target, kind `properties`, with the fields HIP reports on it ([design §3.5][d-3.5]). Pass it
   with `KINTSUGI_DEVICE_PROPERTIES`, or add it to `shared/origami/edit_delta/devices.json` and rebuild.
-  With a nominal record, or none, there is **no runtime parity**: `runtime_profile.status` reads
+  With a nominal record, or none, there is **no runtime parity**: `device_profile.status` reads
   `nominal` or `unknown`, and the acceptance check's `device_profile` check passes only with a
   passing parity replay. A job needs that replay in any case (the `kernel_match` check); a
-  `reported` profile only passes its own check without it.
+  `matches_runtime` profile only passes its own check without it.
 - If the handle's summation-order default changes for the arch, the record's `uniformSummationOrder`
   (a test holds the reference records to the handle's rule).
 - Nothing per arch in the tests: the parity and profile tests walk the architectures the scorer names.
@@ -128,9 +130,9 @@ The exchange is newline-delimited JSON-RPC:
 → {"jsonrpc":"2.0","method":"notifications/initialized"}
 → {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"kintsugi_capabilities","arguments":{"arch":"ARCH"}}}
    check: no_existing_logic == true, modes.library.available == true,
-          modes.library.origami_ranking["ARCH"].available == true (its runtime_profile.status
-          is "reported", "nominal" or "unknown"; promotion always needs a passing parity replay,
-          and only "reported" passes the runtime-profile gate without one)
+          modes.library.origami_ranking["ARCH"].available == true (its device_profile.status
+          is "matches_runtime", "nominal" or "unknown"; promotion always needs a passing parity replay,
+          and only "matches_runtime" passes the runtime-profile gate without one)
 → {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"kintsugi_parse_request","arguments":{"description":"<the request, with ARCH>"}}}
    check: ready == true, source == "zero-shot", data_types, coverage.passes, effective_request
 → {"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"kintsugi_build_library","arguments":{"description":"<the same text>","wait_seconds":30},"_meta":{"progressToken":"build"}}}
@@ -166,7 +168,7 @@ The exchange is newline-delimited JSON-RPC:
   the tool advertises (argument names, required arguments, number bounds), that
   `modes.library.available` is true, and that the parse is `ready` with mode `library`. The other
   checks above stay manual, on `capabilities.json` and `parsed-request.json`: `no_existing_logic`,
-  `origami_ranking` for the architecture and its `runtime_profile`, `source`, `data_types`,
+  `origami_ranking` for the architecture and its `device_profile`, `source`, `data_types`,
   `coverage.passes` and `effective_request`. It stops at a question (`needs_input`, or a parse that is
   not `ready`), prints the job's support table (what was built per data type and transpose) and then
   the verdict line, and exits 0 only when the job state is `succeeded` and every
@@ -297,6 +299,12 @@ Then:
   are checked by the build (a bad one withdraws every library) and again by the freeze; the server
   audit `library-free-audit.json` closes with the session, and each job records its violation count.
   That audit and that count include the processes a discovery probed in.
+- In the build's session, `kintsugi_strace_review` makes the same review of the trace as far as it
+  is written then (a trace file under an evaluation root of the server). The review needs the
+  job's server, its job record and its workers to their exit: it is refused until the trace
+  holds them, and a line that is cut off makes it `inconclusive`. A clean review lets the
+  `external_audit` check of `kintsugi_acceptance_check` pass in that session. The review above,
+  after the server has exited, covers the whole trace and replaces that record.
 - A failed gate is frozen with its incomplete verdict, or the job is rebuilt.
 
 ---

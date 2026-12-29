@@ -120,6 +120,24 @@ def _oneSidedMXHead(state):
           % (problemType.get("MXBlockA", 0), problemType.get("MXBlockB", 0)))
 
 
+def _refuseMXWithoutMatrixInstruction(state, printRejectionReason):
+  """Refuse MX scales on a kernel without a matrix instruction; True when it did.
+
+  The scales are operands of the matrix instruction, and the scale tensors take their tiles
+  and read widths from it. A kernel without one cannot apply them, so the solution is
+  invalid even where NoReject silences the rejection.
+  """
+  problemType = state["ProblemType"]
+  if state["EnableMatrixInstruction"] or not (problemType["MXBlockA"] or problemType["MXBlockB"]):
+    return False
+  reject(state, printRejectionReason,
+         "MX scales (MXBlockA=%d, MXBlockB=%d) are implemented only for kernels with a matrix "
+         "instruction: the scales are operands of that instruction, which this kernel does not "
+         "have. Set a MatrixInstruction" % (problemType["MXBlockA"], problemType["MXBlockB"]))
+  state["Valid"] = False
+  return True
+
+
 def _deriveAndValidateMXScaleLayoutAndTransport(state, asmCaps, archCaps, printRejectionReason):
   """Resolve the ``MXLoadInst`` / ``MXScaleFormat`` / ``TDMInst`` triple.
 
@@ -1120,6 +1138,48 @@ def subtileNumSubIterK(state, dualPeriodMXFP8: bool) -> int:
     return max(forTensor('A'), forTensor('B'))
 
 
+def subtileMXScaleGeometryReason(state):
+    """Why the subtile MX scale geometry does not implement this kernel's scales, or None.
+
+    The subtile path reads the scales of a tensor through an MX scale geometry. There is one per
+    data type that has a scaled matrix instruction, laid out for the K of that instruction; a
+    kernel of another data type or another MatrixInstK cannot be generated.
+    """
+    # Lazy import, as in validateSubtileGRKPartition: Components/Subtile pulls in Components.
+    from ..Components.Subtile.Kernel import selectMXScaleGeometry
+    for tc in ("A", "B"):
+        mxBlock = state["ProblemType"][f"MXBlock{tc}"]
+        if not mxBlock:
+            continue
+        dtype = state["ProblemType"][f"DataType{tc}"]
+        try:
+            geometry = selectMXScaleGeometry(state, "MXS" + tc)
+        except NotImplementedError:
+            return ("UseSubtileImpl=1 has no MX scale geometry for data type %s (MXBlock%s=%u)"
+                    % (dtype, tc, mxBlock))
+        if state["MatrixInstK"] != geometry.instK:
+            return ("UseSubtileImpl=1 applies MX scales of data type %s (MXBlock%s=%u) with "
+                    "MatrixInstK %u only, got %u"
+                    % (dtype, tc, mxBlock, geometry.instK, state["MatrixInstK"]))
+    return None
+
+
+def _refuseSubtileMXScalesWithoutGeometry(state, printRejectionReason):
+    """Refuse UseSubtileImpl MX scales the subtile scale geometry does not implement; True when it did.
+
+    No kernel exists for such scales, so the solution is invalid even where NoReject silences
+    the rejection. A kernel without a matrix instruction is not asked.
+    """
+    if not state["UseSubtileImpl"] or "MatrixInstK" not in state:
+        return False
+    reason = subtileMXScaleGeometryReason(state)
+    if reason is None:
+        return False
+    reject(state, printRejectionReason, reason)
+    state["Valid"] = False
+    return True
+
+
 def _defaultVectorWidth(regPerElem):
   """Starting auto VectorWidth: elements per dword, halved to a power of two.
 
@@ -1322,6 +1382,9 @@ class Solution(collections.abc.Mapping):
     else:
       # Pre-derived states skip assignDerivedParameters' own check.
       if not validateHostPreSwizzle128x4(self._state, False, printSolutionRejectionReason):
+        # NoReject silences that refusal too; see the same check after the derivation.
+        if self["Valid"]:
+          _refuseSubtileMXScalesWithoutGeometry(self._state, printSolutionRejectionReason)
         return
       savedCustomKernel = self._state.pop("CustomKernel", None) if "CustomKernel" in self._state else None
       Solution.assignDerivedParameters(
@@ -1332,6 +1395,11 @@ class Solution(collections.abc.Mapping):
         isaInfoMap,
         assembler.rocm_version
       )
+      # The derivation refuses these scales where it derives the scale tensors. It does not get
+      # there for a solution that arrives already derived, or past an earlier refusal that
+      # NoReject silenced: no way out of the derivation leaves such a solution valid.
+      if self["Valid"]:
+        _refuseSubtileMXScalesWithoutGeometry(self._state, printSolutionRejectionReason)
       if savedCustomKernel:
         self._state["CustomKernel"] = savedCustomKernel
       self._name = None
@@ -1753,6 +1821,10 @@ class Solution(collections.abc.Mapping):
     if isgfx1250 and state["UseSubtileImpl"] \
         and (state["ProblemType"]["SwizzleTensorA"] or state["ProblemType"]["SwizzleTensorB"]):
         reject(state, printRejectionReason, "SwizzleTensor with UseSubtileImpl is validated on gfx950 only")
+
+    # The subtile derivation below reads the matrix instruction.
+    if state["UseSubtileImpl"] and _refuseMXWithoutMatrixInstruction(state, printRejectionReason):
+      return
 
     if state["UseSubtileImpl"]:
       state["VectorWidthA"] = 1
@@ -4350,6 +4422,14 @@ class Solution(collections.abc.Mapping):
       # not supported with multiple summations, bug is maybe something with
       # how stagger iteration is wrapped when unroll loop exits
       state["StaggerU"] = 0
+
+    # The scale tensors below take their tiles and read widths from the matrix instruction.
+    if _refuseMXWithoutMatrixInstruction(state, printRejectionReason):
+      return
+
+    # With UseSubtileImpl they are read through the subtile MX scale geometry.
+    if _refuseSubtileMXScalesWithoutGeometry(state, printRejectionReason):
+      return
 
     if state["ProblemType"]["MXBlockA"]:
       state["DirectToVgprMXSA"] = state["DirectToVgprA"]

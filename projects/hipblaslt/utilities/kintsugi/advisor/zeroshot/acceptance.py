@@ -169,14 +169,14 @@ def _result_checks(root, plan_sha256, result_set_sha256):
 def profile_check(profile, kernel_match_passed):
     """The device-profile check, from the profile a job recorded (``scoring.runtime_profile``).
 
-    Only a ``reported`` profile, built from device properties as the runtime builds it, claims
-    to be the runtime's and passes this check by itself. Any other status (``nominal``,
-    ``unknown``) passes once the kernel match passed and is unavailable until then. The kernel
-    match is a check of its own (``kernel_match``): a job needs it to pass whatever the
-    profile.
+    Only a ``matches_runtime`` profile, built from device properties as the runtime builds
+    it, claims to be the runtime's and passes this check by itself. Any other status
+    (``nominal``, ``unknown``) passes once the kernel match passed and is unavailable until
+    then. The kernel match is a check of its own (``kernel_match``): a job needs it to pass
+    whatever the profile.
     """
     status = profile.get("status") or "unknown"
-    if status == "reported":
+    if status == "matches_runtime":
         return _entry("pass", profile.get("source", ""))
     if kernel_match_passed:
         return _entry("pass", f"{status} profile; the kernel match passed")
@@ -228,7 +228,7 @@ def check(job_dir, plan_sha256=None, *, freeze_digest=None, result_set_sha256=No
             checks.update(found)
             checks.update(_result_checks(root, plan_sha256, result_set_sha256))
         profile = (((job.get("provenance") or {}).get("scorer") or {}).get("probe") or {}).get(
-            "runtime_profile"
+            "device_profile"
         ) or {}
         checks["device_profile"] = profile_check(
             profile, checks["kernel_match"]["status"] == "pass"

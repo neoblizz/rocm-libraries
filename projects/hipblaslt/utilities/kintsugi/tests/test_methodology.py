@@ -1591,7 +1591,7 @@ def test_a_library_free_server_does_not_start_on_a_denied_methodology_file(tmp_p
     assert process.returncode == 0, process.stderr.decode()[-400:]
     assert json.loads(process.stdout) == {"jsonrpc": "2.0", "id": 1, "result": {}}
     audit = json.loads((work / "library-free-audit.json").read_text())
-    assert audit["violations"] == [] and audit["library_free"] is True
+    assert audit["violations"] == [] and audit["clean"] is True
     assert audit["events_checked"] >= 1  # the read of the file is one of them
 
 

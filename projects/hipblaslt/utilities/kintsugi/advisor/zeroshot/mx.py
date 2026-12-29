@@ -1748,7 +1748,7 @@ def base_probe(arch, label, layout):
     if kernel:
         out["legal_matrix_instruction"] = kernel["instruction"]
     if found["status"] == "served":
-        out.update(stages["scoring"]["details"], origami_scoreable=True, reason="")
+        out.update(stages["scoring"]["details"], ranked_by_origami=True, reason="")
     elif found["status"] == "gap":
         out["reason"] = (
             f"legal on {arch} ({kernel.get('instruction')} assembles), but {found['reason']}"
@@ -1975,7 +1975,7 @@ def matrix(arch, only=None, progress=None, workers=None):
                         active.accessed[path] = active.accessed.get(path, 0) + count
                 if found is None:
                     raise coverage.CoverageError(
-                        f"the MX probe of {label} read a path the library-free guard denies: "
+                        f"the MX probe of {label} read a path the file-read guard denies: "
                         f"{audit['violations'][-1]['path']}"
                     )
                 if coverage._pending() is not None:

@@ -70,8 +70,9 @@ def tracer(status_path="/proc/self/status"):
 
 
 def session(guard, audit_file=None, status_path="/proc/self/status"):
-    """The session's library-free record at job end: ``guarded`` only while ``guard`` is the
-    one checking this process; otherwise the status says what is missing."""
+    """The session's part of a job's file-read audit (``file_read_audit.session``) at job
+    end: ``guarded`` only while ``guard`` is the one checking this process; otherwise the
+    status says what is missing."""
     from . import guard as guard_module
     from .provenance import DEVICE_MASKS
 
@@ -118,8 +119,10 @@ def _audits(root):
 
 def deny_roots(job, audits):
     """Every root denied to the job's synthesis: the session's and each worker audit's
-    (``audits``: the parsed worker audits by file name)."""
-    roots = set(((job.get("library_free") or {}).get("session") or {}).get("deny_roots") or [])
+    (``job``: the job record under today's names, as ``names.current`` gives it; ``audits``:
+    the parsed worker audits by file name)."""
+    session = (job.get("file_read_audit") or {}).get("session") or {}
+    roots = set(session.get("deny_roots") or [])
     for audit in audits.values():
         roots.update(audit.get("denied_roots") or [])
     return sorted(root for root in roots if isinstance(root, str) and root)
@@ -127,14 +130,15 @@ def deny_roots(job, audits):
 
 def denied_to_synthesis(path, root, job):
     """``(proven, detail)``: whether the session's guard and every worker's guard, as recorded,
-    refused ``path``. An allowed root inside a denied one wins, as it did while they ran."""
+    refused ``path``. An allowed root inside a denied one wins, as it did while they ran.
+    ``job`` is the job record under today's names, as ``names.current`` gives it."""
     from .guard import LibraryFree
 
     if job.get("shards") is not None:
         # Its libraries were built under the sessions of its shares, whose guards the job
         # does not hold: what they were denied cannot be shown from it.
         return False, "the job was merged from shares, whose session guards it does not hold"
-    recorded = (job.get("library_free") or {}).get("session") or {}
+    recorded = (job.get("file_read_audit") or {}).get("session") or {}
     if recorded.get("status") != "guarded":
         return False, "the job records no session guard"
     audits = _audits(root)
@@ -178,7 +182,7 @@ def _binding(review, recorded, records, audits, built, job_record):
             problems.append(f"the worker record {path} is not an object")
             continue
         name = f"{record.get('type')} {record.get('layout')}"
-        audit = Path(str((record.get("library_free_audit") or {}).get("file"))).name
+        audit = Path(str((record.get("file_read_audit") or {}).get("file"))).name
         named.add(audit)
         pid = (audits.get(audit) or {}).get("pid")
         if type(pid) is not int or pid not in processes:
@@ -191,7 +195,7 @@ def _binding(review, recorded, records, audits, built, job_record):
             problems.append(f"the trace ends before the worker of {name} (pid {pid}) exits")
         # The helpers the worker's frozen record lists: native file access in one of them is
         # seen only if the trace followed it from the worker to its exit.
-        own = record.get("library_free_audit")
+        own = record.get("file_read_audit")
         for helper in (own.get("helpers") or []) if isinstance(own, dict) else []:
             if not isinstance(helper, dict):
                 continue
@@ -259,7 +263,7 @@ def _review(root, data):
         if name.startswith("audit/") and isinstance(found, dict)
     }
     records = {name: found for name, found in workers.items() if Path(name).match("*/record_*")}
-    recorded = (job.get("library_free") or {}).get("session") or {}
+    recorded = (job.get("file_read_audit") or {}).get("session") or {}
     if (recorded.get("tracer") or {}).get("traced") is not True:
         raise AttestError(
             "the job's session did not run under a tracer: there is no trace of this job"
