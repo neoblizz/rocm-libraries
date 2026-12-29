@@ -500,8 +500,9 @@ never runs one; a request that both asks for and rules out a GPU gets a question
   derived solution admits are reported under `coverage.after_derivation`. A refused kernel is
   replaced and the file checked again. The file is written only if a selection
   remains and the loader accepts it, or the generator is not installed (`unchecked`); an
-  existing file is never overwritten. `outcome` is `accepted`, `partial` (short of the target or
-  cut short), `unchecked` or `failed`. Loading is not building: rebuild the library and time
+  existing file is never overwritten. `outcome` is `built` (the logic file is written and the
+  loader accepts it), `partial` (short of the target or cut short), `written_not_loaded` or
+  `failed`. A built logic file is not a compiled library: rebuild hipBLASLt with it and time
   it, as the result's install hint describes.
 - **Time budget.** A library build models until 60% of `time_budget_s` (default 600 seconds),
   chooses until 80% and spends the rest writing and checking. A build cut short still checks
@@ -589,7 +590,7 @@ on the target in every layout, each (type, layout) gets a verdict (`served`, `ga
 `inconclusive`, `excluded` or `error`), and every served one is built. With `variants`, a build
 also makes the forms it is asked for: what a request can carry on top of a type, such as scaled
 or converted inputs. The build gates itself
-against that matrix, computes a verdict (`complete`, `incomplete` or `failed`, which the job state
+against that matrix, computes a verdict (`checks_passed`, `checks_failed` or `failed`, which the job state
 follows) and freezes what it published. The tools after the build (`kintsugi_freeze_check`,
 `kintsugi_challenge_sizes`, `kintsugi_evaluation_plan`, `kintsugi_record_evaluation` and
 `kintsugi_promotion_check`) verify the freeze, then plan, record and check a GPU evaluation that
@@ -881,7 +882,7 @@ Zero-shot inputs, records and results ([KINTSUGI_ZERO_SHOT.md](KINTSUGI_ZERO_SHO
 | `kintsugi.coverage-cache/2` | Cached matrix or variant rows with their key and digest (`--coverage-cache`) |
 | `kintsugi.mx-coverage/2` | The MX part of a coverage report (`mx`): case counts, failing cases and exclusions by reason; also the cached verdicts of one type's MX cases |
 | `kintsugi.zero-shot/1` | One library's search and size counts, with kernels, certificate and logic path when available |
-| `kintsugi.zero-shot-job/3` | `zero-shot-job.json`: the job record and verdict before the final freeze check; the gate still reads `kintsugi.zero-shot-job/1` and `kintsugi.zero-shot-job/2` |
+| `kintsugi.zero-shot-job/4` | `zero-shot-job.json`: the job record and verdict before the final freeze check; the gate still reads `kintsugi.zero-shot-job/1`, `kintsugi.zero-shot-job/2` and `kintsugi.zero-shot-job/3`; every reader takes the names of an earlier record (`names.py`) |
 | `kintsugi.zero-shot-provenance/1` | What built a job: sources, TensileLite, scorer, toolchain, search constants and always-on settings |
 | `kintsugi.always-on/1` | `shipped_patterns.json`: a survey of the epilogue patterns shipped logic carries per architecture and data types |
 | `kintsugi.library-free-audit/1` | Paths checked by Python's audit hook in a library-free session, including attempts it denied (`library-free-audit.json`) |
@@ -973,7 +974,7 @@ The CMake install does not read `pyproject.toml`; the benchmarks package is unch
 | For | Python, at least | Python packages | Source tree |
 | --- | --- | --- | --- |
 | The commands of the [quick start](#quick-start); MCP modes `analytical` and `library` | 3.10 | PyYAML to read a logic file; TensileLite's requirements to run the generator | The MCP server reads the checkout's logic tree unless `--logic-root` names another |
-| A zero-shot library build (`--library-free`) and the evaluation tools | 3.10 | The `zeroshot` extra: NumPy, and SciPy 1.9 or later | A Git checkout of this package, as a source tree or an editable install. The job records its commit; from a copy without Git (the benchmarks package, a wheel) the verdict stays `incomplete` |
+| A zero-shot library build (`--library-free`) and the evaluation tools | 3.10 | The `zeroshot` extra: NumPy, and SciPy 1.9 or later | A Git checkout of this package, as a source tree or an editable install. The job records its commit; from a copy without Git (the benchmarks package, a wheel) the verdict stays `checks_failed` |
 | MCP mode `gpu` | 3.11 | As the first row | Edits are measured in a second interpreter started with `-P` |
 | `python3 -P -m kintsugi.mcp` | 3.11 | | `hipblaslt-kintsugi mcp` needs no `-P` |
 | The tests | 3.10; 3.11 for those that start that second interpreter | The `test` extra; `browser` adds Playwright for the page tests | Those tests run only with the generator and `origami-score`, so a run with every prerequisite needs 3.11 |

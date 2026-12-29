@@ -365,7 +365,7 @@ def _stub_synthesis(monkeypatch, seen):
         if seed == 3:
             raise KeyboardInterrupt
         progress("derived")
-        return {"type": label, "layout": layout, "outcome": "accepted", "digests": view(found)}
+        return {"type": label, "layout": layout, "outcome": "built", "digests": view(found)}
 
     monkeypatch.setattr(synth, "synthesize", synthesize)
 
@@ -380,7 +380,7 @@ def test_a_worker_counts_its_helpers_in_the_library_audit(tmp_path, monkeypatch)
 
     record = driver._worker("stub", "a->a/a", "NT", str(out), [], {"helpers": 2})
     audit = record["library_free_audit"]
-    assert record["outcome"] == "accepted" and record["digests"] == plain["digests"]
+    assert record["outcome"] == "built" and record["digests"] == plain["digests"]
     assert audit["library_free"] is True and audit["violations"] == 0
     assert audit["helpers_expected"] == 2 and audit["helpers_failed"] is None
     assert [row["exit"] for row in audit["helpers"]] == [0, 0]
@@ -512,11 +512,11 @@ def _job(monkeypatch, fail=None, steps=1, after=None):
             "timing": recorder.record(),
             "type": label,
             "layout": layout,
-            "outcome": "accepted",
+            "outcome": "built",
             "kernel_count": 2,
             "logic_file": str(logic),
-            "validation": {"status": "accepted", "sha256": freeze._sha(logic)},
-            "certificate": {"passes": True},
+            "loader_check": {"status": "accepted", "sha256": freeze._sha(logic)},
+            "selection_check": {"passes": True},
             "targets": dict(synth.DEFAULT_TARGETS),
             "search": {"seed": seed, "generations": generations, "offspring": offspring},
             "kernels": [{"solution_uid": uid} for uid in uids],
@@ -578,7 +578,9 @@ def test_build_all_gives_every_library_its_helpers(tmp_path, monkeypatch):
     assert len(seen) == len(shared["libraries"]) == 4
     assert all(options["helpers"] == 3 for options in seen)
     assert shared["options"] == default["options"]
-    assert shared["verdict"] == default["verdict"] and default["verdict"]["status"] == "complete"
+    assert (
+        shared["verdict"] == default["verdict"] and default["verdict"]["status"] == "checks_passed"
+    )
 
 
 def test_a_job_and_its_saved_options_do_not_depend_on_the_helper_count(tmp_path, monkeypatch):
@@ -590,7 +592,7 @@ def test_a_job_and_its_saved_options_do_not_depend_on_the_helper_count(tmp_path,
     assert not (tmp_path / "bad").exists()
     plain = driver.build_all(ARCH, tmp_path / "plain", **GUARDED)
     shared = driver.build_all(ARCH, tmp_path / "shared", helpers=2, **GUARDED)
-    assert plain["verdict"] == shared["verdict"] and plain["verdict"]["status"] == "complete"
+    assert plain["verdict"] == shared["verdict"] and plain["verdict"]["status"] == "checks_passed"
     assert shared["options"] == plain["options"]
     replayed = driver.search_configuration(shared["options"])  # the saved options are a request
     assert {name: replayed[name] for name in shared["options"]} == shared["options"]
@@ -713,7 +715,7 @@ def test_a_failing_helper_fails_its_library_and_a_dead_one_withdraws_the_job(
         assert record["library_free_audit"]["library_free"] is True
         assert result["library_free"]["all_library_free"] is True
         assert [layout for layout, row in rows.items() if row["logic_file"]] == ["NN", "TN", "TT"]
-        assert result["verdict"]["status"] == "incomplete"
+        assert result["verdict"]["status"] == "checks_failed"
         assert "library a NT: failed" in result["verdict"]["reasons"]
         assert freeze.verify(tmp_path / "job")["status"] == "verified"
 
@@ -931,7 +933,7 @@ def _library(out, label, layout, rounds, count):
             offspring=8,
             targets={"hole_rounds": rounds},
         )
-    assert not active.violations and record["outcome"] == "accepted", record.get("validation")
+    assert not active.violations and record["outcome"] == "built", record.get("loader_check")
     if pool is not None:
         summary = {"file": str(active.log_path), "violations": 0, "library_free": True}
         audit = helpers.fold(summary, pool.report())
@@ -948,7 +950,7 @@ def _library(out, label, layout, rounds, count):
         record.pop(volatile)
     # the stages, their rounds and what each derived and scored stay; what they measure goes
     record["timing"] = stage_facts(record["timing"])
-    record["validation"].pop("sha256")  # covers the solution UIDs
+    record["loader_check"].pop("sha256")  # covers the solution UIDs
     record["build_check"].pop("tail")  # the checker's progress bar prints a rate
     record = json.loads(json.dumps(record, default=str).replace(str(out), "OUT"))
     return record, text, uids

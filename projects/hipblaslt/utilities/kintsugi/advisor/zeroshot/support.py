@@ -13,9 +13,10 @@ one MX cell per transpose that counts the libraries of those cases.
 ``driver.build_all`` stores the table in the job record as ``support_matrix``; ``lines`` is
 its text, which the record carries as ``text``. The table holds no path and no time: two
 builds of one request have the same one. ``matrix`` also gives the table of a record written
-before the table existed, from the record alone: such a record lists the data types of its
-request and the unsupported ones, so the supported data types that a narrower request left
-out are missing from that table.
+before the table existed, from the record alone, whatever names it was written with
+(``names.current``): such a record lists the data types of its request and the unsupported
+ones, so the supported data types that a narrower request left out are missing from that
+table.
 
 Usage: ``python -m kintsugi.advisor.zeroshot.support JOB [--json]`` prints the table of a job
 directory, of its ``zero-shot-job.json`` or of a saved ``kintsugi_job`` answer.
@@ -28,6 +29,8 @@ import json
 import sys
 import textwrap
 from pathlib import Path
+
+from . import names
 
 KEY = "support_matrix"  # of the table in a job record
 LAYOUTS = ("NN", "NT", "TN", "TT", "NC", "CN", "TC", "CT", "CC")
@@ -67,15 +70,10 @@ WIDTH = 100  # columns of a wrapped line of the text
 
 def _library_state(row, rejected):
     """``passed``, ``built`` or ``failed`` of a library row of the job. ``rejected``: the
-    job's coverage check found a problem with the file, so it does not count the library.
-
-    The row's outcome and selection check are read under the names the driver writes now
-    (``accepted``, ``certificate_passes``) and under the ones they are being renamed to
-    (``built``, ``selection_check_passed``): the table is the same whichever lands first."""
-    if row.get("outcome") not in ("built", "accepted") or not row.get("logic_file") or rejected:
+    job's coverage check found a problem with the file, so it does not count the library."""
+    if row.get("outcome") != "built" or not row.get("logic_file") or rejected:
         return "failed"
-    passed = row.get("selection_check_passed", row.get("certificate_passes"))
-    return "passed" if passed is True else "built"
+    return "passed" if row.get("selection_check_passed") is True else "built"
 
 
 def _library_cell(row, rejected=False):
@@ -193,11 +191,12 @@ def matrix(job, probed=None):
     ``libraries`` counts the job's libraries, MX ones included. ``text`` is ``lines`` of the
     table.
     """
+    job = names.current("job", job)  # a record written with earlier names reads the same
     scope = job.get("scope") if isinstance(job.get("scope"), dict) else {}
-    names = None if scope.get("all_types") or not scope.get("types") else set(scope["types"])
+    wanted = None if scope.get("all_types") or not scope.get("types") else set(scope["types"])
 
     def in_scope(label):
-        return names is None or label in names
+        return wanted is None or label in wanted
 
     gate = job.get("coverage") if isinstance(job.get("coverage"), dict) else {}
     rejected = _problems(gate.get("uncovered"), ("type", "layout"))
