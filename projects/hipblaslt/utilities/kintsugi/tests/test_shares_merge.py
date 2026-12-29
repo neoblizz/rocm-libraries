@@ -1028,6 +1028,11 @@ def test_the_driver_cli_builds_shares_and_merges_them(tmp_path, monkeypatch, cap
             shares.RECORDS,
             shares.TREE,
         ]
+    # The merge is run from inside an earlier job beside this one, which its session guard
+    # denies: what it opens of the shares is checked by its real path, not by a name taken
+    # against the working directory, so it is refused nothing and its session stays clean.
+    (tmp_path / "jobs" / "earlier" / "audit").mkdir(parents=True)
+    monkeypatch.chdir(tmp_path / "jobs" / "earlier")
     assert driver.main([*common, "--merge-shares", "2"]) == 0
     assert "\nCOMPLETE: 8 libraries" in capsys.readouterr().out
     assert (
