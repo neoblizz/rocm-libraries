@@ -1219,6 +1219,43 @@ def test_a_job_is_not_resumed_while_its_coordinator_lives(tmp_path, run, notes, 
     assert freeze.verify(job)["status"] == "verified"
 
 
+def test_a_job_is_not_resumed_while_its_coordinator_is_about_to_write_the_job_record(
+    tmp_path, run, notes, plain
+):
+    """Synthesis is over (``closed`` says so) and the coordinator waits for the last word of
+    a worker host whose libraries are in the job, here a host that is stopped: the
+    coordinator is alive, and a resume must be refused."""
+    release = tmp_path / "release"
+    steer = {"notes": str(notes), "hold": {}, "release": str(release)}
+    every = dict(steer, hold=dict.fromkeys(NAMES, "before"))
+    job = tmp_path / "shards" / "job"
+    worker = run.host(job, steer=steer)
+    # The coordinator's own host holds two libraries: the worker host builds the other ten.
+    # The lease leaves the coordinator waiting long enough for the resume to be answered.
+    settings = {"lease_s": 20.0}
+    build = run.coordinate(job, steer=every, shards=settings)
+
+    def reached():
+        held = {note["library"] for note in failures.held(notes, build.pid)}
+        return len(held) == 2 and all(_record(job, name).is_file() for name in set(NAMES) - held)
+
+    failures.until(reached, "ten libraries of the worker host to be published")
+    os.kill(worker.pid, signal.SIGSTOP)  # it cannot say how it ended
+    release.touch()
+    failures.until((job / "shards" / "closed").exists, "synthesis to end")
+    second = run.coordinate(job, steer=steer, shards=dict(settings, resume=True))
+    refused = run.finish(second, timeout=60.0)
+    assert second.returncode == failures.REFUSED, refused
+    assert second.pid not in {note["session"] for note in failures.starts(notes)}
+    os.kill(worker.pid, signal.SIGCONT)
+    result = _built(run.finish(build))
+    assert worker.wait(timeout=120) == 0
+    _started_once(job, notes, result)
+    assert failures.ran(notes) == dict.fromkeys(NAMES, 1)
+    _same(result, plain)
+    assert freeze.verify(job)["status"] == "verified"
+
+
 def test_two_builds_started_at_once_in_one_directory_are_one_build(tmp_path, run, notes, plain):
     steer = {"notes": str(notes)}
     job = tmp_path / "shards" / "job"
