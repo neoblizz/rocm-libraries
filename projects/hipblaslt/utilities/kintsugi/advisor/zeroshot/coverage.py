@@ -43,6 +43,7 @@ import hashlib
 import json
 import os
 import re
+import stat
 import sys
 from pathlib import Path
 
@@ -1255,11 +1256,27 @@ def _valid_variants(rows):
 _VALID = {"matrix": _valid_matrix, "variants": _valid_variants}
 
 
-def _cache_load(path, kind, key):
-    """The cached rows at ``path`` for ``key``, or None: absent, stale, altered, or not the full
-    answer a fresh enumeration would give."""
+def _entry_text(path):
+    """The text of the cache entry at ``path``, or None if it is not a regular file. Opened
+    without waiting: the open of a pipe waits for its writer. OSError as for any read."""
+    fd = os.open(path, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0))
     try:
-        record = json.loads(path.read_text())
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            return None
+        with open(fd, closefd=False) as entry:
+            return entry.read()
+    finally:
+        os.close(fd)
+
+
+def _cache_load(path, kind, key):
+    """The cached rows at ``path`` for ``key``, or None: absent, not a regular file, stale,
+    altered, or not the full answer a fresh enumeration would give."""
+    try:
+        text = _entry_text(path)
+        if text is None:
+            return None
+        record = json.loads(text)
         if (
             record.get("schema") != CACHE_SCHEMA
             or record.get("kind") != kind
