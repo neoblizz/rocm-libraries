@@ -1205,8 +1205,7 @@ class Space:
         ``assembles`` each without it), and the loop takes the answers: what is asked,
         answered and kept is what the loops alone ask, answer and keep. A batch is derived in
         another order than one request at a time, so ``settle(genomes)`` is told the order
-        the loops make their requests in. ``derive`` must then return the same certificate
-        for a genome each time it is asked.
+        the loops make their requests in.
         """
         digests = {}
         self.fragile = set()

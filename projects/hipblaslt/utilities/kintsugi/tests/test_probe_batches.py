@@ -737,7 +737,7 @@ def test_a_library_with_a_fragile_value_is_the_same_with_helpers(ready, tmp_path
     assert subtile["searched"] and True in subtile["domain"]
     stages = {stage["stage"]: stage for stage in plain["timing"]["stages"]}
     assert stages["sizes"]["derivations"] > 400
-    assert plain["certificate"]["domain"] and assembled(maps) and sum(wanted) > 8
+    assert plain["certificate"]["domain"] and assembled(maps) and sum(map(len, wanted)) > 8
     differ = sorted(key for key in set(plain) | set(shared) if plain.get(key) != shared.get(key))
     assert not differ
     assert shared_logic == plain_logic
