@@ -168,7 +168,7 @@ def test_an_mx_type_word_before_no_swizzle_builds_the_scaled_column_case(
         # The scaled case in column order, beside the base libraries; the swizzled one is out.
         assert [row["mx"] for row in result["mx_libraries"]] == [kept]
         assert result["scope"]["mx_cases"] == result["effective_request"]["mx_cases"] == recorded
-        assert result["verdict"] == {"status": "complete", "reasons": []}, result["verdict"]
+        assert result["verdict"] == {"status": "checks_passed", "reasons": []}, result["verdict"]
         assert result["coverage"]["mx"]["covered"] == [kept]
         assert result["coverage"]["mx"]["excluded_by_scope"] == [left_out]
         server.jobs.jobs.clear()

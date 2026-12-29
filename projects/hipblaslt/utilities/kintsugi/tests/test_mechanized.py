@@ -43,15 +43,15 @@ def _result(**changes):
         {
             "type": "a",
             "layout": "NN",
-            "outcome": "accepted",
+            "outcome": "built",
             "logic_file": "x.yaml",
-            "certificate_passes": True,
-            "validation": "accepted",
+            "selection_check_passed": True,
+            "loader_check": "accepted",
             "search": constants,
         }
     ]
     result = {
-        "outcome": "accepted",
+        "outcome": "built",
         "libraries": rows,
         "coverage": {"passes": True, "reasons": []},
         "library_free": {
@@ -78,79 +78,101 @@ def _session(all_library_free=True, **session):
 @pytest.mark.parametrize(
     "change, words",
     [
-        ({"coverage": {"passes": False, "reasons": ["gap: b NN"]}}, "coverage: gap: b NN"),
-        ({"library_free": {"all_library_free": False}}, "library-free"),
+        (
+            {"coverage": {"passes": False, "reasons": ["gap: b NN"]}},
+            "problem-type coverage: gap: b NN",
+        ),
+        (
+            {"library_free": {"all_library_free": False}},
+            "file-read audit: missing or failed for the build of a library",
+        ),
         # A failed worker audit alone, under a clean session audit.
         (
             _session(status="guarded", violations=0, all_library_free=False),
-            "library-free: a worker audit is missing or failed",
+            "file-read audit: missing or failed for the build of a library",
         ),
-        ({"library_free": {"all_library_free": True}}, "no session audit (not recorded)"),
-        (_session(status="no session guard", violations=None), "no session audit"),
-        (_session(status="guarded", violations=None), "no violation count"),
-        (_session(status="guarded", violations=2), "recorded 2 violations"),
-        ({"job_outcome": "failed"}, "outcome: failed"),
-        ({"job_outcome": None}, "outcome: not recorded"),
-        ({"certificate_passes": False}, "certificate a NN"),
-        ({"certificate_passes": None}, "certificate a NN"),
-        ({"validation": "unchecked"}, "loader a NN: unchecked"),
-        ({"outcome": "unchecked"}, "library a NN: unchecked"),
-        ({"search": {"seed": 1}}, "search a NN"),
-        ({"always_on": {"unmet": [{"type": "a"}]}}, "always_on"),
+        (
+            {"library_free": {"all_library_free": True}},
+            "file-read audit: the session has none (not recorded)",
+        ),
+        (
+            _session(status="no session guard", violations=None),
+            "file-read audit: the session has none (no session guard)",
+        ),
+        (
+            _session(status="guarded", violations=None),
+            "file-read audit: the session's audit records no violation count",
+        ),
+        (
+            _session(status="guarded", violations=2),
+            "file-read audit: the session's audit recorded 2 violations",
+        ),
+        ({"job_outcome": "failed"}, "job outcome: failed"),
+        ({"job_outcome": None}, "job outcome: not recorded"),
+        ({"selection_check_passed": False}, "selection check a NN"),
+        ({"selection_check_passed": None}, "selection check a NN"),
+        ({"loader_check": "unchecked"}, "loader check a NN: unchecked"),
+        ({"outcome": "written_not_loaded"}, "library a NN: written_not_loaded"),
+        ({"search": {"seed": 1}}, "search settings a NN"),
+        ({"always_on": {"unmet": [{"type": "a"}]}}, "required settings"),
     ],
 )
 def test_each_failing_input_makes_the_verdict_incomplete(change, words):
-    assert driver.verdict(_result())["status"] == "complete"
+    assert driver.verdict(_result())["status"] == "checks_passed"
     found = driver.verdict(_result(**change))
-    assert found["status"] == "incomplete"
+    assert found["status"] == "checks_failed"
     assert any(words in reason for reason in found["reasons"]), found
 
 
 def test_a_failed_worker_audit_is_its_own_reason():
     failed = _session(status="guarded", violations=0, all_library_free=False)
     assert driver.verdict(_result(**failed)) == {
-        "status": "incomplete",
-        "reasons": ["library-free: a worker audit is missing or failed"],
+        "status": "checks_failed",
+        "reasons": ["file-read audit: missing or failed for the build of a library"],
     }
 
 
 def test_no_file_is_failed_and_a_recorded_verdict_is_ignored():
     assert driver.verdict(_result(logic_file=None))["status"] == "failed"
-    forged = _result(coverage={"passes": False, "reasons": ["gap"]}, verdict={"status": "complete"})
-    assert driver.verdict(forged)["status"] == "incomplete"
+    forged = _result(
+        coverage={"passes": False, "reasons": ["gap"]}, verdict={"status": "checks_passed"}
+    )
+    assert driver.verdict(forged)["status"] == "checks_failed"
 
 
 def test_a_partial_job_is_incomplete_through_the_mcp(tmp_path, monkeypatch):
     fakes.install(monkeypatch, labels=("a", "b"), gate_passes=False)
     server = fakes.server(tmp_path)
     job = build(server)
-    assert job["state"] == "incomplete", job
-    assert job["result"]["verdict"]["status"] == "incomplete"
-    assert job["error"]["reason"] == "incomplete"
+    assert job["state"] == "checks_failed", job
+    assert job["result"]["verdict"]["status"] == "checks_failed"
+    assert job["error"]["reason"] == "checks_failed"
     wrapped = _tool_result(job)
     assert wrapped["content"][0]["text"].startswith(
-        "INCOMPLETE: outcome: partial; coverage: gap: b NN"
+        "CHECKS FAILED: job outcome: partial; problem-type coverage: gap: b NN"
     )
     assert not wrapped["isError"]
-    assert json.loads(wrapped["content"][1]["text"])["state"] == "incomplete"
+    assert json.loads(wrapped["content"][1]["text"])["state"] == "checks_failed"
     persisted = fakes.load(job["persisted"]["file"])
-    assert persisted["state"] == "incomplete"
+    assert persisted["state"] == "checks_failed"
     # The server's own reply for the job: the verdict line first, and no tool error, which
     # only a failed job is.
     served = server.call_tool({"name": "kintsugi_job", "arguments": {"job_id": job["job_id"]}})
     assert served["isError"] is False
     assert served["content"][0]["text"] == wrapped["content"][0]["text"]
-    assert served["structuredContent"]["state"] == "incomplete"
+    assert served["structuredContent"]["state"] == "checks_failed"
 
 
 def test_a_job_whose_certificates_all_fail_is_not_succeeded(tmp_path, monkeypatch):
     fakes.install(
         monkeypatch,
-        overrides={("a", layout): {"certificate": {"passes": False}} for layout in fakes.LAYOUTS},
+        overrides={
+            ("a", layout): {"selection_check": {"passes": False}} for layout in fakes.LAYOUTS
+        },
     )
     job = build(fakes.server(tmp_path))
-    assert job["result"]["outcome"] == "accepted"  # outcome keeps its meaning
-    assert job["state"] == "incomplete"
+    assert job["result"]["outcome"] == "built"  # outcome keeps its meaning
+    assert job["state"] == "checks_failed"
     assert len(job["result"]["verdict"]["reasons"]) == len(fakes.LAYOUTS)
 
 
@@ -165,7 +187,7 @@ def test_a_forged_verdict_is_recomputed_by_the_job_runner(tmp_path, monkeypatch)
         _result(coverage={"passes": False, "reasons": ["gap"]}),
         source="zero-shot",
         schema=driver.SCHEMA,
-        verdict={"status": "complete", "reasons": []},
+        verdict={"status": "checks_passed", "reasons": []},
     )
     # Without a freeze the job is failed, whatever verdict it carries.
     job = _run(tmp_path, forged)
@@ -174,11 +196,11 @@ def test_a_forged_verdict_is_recomputed_by_the_job_runner(tmp_path, monkeypatch)
     # A frozen job with a coverage gap, published under a forged complete verdict.
     fakes.install(monkeypatch, labels=("a", "b"), gate_passes=False)
     built = build(fakes.server(tmp_path))["result"]
-    assert built["freeze"]["status"] == "frozen" and built["verdict"]["status"] == "incomplete"
-    job = _run(tmp_path, dict(built, verdict={"status": "complete", "reasons": []}))
-    assert job.state == "incomplete" and job.result["verdict"]["status"] == "incomplete"
+    assert built["freeze"]["status"] == "frozen" and built["verdict"]["status"] == "checks_failed"
+    job = _run(tmp_path, dict(built, verdict={"status": "checks_passed", "reasons": []}))
+    assert job.state == "checks_failed" and job.result["verdict"]["status"] == "checks_failed"
     assert job.result["verdict"]["reasons"] == built["verdict"]["reasons"]
-    assert "coverage: gap: b NN: fake" in job.result["verdict"]["reasons"]
+    assert "problem-type coverage: gap: b NN: fake" in job.result["verdict"]["reasons"]
 
 
 def test_the_job_runner_needs_the_outcome_the_session_audit_and_the_freeze(tmp_path, monkeypatch):
@@ -188,7 +210,7 @@ def test_the_job_runner_needs_the_outcome_the_session_audit_and_the_freeze(tmp_p
     job = _run(tmp_path, bare)
     assert job.state == "failed" and "not frozen" in job.error["message"]
     unfrozen = dict(_result(), source="zero-shot", schema=driver.SCHEMA)
-    assert driver.verdict(unfrozen)["status"] == "complete"  # the sealed verdict alone
+    assert driver.verdict(unfrozen)["status"] == "checks_passed"  # the sealed verdict alone
     assert _run(tmp_path, unfrozen).state == "failed"
     # A real job, published under another digest than the one its freeze has on disk.
     fakes.install(monkeypatch)
@@ -196,7 +218,8 @@ def test_the_job_runner_needs_the_outcome_the_session_audit_and_the_freeze(tmp_p
     assert _run(tmp_path, dict(built)).state == "succeeded"
     forged = dict(built, freeze=dict(built["freeze"], digest="0" * 64))
     job = _run(tmp_path, forged)
-    assert job.state == "failed" and "not the digest the build issued" in job.error["message"]
+    assert job.state == "failed"
+    assert "freeze: its digest is not the one this build issued" in job.error["message"]
 
 
 def test_normal_mode_jobs_keep_succeeded(tmp_path):
@@ -367,7 +390,7 @@ def test_the_job_records_complete_provenance_with_fixed_limits(tmp_path, monkeyp
     assert record["sources"]["status"] == "ok"
     # the fake scorer module is not on disk: unavailable, so the job is incomplete
     assert record["scorer"]["status"] == "unavailable"
-    assert job["state"] == "incomplete"
+    assert job["state"] == "checks_failed"
     assert any(r.startswith("provenance scorer") for r in job["result"]["verdict"]["reasons"])
 
 
@@ -383,7 +406,7 @@ def test_git_missing_is_unavailable_and_incomplete(monkeypatch):
     state = provenance.git_state()
     assert state["status"] == "unavailable"
     assert driver.verdict(_result(provenance=dict(fakes.complete_provenance(), git=state))) == {
-        "status": "incomplete",
+        "status": "checks_failed",
         "reasons": ["provenance git: git is not on PATH"],
     }
 
@@ -437,7 +460,7 @@ def test_every_build_is_frozen_and_verifies(tmp_path, monkeypatch):
     assert check["status"] == "verified" and check["libraries"] == len(fakes.LAYOUTS)
     assert (out / "FROZEN").read_text().strip() == freeze._sha(out / "freeze.json")
     document = json.loads((out / "freeze.json").read_text())
-    assert document["verdict"]["status"] == "complete" and document["provenance"]
+    assert document["verdict"]["status"] == "checks_passed" and document["provenance"]
     for line in (out / "libraries.sha256").read_text().splitlines():
         sha, name = line.split("  ")
         assert freeze._sha(out / name) == sha and not freeze._writable(out / name)
@@ -481,7 +504,7 @@ def test_a_tampered_freeze_record_fails(tmp_path, monkeypatch):
     _, _, out = _frozen_job(tmp_path, monkeypatch)
     _writable(out / "freeze.json")
     document = json.loads((out / "freeze.json").read_text())
-    document["verdict"] = {"status": "complete", "reasons": ["edited"]}
+    document["verdict"] = {"status": "checks_passed", "reasons": ["edited"]}
     (out / "freeze.json").write_text(json.dumps(document))
     assert "does not match FROZEN" in freeze.verify(out)["detail"]
     assert freeze.main(["verify", str(out)]) == 1
@@ -571,8 +594,8 @@ def test_a_frozen_dir_is_not_frozen_again_and_unfrozen_dirs_say_so(tmp_path, mon
 
 def test_an_incomplete_job_is_frozen_with_its_verdict(tmp_path, monkeypatch):
     _, job, out = _frozen_job(tmp_path, monkeypatch, labels=("a", "b"), gate_passes=False)
-    assert job["state"] == "incomplete" and job["result"]["freeze"]["status"] == "frozen"
-    assert json.loads((out / "freeze.json").read_text())["verdict"]["status"] == "incomplete"
+    assert job["state"] == "checks_failed" and job["result"]["freeze"]["status"] == "frozen"
+    assert json.loads((out / "freeze.json").read_text())["verdict"]["status"] == "checks_failed"
 
 
 def test_python_callers_cannot_change_the_limits_and_the_record_holds_what_ran(
@@ -590,7 +613,7 @@ def test_python_callers_cannot_change_the_limits_and_the_record_holds_what_ran(
         options={"seed": 123},
         attestation=lambda: {"status": "guarded", "violations": 0},
     )
-    assert result["verdict"]["status"] == "complete", result["verdict"]
+    assert result["verdict"]["status"] == "checks_passed", result["verdict"]
     assert result["provenance"]["search"]["seed"] == 123
     assert all(row["search"]["seed"] == 123 for row in result["libraries"])
     assert result["provenance"]["limits"]["worst_loss"] == 0.05
@@ -604,7 +627,9 @@ def test_python_callers_cannot_change_the_limits_and_the_record_holds_what_ran(
     # A worker that ran other settings than the record's makes the job incomplete.
     fakes.install(monkeypatch, overrides={("a", "NN"): {"search": {"seed": 1}}})
     job = build(fakes.server(tmp_path))
-    assert "search a NN" in "; ".join(job["result"]["verdict"]["reasons"])
+    assert (
+        "search settings a NN: not the ones the job records" in job["result"]["verdict"]["reasons"]
+    )
 
 
 def test_provenance_needs_its_values_not_only_a_status():
@@ -631,13 +656,16 @@ def test_the_job_records_the_session_and_a_missing_audit_or_violation_is_incompl
     session = job["result"]["library_free"]["session"]
     assert session["status"] == "no session guard" and "device_masks" in session
     assert session["external_trace"]["status"] in ("pending", "not traced")
-    assert job["state"] == "incomplete"
-    assert "no session audit (no session guard)" in job["result"]["verdict"]["reasons"][0]
+    assert job["state"] == "checks_failed"
+    assert (
+        "file-read audit: the session has none (no session guard)"
+        in job["result"]["verdict"]["reasons"][0]
+    )
     idle = Server(tmp_path, library_free=True)
     idle.session_guard = guard.LibraryFree()  # a guard that is not the one checking the process
     job = build(idle)
     assert job["result"]["library_free"]["session"]["status"] == "session guard not active"
-    assert job["state"] == "incomplete"
+    assert job["state"] == "checks_failed"
     server = fakes.server(tmp_path)
     job = build(server)
     session = job["result"]["library_free"]["session"]
@@ -649,8 +677,11 @@ def test_the_job_records_the_session_and_a_missing_audit_or_violation_is_incompl
     session = job["result"]["library_free"]["session"]
     assert session["status"] == "guarded" and session["violations"] == 1
     assert str(tmp_path / "denied") in session["deny_roots"]
-    assert job["state"] == "incomplete"
-    assert "session audit recorded 1 violations" in job["result"]["verdict"]["reasons"][0]
+    assert job["state"] == "checks_failed"
+    assert (
+        "file-read audit: the session's audit recorded 1 violations"
+        in job["result"]["verdict"]["reasons"][0]
+    )
     # Which of its two values the trace status has is the recorded tracer's: under one, the
     # trace is pending its review.
     tracer = {"status": "ok", "traced": True, "pid": 99, "comm": "strace"}
@@ -752,7 +783,7 @@ def test_the_exclusion_uses_the_recorded_splits_and_feedback(tmp_path, monkeypat
 
     record = fakes.shape_record(ARCH)
     seed = driver.search_constants()["seed"]
-    splits = synth.split_sizes(seed, record["certificate"]["domain"])
+    splits = synth.split_sizes(seed, record["selection_check"]["domain"])
     keys = [{shapes.key(s) for s in split} for split in splits.values()]
     assert sum(map(len, keys)) == len(set().union(*keys))  # the splits are disjoint
     server, job, out = _frozen_job(tmp_path, monkeypatch)
@@ -1951,7 +1982,7 @@ def test_a_job_that_published_no_library_was_never_frozen_and_gets_no_evaluation
     # Such a job is a tool error to the client, under its verdict.
     served = server.call_tool({"name": "kintsugi_job", "arguments": known})
     assert served["isError"] is True
-    assert served["content"][0]["text"] == "FAILED: no library file was written"
+    assert served["content"][0]["text"] == "FAILED: no logic file was written"
     refusal = f"job {job['job_id']} was not frozen"
     for call in (
         lambda: _challenge(server, job),

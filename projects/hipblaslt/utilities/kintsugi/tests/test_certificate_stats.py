@@ -444,8 +444,8 @@ def test_synthesize_evaluates_the_final_test_once_and_a_failure_fails_the_librar
     record, calls = _synthesize(monkeypatch, tmp_path, final_loss=0.2)
     # one clean round, then the one evaluation of the test sample
     assert calls == ["unseen", "worst_case", "evaluate_final_test", "final_test"]
-    certificate = record["certificate"]
-    assert certificate["stop"] == "certificate passes"  # the round's own certificate passed
+    certificate = record["selection_check"]
+    assert certificate["stop"] == "round check passed"  # the round's own certificate passed
     assert certificate["passes"] is False
     assert [
         r
@@ -455,16 +455,18 @@ def test_synthesize_evaluates_the_final_test_once_and_a_failure_fails_the_librar
     assert certificate["final_test"]["sizes"] == 40 and not certificate["final_test"]["passes"]
     assert certificate["missing_scores_by_split"]["train"] == 0
     # the library is written and loads, and the job is still not complete
-    assert record["outcome"] == "accepted" and record["logic_file"]
-    assert f"certificate {LABEL} {LAYOUT}: not passed" in _job_reasons(record)
+    assert record["outcome"] == "built" and record["logic_file"]
+    assert f"selection check {LABEL} {LAYOUT}: not passed" in _job_reasons(record)
 
 
 def test_synthesize_passes_the_certificate_when_the_final_test_passes(monkeypatch, tmp_path):
     record, calls = _synthesize(monkeypatch, tmp_path, final_loss=0.0)
     assert calls.count("evaluate_final_test") == 1 and calls.count("final_test") == 1
-    assert record["certificate"]["passes"] is True and record["certificate"]["reasons"] == []
-    assert record["certificate"]["final_test"]["passes"]
-    assert f"certificate {LABEL} {LAYOUT}: not passed" not in _job_reasons(record)
+    assert (
+        record["selection_check"]["passes"] is True and record["selection_check"]["reasons"] == []
+    )
+    assert record["selection_check"]["final_test"]["passes"]
+    assert f"selection check {LABEL} {LAYOUT}: not passed" not in _job_reasons(record)
 
 
 def test_a_library_the_build_check_rejects_is_not_published(monkeypatch, tmp_path):
@@ -472,9 +474,9 @@ def test_a_library_the_build_check_rejects_is_not_published(monkeypatch, tmp_pat
     its certificate passes, the check rejects one solution, and no logic file is published."""
     answer = {"status": "rejected", "keep": 0, "reject": 1, "chip_id_failures": 0}
     record, _ = _synthesize(monkeypatch, tmp_path, final_loss=0.0, build_check=answer)
-    assert record["certificate"]["passes"] is True
+    assert record["selection_check"]["passes"] is True
     assert record["build_check"] == answer
-    assert record["validation"] == {"status": "rejected", "reason": "build_check"}
+    assert record["loader_check"] == {"status": "rejected", "reason": "build_check"}
     assert record["outcome"] == "failed" and record["logic_file"] is None
     assert list(tmp_path.glob("*.yaml")) == []
-    assert _job_reasons(record) == ["no library file was written"]
+    assert _job_reasons(record) == ["no logic file was written"]

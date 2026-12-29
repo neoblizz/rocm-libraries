@@ -116,7 +116,7 @@ def shape_record(arch):
             "probes": [[11, 13, 17, 12]],
             "feedback": 2,
         },
-        "certificate": {"passes": True, "domain": domain},
+        "selection_check": {"passes": True, "domain": domain},
         "rounds": [
             {
                 "worst_case_searched": 1,
@@ -176,10 +176,10 @@ def worker(overrides=None, pids=None, text=None):
         record = {
             "type": label,
             "layout": layout,
-            "outcome": "accepted",
+            "outcome": "built",
             "kernel_count": 2,
             "logic_file": str(logic),
-            "validation": {
+            "loader_check": {
                 "status": "accepted",
                 "sha256": hashlib.sha256(written.encode()).hexdigest(),
             },
@@ -198,7 +198,7 @@ def worker(overrides=None, pids=None, text=None):
             record.update(mx={"case": plan["case"]}, mx_library=not plan["base"])
         for name, value in changes.items():
             # A certificate override keeps the recorded domain unless it names one.
-            merge = name == "certificate" and isinstance(value, dict)
+            merge = name == "selection_check" and isinstance(value, dict)
             record[name] = {**record[name], **value} if merge else value
         if record.get("logic_file") is None:
             logic.unlink()
@@ -255,7 +255,7 @@ def install(
             "covered": [
                 [lib["type"], lib["layout"]]
                 for lib in libraries or []
-                if lib.get("outcome") == "accepted"
+                if lib.get("outcome") == "built"
             ],
             "uncovered": [],
             "required": [],
