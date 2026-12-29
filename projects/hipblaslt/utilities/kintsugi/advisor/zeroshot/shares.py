@@ -626,7 +626,9 @@ def _accounted(said, own, helpers):
     from the audit of its own guard (``own``, its document) and of its helpers' guards
     (``helpers``: each one's document by its number), else None: the process, what it
     opened, the reads refused, and whether the library is library-free
-    (``driver._worker``, ``helpers.fold``)."""
+    (``driver._worker``, ``helpers.fold``). A record may say that its library is not
+    library-free where the audits show nothing (its pool knows more than they do: a helper
+    that was not given all it needed); it may not say that it is where they show otherwise."""
     refused, clean = len(own["violations"]), not own["violations"]
     if "helpers" in said or "helpers_expected" in said:
         rows = said.get("helpers")
@@ -652,10 +654,12 @@ def _accounted(said, own, helpers):
                 )
             refused += len(document["violations"])
             clean = clean and row.get("exit") == 0 and not document["violations"]
+    stated = said.get("library_free")
     if not (
         _same(said.get("pid"), own["pid"])
         and _same(said.get("violations"), refused)
-        and said.get("library_free") is clean
+        and type(stated) is bool
+        and (clean or not stated)
         and _same(said.get("distinct_paths"), own.get("distinct_paths"))
     ):
         return "its audit is not the one its record is of"
