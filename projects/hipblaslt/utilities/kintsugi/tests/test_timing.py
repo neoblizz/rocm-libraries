@@ -31,7 +31,7 @@ def test_an_mcp_build_is_timed_from_the_request_to_the_verdict_it_publishes(tmp_
     fakes.install(monkeypatch)
     rows = coverage._MATRIX.pop(ARCH)  # cold: the first request has to enumerate the types
 
-    def enumerate_slowly(arch, progress):
+    def enumerate_slowly(arch, progress, workers=1):
         time.sleep(DELAY_S)
         return rows
 

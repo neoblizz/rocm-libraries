@@ -800,27 +800,15 @@ def test_worker_processes_probe_the_same_rows_under_a_guard(monkeypatch):
 
 
 def test_a_form_whose_probe_kills_the_generator_is_unresolved_alone(monkeypatch):
-    import concurrent.futures
-    from concurrent.futures.process import BrokenProcessPool
+    from kintsugi.advisor.zeroshot import discovery
 
-    class Pool:
-        def __init__(self, **_):
-            pass
+    def each(workers, function, calls, setup=None, args=(), tick=None):
+        ((arch, served, forms, *rest),) = calls
+        if any(form.name == "OutputAmaxD" for found in forms.values() for form in found):
+            raise coverage.ProbeDied("died")
+        return [function(arch, served, forms, *rest)]
 
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *_):
-            return False
-
-        def submit(self, function, arch, served, forms, *rest):
-            if any(form.name == "OutputAmaxD" for found in forms.values() for form in found):
-                raise BrokenProcessPool("died")
-            future = concurrent.futures.Future()
-            future.set_result(coverage._variants_of(arch, served, forms, *rest))
-            return future
-
-    monkeypatch.setattr(concurrent.futures, "ProcessPoolExecutor", Pool)
+    monkeypatch.setattr(discovery, "each", each)
     monkeypatch.setattr(coverage, "_variant", lambda *args, **kw: ("scoped", "legal", None))
     few_forms(monkeypatch, {"OutputAmaxD", "GroupedGemm", "UseScaleCD"})
     rows = coverage.variants("gfxX", [served_row(F16, None, ("NN", "TN"))])

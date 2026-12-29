@@ -71,9 +71,9 @@ def search_configuration(options=None):
     return configuration
 
 
-def served_types(arch, progress=None):
+def served_types(arch, progress=None, workers=1):
     """Split ``coverage.matrix`` rows into types with a supported layout and types with none."""
-    rows = coverage.matrix(arch, progress)
+    rows = coverage.matrix(arch, progress, workers)
     return [r for r in rows if r["served"]], [r for r in rows if not r["served"]]
 
 
@@ -423,6 +423,7 @@ def build_all(
     attestation=None,
     request=None,
     variants=None,
+    discovery_workers=1,
 ):
     """Synthesize every served (type, layout) of ``arch`` into ``out_dir``; return the job record.
 
@@ -447,6 +448,9 @@ def build_all(
     library unless another library of the job admits it. ``stages``: a ``stages.Stages`` the
     caller started when the request arrived, so the job's ``timing`` counts from there (a new
     one if omitted).
+    ``discovery_workers``: processes probing the types when they are not known yet (1: in
+    this process; see ``coverage.matrix``), and the forms if above 1 (else the job's worker
+    count probes them); the job is the same for any count.
     """
     started = time.monotonic()
     stages = stages or stages_module.Stages()
@@ -462,7 +466,7 @@ def build_all(
     options = {name: search[name] for name in SEARCH_OPTIONS}
     if settings:
         options["always_on"] = settings.as_dict()
-    served, not_served = served_types(arch, progress)
+    served, not_served = served_types(arch, progress, discovery_workers)
     # The scope is fixed before synthesis: the gate, MCP and the CLI all read it back.
     scope = {"all_types": not types, "types": sorted(types or [v["type"] for v in served])}
     if request and "constraints" in request:
@@ -471,6 +475,12 @@ def build_all(
         raise ValueError(f"nothing to build on {arch}: no served type in scope")
     if selection:
         scope["variants"] = selection
+    # The forms are probed with the job's worker count unless discovery was given its own,
+    # and before any library is written: if they cannot be probed, nothing is left behind.
+    form_workers = discovery_workers
+    if not callable(form_workers) and form_workers <= 1:
+        form_workers = workers or max(1, (os.cpu_count() or 2) // 3)
+    variant_list = coverage.variant_rows(arch, progress, form_workers)
     (out_dir / "scope.json").write_text(json.dumps(scope, indent=1) + "\n")
     stages.lap("provenance")
     provenance = provenance_module.collect(
@@ -512,7 +522,7 @@ def build_all(
     probed, served_by, in_scope = [], {}, set(scope["types"])
     if selection:
         # Planned from the probes, before synthesis: one library per form no other one admits.
-        probed = coverage.variant_rows(arch, progress, workers or (os.cpu_count() or 2) // 3)
+        probed = variant_list
         form_tasks, served_by = coverage.plan_forms(probed, selection, in_scope)
         tasks += form_tasks
     count = len(tasks) + len(mx_tasks)
@@ -647,7 +657,7 @@ def build_all(
         rows + mx_rows,
         types=None if scope["all_types"] else scope["types"],
         out_dir=out_dir,
-        variant_list=coverage.variant_rows(arch, progress, workers),
+        variant_list=variant_list,
         always_on=settings.as_dict(),
         forms=selection,
         mx_rows=cases,
@@ -758,7 +768,12 @@ def main(argv=None):
         help="also build these forms (repeatable): a class such as scale or amax, a form "
         "such as UseScaleAB=Scalar, or all",
     )
-    parser.add_argument("--workers", type=int)
+    parser.add_argument(
+        "--workers",
+        type=int,
+        help="processes: for the libraries (default: a third of the CPUs) and, when given, "
+        "for probing the types too",
+    )
     parser.add_argument(
         "--helpers",
         type=int,
@@ -811,6 +826,7 @@ def main(argv=None):
             out,
             deny=deny,
             workers=args.workers,
+            discovery_workers=args.workers or 1,
             helpers=args.helpers,
             types=args.types,
             always_on=settings,

@@ -110,6 +110,7 @@ ARCH_NEUTRAL = (
     "always_on",
     "budget",
     "coverage",
+    "discovery",
     "driver",
     "genes",
     "guard",

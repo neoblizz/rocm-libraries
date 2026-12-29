@@ -12,12 +12,14 @@ an Origami library the runtime launches the admitted kernel Origami ranks fastes
   ``1 - c``): greedy on the truncated objective ``sum_x w_x min(f_x(S), c)`` (Krause et al.,
   Saturate). ``minimum_cover`` certifies it with the exact minimum number of kernels any set
   needs for the same floor (a 0/1 program solved by HiGHS, or its LP bound).
-- ``refine`` keeps adding the kernel of largest weighted facility-location gain (lazy greedy;
-  monotone submodular, so greedy holds the (1 - 1/e) guarantee) while some regime's p95 regret
-  is above target, up-weighting the sizes of failing regimes (a DRO step), and stops when every
-  regime meets its targets and the gain flattens. There is no kernel cap.
+- ``refine`` keeps adding the kernel of largest weighted facility-location gain while some
+  regime's worst or p95 regret is above target, up-weighting the sizes of failing regimes (a
+  DRO step), and stops when every regime meets its targets and the gain flattens. The weights
+  change between steps, so the sequence carries no greedy approximation guarantee. There is no
+  kernel cap.
 - ``online_bound`` is the data-dependent upper bound on the best ``|S|``-kernel facility
-  location value (Minoux / Krause): the certified optimality gap of the greedy set.
+  location value (Minoux / Krause), valid for any set of that size on the fixed matrix: the
+  certified optimality gap of the chosen set.
 - ``certificate_verdict`` is the per-round acceptance predicate: train and held-out regret
   against the worst and p95 targets, unserved sizes per split, adversarial holes above target
   and served sizes without a model score (``missing_scores``). ``final_verdict`` judges the

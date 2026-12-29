@@ -154,6 +154,24 @@ def _result_gates(root, plan_sha256, ingest_sha256):
     return gates
 
 
+def profile_gate(profile, parity_passed):
+    """The runtime-profile gate, from the profile a job recorded (``scoring.runtime_profile``).
+
+    Only a ``reported`` profile, built from device properties as the runtime builds it, claims
+    runtime parity and passes this gate by itself. Any other status (``nominal``, ``unknown``)
+    passes once the parity replay passed and is unavailable until then. The replay is a gate
+    of its own (``parity``): promotion needs it to pass whatever the profile.
+    """
+    status = profile.get("status") or "unknown"
+    if status == "reported":
+        return _gate("pass", profile.get("source", ""))
+    if parity_passed:
+        return _gate("pass", f"{status} profile; the parity replay passed")
+    return _gate(
+        "unavailable", f"{status} profile claims no runtime parity and no parity replay passed"
+    )
+
+
 def check(job_dir, plan_sha256=None, *, freeze_digest=None, ingest_sha256=None):
     """The advisory check of a frozen job. What the caller kept is held against the directory:
     ``freeze_digest`` (the digest the build issued), ``plan_sha256`` (the plan's receipt) and
@@ -195,14 +213,7 @@ def check(job_dir, plan_sha256=None, *, freeze_digest=None, ingest_sha256=None):
         profile = (((job.get("provenance") or {}).get("scorer") or {}).get("probe") or {}).get(
             "runtime_profile"
         ) or {}
-        if profile.get("status") == "reported":
-            gates["runtime_profile"] = _gate("pass", profile.get("source", ""))
-        elif gates["parity"]["status"] == "pass":
-            gates["runtime_profile"] = _gate("pass", "unknown profile; the parity replay passed")
-        else:
-            gates["runtime_profile"] = _gate(
-                "unavailable", "the scorer does not report its profile and no parity replay passed"
-            )
+        gates["runtime_profile"] = profile_gate(profile, gates["parity"]["status"] == "pass")
         dataset = (plan or {}).get("dataset")
         if dataset:
             # Registering a dataset claims it was held out: the claim has to be proven.

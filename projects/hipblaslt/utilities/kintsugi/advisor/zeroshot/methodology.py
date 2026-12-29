@@ -5,13 +5,15 @@
 caller changes it, and how its commands are rendered. Nothing here runs a GPU, reads a dataset
 or tests a kernel's output.
 
-A methodology (``kintsugi.eval-methodology/2``) holds command templates (``steps``) and named
-``settings``. Every entry names a ``source`` and a ``status``: documented, owner-instruction,
-inferred, or override (set by an override that gave no source). The default is
+A methodology (``kintsugi.eval-methodology/2``) holds command templates (``steps``), named
+``settings`` and the bench arguments of run-time ``conditions`` (``conditions.py``). Every
+entry names a ``source`` and a ``status``: documented, owner-instruction, inferred, or
+override (set by an override that gave no source). The default is
 ``default_methodology.json`` beside this module: the product team's hipblaslt-bench recipe, one
-copy for every architecture. What depends on the architecture or the problem (the bench's
-names of a problem's types, the iteration count of a case) is derived when a plan is rendered,
-and recorded there.
+copy for every architecture. It states the conditions whose arguments a document gives; a
+plan names the ones it leaves to an override. What depends on the architecture or the
+problem (the bench's names of a problem's types, the iteration count of a case) is derived
+when a plan is rendered, and recorded there.
 
 ``resolve`` layers a server's and a call's choices over the default: a complete replacement,
 or overrides merged entry by entry (JSON merge patch: objects merge, ``null`` removes, any

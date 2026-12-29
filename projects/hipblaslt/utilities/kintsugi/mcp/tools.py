@@ -508,7 +508,10 @@ TOOLS = [
         "together or apart) from the methodology's conditions entries. The request each "
         "rendered command states is derived from it: a condition the methodology does not "
         "state, or a base case that is not the client's default request, makes the plan "
-        "diagnostic (diagnostic_reasons). Records the size model's request assumptions. It plans "
+        "diagnostic (diagnostic_reasons). The default states the conditions whose bench "
+        "arguments are documented; it leaves a host alpha other than 1, the paddings and the "
+        "workspace size to methodology_overrides (conditions), since no document gives their "
+        "values. Records the size model's request assumptions. It plans "
         "no correctness test: a configuration TensileLite accepts is taken as valid. Needs "
         "kintsugi_challenge_sizes first. An incomplete freeze gets only a "
         "diagnostic plan, with acknowledge equal to its verdict reasons. Nothing runs on a GPU; "
@@ -1079,8 +1082,9 @@ class Handlers:
                     "zero_shot_native": native,
                     "source": "zero-shot",
                     "needs": "TensileLite's generator and origami-score's runtime-parity module "
-                    "for the arch (zero_shot_native); with runtime_profile 'unknown', promotion "
-                    "needs a passing parity replay",
+                    "for the arch (zero_shot_native); promotion always needs a passing parity "
+                    "replay, and only runtime_profile 'reported' passes the runtime-profile gate "
+                    "without one ('nominal' and 'unknown' do not)",
                     "writes": "Origami (Prediction) logic YAML, one per data type and layout, "
                     "with a regret certificate and a library-free audit",
                     "always_on": _always_on_capabilities(self.server),
