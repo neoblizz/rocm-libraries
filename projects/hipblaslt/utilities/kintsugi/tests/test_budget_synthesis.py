@@ -18,7 +18,6 @@ from kintsugi.advisor.zeroshot import coverage, driver
 
 from . import zeroshot_fakes as fakes
 from .advisor_cases import needs_generator
-from .parallel_harness import stage_facts
 from .test_budget import job_stages
 from .test_zeroshot import needs_scorer
 
@@ -28,7 +27,8 @@ LAYOUTS = ("NN", "TN")
 # What two builds of one library may differ in: when and where they ran (the build check's
 # last output lines hold a progress bar with times), the fresh solution UIDs and the hash of
 # the file that holds them. Of the stage timing only what it measures may differ
-# (``stage_facts``): the stages, their rounds and their counts are compared.
+# (``job_stages``): the stages, their rounds, their counts and the processes
+# they started are compared.
 VOLATILE = ("elapsed_s", "log", "library_free_audit", "logic_file")
 
 
@@ -54,7 +54,7 @@ def library(directory, layout):
     times = json.loads(Path(audit["file"]).read_text())
     for name in VOLATILE:
         del record[name]
-    record["timing"] = stage_facts(record.pop("timing"))
+    record["timing"] = job_stages(record.pop("timing"))
     del record["validation"]["sha256"]
     del record["build_check"]["tail"]
     return record, document, (audit["pid"], times["started"], times["stopped"])
