@@ -12,6 +12,7 @@ fixes it from this process, with a marker file a parse waits for. No generator, 
 GPU.
 """
 
+import collections
 import concurrent.futures
 import contextlib
 import datetime
@@ -1429,7 +1430,7 @@ def test_the_mx_gate_without_check_processes_reads_as_it_always_did(tmp_path, mo
         with _stating(1):
             assert coverage.report(ARCH, [], libraries, out_dir=root, mx_rows=found) == plain
         with _stating(4):
-            assert mx.section(ARCH, found, iter(libraries), None, root) == section
+            assert mx.section(ARCH, found, collections.deque(libraries), None, root) == section
             monkeypatch.setattr(coverage, "POOLED_PYTHON", (99, 0))
             assert coverage.report(ARCH, [], libraries, out_dir=root, mx_rows=found) == plain
 
