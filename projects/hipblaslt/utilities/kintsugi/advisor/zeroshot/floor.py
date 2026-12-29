@@ -156,17 +156,20 @@ class _Probe:
 
     def lattice(self, genome):
         """``genome`` on the seed lattice of its tile genes, with the smallest groups and with
-        its own: where a search starts, small tiles first."""
+        its own, at its own prefetch and at the seeds': where a search starts, small tiles
+        first."""
         low, high = gene_module.SEED_OCTAVES[self.space.mode][self.tile]
         sides = [side for side in range(low, high + 1) if side & (side - 1) == 0]
+        prefetches = _once([self.space.seeds()[0]["pgr"], genome["pgr"]])
         out = []
-        for group0, group1 in _once([(1, 1), (genome["wg0"], genome["wg1"])]):
-            for tile0 in sides:
-                for tile1 in sides:
-                    request = dict(genome, wg0=group0, wg1=group1)
-                    request[f"{self.tile}0"], request[f"{self.tile}1"] = tile0, tile1
-                    if self.admits(request):
-                        out.append(request)
+        for prefetch in prefetches:
+            for group0, group1 in _once([(1, 1), (genome["wg0"], genome["wg1"])]):
+                for tile0 in sides:
+                    for tile1 in sides:
+                        request = dict(genome, wg0=group0, wg1=group1, pgr=prefetch)
+                        request[f"{self.tile}0"], request[f"{self.tile}1"] = tile0, tile1
+                        if self.admits(request):
+                            out.append(request)
         return out
 
 
