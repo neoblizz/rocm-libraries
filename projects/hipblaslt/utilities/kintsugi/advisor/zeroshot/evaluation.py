@@ -763,12 +763,14 @@ def _client_types(root, published):
     try:
         from tensilelite.Common.DataType import DataType
 
-        from ...launch import BENCH_TYPES
+        from ...launch import type_names
 
-        found = {}
+        found, known, compute = {}, type_names("storage"), type_names("compute")
         for pair, item in published.items():
             header = _library(root / item["file"])[0]
-            names = tuple(BENCH_TYPES.get(DataType(header[key]).toChar()) for key in HEADER_TYPES)
+            *storage, computed = (DataType(header[key]).toChar() for key in HEADER_TYPES)
+            # the compute type by its own table, where that names it (launch.problem)
+            names = (*map(known.get, storage), compute.get(computed, known.get(computed)))
             if all(names):
                 found.setdefault(names, set()).add(pair[0])
         return found
@@ -1103,7 +1105,8 @@ def check_plan(root, check, plan_sha256=None):
     if plan_sha256 not in (None, digest):
         raise EvaluationError("the plan is not the one issued under this plan_sha256")
     try:
-        planned = decode(data)
+        # Under today's names, as the plan rebuilt below is; the sha256 is of the bytes.
+        planned = names.current("plan", decode(data))
         if planned["freeze_digest"] != check["digest"]:
             raise EvaluationError("the plan belongs to another freeze")
         job = _job(root)
@@ -1430,12 +1433,12 @@ def _condition_summaries(planned, by_id):
 def evaluate_bar(planned, by_id):
     """Each criterion of the plan's bar against the paired measurements of the fresh cases:
     ``pass``, ``fail``, or ``unavailable`` while a fresh case lacks a measurement on a side.
-    Residual-hole cases and the cases under a run-time condition are summarized apart and
-    never enter a criterion."""
+    The cases of the known failing sizes (``challenge``) and the cases under a run-time
+    condition are summarized apart and never enter a criterion."""
     measured = _summary(*_speedups(planned, by_id, challenge_module.FRESH))
     result = {
         "fresh": measured,
-        "residual_holes": _summary(*_speedups(planned, by_id, challenge_module.HOLE)),
+        "known_failing_sizes": _summary(*_speedups(planned, by_id, challenge_module.KNOWN_FAILING)),
         "conditions": _condition_summaries(planned, by_id),
         "criteria": None,
         "passes": None,

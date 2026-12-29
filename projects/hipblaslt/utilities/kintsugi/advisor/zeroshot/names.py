@@ -23,6 +23,11 @@ inside it. Free text (reasons, progress lines) is never rewritten.
 A record that already has today's names must read as itself, however often it is read. So at
 one place no rule may give a name that another rule takes away: such a chain (``a`` to ``b``,
 ``b`` to ``c``) is refused, for keys and for the values of one key alike.
+
+``earlier`` applies the rules of a kind backwards: what a document under today's names was
+before its renamings. A reader that has to hold a stored document to exactly what its writer
+published (``challenge.draw``) compares it with that form, so a document that mixes the two
+spellings is neither.
 """
 
 from __future__ import annotations
@@ -261,6 +266,32 @@ SEARCH = {
         (("provenance", "scope.constraints"), "always_on", "required_settings"),
         *_moved(_below(("provenance", "scope.constraints"), "required_settings"), _REQUIRED),
     ],
+    # The evaluation sizes as one document, {"manifest": manifest.json, "sizes": sizes.json}.
+    # Manifest schema 3 called the known failing sizes the sample "residual-hole", of stratum
+    # "hole"; ``challenge.draw`` holds a set of that schema to the earlier form of its draw.
+    "sizes": [
+        ("manifest", "schema", {"kintsugi.challenge-manifest/3": "kintsugi.challenge-manifest/4"}),
+        ("manifest", "residual_holes", "known_failing_sizes"),
+        (("manifest.samples", "manifest.pairs{}"), "residual-hole", "known_failing"),
+        (
+            "manifest",
+            "excluded",
+            {
+                "every size a search of the job gave its scorer, from each library's record: "
+                "the splits, the probes, each round's adversarial sample and feedback, and the "
+                "sizes a failed search had scored; a residual hole is never a fresh case": "every "
+                "size a search of the job gave its scorer, from each library's record: the "
+                "splits, the probes, each round's worst-case search sample and feedback, and "
+                "the sizes a failed search had scored; a known failing size is never a fresh case"
+            },
+        ),
+        ("sizes[]", "sample", {"residual-hole": "known_failing"}),
+        ("sizes[]", "stratum", {"hole": "known_failing"}),
+    ],
+    # The sample of a timing case of the known failing sizes.
+    "plan": [("steps.timing[]", "sample", {"residual-hole": "known_failing"})],
+    # Their summary in results.json, beside the fresh sample's.
+    "results": [("bar", "residual_holes", "known_failing_sizes")],
     "required_settings": _moved("", _REQUIRED),
 }
 
@@ -383,3 +414,52 @@ def current(kind, document):
     values (``translate`` with the rules of the kind): a copy that shares nothing with the
     document and is equal to it when it already has today's names."""
     return translate(document, rules(kind))
+
+
+def _pairs(rule):
+    """``(place, earlier name, today's name)`` of each renaming a rule makes."""
+    where, key, new = rule
+    for path in _places(where):
+        if isinstance(new, dict):
+            yield from (((path, key), old, today) for old, today in new.items())
+        else:
+            yield path, key, new
+
+
+def _undo(document, rule):
+    where, key, new = rule
+    back = {today: old for old, today in new.items()} if isinstance(new, dict) else None
+    for path in _places(where):
+        for mapping in _mappings(document, path):
+            if back is not None:
+                value = mapping.get(key)
+                if isinstance(value, str) and value in back:
+                    mapping[key] = back[value]
+            elif new in mapping and key not in mapping:
+                items = [(key if name == new else name, value) for name, value in mapping.items()]
+                mapping.clear()
+                mapping.update(items)
+
+
+def earlier(kind, document):
+    """``document``, a record of ``kind`` under today's names, as it was written before the
+    renamings of its kind: a copy with every rule applied backwards, the last one first, so
+    that ``current`` reads it as ``document`` again. Anything that is not a mapping is
+    returned as it is. ValueError if the rules give no one earlier form: at one place, two
+    keys, or two values of one key, that have one name today."""
+    found = rules(kind)
+    check(found)
+    one = {}
+    for rule in found:
+        for place, old, today in _pairs(rule):
+            if one.setdefault((place, today), old) != old:
+                raise ValueError(
+                    f"{today} at {place!r} was both {one[place, today]} and {old}: a record of "
+                    f"kind {kind} has no one earlier form"
+                )
+    if not isinstance(document, dict):
+        return document
+    before = _copy(document)
+    for rule in reversed(found):
+        _undo(before, rule)
+    return before
