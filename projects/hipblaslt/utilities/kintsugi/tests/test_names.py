@@ -901,3 +901,22 @@ def test_todays_verdict_of_a_job_with_the_earlier_audit_names_is_that_of_todays_
         failed = {"status": "checks_failed", "reasons": [f"file-read audit: {reason}"]}
         assert driver.verdict(changed) == failed
         assert driver.verdict(names.current("job", fakes.earlier_names("job", changed))) == failed
+
+
+def test_an_earlier_merged_job_reads_what_each_share_said_of_its_session():
+    """A job merged from shares lists, for each, what its session audit holds; one merged
+    before the audit's key was renamed says ``library_free`` there."""
+    said = {"sha256": "ab" * 32, "violations": 0}
+    parts = [{"share": 1, "session": dict(said, library_free=True)}, {"share": 2, "session": None}]
+    written = {"schema": "kintsugi.zero-shot-job/4", "shards": {"shares": 2, "parts": parts}}
+    kept = copy.deepcopy(written)
+    found = names.current("job", written)
+    assert found["shards"]["parts"] == [
+        {"share": 1, "session": dict(said, clean=True)},
+        {"share": 2, "session": None},
+    ]
+    assert {key: value for key, value in found.items() if key != "shards"} == {
+        "schema": "kintsugi.zero-shot-job/4"
+    }
+    assert found["shards"]["shares"] == 2 and written == kept
+    assert names.current("job", found) == found

@@ -838,6 +838,40 @@ TEST(SolutionState, BetaOffsetCheckFollowsBufferStore)
     EXPECT_FALSE((*betaCheck)(problem(1.0)));
     EXPECT_TRUE((*betaCheck)(problem(0.0)));
     EXPECT_TRUE((*storeCheck)(problem(0.0)));
+
+    // The limit itself, with beta 1 and D packed. The check compares the C
+    // extent of one tile, ldc * min(MacroTile1, N) * bytes, with 2^32. For FP32
+    // and N 2 that extent is 2^32 - 8 at ldc 2^29 - 1, which the check admits,
+    // exactly 2^32 at ldc 2^29 and 2^33 at ldc 2^30, which it refuses.
+    constexpr size_t ldcAtLimit = size_t(1) << 29;
+    static_assert((ldcAtLimit - 1) * 2 * 4 == 4294967296ull - 8, "the last extent admitted");
+    static_assert(ldcAtLimit * 2 * 4 == 4294967296ull, "the extent is exactly 2^32 bytes");
+    auto fp32Problem = [](size_t ldcElements) {
+        return ContractionProblemGemm::GEMM_Strides(false,
+                                                    true,
+                                                    rocisa::DataType::Float,
+                                                    rocisa::DataType::Float,
+                                                    rocisa::DataType::Float,
+                                                    rocisa::DataType::Float,
+                                                    /*m=*/16,
+                                                    /*n=*/2,
+                                                    /*k=*/16,
+                                                    /*batchSize=*/1,
+                                                    /*lda=*/16,
+                                                    /*aStride=*/-1,
+                                                    /*ldb=*/2,
+                                                    /*bStride=*/-1,
+                                                    ldcElements,
+                                                    /*cStride=*/-1,
+                                                    /*ldd=*/16,
+                                                    /*dStride=*/-1,
+                                                    /*beta=*/1.0);
+    };
+    EXPECT_TRUE((*betaCheck)(fp32Problem(ldcAtLimit - 1)));
+    EXPECT_FALSE((*betaCheck)(fp32Problem(ldcAtLimit)));
+    EXPECT_FALSE((*betaCheck)(fp32Problem(2 * ldcAtLimit)));
+    for(size_t ldcElements : {ldcAtLimit - 1, ldcAtLimit, 2 * ldcAtLimit})
+        EXPECT_TRUE((*storeCheck)(fp32Problem(ldcElements)));
 }
 
 TEST(SolutionState, IdealsKeyNamesTheFailure)

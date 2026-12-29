@@ -201,7 +201,7 @@ def test_the_default_is_complete_and_says_where_every_entry_comes_from():
     stated = document["conditions"]
     assert all(len(entry["source"]) > 40 for entry in {**steps, **settings, **stated}.values())
     identity = methodology.default_identity()
-    assert identity["version"] == 4 and identity["sha256"] == methodology.canonical(document)
+    assert identity["version"] == 5 and identity["sha256"] == methodology.canonical(document)
 
 
 def test_the_default_is_one_copy_without_an_architecture_or_a_dataset():
@@ -224,7 +224,7 @@ def test_synthesis_does_not_read_the_methodology():
         for path in package.glob("*.py")
         if re.search(r"\bmethodology\b", path.read_text())
     }
-    assert readers == {"methodology.py", "evaluation.py", "promotion.py", "conditions.py"}
+    assert readers == {"methodology.py", "evaluation.py", "acceptance.py", "conditions.py"}
 
 
 def _options(source):
@@ -977,7 +977,7 @@ def test_a_plan_without_a_methodology_uses_the_default(tmp_path, monkeypatch):
     )
     assert record["derived"]["device"]["name"] == models.hardware(ARCH).name
     assert "document" not in plan["methodology"]
-    assert document["schema"] == "kintsugi.eval-plan/3"
+    assert document["schema"] == "kintsugi.eval-plan/4"
     for entry in document["steps"]["timing"]:
         m, n, k, batch = entry["case"].split("@")[0].split(":")[2].split("x")
         trans_a, trans_b = entry["layout"]
@@ -1063,7 +1063,7 @@ def test_each_side_reports_the_command_of_its_own_library(tmp_path, monkeypatch)
         assert entry["library_dir"] == dirs[entry["side"]]
     assert plan["methodology"]["overridden"][0]["path"] == "settings.library_dirs.value.zero-shot"
     recorded = _record(server, job, _write(out, _rows(out, receipt)), receipt)
-    assert recorded["status"] == "complete", recorded["reasons"][:5]
+    assert recorded["status"] == "checks_passed", recorded["reasons"][:5]
 
     def mismatches(name, change):
         rows = _rows(out, receipt)
@@ -1071,7 +1071,11 @@ def test_each_side_reports_the_command_of_its_own_library(tmp_path, monkeypatch)
             if "options" in row:
                 row["options"] = change(row["options"])
         found = _record(server, job, _write(out, rows, name=name), receipt)
-        return [why for why in found["reasons"] if why.startswith("option mismatch")]
+        return [
+            why
+            for why in found["reasons"]
+            if why.startswith("the command differs from the planned one")
+        ]
 
     # Each side with the other's library: no row reports its planned command.
     swap = {dirs["zero-shot"]: dirs["baseline"], dirs["baseline"]: dirs["zero-shot"]}
@@ -1088,8 +1092,8 @@ def test_each_side_reports_the_command_of_its_own_library(tmp_path, monkeypatch)
     one = _rows(out, receipt)
     one[0]["options"] = one[0]["options"].replace("--alpha 1", "--alpha 2")
     found = _record(server, job, _write(out, one, name="one"), receipt)
-    assert [why for why in found["reasons"] if "mismatch" in why] == [
-        f"option mismatch: {timing[0]['id']}"
+    assert [why for why in found["reasons"] if "mismatch" in why or "differs" in why] == [
+        f"the command differs from the planned one: {timing[0]['id']}"
     ]
 
 
@@ -1214,8 +1218,8 @@ def test_a_plan_whose_methodology_record_was_edited_is_never_read(tmp_path, monk
         path.write_text(json.dumps(document, indent=1) + "\n")
         with pytest.raises(evaluation.EvaluationError, match="changed after it was issued"):
             evaluation.check_plan(out, evaluation._verified(out)[1])
-        promotion = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
-        assert promotion["gates"]["plan"]["status"] == "fail", name
+        acceptance = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+        assert acceptance["checks"]["plan"]["status"] == "fail", name
     path.write_text(original)
     assert evaluation.check_plan(out, evaluation._verified(out)[1])[1] == plan["plan_sha256"]
     # A plan made under another shipped default says so instead of being re-read as this one.
@@ -1223,7 +1227,7 @@ def test_a_plan_whose_methodology_record_was_edited_is_never_read(tmp_path, monk
     shipped["settings"]["rotating_buffer"]["value"] = 1024
     monkeypatch.setattr(methodology, "_default_text", lambda: json.dumps(shipped))
     with pytest.raises(
-        evaluation.EvaluationError, match="issued under default methodology version 4"
+        evaluation.EvaluationError, match="issued under default methodology version 5"
     ):
         evaluation.check_plan(out, evaluation._verified(out)[1])
 
@@ -1243,9 +1247,9 @@ def test_the_results_and_the_promotion_check_carry_the_methodology(tmp_path, mon
     assert plan["flags_validated"] is True
     receipt = plan["plan_sha256"]
     recorded = _record(server, job, _write(out, _rows(out, receipt)), receipt)
-    assert recorded["status"] == "complete", recorded["reasons"][:5]
+    assert recorded["status"] == "checks_passed", recorded["reasons"][:5]
     stored = fakes.load(out / "evaluation/results.json")
-    assert stored["schema"] == "kintsugi.eval-results/3"
+    assert stored["schema"] == "kintsugi.eval-results/4"
     found = stored["methodology"]
     assert found == recorded["methodology"]
     assert found["source"] == "built-in default with overrides"
@@ -1256,13 +1260,13 @@ def test_the_results_and_the_promotion_check_carry_the_methodology(tmp_path, mon
     ]
     assert found["derived"]["device"]["hbm_gbps"] == models.hardware(ARCH).hbm_gbps
     assert "overrides" not in found and "base" not in found
-    promotion = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    acceptance = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
     # The default holds a value for every condition a stock library admits: its plan is a
-    # promotion plan, and nothing keeps the job from being eligible.
-    assert plan["label"] == "promotion" and _stored(out)["diagnostic_reasons"] == []
-    assert promotion["eligible"] and promotion["blocking"] == []
-    assert promotion["gates"]["plan"]["status"] == "pass"
-    assert promotion["gates"]["plan"]["detail"].endswith(
+    # acceptance plan, and nothing keeps the job from passing the acceptance check.
+    assert plan["label"] == "acceptance" and _stored(out)["diagnostic_reasons"] == []
+    assert acceptance["passes"] and acceptance["not_passed"] == []
+    assert acceptance["checks"]["plan"]["status"] == "pass"
+    assert acceptance["checks"]["plan"]["detail"].endswith(
         "methodology: built-in default with overrides"
     )
 
@@ -1291,10 +1295,10 @@ def test_a_condition_without_a_value_alone_keeps_complete_results_from_promotion
     assert plan["flags_validated"] is True
     receipt = plan["plan_sha256"]
     recorded = _record(server, job, _write(out, _rows(out, receipt)), receipt)
-    assert recorded["status"] == "complete", recorded["reasons"][:5]
-    promotion = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    assert recorded["status"] == "checks_passed", recorded["reasons"][:5]
+    acceptance = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
     # The conditions without a value make the plan diagnostic, and only that keeps the job
-    # from being eligible.
+    # from passing the acceptance check.
     reasons = _stored(out)["diagnostic_reasons"]
     assert plan["label"] == "diagnostic" and reasons
     assert all(reason.startswith("methodology: ") for reason in reasons), reasons
@@ -1303,8 +1307,8 @@ def test_a_condition_without_a_value_alone_keeps_complete_results_from_promotion
         "padded_leading_dimensions",
         "padded_batch_strides",
     }
-    assert not promotion["eligible"] and promotion["blocking"] == ["plan"]
-    assert promotion["gates"]["plan"]["detail"].endswith(
+    assert not acceptance["passes"] and acceptance["not_passed"] == ["plan"]
+    assert acceptance["checks"]["plan"]["detail"].endswith(
         "methodology: built-in default with overrides"
     )
 

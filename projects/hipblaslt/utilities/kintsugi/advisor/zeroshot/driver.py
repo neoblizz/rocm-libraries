@@ -34,6 +34,7 @@ from . import guard as guard_module
 from . import helpers as helpers_module
 from . import mx as mx_module
 from . import provenance as provenance_module
+from . import shares as shares_module
 from . import stages as stages_module
 from . import support as support_module
 
@@ -129,23 +130,27 @@ def served_types(arch, progress=None, workers=1):
     return [r for r in rows if r["served"]], [r for r in rows if not r["served"]]
 
 
-def _guard(out_dir, deny, audit_path):
+def _guard(out_dir, deny, audit_path, stage=None, also=()):
     """A job process's guard: earlier jobs beside this one are denied, the job itself and the
-    package's own pattern digest (even when the package is a sibling) are not."""
+    package's own pattern digest (even when the package is a sibling) are not. A process
+    that builds a share of the job (``stage``: the directory it writes) is denied the job
+    as well, and with the directories beside it every other share. ``also``: directories
+    beside the job that are this process's to read (its shares, for the merge)."""
     siblings = [
         path
-        for path in guard_module.existing_children(Path(out_dir).parent, keep=[out_dir])
+        for path in guard_module.existing_children(Path(out_dir).parent, keep=[out_dir, *also])
         if Path(path).is_dir()
     ]
     table = always_on_module.SHIPPED_FILE
     return guard_module.LibraryFree(
-        denied_roots=[*deny, *siblings],
-        allowed_roots=[out_dir, table, os.path.realpath(table)],
+        denied_roots=[*deny, *siblings, *([out_dir] if stage else [])],
+        allowed_roots=[stage or out_dir, *also, table, os.path.realpath(table)],
         log_path=audit_path,
     )
 
 
 _CANCELLED = None  # in a library worker: the event its job sets when it is cancelled
+_MADE = set()  # the job directory a command of this process made, while its build runs
 _UNLED = None  # in a library worker: why it leads no reported process group, if it should
 
 
@@ -210,6 +215,17 @@ def _stopped():
     return _CANCELLED is not None and _CANCELLED.is_set()
 
 
+def _renamed(value, old, new):
+    """``value`` with every path under the directory ``old`` named under ``new`` instead."""
+    if isinstance(value, str):
+        return value.replace(old, new)
+    if isinstance(value, dict):
+        return {key: _renamed(item, old, new) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return type(value)(_renamed(item, old, new) for item in value)
+    return value
+
+
 def _worker(arch, label, layout, out_dir, deny, options):
     """Synthesize one library in this process under its own guard; return its record.
 
@@ -217,7 +233,10 @@ def _worker(arch, label, layout, out_dir, deny, options):
     beside this one (``helpers.HelperPool``); they run under this guard's rules and their audits and
     exits count in the library's ``file_read_audit``. With ``SPARE`` the pool starts without
     a helper and grows to the slots the budget lends this process (``budget.lent``); a library
-    lent none has the record and the audit of one without helpers.
+    lent none has the record and the audit of one without helpers. ``options["stage"]`` (a
+    library of a share, ``shares.Share``) is the directory every file is written under instead
+    of ``out_dir``, with the names it has in the job; the record and ``written`` name the job's
+    paths either way.
     """
     if _UNLED is not None:  # no helper and no tool of a worker that cannot be watched
         raise RuntimeError(
@@ -233,14 +252,16 @@ def _worker(arch, label, layout, out_dir, deny, options):
     if form:
         # Resolved by the parent: this process has neither the probe rows nor the owners.
         axes.adopt(label, layout, axes.Form(**form))
-    directory = Path(out_dir) / slug(label)
+    stage = options.pop("stage", None)
+    root = Path(stage or out_dir)
+    directory = root / slug(label)
     directory.mkdir(parents=True, exist_ok=True)
     tag = _tag(layout, options.get("mx"))
-    audit_path = Path(out_dir) / "audit" / f"{slug(label)}_{tag}.json"
+    audit_path = root / "audit" / f"{slug(label)}_{tag}.json"
     log = []
     started = time.time()
     stages = stages_module.Stages()
-    guard = _guard(out_dir, deny, audit_path)
+    guard = _guard(out_dir, deny, audit_path, stage)
     options = dict(options)
     count, pool = options.pop("helpers", 0), None
     if count == SPARE:
@@ -269,11 +290,14 @@ def _worker(arch, label, layout, out_dir, deny, options):
                 **options,
             )
         except (Exception, SystemExit) as error:  # one failed type must not stop the others
+            text = f"{type(error).__name__}: {error}"
+            if stage:  # before the cut: the text a build without a stage would keep
+                text = text.replace(str(root), str(out_dir))
             record = {
                 "type": label,
                 "layout": layout,
                 "outcome": "failed",
-                "error": f"{type(error).__name__}: {error}"[:2000],
+                "error": text[:2000],
                 **getattr(error, "partial_record", {}),
             }
     stages.close()
@@ -294,8 +318,13 @@ def _worker(arch, label, layout, out_dir, deny, options):
         record.setdefault("mx", {"case": options["mx"]["case"]})
         record["mx_library"] = not options["mx"]["base"]
     record_path = directory / f"record_{tag}.json"
+    if stage:
+        record = _renamed(record, str(root), str(out_dir))
     data = (json.dumps(record, indent=1, default=str) + "\n").encode()
-    record_path.write_bytes(data)
+    if stage:  # a share's directory is its own: never in place of anything, or through a link
+        shares_module.create(record_path, data)
+    else:
+        record_path.write_bytes(data)
     # For the parent only, not in the file: the sha256 of each file as this process wrote it.
     files = {record_path: hashlib.sha256(data).hexdigest(), audit_path: guard.log_sha256}
     if record.get("logic_file"):
@@ -304,7 +333,8 @@ def _worker(arch, label, layout, out_dir, deny, options):
         if helper.get("audit"):  # each helper sends the sha256 of the audit it wrote
             files[Path(helper["audit"]["file"])] = helper["audit"].get("sha256")
     record["written"] = {
-        path.relative_to(out_dir).as_posix(): sha256 for path, sha256 in files.items()
+        path.relative_to(root if path.is_relative_to(root) else out_dir).as_posix(): sha256
+        for path, sha256 in files.items()
     }
     return record
 
@@ -537,6 +567,17 @@ def verdict(result):
             reasons.append(f"loader check {name}: {row.get('loader_check') or 'not run'}")
         if row.get("logic_file") and row.get("search") != expected:
             reasons.append(f"search settings {name}: not the ones the job records")
+    for part in (result.get("shards") or {}).get("parts") or []:
+        # The libraries of a merged job were built by its shares, each a build of its own
+        # under a session guard: every one must state its audit, without a violation.
+        audit = part.get("session") or {}
+        if type(audit.get("violations")) is not int or not audit.get("sha256"):
+            reasons.append(f"file-read audit: share {part.get('share')} states no session audit")
+        elif audit["violations"]:
+            reasons.append(
+                f"file-read audit: the session audit of share {part.get('share')} recorded "
+                f"{audit['violations']} violations"
+            )
     unmet = (result.get("always_on") or {}).get("unmet") or []
     if unmet:
         reasons.append(f"required settings: {len(unmet)} libraries do not meet them")
@@ -873,6 +914,7 @@ def build_all(
     variants=None,
     mx_cases=None,
     discovery_workers=1,
+    shares=None,
 ):
     """Synthesize every served (type, layout) of ``arch`` into ``out_dir``; return the job record.
 
@@ -913,7 +955,27 @@ def build_all(
     ``discovery_workers``: processes probing the types when they are not known yet (1: in
     this process; see ``coverage.matrix``), and the forms if above 1 (else the job's worker
     count probes them); the job is the same for any count.
+    ``shares``: a ``shares.Share`` builds its share of the job's first libraries into its own
+    directory and returns once they have ended (the caller then writes the share's outcome);
+    a ``shares.Merge`` takes those libraries from the shares of the job instead of building
+    them, makes ``out_dir`` itself and goes on as any build does. See ``shares``.
     """
+    if isinstance(shares, (shares_module.Share, shares_module.Merge)) and not shares.building:
+        # The hosts of a job share nothing: for as long as this build runs, and in every
+        # process it starts, no coverage cache is used (``shares.alone``).
+        given = dict(locals())
+        with shares.alone():
+            return build_all(given.pop("arch"), given.pop("out_dir"), **given)
+    share = shares if isinstance(shares, shares_module.Share) else None
+    merge = shares if isinstance(shares, shares_module.Merge) else None
+    if shares is not None and share is None and merge is None:
+        raise ValueError("shares is a shares.Share or a shares.Merge")
+    if shares is not None and shares.uncached:
+        progress(
+            "zero-shot: a share and a merge do not use the coverage cache: "
+            f"{coverage.CACHE_ENV} is ignored"
+        )
+    deny = list(deny)  # read once: every guard, the provenance and the plan get the same
     started = time.monotonic()
     stages = stages or stages_module.Stages()
     stages.lap("discovery")
@@ -925,11 +987,35 @@ def build_all(
     # The operator's cap on the slots of this build's libraries, helpers included.
     limit = budget_module.cap(workers)
     out_dir = Path(out_dir).resolve()
-    out_dir.mkdir(parents=True, exist_ok=True)
+    if shares is not None:  # the merge makes the directory, and it alone
+        if shares.job != out_dir:
+            raise ValueError(f"shares is of {shares.job}, not of {out_dir}")
+    elif out_dir not in _MADE and os.path.lexists(out_dir):
+        if os.path.lexists(shares_module.home(out_dir)):
+            raise shares_module.ShareError(
+                f"{out_dir} has shares beside it ({shares_module.home(out_dir)}): it is "
+                "their merge's to make, not a build's"
+            )
+        out_dir.mkdir(parents=True, exist_ok=True)
+    elif out_dir not in _MADE:
+        # A directory that is not there is this build's to make, and its alone: one that
+        # another build (a merge of shares) makes meanwhile is not entered.
+        out_dir.parent.mkdir(parents=True, exist_ok=True)
+        os.mkdir(out_dir)
     search = search_configuration(options)
     options = {name: search[name] for name in SEARCH_OPTIONS}
     if settings:
         options["always_on"] = settings.as_dict()
+    mx_workers = workers
+    if shares is not None:
+        # A share and a merge probe everything themselves, whatever a cache holds: with the
+        # processes a build probes with, and no more of them than the CPU budget has slots.
+        mx_workers = workers or int(
+            os.environ.get(mx_module.WORKERS_ENV) or (os.cpu_count() or 2) // 3
+        )
+        mx_workers = min(mx_workers, budget.cpus)
+        if not callable(discovery_workers):
+            discovery_workers = min(discovery_workers, budget.cpus)
     served, not_served = served_types(arch, progress, discovery_workers)
     # The scope is fixed before synthesis: the gate, MCP and the CLI all read it back.
     scope = {"all_types": not types, "types": sorted(types or [v["type"] for v in served])}
@@ -943,15 +1029,18 @@ def build_all(
     if mx_cases is not None:
         # ValueError before scope.json is written, against the cases the job is about to plan.
         scope["mx_cases"] = mx_module.scope_cases(
-            coverage.mx_matrix(arch, progress, workers), mx_scope, mx_cases
+            coverage.mx_matrix(arch, progress, mx_workers), mx_scope, mx_cases
         )
     # The forms are probed with the job's worker count unless discovery was given its own,
     # and before any library is written: if they cannot be probed, nothing is left behind.
     form_workers = discovery_workers
     if not callable(form_workers) and form_workers <= 1:
         form_workers = workers or max(1, (os.cpu_count() or 2) // 3)
+    if shares is not None and not callable(form_workers):
+        form_workers = min(form_workers, budget.cpus)
     variant_list = coverage.variant_rows(arch, progress, form_workers)
-    (out_dir / "scope.json").write_text(json.dumps(scope, indent=1) + "\n")
+    if shares is None:
+        (out_dir / "scope.json").write_text(json.dumps(scope, indent=1) + "\n")
     stages.lap("provenance")
     provenance = provenance_module.collect(
         arch, session=session, probe=probe, settings=settings, deny_roots=deny, search=search
@@ -984,7 +1073,7 @@ def build_all(
         for layout, v in verdict["layouts"].items()
         if v["status"] == "served"
     }
-    cases = coverage.mx_matrix(arch, progress, workers)
+    cases = coverage.mx_matrix(arch, progress, mx_workers)
     mx_tasks = [
         (plan["case"].split(" ")[0], plan["case"].split(" ")[1], plan)
         for plan in mx_module.plans(
@@ -1014,17 +1103,24 @@ def build_all(
     stages.lap("synthesis", workers=workers, libraries=count)
     records = []
 
-    def run(batch):
+    def given_to(label, layout, given, common):
+        """The MX plan of a library, if it has one, and what its worker is given."""
+        plan = given[0] if given else narrow.get((label, layout))
+        mine = common
+        if coverage.base(label) != label:
+            mine = dict(common, form=coverage.task_form(probed, label, layout))
+        if plan:
+            mine = dict(mine, mx=plan)
+        return plan, mine
+
+    def run(batch, stage=None):
         with library_pool(budget, limit, cancelled, helpers) as submit:
             futures = {}
             ordered = budget_module.longest_first(batch, _expected_cost(served))
             for label, layout, *given in ordered:
-                plan = given[0] if given else narrow.get((label, layout))
-                mine = options
-                if coverage.base(label) != label:
-                    mine = dict(options, form=coverage.task_form(probed, label, layout))
-                if plan:
-                    mine = dict(mine, mx=plan)
+                plan, mine = given_to(label, layout, given, options)
+                if stage:
+                    mine = dict(mine, stage=stage)
                 future = submit(arch, label, layout, out_dir, deny, mine)
                 futures[future] = (label, layout, plan)
             submit.lend()  # the batch is in: what no library waits for goes to the running ones
@@ -1051,11 +1147,57 @@ def build_all(
                     f"{row['sizes_above_limit']} sizes above the limit"
                 )
 
-    run(tasks + mx_tasks)
+    if shares is None:
+        run(tasks + mx_tasks)
+    else:
+        # The libraries in the order they start, each with all its worker is given but
+        # what only a host decides (its helpers): what a share and the merge agree on.
+        first = budget_module.longest_first(tasks + mx_tasks, _expected_cost(served))
+        shares.plan(
+            arch,
+            scope,
+            [
+                [label, layout, given_to(label, layout, given, options)[1]]
+                for label, layout, *given in first
+            ],
+            {
+                "options": options,
+                # as a guard takes them (``guard.LibraryFree``)
+                "deny": sorted({os.path.abspath(str(root)) for root in deny if root}),
+                "request": None if request is None else dict(request, types=scope["types"]),
+            },
+        )
+        if share is not None:
+            mine = share.mine(first)
+            progress(f"zero-shot: share {share.share}/{share.shares} builds {len(mine)} of them")
+            run(mine, stage=str(share.tree))
+            share.built(records)
+            stages.close()
+            return {
+                "schema": shares_module.SCHEMA,
+                "kind": "share",
+                "arch": arch,
+                "libraries": [_summary(record) for _, record in share.records],
+            }
+        try:
+            merge.check()  # every share whole and of this plan, before anything is created
+        finally:
+            for note in merge.notes:  # what was passed over or not read, also when refused
+                progress(note)
+        merge.make()
+        (out_dir / "scope.json").write_text(json.dumps(scope, indent=1) + "\n")
+        records += merge.take()
     if selection:
         # Synthesis may have dropped the epilogue a form was left to: plan again against the
         # headers of the accepted libraries and build what none of them admits.
-        built = coverage.accepted_headers(r for r in records if not r.get("mx_library"))
+        # In task order, not as they finished: the first library that admits a form serves it.
+        position = {task: index for index, task in enumerate(tasks)}
+        built = coverage.accepted_headers(
+            sorted(
+                (r for r in records if not r.get("mx_library")),
+                key=lambda r: position.get((r.get("type"), r.get("layout")), len(tasks)),
+            )
+        )
         again, served_by = coverage.plan_forms(probed, selection, in_scope, built)
         late = [task for task in again if task not in tasks]
         if late:
@@ -1198,6 +1340,8 @@ def build_all(
         "cpu_budget": budget.record,
         "elapsed_s": round(time.monotonic() - started, 2),
     }
+    if merge is not None:
+        result["shards"] = merge.section()
     # What the job built per data type and transpose, for the end summary and the MCP result.
     result[support_module.KEY] = support_module.matrix(result, coverage.matrix(arch))
     if request is not None:
@@ -1224,6 +1368,14 @@ def build_all(
             record.write_text(json.dumps(result, indent=1, default=str) + "\n")
     publish(result, stages)
     return result
+
+
+def _share(text):
+    """The value of ``--share``: ``(K, N)``."""
+    try:
+        return shares_module.parse(text)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(str(error)) from None
 
 
 @contextlib.contextmanager
@@ -1310,6 +1462,30 @@ def main(argv=None):
         "The libraries are the same either way",
     )
     parser.add_argument(
+        "--share",
+        type=_share,
+        metavar="K/N",
+        help="build share K of the N shares of the job --out names, on this host: the job is "
+        "planned whole and its libraries are dealt in start order, library i to share "
+        "i mod N + 1. The share is written to OUT.shares/K-of-N/ in a new directory of "
+        "its own, and the job is made later by --merge-shares N. A share that stops is "
+        "built again",
+    )
+    parser.add_argument(
+        "--merge-shares",
+        type=int,
+        metavar="N",
+        help="make the job --out names from its N shares (see --share): every share must "
+        "have a complete attempt of this very plan, by a host like this one, with every "
+        "file as its records state; the late form libraries, the gate, the job record "
+        "and the freeze follow as in any build. --out must not exist",
+    )
+    parser.add_argument(
+        "--mixed-cpus",
+        action="store_true",
+        help="with --merge-shares: take shares built on another CPU model (recorded in the job)",
+    )
+    parser.add_argument(
         "--pin",
         action="append",
         default=[],
@@ -1328,7 +1504,16 @@ def main(argv=None):
     budget_module.limit_threads()  # this process and every worker and tool it starts
     budget_module.raise_file_limit()  # before the budget is detected
     out = Path(args.out)
-    if out.exists() and (not out.is_dir() or any(out.iterdir())):
+    if args.share and args.merge_shares is not None:
+        parser.error("--share builds one share and --merge-shares merges them: give one")
+    if args.merge_shares is not None and args.merge_shares < 1:
+        parser.error("--merge-shares takes the number of shares, 1 or more")
+    if args.mixed_cpus and args.merge_shares is None:
+        parser.error("--mixed-cpus needs --merge-shares")
+    if args.share or args.merge_shares is not None:
+        if os.path.lexists(out):  # before anything is read or written
+            parser.error(f"--out {out} exists: a job is made once, by the merge of its shares")
+    elif out.exists() and (not out.is_dir() or any(out.iterdir())):
         parser.error(f"--out {out} exists and is not an empty directory")
     if args.helpers != SPARE and args.helpers < 0:
         parser.error("--helpers must not be negative")
@@ -1346,29 +1531,95 @@ def main(argv=None):
     except ValueError as error:
         parser.error(str(error))
     out = out.resolve()
+    # Decided once, on the path the build writes to: a link that leads nowhere is not there.
+    existed = os.path.lexists(out)
     deny = [root for root in [os.environ.get("KINTSUGI_LOGIC_ROOT")] if root]
+    part = None
+    try:  # refused before anything is scanned: what a job built as shares may not be
+        if args.share:
+            part = shares_module.Share(out, *args.share)
+        elif args.merge_shares is not None:
+            part = shares_module.Merge(out, args.merge_shares, mixed_cpus=args.mixed_cpus)
+    except shares_module.ShareError as error:
+        parser.error(str(error))
     # before any guard starts
     session = provenance_module.base(library_free=True, deny_roots=deny)
-    out.mkdir(parents=True, exist_ok=True)
-    # The parent runs under the workers' rules, as an MCP session does under its guard.
-    audit = out / "library-free-audit.json"
-    guard = _guard(out, deny, audit)
-    # An interrupt cancels the build like any caller's flag, and is raised once it has ended.
-    with guard, _interrupts() as interrupted:
-        result = build_all(
-            args.arch,
-            out,
-            deny=deny,
-            workers=args.workers,
-            discovery_workers=args.workers or 1,
-            helpers=args.helpers,
-            types=args.types,
-            always_on=settings,
-            session=session,
-            attestation=lambda: attest_module.session(guard, audit),
-            variants=args.variants,
-            cancelled=interrupted,
+    try:
+        if args.share:
+            # A share writes into a directory of its own and nowhere else: its session
+            # audit goes there too, and its guard denies the job and every other share.
+            audit = part.reserve() / shares_module.AUDIT
+            guard = _guard(out, deny, audit, stage=part.root)
+        elif args.merge_shares is not None:
+            # The job directory is the merge's to make, once the shares were checked: the
+            # session audit is written into it only then.
+            audit = out / "library-free-audit.json"
+            guard = _guard(out, deny, None, also=[shares_module.home(out)])
+            part.owned = lambda: setattr(guard, "log_path", audit)
+        else:
+            if existed:
+                # An empty directory that has shares beside it is their merge's, which has
+                # just made it or was stopped there: no build goes on in it.
+                if os.path.lexists(shares_module.home(out)):
+                    parser.error(
+                        f"--out {out} has shares beside it ({shares_module.home(out)}): it "
+                        "is their merge's to make, not a build's"
+                    )
+                out.mkdir(parents=True, exist_ok=True)
+            else:
+                # A directory that was not there is this command's to make, and its alone:
+                # one that appeared since is another build's (a merge of shares, a build).
+                out.parent.mkdir(parents=True, exist_ok=True)
+                try:
+                    os.mkdir(out)
+                except FileExistsError:
+                    parser.error(f"--out {out} was made by another build meanwhile")
+                _MADE.add(out)  # for this command's build, and no longer
+            # The parent runs under the workers' rules, as an MCP session does under its guard.
+            audit = out / "library-free-audit.json"
+            guard = _guard(out, deny, audit)
+        # An interrupt cancels the build like any caller's flag, and is raised once it has
+        # ended.
+        with guard, _interrupts() as interrupted:
+            result = build_all(
+                args.arch,
+                out,
+                deny=deny,
+                workers=args.workers,
+                discovery_workers=args.workers or 1,
+                helpers=args.helpers,
+                types=args.types,
+                always_on=settings,
+                session=session,
+                attestation=lambda: attest_module.session(guard, audit),
+                variants=args.variants,
+                cancelled=interrupted,
+                shares=part,
+            )
+        if args.share:
+            # After the guard wrote its audit: the outcome is the share's last file.
+            said = {
+                "sha256": guard.log_sha256,
+                "violations": len(guard.violations),
+                "clean": not guard.violations,
+            }
+            done = part.finish(said)
+    except shares_module.ShareError as error:
+        parser.error(str(error))
+    finally:
+        _MADE.discard(out)
+    if args.share:
+        print(
+            f"SHARE {done['share']}/{done['shares']}: {done['libraries']} libraries in "
+            f"{done['directory']}, outcome sha256 {done['outcome_sha256']}"
         )
+        for line in done["failed"]:
+            print(f"  {line}", file=sys.stderr)
+        if done["failed"]:
+            print(f"  to build the share again, remove {done['directory']} first", file=sys.stderr)
+        if said["violations"]:
+            print(f"  its session audit recorded {said['violations']} violations", file=sys.stderr)
+        return 1 if done["failed"] or said["violations"] else 0
     status = result["verdict"]["status"]
     built = result["libraries"] + result["mx_libraries"]
     timing = result["timing"]
