@@ -655,8 +655,8 @@ def form_libraries(request, tmp_path_factory):
     pools, built, asked = [], {}, set()
 
     def build(arch, wanted, ready):
-        asked.add((arch, wanted))
         if (arch, wanted) in built:
+            asked.add((arch, wanted))
             return built[arch, wanted]
         ready(arch)
         cases = [c for a, c in selected if a == arch and (a, c) not in built]
@@ -690,21 +690,18 @@ def form_libraries(request, tmp_path_factory):
                 mx=plans[c],
             )
             built[arch, c] = (found, plans[c], directory, job)
+        asked.add((arch, wanted))
         return built[arch, wanted]
 
     yield build
     unseen = {}
-    for (arch, c), (found, _, _, job) in built.items():
+    for (arch, c), (found, plan, directory, job) in built.items():
         if (arch, c) in asked or (job and job.cancel()):
             continue
-        stage = found["stages"]
-        passed = all(
-            stage[name]["status"] == "pass"
-            for name in ("generation", "assembly", "loader", "publication")
-        )
-        outcome = job.result()["outcome"] if job else found["stage"]
-        if not passed or outcome not in ("accepted", "scoring"):
-            unseen[f"{arch} {mx.case_id(c)}"] = (found["status"], found["reason"], outcome)
+        try:
+            judge_form(arch, c, found, plan, directory, job)
+        except Exception as error:  # noqa: BLE001 - whatever the form's own test would show
+            unseen[f"{arch} {mx.case_id(c)}"] = error
     for pool in pools:
         pool.shutdown(wait=True, cancel_futures=True)
     assert not unseen, unseen
@@ -719,7 +716,11 @@ def test_every_form_the_generator_supports_loads_and_passes_the_gate(
     """Each form's kernel loads through TensileLite's loader and passes the artifact gate. Where
     the scorer can rank it, the synthesis path builds its library (a small search); where it
     cannot, the case is a gap at the scoring stage and nothing else."""
-    found, plan, directory, job = form_libraries(arch, wanted, ready)
+    judge_form(arch, wanted, *form_libraries(arch, wanted, ready))
+
+
+def judge_form(arch, wanted, found, plan, directory, job):
+    """What a form's verdict, plan and library must hold (``form_libraries``)."""
     stage = found["stages"]
     assert found["case"] == mx.case_id(wanted) and list(stage) == list(mx.STAGES)
     for name in ("generation", "assembly", "loader", "publication"):
