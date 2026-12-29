@@ -227,8 +227,8 @@ def test_a_zero_shot_description_may_still_assign_the_former_efficiency_names():
         # The value is the field's, not a backend named in a sentence.
         assert request.backend == "auto" and not hasattr(request, "basis"), words
     assert read("basis=best").questions == [
-        "Could not read basis=best in the description. Give efficiency_reference as a "
-        "structured field?"
+        "Could not read efficiency_reference=best in the description. Give "
+        "efficiency_reference as a structured field?"
     ]
     # The former name is compared with the field, and with itself, under the current name.
     assert read("basis=pool", efficiency_reference="roofline").questions == [

@@ -13,7 +13,7 @@ the parameter-space viewer: [`viewer/space.css`](viewer/space.css) holds the pal
 ## Principles
 
 1. **Readability first.** Every mark must be legible at 1× before it can look beautiful.
-2. **Gold means it holds.** In the data, gold marks only what is certified: the values a
+2. **Gold means it holds.** In the data, gold marks only facts the generator establishes, including the values a
    kernel binds, an accepted move, and the explanation of a refusal. Outside the data it
    appears only in the page mark, the focus ring, and the deep-gold brackets and hover edges.
 3. **A break stays visible.** A refusal is a fact about the generator, not an error in the page.

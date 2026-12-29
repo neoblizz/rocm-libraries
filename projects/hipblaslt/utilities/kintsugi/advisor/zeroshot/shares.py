@@ -99,13 +99,13 @@ FAILED = {"type", "layout", "outcome", "error", "timing", "file_read_audit", "lo
 # What the build reads of a record as an object, after the libraries are there: the job's
 # rows, the gate and the freeze (``driver._summary``, ``freeze``).
 OBJECTS = (
-    "always_on",
     "file_read_audit",
     "form",
     "kernel_family",
     "loader_check",
     "mx",
     "refusals",
+    "required_settings",
     "search",
     "search_space",
     "selection_check",
@@ -754,7 +754,7 @@ def _unplanned(record, spec, arch):
 
     missing = object()
     wanted = always_on.parse(spec.get("always_on")).as_dict()
-    settings = record.get("always_on", missing)
+    settings = record.get("required_settings", missing)
     if type(settings) is dict:  # it also holds what the library did with them
         settings = {key: settings.get(key) for key in wanted}
     form, plan = spec.get("form"), spec.get("mx")
@@ -1454,7 +1454,7 @@ class Merge(_Plan):
                     real = False
                 if not real:
                     self.notes.append(
-                        f"zero-shot: share {share}: {name[:80]!r} is no attempt of a share (a "
+                        f"share {share}: {name[:80]!r} is no attempt of a share (a "
                         "directory of its own, named by 16 hex digits): not read"
                     )
                     continue
@@ -1472,7 +1472,7 @@ class Merge(_Plan):
                 except OSError:
                     pass  # no outcome: nothing of it is read
         except OSError as error:
-            self.notes.append(f"zero-shot: share {share}: its attempts cannot be listed ({error})")
+            self.notes.append(f"share {share}: its attempts cannot be listed ({error})")
         finally:
             os.close(inside)
         return found
@@ -1523,8 +1523,7 @@ class Merge(_Plan):
                 ) as error:
                     passed.append({"nonce": name, "reason": str(error)[:500]})
             self.notes += [
-                f"zero-shot: share {share}: attempt {p['nonce']} is not taken: {p['reason']}"
-                for p in passed
+                f"share {share}: attempt {p['nonce']} is not taken: {p['reason']}" for p in passed
             ]
             if share not in taken:
                 why = "; ".join(f"{p['nonce']}: {p['reason']}" for p in passed)

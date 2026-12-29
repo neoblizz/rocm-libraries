@@ -54,6 +54,25 @@ class HelperError(RuntimeError):
     """A helper died or failed, so the work it was given has no result."""
 
 
+def _said(error, named=True):
+    """``Type: text`` of an error a call, a set-up or a result raised (its text alone without
+    ``named``), for a report or a note; always a plain string, printed as an f-string prints
+    it. Printing an error can raise in its turn (a ``KeyError`` of a value without a
+    ``repr``): whatever that raises, the report says that the text cannot be printed, and
+    the error stays the error."""
+    try:
+        said = f"{type(error).__name__}: {error}" if named else f"{error}"
+        return "".join((said,))  # a copy where the text is of another class than ``str``
+    except BaseException:  # noqa: BLE001 - whatever printing it raises
+        pass
+    try:
+        return "".join(
+            (f"{type(error).__name__}: " if named else "", "(its text cannot be printed)")
+        )
+    except BaseException:  # noqa: BLE001 - a type that cannot be named either
+        return "an error that cannot be printed"
+
+
 def _end_with_owner():
     """Watch this helper's owner: when that process is gone, the helper ends within
     ``POLL_SECONDS``, whatever it is computing. It was started as the owner's child and is
@@ -133,7 +152,7 @@ def _serve(channel, rules, audit_path, slots=None):
                             )
                     reply = pickle.dumps((ticket, True, functions[name](argument)), _PROTOCOL)
                 except (Exception, SystemExit) as error:  # noqa: BLE001 - the request fails
-                    reply = pickle.dumps((ticket, False, f"{type(error).__name__}: {error}"[:2000]))
+                    reply = pickle.dumps((ticket, False, _said(error)[:2000]))
             try:
                 channel.send_bytes(reply)
             except (OSError, ValueError):
@@ -158,7 +177,7 @@ def _installed(factory, arguments):
     try:
         return factory(*arguments)
     except (Exception, SystemExit) as error:  # noqa: BLE001 - reported on first use
-        return _Failed(f"{type(error).__name__}: {error}"[:2000])
+        return _Failed(_said(error)[:2000])
 
 
 def _set_up(payload):
@@ -167,7 +186,7 @@ def _set_up(payload):
     try:
         factory, arguments = pickle.loads(payload)
     except (Exception, SystemExit) as error:  # noqa: BLE001 - reported on first use
-        return _Failed(f"{type(error).__name__}: {error}"[:2000])
+        return _Failed(_said(error)[:2000])
     return _installed(factory, arguments)
 
 
@@ -416,7 +435,7 @@ class HelperPool:
                     except Cancelled:
                         raise
                     except (Exception, SystemExit) as error:  # what a helper reports too
-                        self._stopped = f"{type(error).__name__}: {error}"
+                        self._stopped = _said(error)
                         # An earlier one, or the request's own failure as one process has it.
                         self._again(replay, local, arguments, results, position)
                         raise
@@ -441,7 +460,7 @@ class HelperPool:
             self._failed = self._stopped = str(error)
             raise
         except BaseException as error:
-            self._stopped = f"{type(error).__name__}: {error}"
+            self._stopped = _said(error)
             raise
         return results
 
@@ -594,7 +613,8 @@ class HelperPool:
                     raise HelperError(f"{self._name(helper)} died while computing") from None
                 except Exception as error:  # noqa: BLE001 - a result this process cannot load
                     raise HelperError(
-                        f"{self._name(helper)} sent a result that cannot be read: {error}"
+                        f"{self._name(helper)} sent a result that cannot be read: "
+                        + _said(error, named=False)
                     ) from None
                 if not helper.ready:
                     if message != ("ready",):

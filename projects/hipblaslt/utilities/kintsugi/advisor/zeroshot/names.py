@@ -42,7 +42,9 @@ ROWS = ("libraries[]", "mx_libraries[]")  # the summary rows of a job record
 # file-read audit, the evaluation's plan, results, criteria and one stored result set, the
 # evaluation sizes, and ``build``: the result of a build from the logic tree (one library, or
 # a set with its ``data_types`` rows and ``libraries``). Nothing in the package reads a
-# ``build`` back; the kind is for a caller that kept one.
+# ``build`` back; the kind is for a caller that kept one. ``required_settings`` is no document
+# of its own: the required settings of a request or of a record, as ``always_on.parse`` takes
+# them.
 KINDS = (
     "job",
     "library",
@@ -54,6 +56,7 @@ KINDS = (
     "result_set",
     "sizes",
     "build",
+    "required_settings",
 )
 
 # Verdicts, outcomes and job states.
@@ -259,6 +262,11 @@ _CHECKED = (
 )
 
 
+# What a request requires of every kernel of a build (``always_on``): the keys of the
+# settings. The copies the MCP server writes of a request are read by ``SERVER``.
+_REQUIRED = (("in_process", "kernel_parameters"), ("post_selection", "epilogue"))
+
+
 def _below(paths, name):
     return tuple(f"{path}.{name}" for path in paths)
 
@@ -314,6 +322,10 @@ SEARCH = {
             (*_below(_CHECK, "missing_scores_by_split"), *_below(_CHECK, "uncovered")), _SAMPLES
         ),
         *_moved(_below(_CHECK, "final_test"), (("worst", "worst_loss"), ("p95", "p95_loss"))),
+        ("", "always_on", "required_settings"),
+        *_moved("required_settings", _REQUIRED),
+        ("required_settings", "post", "attachment"),
+        ("required_settings", "pins_verified", "kernel_parameters_verified"),
     ],
     "job": [
         (ROWS, "mode", "kernel_family"),
@@ -328,10 +340,18 @@ SEARCH = {
         ("options", "targets", "limits"),
         *_moved(("provenance.limits", "effective_request.limits", "options.limits"), _LIMITS),
         *_family(_TYPES),
+        (("", "options", "provenance", *ROWS), "always_on", "required_settings"),
+        *_moved(
+            ("required_settings", *_below(("options", "provenance"), "required_settings")),
+            _REQUIRED,
+        ),
+        (_below(ROWS, "required_settings"), "pins_verified", "kernel_parameters_verified"),
     ],
     "freeze": [
         ("provenance", "certificate_targets", "limits"),
         *_moved("provenance.limits", _LIMITS),
+        ("provenance", "always_on", "required_settings"),
+        *_moved("provenance.required_settings", _REQUIRED),
     ],
     # The evaluation sizes as one document, {"manifest": manifest.json, "sizes": sizes.json}.
     # Manifest schema 3 called the known failing sizes the sample "residual-hole", of stratum
@@ -359,6 +379,7 @@ SEARCH = {
     "plan": [("steps.timing[]", "sample", {"residual-hole": "known_failing"})],
     # Their summary in results.json, beside the fresh sample's.
     "results": [("bar", "residual_holes", "known_failing_sizes")],
+    "required_settings": _moved("", _REQUIRED),
 }
 
 # The evaluation's documents. A plan or a summary holds sentences too, which no rule rewrites:

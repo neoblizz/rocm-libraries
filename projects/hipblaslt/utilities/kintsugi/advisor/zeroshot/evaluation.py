@@ -537,8 +537,8 @@ def _planned_conditions(
             reason = (
                 None
                 if pair in covered
-                else "the library is frozen but the problem-type coverage check does not count it as covered "
-                f"(outcome {row.get('outcome')}, loader check {row.get('loader_check')})"
+                else "the library is frozen but the problem-type coverage check does not count it "
+                f"as covered (outcome {row.get('outcome')}, loader check {row.get('loader_check')})"
             )
             libraries[pair] = (*_library(root / item["file"]), reason)
     except EvaluationError as error:  # a frozen library without a readable header
@@ -1222,9 +1222,9 @@ def check_plan(root, check, plan_sha256=None):
         raise EvaluationError(f"the plan does not hold: {error}") from None
     if differing:
         raise EvaluationError(
-            "the plan is not what its methodology, acceptance criteria, evaluation sizes and freeze "
-            "produce "
-            f"(differs in {', '.join(differing)}): it was changed after it was issued"
+            "the plan is not what its methodology, acceptance criteria, evaluation sizes and "
+            f"freeze produce (differs in {', '.join(differing)}): it was changed after it was "
+            "issued"
         )
     return planned, digest
 
@@ -1574,11 +1574,11 @@ def review(
 ):
     """The evaluation of a frozen job, re-derived from its plan and the stored result sets; what
     ``record`` writes and the acceptance check reads. The latest result set is the one evaluated
-    (``result_set``, ``result_set_sha256``); every result set is listed with its sha256, its status and
-    its count of gaps. EvaluationError if the freeze, the plan or a result set does not hold,
-    ``plan_sha256`` is not the plan's, ``result_set_sha256`` (what ``record``
-    returned) is not the sha256 of the latest result set, the one evaluated, or ``freeze_digest``
-    (the digest the build issued) is not the freeze's."""
+    (``result_set``, ``result_set_sha256``); every result set is listed with its sha256, its
+    status and its count of gaps. EvaluationError if the freeze, the plan or a result set does
+    not hold, ``plan_sha256`` is not the plan's, ``result_set_sha256`` (what ``record``
+    returned) is not the sha256 of the latest result set, the one evaluated, or
+    ``freeze_digest`` (the digest the build issued) is not the freeze's."""
     root, check = _verified(job_dir, freeze_digest)
     with records.locked(root, shared=True):
         return _derive(root, check, plan_sha256, result_set_sha256, replay, identity)
@@ -1665,14 +1665,14 @@ def same_summary(root, stored, derived):
 
 
 def _recorded(result_sets, result_set_sha256):
-    """EvaluationError unless ``result_set_sha256`` is None or the sha256 of a stored result set: the
-    history a new result set is appended to still holds the one the caller recorded."""
+    """EvaluationError unless ``result_set_sha256`` is None or the sha256 of a stored result set:
+    the history a new result set is appended to still holds the one the caller recorded."""
     if result_set_sha256 is not None and result_set_sha256 not in {
         i["sha256"] for i in result_sets
     }:
         raise EvaluationError(
-            "no stored result set has this result_set_sha256: a result set was changed or removed after "
-            "it was recorded"
+            "no stored result set has this result_set_sha256: a result set was changed or removed "
+            "after it was recorded"
         )
 
 

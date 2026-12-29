@@ -82,7 +82,7 @@ def fresh(monkeypatch):
 
 def probes_said(said):
     """The progress lines of a command's output that say a probe ran."""
-    return [line for line in said.splitlines() if line.startswith(("probing ", "no "))]
+    return [line for line in said.splitlines() if line.startswith(("checking ", "checked "))]
 
 
 def mx_cases(status="excluded", **evidence):
@@ -235,12 +235,14 @@ def states(report):
 
 def edited(path, change, sign=False):
     """Rewrite a cache record with ``change`` applied to it: valid JSON, other rows. ``sign``:
-    with both digests of the new rows, as a writer of the record would state them."""
+    with the digest of the new rows as a writer of the record states it, in both fields or
+    ("rows") only where a build states it."""
     record = json.loads(path.read_text())
     change(record)
     if sign:
         record["rows_sha256"] = coverage._payload_digest(record["rows"])
-        record["prepared"] = coverage._order_digest(record["rows"])
+    if sign is True:
+        record["prepared"] = record["rows_sha256"]
     path.write_text(json.dumps(record))
 
 
@@ -302,8 +304,8 @@ def test_a_cache_that_is_only_read_is_used_or_stops_and_is_never_written(
     assert probed(target, 3) and snapshot(target.cache) == held
     fresh(monkeypatch)
     # A prepared entry is taken as it was published or not at all: not with the keys of its
-    # rows in another order, which the digest of a build's entry does not see, and not
-    # without the prepare step's mark.
+    # rows in another order, signed again as a build signs its entry, and not without the
+    # prepare step's mark.
     del target.keys["source"]
     path, key = places(target)["matrix"]
     published = path.read_bytes()
@@ -311,9 +313,9 @@ def test_a_cache_that_is_only_read_is_used_or_stops_and_is_never_written(
     def reordered(record):
         record["rows"] = [dict(reversed(list(row.items()))) for row in record["rows"]]
 
-    for change in (reordered, lambda record: record.pop("prepared")):
+    for change, sign in ((reordered, "rows"), (lambda record: record.pop("prepared"), False)):
         path.write_bytes(published)
-        edited(path, change)
+        edited(path, change, sign)
         left = snapshot(target.cache)
         assert coverage._cache_load(path, "matrix", key) == rows  # a build's hit
         assert coverage._prepared(path, "matrix", key) is None
@@ -586,7 +588,7 @@ def test_prepare_fills_the_cache_once_and_checks_what_a_reader_finds(target, mon
         if name.startswith("mx "):
             assert record["prepared"] == record["rows_sha256"] == mx._digest(*target.mx[LABEL])
         else:
-            assert record["prepared"] == coverage._order_digest(record["rows"])
+            assert record["prepared"] == coverage._payload_digest(record["rows"])
     # Prepared again, by another process: nothing is probed, and nothing is written.
     held = snapshot(target.cache)
     again = prepared(target, monkeypatch)
@@ -966,7 +968,7 @@ def test_prepare_publishes_the_rows_it_probed_under_the_key_it_started_with(
 
     def meddles(line):
         heard.append(line)
-        if line == f"probing the MX cases of c on {ARCH}":
+        if line == f"checking TensileLite support for the MX cases of c on {ARCH}":
             # While the second type is probed, another caller takes the first type's rows
             # from the process's memory and drops the case with a library; and a second
             # prepare step is asked for.
@@ -980,7 +982,7 @@ def test_prepare_publishes_the_rows_it_probed_under_the_key_it_started_with(
     with pytest.raises(coverage.CoverageError, match="were changed in this process") as stopped:
         prepared(target, monkeypatch, progress=meddles)
     assert f"mx {LABEL}" in str(stopped.value) and not target.cache.exists()
-    assert f"probing the MX cases of c on {ARCH}" in heard
+    assert f"checking TensileLite support for the MX cases of c on {ARCH}" in heard
     report = prepared(target, monkeypatch)
     assert report["complete"] is True and set(states(report).values()) == {"written"}
     path, key = places(target)[f"mx {LABEL}"]
@@ -995,7 +997,7 @@ def test_prepare_publishes_the_rows_it_probed_under_the_key_it_started_with(
     target.keys["source"] = "another tree"
 
     def meddles(line):
-        if line == f"MX cases of c on {ARCH} (2/3)":
+        if line == f"checked TensileLite support for the MX cases of c on {ARCH} (2 of 3)":
             mx.matrix(ARCH, only=[LABEL])[LABEL][0].pop()
 
     with pytest.raises(coverage.CoverageError, match="were changed in this process"):
@@ -1006,7 +1008,7 @@ def test_prepare_publishes_the_rows_it_probed_under_the_key_it_started_with(
     # are probed, it stops the publication, whether it was probed in this call or read from
     # the cache: the form rows would not be the ones of the matrix that is published.
     def spoils(line):
-        if line == f"probing the forms of every served type on {ARCH}":
+        if line == f"checking the problem-type variants of every supported data type on {ARCH}":
             coverage.matrix(ARCH)[0]["layouts"].pop("TT")
 
     for read in (False, True):
@@ -1024,7 +1026,7 @@ def test_prepare_publishes_the_rows_it_probed_under_the_key_it_started_with(
     borrowed, probe_forms = {}, coverage.variants
 
     def borrows(line):
-        if line == f"probing the forms of every served type on {ARCH}":
+        if line == f"checking the problem-type variants of every supported data type on {ARCH}":
             borrowed["TT"] = coverage.matrix(ARCH)[0]["layouts"].pop("TT")
 
     def returning(arch, rows, workers=1, progress=None):
@@ -1058,7 +1060,7 @@ def test_prepare_publishes_the_rows_it_probed_under_the_key_it_started_with(
     seen, probes = [], dict(target.calls)
 
     def asks(line):
-        if line == f"probing the forms of every served type on {ARCH}":
+        if line == f"checking the problem-type variants of every supported data type on {ARCH}":
 
             def other():
                 mx.matrix(ARCH, only=["c"])
@@ -1091,7 +1093,7 @@ def test_prepare_publishes_the_rows_it_probed_under_the_key_it_started_with(
         return tree[0]
 
     def edits(line):
-        if line == f"probing the MX cases of c on {ARCH}":
+        if line == f"checking TensileLite support for the MX cases of c on {ARCH}":
             tree[0] = "the tree, edited"
             assert coverage.source_digest() == "a tree"  # what the process kept of it
 
@@ -1120,7 +1122,7 @@ def test_prepare_publishes_the_rows_it_probed_under_the_key_it_started_with(
     target.keys["source"] = "a third tree"
 
     def registers(line):
-        if line == f"probing the MX cases of c on {ARCH}":
+        if line == f"checking TensileLite support for the MX cases of c on {ARCH}":
             monkeypatch.setitem(axes.OWNERS, "late", lambda label, layout: [])
 
     with pytest.raises(coverage.CoverageError, match="form owners .* changed while it was probed"):
@@ -1136,7 +1138,7 @@ def test_prepare_publishes_the_rows_it_probed_under_the_key_it_started_with(
     ):
 
         def switches(line, change=change):
-            if line == f"probing the MX cases of d on {ARCH}":
+            if line == f"checking TensileLite support for the MX cases of d on {ARCH}":
                 change()
 
         with pytest.raises(coverage.CoverageError, match="may not change now: a prepare step"):
@@ -1151,7 +1153,7 @@ def test_prepare_publishes_the_rows_it_probed_under_the_key_it_started_with(
     fresh(monkeypatch)
 
     def renames(line):
-        if line == f"probing the MX cases of d on {ARCH}":
+        if line == f"checking TensileLite support for the MX cases of d on {ARCH}":
             monkeypatch.setenv(coverage.CACHE_ENV, str(elsewhere))
 
     with pytest.raises(coverage.CoverageError, match="the cache settings changed"):
@@ -1325,15 +1327,15 @@ def test_the_cache_options_are_refused_where_they_cannot_hold(
     monkeypatch.delenv(coverage.CACHE_ENV)
     assert not job.exists() and not target.cache.exists() and not list(beside.iterdir())
     assert not list(elsewhere.iterdir())
-    # With a cache option the job directory is judged where the path leads: written through
-    # a directory that is not there, an earlier job's does not pass for a new one.
+    # The job directory is judged where its path leads, with a cache option as without one:
+    # written through a directory that is not there, an earlier job's does not pass for new.
     old = tmp_path / "jobs" / "old"
     old.mkdir()
     (old / "scope.json").write_text("{}")
     written = tmp_path / "jobs" / "missing" / ".." / "old"
     assert not written.exists()
     said = refused("--out", written, "--coverage-cache", target.cache)
-    assert f"is {old}, which exists and is not an empty directory" in said
+    assert f"leads to {old}, which exists and is not an empty directory" in said
     # No cache lies inside what its key is computed from (the package, the generator, the
     # rocisa module): its entries would change the key they are kept under.
     hashed, scanned = tmp_path / "generator", shares._scanned

@@ -192,7 +192,9 @@ RUN_DEPENDENT = (
         DERIVED,
         "the rows' errors joined and cut at a length: where the cut falls follows the job's path",
     ),
-    Rule((JOB,), ("always_on", "unmet", ANY, "failed"), DIAGNOSED, "a library's error again"),
+    Rule(
+        (JOB,), ("required_settings", "unmet", ANY, "failed"), DIAGNOSED, "a library's error again"
+    ),
     # The paths a build writes of its own files. Any other text stays as recorded.
     Rule((JOB,), ("out_dir",), ROOTED, "where the job was built"),
     Rule((JOB,), (_ROWS, ANY, "logic_file"), ROOTED, "a library's file in the job"),

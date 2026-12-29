@@ -1401,9 +1401,9 @@ def _restated(attempt, change):
     _edited(attempt, edit)
 
 
-@pytest.mark.parametrize("field", ["always_on", "arch", "search"])
+@pytest.mark.parametrize("field", ["required_settings", "arch", "search"])
 def test_a_record_that_leaves_out_how_its_library_was_built_is_not_merged(tmp_path, run, field):
-    """The record of a built library of the first share no longer states the always-on
+    """The record of a built library of the first share no longer states the required
     settings it was built with (or its architecture, or its search settings); its record
     file and every sha256 that states it follow. What a record does not state cannot be
     held to the plan: the share is refused."""
@@ -1500,9 +1500,9 @@ def test_what_is_no_attempt_in_the_directory_of_a_share_is_neither_read_nor_name
 def test_a_library_of_a_share_that_opens_a_file_of_the_job_is_refused_it_and_says_so(tmp_path, run):
     """A library of a share opens a file where the job would be. Its guard refuses it: the
     library's audit lists that very path among what it refused and is not library-free,
-    and its record says so too. The merge takes no such share for a clean one: it refuses
-    it, or the job is the job of a build on one host whose library opened a file it may
-    not: every library withdrawn for the file-read audit, none published, no freeze."""
+    and its record says so too. The merged job is the job of a build on one host whose
+    library opened a file it may not: every library withdrawn for the file-read audit,
+    none published, no freeze."""
     alone, job = tmp_path / "alone" / "job", tmp_path / "shared" / "job"
     earlier = alone.parent / "earlier-job" / "library.yaml"
     earlier.parent.mkdir(parents=True)
@@ -1523,7 +1523,7 @@ def test_a_library_of_a_share_that_opens_a_file_of_the_job_is_refused_it_and_say
     merged = run.finish(merge)
     if merged == REFUSED:
         assert not job.exists()
-        return
+        pytest.fail(cases.said(merge.log))
 
     def answer(found):
         record = cases.record(found)

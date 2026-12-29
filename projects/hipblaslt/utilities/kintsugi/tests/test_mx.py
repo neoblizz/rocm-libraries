@@ -1279,8 +1279,9 @@ def test_gate_accepts_requested_scaling_attached_to_an_mx_library(tmp_path, monk
     found = {F8: ([mx_row(wanted)], {})}
     rows = [dict(fakes.row(F8), key=coverage.candidates()[F8]["key"])]
     built = dict(type=F8, layout="TN", mx=mx.case_id(wanted), outcome="built", logic_file=logic)
-    libraries = every(root, "gfx950", [F8]) + [dict(built, always_on={"fields": attached})]
-    settings = {"in_process": {}, "post_selection": list(requested)}
+    row = dict(built, required_settings={"fields": attached})
+    libraries = every(root, "gfx950", [F8]) + [row]
+    settings = {"kernel_parameters": {}, "epilogue": list(requested)}
     gate = coverage.report(
         "gfx950", rows, libraries, types=[F8], out_dir=root, always_on=settings, mx_rows=found
     )
