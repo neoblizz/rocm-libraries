@@ -679,6 +679,8 @@ def test_every_form_the_generator_supports_loads_and_passes_the_gate(
     plan = mx.plan(arch, wanted)
     if plan is None:
         assert found["status"] == "gap" and found["stage"] == "scoring", found["reason"]
+        # The scorer build's limit, not the synthesis path's: that one starts from every form.
+        assert "synthesis" not in stage["scoring"]["reason"], found["reason"]
         return
     directory, job = form_libraries(arch, wanted)
     record = job.result()
@@ -689,12 +691,17 @@ def test_every_form_the_generator_supports_loads_and_passes_the_gate(
     for split, sizes in record["sizes"]["splits"].items():
         on_lattice = all(size[i] % step == 0 for size in sizes for i, step in enumerate(steps))
         assert on_lattice, split
-    # No held-out size is left without a kernel, but one beyond a 32-bit limit of every kernel
-    # TensileLite derived or shorter than the narrowest read of an operand (``unreadable``).
-    uncovered = record["certificate"]["uncovered"]
-    beyond = sum(uncovered["heldout_beyond_limits"].values())
-    examples = record["rounds"][-1]["heldout_uncovered_examples"]
-    assert uncovered["heldout"] - beyond <= unreadable(record, wanted), (uncovered, examples)
+    # No held-out size is left without a kernel, but one no kernel of the search can serve:
+    # beyond a limit of every kernel, or with a leading free size below the narrowest read
+    # among them, which then is the narrowest there is.
+    uncovered, last = record["certificate"]["uncovered"], record["rounds"][-1]
+    stopped = uncovered["heldout_unreachable"]
+    explained = sum(stopped[kind] for kind in ("offsets", "launch", "reads"))
+    narrow = not stopped["reads"] or stopped["narrowest_reads"] == narrowest_reads(wanted)
+    examples = last["heldout_uncovered_examples"]
+    assert uncovered["heldout"] == explained and narrow, (uncovered["heldout"], stopped, examples)
+    # The library's kernels serve every held-out size the frontier serves; the loader took each.
+    assert last["heldout_unserved_by_set"] == 0 and "withdrawn_by_loader" not in record
     assert mx.artifact_problem(arch, wanted, record["logic_file"], directory) is None
     # The same file is no base library, and no library of another scale mode.
     base = coverage.artifact_problem(
