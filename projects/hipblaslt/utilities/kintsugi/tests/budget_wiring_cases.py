@@ -14,7 +14,11 @@ which the processes inherit:
 - ``orphan``: ``["label layout", directory]``. That library's worker ends itself while its
   helpers derive candidates that never finish; each such helper notes itself in the directory
   first.
+- ``exit``: ``["label layout", "first" or "last"]``. That library derives a batch whose first
+  or last candidate makes the generator exit (``SystemExit``), in whichever process derives it.
 
+The stub stands in for ``synth._synthesize``, behind the real ``synth.synthesize``: a library
+that fails leaves the partial record a real one leaves, with its stages and what they counted.
 ``leave_a_tool`` stands in for a library's worker that dies with a tool of its own running.
 """
 
@@ -25,15 +29,17 @@ import sys
 import time
 
 from kintsugi.advisor.zeroshot import budget as budget_module
-from kintsugi.advisor.zeroshot import stages as stages_module
 from kintsugi.advisor.zeroshot import synth
 
 from . import parallel_harness as harness
+from . import score_cases
 
 STUB = "BUDGET_WIRING_STUB"
 PATIENCE = 60.0  # seconds a process waits for the others before it goes on without them
 ISA_DATA = "the stub's ISA data"
 LINGER, END = 95, 96  # values of ``a``: a helper never finishes it; it ends the library's worker
+EXIT = 94  # a value of ``a`` that makes the generator exit, in any process
+FAIL = 96  # a tile whose ranking raises, in a helper as in its library's process
 
 
 def steering():
@@ -83,28 +89,32 @@ class Oracle(harness.StubOracle):
             if wait(lambda: os.listdir(orphan[1])):  # its helpers are computing
                 os._exit(71)
             raise RuntimeError("stub: no helper started computing")
+        if genome["a"] == EXIT:
+            self.derived += 1
+            raise SystemExit("stub: the generator exited")
         return super()._derive(genome)
 
 
-def synthesize(
+def _synthesize(
     arch,
     label,
     layout,
     out_dir,
-    *,
-    progress=print,
-    helpers=None,
-    targets=None,
-    seed=20261225,
-    generations=40,
-    offspring=48,
-    taken_uids=(),
-    always_on=None,
-    stages=None,
+    observed,
+    progress,
+    targets,
+    seed,
+    generations,
+    offspring,
+    taken_uids,
+    always_on,
+    profile,
+    mx,
+    helpers,
+    stages,
 ):
-    """``harness.synthesize`` deriving on ``helpers``, the pool of the library's worker, as
-    ``synth.synthesize`` does: the stub generator behind ``Oracle.derive_many``."""
-    stages = stages or stages_module.Stages()
+    """In place of ``synth._synthesize``: ``harness._synthesize`` deriving on ``helpers``, the
+    pool of the library's worker: the stub generator behind ``Oracle.derive_many``."""
     stages.lap("setup")
     oracle = Oracle(arch, {"label": label, "layout": layout})
     if helpers is not None:
@@ -133,15 +143,42 @@ def synthesize(
         # The first of a batch goes to a helper: it ends that process.
         poison = {"a": harness.DIE, "b": 1, "pad": 0}
         oracle.derive_many([poison] + [{"a": 1, "b": b, "pad": 0} for b in range(1, 9)])
+    if (found.get("exit") or [None])[0] == f"{label} {layout}":
+        if helpers is not None and not wait(lambda: helpers.grow() > 0):
+            raise RuntimeError("stub: the library was lent no helper")
+        stages.counting(lambda: {"derivations": oracle.derived})
+        stages.lap("seeds")
+        batch = [{"a": 1, "b": b, "pad": 0} for b in range(1, 9)]
+        leave = [{"a": EXIT, "b": 1, "pad": 0}]
+        oracle.derive_many(leave + batch if found["exit"][1] == "first" else batch + leave)
     return harness._synthesize(
         oracle, arch, label, layout, out_dir, targets, seed, generations, offspring, stages
     )
 
 
 def worker(arch, label, layout, out_dir, deny, options):
-    """``driver._worker`` with the stub synthesis above, in the process that runs it."""
-    synth.synthesize = synthesize
+    """``driver._worker`` with the stub above for what ``synth.synthesize`` runs, in the
+    process that runs it: the real failure handling stays around it."""
+    synth._synthesize = _synthesize
     return harness.REAL_WORKER(arch, label, layout, out_dir, deny, options)
+
+
+class FailingScorer(score_cases.StubScorer):
+    """A scorer that cannot rank a kernel of tile ``FAIL``, in whichever process ranks it:
+    the kernels before it are ranked, and counted, first."""
+
+    def matrix(self, solutions, shapes, require_known=False):
+        tiles = [solution["Tile"] for solution in solutions]
+        if FAIL in tiles:
+            super().matrix(solutions[: tiles.index(FAIL)], shapes, require_known)
+            raise RuntimeError("stub: the ranking failed")
+        return super().matrix(solutions, shapes, require_known)
+
+    def picks(self, solutions, shapes, admitted, members=None):
+        self.calls += len(shapes)
+        if members is not None and solutions[list(members)[-1]]["Tile"] == FAIL:
+            raise RuntimeError("stub: the ranking failed")
+        return super().picks(solutions, shapes, admitted, members)
 
 
 TOOL = """import os, sys, time

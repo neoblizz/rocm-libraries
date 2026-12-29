@@ -175,12 +175,10 @@ def settings(limit=None, *, environ=None):
     setting that is not a positive integer.
     """
     environ = os.environ if environ is None else environ
+    # The caller's limit is a number (``cap``); the environment's is text.
     stated = [
         value
-        for value in (
-            _positive(limit or None, "the worker limit"),
-            _positive(environ.get(LIMIT_VARIABLE), LIMIT_VARIABLE),
-        )
+        for value in (cap(limit), _positive(environ.get(LIMIT_VARIABLE), LIMIT_VARIABLE))
         if value
     ]
     worker_mb = _positive(environ.get(WORKER_MEMORY_VARIABLE), WORKER_MEMORY_VARIABLE)
