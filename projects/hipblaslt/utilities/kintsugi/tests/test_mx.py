@@ -613,6 +613,7 @@ def test_every_case_of_the_catalog_has_a_verdict_with_its_evidence(arch, ready, 
             form = kernel and json.dumps([kernel["pins"], kernel["scale_format"]], sort_keys=True)
             if row["status"] == "served":
                 assert all(stage[name]["status"] == "pass" for name in mx.CPU_STAGES)
+                assert kernel, row["case"]
                 served.setdefault(form, mx.parse_id(row["case"]))
                 continue
             failed = stage[row["stage"]]
