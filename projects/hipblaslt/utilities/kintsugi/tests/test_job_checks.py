@@ -738,6 +738,25 @@ def test_a_job_cancelled_between_two_answers_hands_out_no_more_calls(tmp_path):
     assert _made(made) == [0, 1] and _made(made, ended=True) == [0, 1]
 
 
+def test_a_check_that_never_ends_is_not_waited_for_for_ever(tmp_path, monkeypatch):
+    made, never = _notes(tmp_path), _marker(tmp_path, "never")
+    monkeypatch.setattr(coverage, "DRAIN_S", 1.0)
+    # The first call fails; the second, being made, waits for a marker nobody notes.
+    calls = [(0, "raise", None, str(made)), (1, "after", never, str(made))]
+    began = time.monotonic()
+    with fakes.session(tmp_path) as active:
+        with pytest.raises(ValueError, match=f"^check 0 failed in process {os.getpid()}$"):
+            _checked(2, cases.answer, calls)
+    assert _made(made, ended=True) == [0]
+    # Its process was ended: none of the pool counts as fully reported.
+    assert active.children and not any(c["complete"] for c in active.children.values())
+    # A cancelled job waits no longer either for checks that do not end.
+    calls = [(index, "after", never, str(made)) for index in (2, 3)]
+    with coverage.checking(2, lambda: 2 in _made(made)), pytest.raises(Cancelled):
+        _checked(None, cases.answer, calls)
+    assert _made(made, ended=True) == [0] and time.monotonic() - began < WAIT
+
+
 def test_a_cancelled_job_makes_no_check_in_its_own_process_either(tmp_path):
     made, cancel = _notes(tmp_path), threading.Event()
     calls = [(0, None, None, str(made)), (1, "raise", None, str(made)), (2, None, None, str(made))]

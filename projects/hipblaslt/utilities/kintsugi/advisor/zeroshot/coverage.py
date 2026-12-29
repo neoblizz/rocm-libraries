@@ -1566,6 +1566,7 @@ def artifact_problem(arch, label, layout, path, out_dir, attached=None, requeste
 # Bytes of logic files below which a job's per-library checks stay in the caller's process:
 # worker processes take longer to start than that much parsing takes.
 POOLED_BYTES = 8 << 20
+DRAIN_S = 60.0  # the most that calls being made are waited for once no more are wanted
 _CHECKING = threading.local()  # what this thread's checks are told when their caller names none
 
 
@@ -1610,13 +1611,14 @@ def ahead(function, calls, file=None, trusted=None):
     error, and its words, are then this process's own), when ``trusted(answer)`` is given and
     false, and when a process's guard refused it a read that no guard refuses here. Once a
     call has raised in its process no further call is handed out; the ones being made are
-    waited for.
+    waited for, ``DRAIN_S`` seconds at most (a call that does not end by then is left to
+    this process, and its process is ended).
 
     A process that dies, or cannot start, ends the others, and ``check`` raises ``CheckDied``
     for the first call, in order, that this left without an answer; the answers before it
-    are still handed out. A job that is cancelled hands out no further call, waits for the
-    ones being made and raises ``jobs.Cancelled``, also from a ``check`` about to make a call
-    itself.
+    are still handed out. A job that is cancelled hands out no further call, waits as long
+    for the ones being made and raises ``jobs.Cancelled``, also from a ``check`` about to
+    make a call itself.
 
     ``file(call)``: the logic file a call reads. A budget's claim is asked for as many slots
     as there are calls, held only while the processes run, and not asked at all when the
@@ -1724,9 +1726,11 @@ def _answers(count, cancelled, function, calls):
     No more calls are handed out than there are processes, in order, and none once a call
     has raised in its process, or could not be sent to one, or ``cancelled()`` is true; the
     calls being made are waited for, so that no process is ended while it answers, and then
-    ``jobs.Cancelled`` is raised for a cancelled job. After a death or a failed start the
-    pool is left as on an error: what is left of its processes is ended and their audits
-    count as not complete."""
+    ``jobs.Cancelled`` is raised for a cancelled job. After a death or a failed start, and
+    when a call being made has not ended ``DRAIN_S`` seconds after no more were wanted (it
+    reads something that never ends), the pool is left as on an error: what is left of its
+    processes is ended and their audits count as not complete."""
+    import time
     from concurrent.futures import FIRST_COMPLETED, wait
     from concurrent.futures.process import BrokenProcessPool
 
@@ -1745,10 +1749,13 @@ def _answers(count, cancelled, function, calls):
         return {}, 0
     found, dead, enough, given_up, leaving = {}, None, False, False, False
     outstanding, position = {}, 0  # future -> the position of its call; the next call
+    since = None  # when no more calls were wanted
     try:
         with pool:
             while True:
                 given_up = given_up or over()
+                if (enough or given_up) and since is None:
+                    since = time.monotonic()
                 while (
                     not (enough or given_up)
                     and dead is None
@@ -1764,7 +1771,11 @@ def _answers(count, cancelled, function, calls):
                     position += 1
                 if not outstanding:
                     break
-                done = wait(outstanding, 0.5 if cancelled else None, FIRST_COMPLETED).done
+                if since is not None and time.monotonic() - since > DRAIN_S:
+                    leaving = True
+                    raise CheckDied(position)  # leaves the pool as on an error
+                patient = cancelled is None and since is None
+                done = wait(outstanding, None if patient else 0.5, FIRST_COMPLETED).done
                 for future in done:
                     at, error = outstanding.pop(future), future.exception()
                     if isinstance(error, BrokenProcessPool):
