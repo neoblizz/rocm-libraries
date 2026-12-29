@@ -44,7 +44,7 @@ from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import budget, coverage
+from . import coverage
 
 SCHEMA = "kintsugi.mx-coverage/2"
 STAGES = ("api", "generation", "assembly", "scoring", "loader", "publication", "launch")
@@ -53,10 +53,6 @@ ENUM = "HIPBLASLT_MATMUL_MATRIX_SCALE_"
 COLUMN = "column"
 REFERENCE_SIZE = {"m": 1024, "n": 1024, "k": 1024, "batch": 1}
 WORKERS_ENV = "KINTSUGI_MX_WORKERS"  # processes ``matrix`` probes the labels in
-# The fewest CPUs of a budget whose default probes the labels in a pool. A smaller budget
-# probes them in this process, under the guard active here: a pool's probes reach that
-# guard's audit only as the paths and refusals each reports when it ends (``_pooled``).
-POOL_CPUS = 6
 
 Case = collections.namedtuple("Case", "label layout scale_a scale_b store_a store_b")
 
@@ -1885,13 +1881,15 @@ def _pooled(arch, label, cache_dir, rules):
 
 def default_workers(cpus=None):
     """The processes ``matrix`` probes the labels in when its caller states no count:
-    ``WORKERS_ENV``, else the CPUs of the budget (``cpus``, a build's; this process's if
-    omitted), or 1 for a budget below ``POOL_CPUS``."""
+    ``WORKERS_ENV``, else a third of the machine's CPUs. ``cpus``: the CPUs of a budget no
+    other build draws on (``driver.build_all``); the pool is then as wide as that budget."""
     stated = os.environ.get(WORKERS_ENV)
     if stated:
         return int(stated)
-    cpus = cpus or budget.cpus()
-    return cpus if cpus >= POOL_CPUS else 1
+    third = (os.cpu_count() or 2) // 3
+    # A pool reports less to the guard active here than a probe in this process does
+    # (``_pooled``): a budget sets the width of the pool, it never starts one.
+    return cpus if cpus and third > 1 else third
 
 
 def matrix(arch, only=None, progress=None, workers=None):
@@ -1899,8 +1897,9 @@ def matrix(arch, only=None, progress=None, workers=None):
     and per label how many cases each API rule refuses. Cached per label.
 
     More than two unprobed labels are probed in ``workers`` spawned processes
-    (``default_workers`` if omitted), each under the library-free guard of this process if it has
-    one: their accesses and violations are added to it, and a violation raises CoverageError.
+    (``default_workers`` if omitted: ``WORKERS_ENV``, else a third of the CPUs), each under the
+    library-free guard of this process if it has one: their accesses and violations are added
+    to it, and a violation raises CoverageError.
     A script that calls this needs the ``__main__`` guard. ValueError for a label that is no
     MX label.
     """

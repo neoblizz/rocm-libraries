@@ -609,9 +609,10 @@ def build_all(
     one if omitted).
     ``discovery_workers``: processes probing the types when they are not known yet (1: in
     this process; see ``coverage.matrix``), and the forms if above 1 (else the job's worker
-    count probes them); None: the job's worker count probes both. Where ``workers`` states
-    none, that count is the CPUs of ``budget``, for the MX cases too
-    (``mx.default_workers``); the job is the same for any count.
+    count probes them); the job is the same for any count. Where neither count is stated, a
+    build that made its budget here probes the forms and the MX cases with that budget's CPUs
+    (``mx.default_workers``); under a ``budget`` it was given, as many as a third of the
+    machine's CPUs.
     """
     started = time.monotonic()
     stages = stages or stages_module.Stages()
@@ -620,13 +621,8 @@ def build_all(
     if type(helpers) is not int or helpers < 0:
         raise ValueError("helpers must be a non-negative integer")
     selection = coverage.form_selection(variants)  # ValueError before anything is written
+    own = budget is None  # a budget made here: no other build draws on its CPUs
     budget = budget or budget_module.Budget(workers)  # ValueError before anything is written
-    # A stated count probes as it is. Without one the probes take the CPUs of the budget, not
-    # of the machine: an allocation can be a small part of it.
-    probe_workers = workers or budget.cpus
-    mx_workers = workers or mx_module.default_workers(budget.cpus)
-    if discovery_workers is None:
-        discovery_workers = probe_workers
     out_dir = Path(out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     search = search_configuration(options)
@@ -634,6 +630,15 @@ def build_all(
     if settings:
         options["always_on"] = settings.as_dict()
     served, not_served = served_types(arch, progress, discovery_workers)
+
+    def mx_matrix():
+        """The MX cases of ``arch``, probed with the job's worker count. Without one, a
+        budget made here sets the count (``mx.default_workers``); else ``mx.matrix`` does."""
+        count = workers
+        if own and not workers:
+            count = mx_module.default_workers(budget.cpus)
+        return coverage.mx_matrix(arch, progress, count)
+
     # The scope is fixed before synthesis: the gate, MCP and the CLI all read it back.
     scope = {"all_types": not types, "types": sorted(types or [v["type"] for v in served])}
     if request and "constraints" in request:
@@ -645,14 +650,15 @@ def build_all(
     mx_scope = None if scope["all_types"] else scope["types"]
     if mx_cases is not None:
         # ValueError before scope.json is written, against the cases the job is about to plan.
-        scope["mx_cases"] = mx_module.scope_cases(
-            coverage.mx_matrix(arch, progress, mx_workers), mx_scope, mx_cases
-        )
+        scope["mx_cases"] = mx_module.scope_cases(mx_matrix(), mx_scope, mx_cases)
     # The forms are probed with the job's worker count unless discovery was given its own,
     # and before any library is written: if they cannot be probed, nothing is left behind.
+    # Without either count they take the CPUs of a budget made here, not the machine's: an
+    # allocation can be a small part of it. A budget that was given is other builds' too, and
+    # probes hold none of its slots: a third of the machine's CPUs then.
     form_workers = discovery_workers
     if not callable(form_workers) and form_workers <= 1:
-        form_workers = probe_workers
+        form_workers = workers or (budget.cpus if own else max(1, (os.cpu_count() or 2) // 3))
     variant_list = coverage.variant_rows(arch, progress, form_workers)
     (out_dir / "scope.json").write_text(json.dumps(scope, indent=1) + "\n")
     stages.lap("provenance")
@@ -687,7 +693,7 @@ def build_all(
         for layout, v in verdict["layouts"].items()
         if v["status"] == "served"
     }
-    cases = coverage.mx_matrix(arch, progress, mx_workers)
+    cases = mx_matrix()
     mx_tasks = [
         (plan["case"].split(" ")[0], plan["case"].split(" ")[1], plan)
         for plan in mx_module.plans(
@@ -947,8 +953,8 @@ def main(argv=None):
     parser.add_argument(
         "--workers",
         type=int,
-        help="processes: the most libraries at once, and those that probe the types, the "
-        "forms and the MX cases (default: the CPUs of the build's budget)",
+        help="processes: the most libraries at once and those that probe the forms and the "
+        "MX cases (default: the CPUs of the build's budget) and, when given, the types too",
     )
     parser.add_argument(
         "--helpers",
@@ -1002,7 +1008,7 @@ def main(argv=None):
             out,
             deny=deny,
             workers=args.workers,
-            discovery_workers=args.workers or None,  # none stated: the CPUs of the budget
+            discovery_workers=args.workers or 1,
             helpers=args.helpers,
             types=args.types,
             always_on=settings,

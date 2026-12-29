@@ -1,41 +1,51 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""The worker counts a zero-shot build probes with where its caller states none: the CPUs of
-the build's budget for the types, the forms and the MX cases, never those of the machine. A
-stated count is taken as it is, and the job is the same for any count. Fakes and stub probes
-in real spawned processes; no generator. CPU only."""
+"""The worker counts a zero-shot build probes its forms and its MX cases with where its caller
+states none: the CPUs of a budget the build made itself, not a third of the machine's. A stated
+count is taken as it is; a build on a budget it was given, and an MX listing outside a build,
+probe as before; the job is the same for any count. Fakes, and stub probes in real spawned
+processes; no generator. CPU only."""
 
 import json
 import os
 from concurrent.futures import Future
 
 import pytest
-from kintsugi.advisor.zeroshot import budget, coverage, driver, mx, provenance
+from kintsugi.advisor.zeroshot import axes, budget, coverage, driver, freeze, mx, provenance
+from kintsugi.advisor.zeroshot import stages as stages_module
 
+from . import discovery_stubs as stubs
 from . import test_discovery as discovery_tests
 from . import zeroshot_fakes as fakes
 
 ARCH = "gfx1201"
 STUB_ARCH = discovery_tests.ARCH
-MACHINE = os.cpu_count() or 2
-# Two budgets the machine's own count cannot be mistaken for: not it, and not a third of it.
-CPUS, WIDER = [count for count in (7, 9, 11, 13) if count not in (MACHINE, MACHINE // 3)][:2]
+# Machines by their CPU count: a third of the large one is a pool of 16, of the small one none.
+LARGE, SMALL = 48, 5
+# Budgets that are neither machine's count nor a third of it.
+CPUS, WIDER = 7, 9
 STUB_CPUS = 3  # the budget of the builds that probe with the stubs: fewer than their types
-POOL = 6  # the fewest CPUs of a budget whose MX cases are probed in a pool (``mx.POOL_CPUS``)
 GUARDED = {"status": "guarded", "violations": 0}
-MX_LABELS = [f"mx-{index}" for index in range(12)]
+MX_LABELS = [f"mx-{index}" for index in range(20)]  # more than a third of the large machine
 
 stubbed = discovery_tests.stubbed  # the stub probes of the discovery tests, a fixture here too
 
 
 @pytest.fixture
-def budgeted(monkeypatch):
-    """Give this process a CPU budget of a chosen size: ``budgeted(cpus)``. Only what
-    ``budget.detect`` reads is replaced; ``os.cpu_count`` stays the machine's."""
+def host(monkeypatch):
+    """``host(cpus, machine)``: give this process a CPU budget of ``cpus`` on a machine of
+    ``machine`` CPUs. The budget is set through what ``budget.detect`` reads, which does not
+    read ``os.cpu_count``; the machine's count is pinned apart, so each can be told from the
+    other in a probe count."""
     fakes.machine(monkeypatch)
     monkeypatch.delenv(mx.WORKERS_ENV, raising=False)
-    return lambda cpus: monkeypatch.setattr(budget, "_available", lambda: cpus)
+
+    def give(cpus, machine=LARGE):
+        monkeypatch.setattr(budget, "_available", lambda: cpus)
+        monkeypatch.setattr(os, "cpu_count", lambda: machine)
+
+    return give
 
 
 @pytest.fixture
@@ -70,117 +80,152 @@ def session(monkeypatch):
     )
 
 
+def build(directory, **options):
+    return driver.build_all(
+        options.pop("arch", ARCH),
+        directory,
+        progress=lambda message: None,
+        attestation=lambda: dict(GUARDED),
+        **options,
+    )
+
+
 # --- the counts a build hands to its probes --------------------------------------------------
 
 
 @pytest.mark.parametrize(
-    "options, cpus, variable, expected",
+    "options, cpus, machine, variable, expected",
     [
-        # No count: the budget's CPUs, whatever the machine has.
-        ([], CPUS, None, (CPUS, CPUS, CPUS)),
-        ([], WIDER, None, (WIDER, WIDER, WIDER)),
-        ([], 1, None, (1, 1, 1)),
-        # A budget below six CPUs probes the MX cases in the calling process.
-        ([], POOL - 1, None, (POOL - 1, POOL - 1, 1)),
-        ([], POOL, None, (POOL, POOL, POOL)),
+        # No count: the forms and the MX cases take the budget's CPUs, not a third of the
+        # machine's; the types stay in the calling process.
+        ([], CPUS, LARGE, None, (1, CPUS, CPUS)),
+        ([], WIDER, LARGE, None, (1, WIDER, WIDER)),
+        ([], 1, LARGE, None, (1, 1, 1)),
+        # The budget sets the width of the MX pool and never starts one: none on a machine a
+        # third of which is no pool.
+        ([], CPUS, SMALL, None, (1, CPUS, 1)),
         # The MX variable still counts the MX probes of a build that states no count.
-        ([], CPUS, "4", (CPUS, CPUS, 4)),
-        ([], CPUS, "1", (CPUS, CPUS, 1)),
-        # A stated count is taken as it is: below the budget, above it, and before the variable.
-        (["--workers", "3"], CPUS, None, (3, 3, 3)),
-        (["--workers", "1"], CPUS, None, (1, 1, 1)),
-        (["--workers", str(CPUS + 5)], CPUS, None, (CPUS + 5,) * 3),
-        (["--workers", "3"], CPUS, "4", (3, 3, 3)),
+        ([], CPUS, LARGE, "4", (1, CPUS, 4)),
+        ([], CPUS, LARGE, "1", (1, CPUS, 1)),
+        # A stated count is taken as it is: below the budget, above it, before the variable.
+        (["--workers", "3"], CPUS, LARGE, None, (3, 3, 3)),
+        (["--workers", "1"], CPUS, LARGE, None, (1, 1, 1)),
+        (["--workers", str(CPUS + 5)], CPUS, LARGE, None, (CPUS + 5,) * 3),
+        (["--workers", "3"], CPUS, LARGE, "4", (3, 3, 3)),
+        (["--workers", "3"], CPUS, SMALL, None, (3, 3, 3)),
     ],
 )
 def test_the_command_line_probes_with_its_budget_unless_a_count_is_stated(
-    tmp_path, monkeypatch, capsys, budgeted, handed, options, cpus, variable, expected
+    tmp_path, monkeypatch, capsys, host, handed, options, cpus, machine, variable, expected
 ):
     fakes.install(monkeypatch)
     session(monkeypatch)
-    budgeted(cpus)
+    host(cpus, machine)
     if variable:
         monkeypatch.setenv(mx.WORKERS_ENV, variable)
     out = tmp_path / "job"
     assert driver.main(["--arch", ARCH, "--out", str(out), *options]) == 0
     assert "\nCOMPLETE: 4 libraries" in capsys.readouterr().out
     assert counts(handed) == expected
-    # The budget is the one the job records. The machine's count is the same for every case
-    # here, and the two budgets are neither it nor a third of it: it decided no count.
+    # The budget is the one the job records.
     job = fakes.load(out / "zero-shot-job.json")
     stated = int(options[1]) if options else None
     assert job["cpu_budget"]["cpus"] == min(cpus, stated or cpus)
     assert job["cpu_budget"]["limits"]["available"] == cpus
     assert job["cpu_budget"]["limits"]["operator"] == stated
-    machine = os.cpu_count() or 2
-    assert CPUS != WIDER and {CPUS, WIDER}.isdisjoint({machine, machine // 3})
 
 
 @pytest.mark.parametrize(
     "stated, expected",
     [
-        # ``build_all``'s own default keeps the types in the calling process.
         ({}, (1, CPUS, CPUS)),
-        ({"discovery_workers": 1}, (1, CPUS, CPUS)),
-        ({"discovery_workers": None}, (CPUS, CPUS, CPUS)),
+        ({"workers": 0}, (1, CPUS, CPUS)),  # as omitted
         # A count for discovery is the types' and the forms'; the MX cases follow the job's.
         ({"discovery_workers": 4}, (4, 4, CPUS)),
         ({"workers": 3, "discovery_workers": 4}, (4, 4, 3)),
         # The job's own count, where it is stated, is every probe's that has none of its own.
         ({"workers": 3}, (1, 3, 3)),
-        ({"workers": 3, "discovery_workers": None}, (3, 3, 3)),
         ({"workers": CPUS + 5}, (1, CPUS + 5, CPUS + 5)),
-        ({"workers": CPUS + 5, "discovery_workers": None}, (CPUS + 5,) * 3),
     ],
 )
-def test_a_build_probes_with_its_budget_unless_a_count_is_stated(
-    tmp_path, monkeypatch, budgeted, handed, stated, expected
+def test_a_build_probes_with_the_budget_it_made_unless_a_count_is_stated(
+    tmp_path, monkeypatch, host, handed, stated, expected
 ):
     fakes.install(monkeypatch)
-    budgeted(CPUS)
-    result = driver.build_all(
-        ARCH,
-        tmp_path / "job",
-        progress=lambda message: None,
-        attestation=lambda: dict(GUARDED),
-        **stated,
-    )
+    host(CPUS)
+    result = build(tmp_path / "job", **stated)
     assert result["verdict"] == {"status": "complete", "reasons": []}
     assert counts(handed) == expected
 
 
-@pytest.mark.parametrize("limit", ["argument", "variable"])
-def test_the_probes_of_a_build_follow_the_budget_it_is_given(
-    tmp_path, monkeypatch, budgeted, handed, limit
-):
-    """The operator's limit bounds the probes as it bounds the libraries: a budget shared by
-    the builds of a server (its argument) and the variable of the process."""
+def test_the_operators_limit_bounds_the_probes_of_a_build(tmp_path, monkeypatch, host, handed):
     fakes.install(monkeypatch)
-    budgeted(4 * WIDER)
-    options = {}
-    if limit == "argument":
-        options["budget"] = budget.Budget(CPUS)
-    else:
-        monkeypatch.setenv(budget.LIMIT_VARIABLE, str(CPUS))
-    result = driver.build_all(
-        ARCH,
-        tmp_path / "job",
-        progress=lambda message: None,
-        attestation=lambda: dict(GUARDED),
-        discovery_workers=None,
-        **options,
-    )
+    host(4 * WIDER)
+    monkeypatch.setenv(budget.LIMIT_VARIABLE, str(CPUS))
+    result = build(tmp_path / "job")
     assert result["cpu_budget"]["cpus"] == CPUS
     assert result["cpu_budget"]["bound_by"] == "operator"
-    assert counts(handed) == (CPUS, CPUS, CPUS)
+    assert counts(handed) == (1, CPUS, CPUS)
 
 
-# --- the MX cases without a build ------------------------------------------------------------
+@pytest.mark.parametrize(
+    "stated, expected",
+    [
+        ({}, (1, LARGE // 3, None)),
+        ({"workers": 0}, (1, LARGE // 3, 0)),
+        ({"workers": 3}, (1, 3, 3)),
+    ],
+)
+def test_a_build_on_a_budget_it_was_given_probes_as_before(
+    tmp_path, monkeypatch, host, handed, stated, expected
+):
+    """The CPUs of a budget that is handed to a build (a server's) are other builds' too, and
+    probes hold none of its slots: such a build takes a third of the machine's CPUs for the
+    forms and leaves the MX count to ``mx.matrix``, whatever the budget has."""
+    fakes.install(monkeypatch)
+    host(CPUS)
+    shared = budget.Budget()
+    result = build(tmp_path / "job", budget=shared, **stated)
+    assert result["cpu_budget"]["cpus"] == shared.cpus == CPUS
+    assert counts(handed) == expected
+
+
+# --- the MX cases ----------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "machine, cpus, variable, expected",
+    [
+        # Without a budget: a third of the machine's CPUs.
+        (LARGE, None, None, LARGE // 3),
+        (6, None, None, 2),
+        (SMALL, None, None, 1),
+        (2, None, None, 0),
+        # A budget is the width of the pool where that third is one, whatever the third is.
+        (LARGE, CPUS, None, CPUS),
+        (LARGE, 512, None, 512),
+        (LARGE, 1, None, 1),
+        (6, CPUS, None, CPUS),
+        # It starts no pool where the third is none.
+        (SMALL, CPUS, None, 1),
+        (2, CPUS, None, 0),
+        # The variable is read before both.
+        (LARGE, None, "3", 3),
+        (LARGE, CPUS, "3", 3),
+        (SMALL, CPUS, "3", 3),
+        (LARGE, CPUS, "0", 0),
+    ],
+)
+def test_the_default_count_of_the_mx_probes(monkeypatch, host, machine, cpus, variable, expected):
+    host(CPUS, machine)
+    if variable:
+        monkeypatch.setenv(mx.WORKERS_ENV, variable)
+    assert mx.default_workers(cpus) == expected
 
 
 @pytest.fixture
 def mx_pools(monkeypatch):
-    """``mx.matrix`` over twelve unprobed labels, without the generator. Returns the width of
+    """``mx.matrix`` over twenty unprobed labels, without the generator. Returns the width of
     each pool it starts: none where every label was probed in the calling process."""
     widths = []
 
@@ -213,30 +258,25 @@ def mx_pools(monkeypatch):
 
 
 @pytest.mark.parametrize(
-    "cpus, variable, stated, pools",
+    "machine, variable, stated, pools",
     [
-        # No count: the CPUs of the process's budget, a process for each label at most.
-        (CPUS, None, None, [CPUS]),
-        (WIDER, None, None, [WIDER]),
-        (4 * len(MX_LABELS), None, None, [len(MX_LABELS)]),
-        (POOL, None, None, [POOL]),
-        # A budget below six CPUs probes in the calling process.
-        (POOL - 1, None, None, []),
-        (1, None, None, []),
-        # The variable, then a stated count, are taken as they are.
-        (CPUS, "4", None, [4]),
-        (CPUS, "1", None, []),
-        (CPUS, "0", None, []),
-        (POOL - 1, "3", None, [3]),
-        (CPUS, "4", 2, [2]),
-        (CPUS, None, 1, []),
-        (1, None, 3, [3]),
+        (LARGE, None, None, [LARGE // 3]),
+        (SMALL, None, None, []),
+        (LARGE, "4", None, [4]),
+        (LARGE, "1", None, []),
+        (LARGE, "4", 2, [2]),
+        (LARGE, None, 1, []),
+        (SMALL, None, 3, [3]),
+        (LARGE, None, 4 * len(MX_LABELS), [len(MX_LABELS)]),  # a process for each label at most
     ],
 )
-def test_the_mx_cases_are_probed_with_the_budget_where_no_count_is_stated(
-    monkeypatch, budgeted, mx_pools, cpus, variable, stated, pools
+def test_an_mx_listing_outside_a_build_does_not_take_the_budget(
+    monkeypatch, host, mx_pools, machine, variable, stated, pools
 ):
-    budgeted(cpus)
+    """``mx.matrix`` by itself (the command, a server's preview) knows no build's budget: its
+    count is the stated one, else the variable, else a third of the machine's CPUs, with a
+    budget of seven CPUs in this process all the while."""
+    host(CPUS, machine)
     if variable:
         monkeypatch.setenv(mx.WORKERS_ENV, variable)
     found = mx.matrix(ARCH, workers=stated)
@@ -245,27 +285,39 @@ def test_the_mx_cases_are_probed_with_the_budget_where_no_count_is_stated(
     assert found == {label: ([{"case": label}], {}) for label in MX_LABELS}
 
 
-@pytest.mark.parametrize(
-    "cpus, expected", [(1, 1), (POOL - 1, 1), (POOL, POOL), (CPUS, CPUS), (512, 512)]
-)
-def test_the_default_count_of_the_mx_probes_is_the_budget_from_six_cpus(
-    monkeypatch, budgeted, cpus, expected
-):
-    assert mx.POOL_CPUS == POOL
-    budgeted(cpus)
-    assert mx.default_workers() == expected  # the budget of this process
-    budgeted(3 * WIDER)
-    assert mx.default_workers(cpus) == expected  # a build's budget, before the process's
-    monkeypatch.setenv(mx.WORKERS_ENV, "3")
-    assert mx.default_workers() == mx.default_workers(cpus) == 3  # the variable before both
-
-
 # --- the same job, probed within the budget --------------------------------------------------
 
 
+@pytest.fixture
+def stub_job(monkeypatch, request, host):
+    """A job over the stub types, as ``build_all`` runs it without a generator: fake library
+    workers, stub probes in real spawned processes, and the real gate, so that the job holds
+    the forms discovery returned. On a large machine with a budget of three CPUs. Returns
+    the stubs' call log and the form rows each gate was handed."""
+    fakes.install(monkeypatch, arch=STUB_ARCH)
+    log = request.getfixturevalue("stubbed")
+    # What these builds produce is all their own: no cost record of an earlier test's.
+    monkeypatch.setattr(stages_module, "_PRODUCED", {})
+    # As the discovery tests set the real gate up: only its reading of the fake workers'
+    # logic files is replaced, and a stub type's forms are those the stub probes return.
+    monkeypatch.setattr(coverage, "artifact_problem", lambda *arguments: None)
+    monkeypatch.setattr(coverage, "accepted_headers", lambda libraries: {})
+    monkeypatch.setattr(axes, "forms", discovery_tests.stub_forms)
+    gated = []
+
+    def report(arch, rows=None, libraries=None, **options):
+        gated.append(options["variant_list"])
+        return discovery_tests.REAL_REPORT(arch, rows, libraries, **options)
+
+    monkeypatch.setattr(coverage, "report", report)
+    host(STUB_CPUS, LARGE)
+    return log, gated
+
+
 def comparable(result, out):
-    """``(job, list digest, logic files)`` as two builds of one request must agree on them:
-    the job without its times and without the hashes of the files that name its directory."""
+    """What two builds of one request must agree on: the job without its times and without
+    the hashes of the files that name its directory, the digest of its file list, its logic
+    files, its sealed form rows, and every library's record."""
     job = json.loads(json.dumps(result, default=str).replace(str(out), "<out>"))
     frozen = job.pop("freeze")
     assert job.pop("elapsed_s") >= 0 and "discovery" in job.pop("timing")
@@ -274,7 +326,12 @@ def comparable(result, out):
         for name, sha256 in job["written"].items()
     }
     files = {path.relative_to(out).as_posix(): path.read_bytes() for path in out.rglob("*.yaml")}
-    return job, frozen["list_digest"], files
+    records = {
+        path.relative_to(out).as_posix(): path.read_text().replace(str(out), "<out>")
+        for path in out.rglob("record_*.json")
+    }
+    forms = json.loads((out / freeze.FORMS).read_text())
+    return job, frozen["list_digest"], files, forms, records
 
 
 def probe_processes(log):
@@ -284,80 +341,82 @@ def probe_processes(log):
     return {entry["pid"] for entry in calls if entry["layout"] != "variants"}, forms
 
 
-def test_a_build_without_a_count_probes_within_its_budget_and_is_the_same_job(
-    tmp_path, monkeypatch, request, budgeted
+def test_a_build_without_a_count_probes_its_forms_within_its_budget_and_is_the_same_job(
+    tmp_path, monkeypatch, stub_job
 ):
-    """Nine stub types on a budget of three CPUs. Without a count the types and the forms are
-    probed in at most three processes each; the job is the one of a build that probes in the
-    calling process and of one with a stated count."""
-    fakes.install(monkeypatch, arch=STUB_ARCH)
-    log = request.getfixturevalue("stubbed")
-    budgeted(STUB_CPUS)
-    builds = {
-        "budget": {"discovery_workers": None},  # what the command line asks without a count
-        "default": {},
-        "stated": {"discovery_workers": 2},
-        "here": {"workers": 1},
-    }
+    """Nine stub types, a budget of three CPUs, a machine of 48. Without a count the forms
+    are probed in at most three processes (a third of the machine would be sixteen) and the
+    types in the calling process; the job is that of a build with a stated count and of one
+    that probes everything in the calling process."""
+    log, gated = stub_job
+    here = {os.getpid()}
+    scope = list(discovery_tests.SCOPE)
+    builds = {"default": {}, "stated": {"discovery_workers": 2}, "here": {"workers": 1}}
     jobs, ran = {}, {}
     for name, options in builds.items():
-        discovery_tests.fresh(monkeypatch)
+        discovery_tests.fresh(monkeypatch)  # every build probes for itself
         out = tmp_path / name
-        result = driver.build_all(
-            STUB_ARCH,
-            out,
-            progress=lambda message: None,
-            attestation=lambda: dict(GUARDED),
-            **options,
-        )
-        jobs[name] = comparable(result, out)
+        result = build(out, arch=STUB_ARCH, types=list(scope), **options)
+        jobs[name] = (*comparable(result, out), gated[-1])
         ran[name] = probe_processes(log)
         log.unlink()
-    here = {os.getpid()}
-    types, forms = ran["budget"]
-    assert types and forms and not (types | forms) & here
-    assert len(types) <= STUB_CPUS and len(forms) <= STUB_CPUS
     types, forms = ran["default"]
     assert types == here and forms and not forms & here and len(forms) <= STUB_CPUS
     types, forms = ran["stated"]
     assert types and forms and not (types | forms) & here
     assert len(types) <= 2 and len(forms) <= 2
     assert ran["here"] == (here, here)
-    # One request, three ways of counting its probes: the same job, list and logic files.
-    assert jobs["budget"] == jobs["default"] == jobs["stated"]
-    job, _, files = jobs["budget"]
+    # One request, two ways of counting its probes: the same job, list, logic files, form
+    # rows (sealed, and as the gate was handed them) and library records.
+    assert jobs["default"] == jobs["stated"]
+    job, _, files, forms, records, handed = jobs["default"]
     assert job["verdict"] == {"status": "complete", "reasons": []}
     assert job["workers"] == job["cpu_budget"]["cpus"] == STUB_CPUS
-    assert len(files) == len(job["libraries"]) == 4 * 4 + 1  # "mixed" is served in NN only
+    assert len(files) == len(records) == len(job["libraries"]) == 3 * 4
+    assert [row["type"] for row in forms] == [
+        label for label in ("slow-served", "served", "served-2") for _ in range(2)
+    ]
+    assert forms == [row for row in handed if row["type"] in scope]
+    assert sorted({row["type"] for row in handed}) == sorted(
+        ["slow-served", "served", "mixed", "served-2", "served-3"]
+    )
     # A job of one worker differs in the count it records and in nothing it built.
-    alone, _, alone_files = jobs["here"]
+    alone, _, alone_files, alone_forms, alone_records, alone_handed = jobs["here"]
     assert alone.pop("workers") == alone.pop("cpu_budget")["cpus"] == 1
     del job["workers"], job["cpu_budget"]
-    assert alone == job and alone_files == files
+    assert alone == job and alone_files == files and alone_records == records
+    assert alone_forms == forms and alone_handed == handed
 
 
-def test_the_command_line_audits_the_probe_processes_it_starts_without_a_count(
-    tmp_path, monkeypatch, request, capsys, budgeted
+def test_the_command_line_audits_the_form_probes_it_starts_without_a_count(
+    tmp_path, monkeypatch, capsys, stub_job
 ):
-    """The types and the forms of a command-line build without a count are probed in processes
-    of the budget's width, each under the session's rules and counted in its audit."""
-    fakes.install(monkeypatch, arch=STUB_ARCH)
-    log = request.getfixturevalue("stubbed")
+    """The forms of a command-line build without a count are probed in processes of the
+    budget's width, each under the session's rules; what each one's guard checked, and a path
+    that only they open, are in the session's audit."""
+    log, _ = stub_job
     session(monkeypatch)
     monkeypatch.delenv("KINTSUGI_LOGIC_ROOT", raising=False)
-    budgeted(STUB_CPUS)
+    noted = tmp_path / "probe-processes.log"  # written by each probe process as it starts
+    monkeypatch.setenv(stubs.WORKERS, str(noted))
     out = tmp_path / "work" / "job"
-    assert driver.main(["--arch", STUB_ARCH, "--out", str(out)]) == 0
-    assert "\nCOMPLETE: 17 libraries" in capsys.readouterr().out
+    scope = [option for label in discovery_tests.SCOPE for option in ("--type", label)]
+    assert driver.main(["--arch", STUB_ARCH, "--out", str(out), *scope]) == 0
+    assert "\nCOMPLETE: 12 libraries" in capsys.readouterr().out
     calls = discovery_tests.entries(log)
     types, forms = probe_processes(log)
-    assert types and forms and os.getpid() not in types | forms
-    assert len(types) <= STUB_CPUS and len(forms) <= STUB_CPUS
+    assert types == {os.getpid()}  # as before: the types in the calling process
+    started = {int(pid) for pid in noted.read_text().split()}
+    assert forms and forms <= started and os.getpid() not in started
+    assert len(started) <= STUB_CPUS  # a third of the machine would be sixteen
     assert all(entry["guarded"] and str(out.resolve()) in entry["allowed"] for entry in calls)
     audit = fakes.load(out / "library-free-audit.json")
     children = {child["pid"]: child for child in audit["child_processes"]}
-    assert types | forms <= set(children)
-    assert all(child["complete"] and not child["violations"] for child in children.values())
+    assert set(children) == started
+    assert all(child["complete"] and child["violations"] == 0 for child in children.values())
+    for pid in forms:  # what the guard of a process that probed checked is counted here
+        assert children[pid]["events_checked"] > 0 and children[pid]["distinct_paths"] > 0
+    assert str(noted) in audit["paths"]  # opened by the probe processes alone
     assert audit["library_free"] is True and audit["violations"] == []
     job = fakes.load(out / "zero-shot-job.json")
     assert job["library_free"]["session"]["status"] == "guarded"
