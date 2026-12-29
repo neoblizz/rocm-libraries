@@ -64,8 +64,10 @@ def _domain(found=None, types=None, budget=16 << 30):
 
 
 @pytest.fixture(autouse=True)
-def _no_override(monkeypatch):
-    monkeypatch.delenv(shapes.MEMORY_SETTING, raising=False)
+def _no_override(request, monkeypatch):
+    """The unit tests name their own budgets; a real synthesis keeps the session's setting."""
+    if "ready" not in request.fixturenames:
+        monkeypatch.delenv(shapes.MEMORY_SETTING, raising=False)
 
 
 # --- the one implementation of the offset predicates ------------------------------------------
