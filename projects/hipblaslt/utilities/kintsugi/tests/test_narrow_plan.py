@@ -41,6 +41,7 @@ UNSCORED = {"scoring": {"status": "blocked", "reason": "origami-score cannot ran
 # The case is an error at the loader stage; its reasons, joined, begin with the scorer's.
 REFUSED = "the scorer binding cannot score the kernel: " + "rank_latency returned nothing; " * 12
 UNSCORED_AND_UNWRITTEN = {**UNWRITTEN, "scoring": {"status": "blocked", "reason": REFUSED}}
+OTHER_K = 16  # the K step of the lattice of another build's kernel: of no layout's here
 
 
 def kernel(layout):
@@ -210,25 +211,36 @@ def test_each_served_narrow_pair_is_built_from_the_plan_of_its_own_verdict(job, 
 
 def test_the_plan_is_that_of_the_verdict_the_build_was_given(job, monkeypatch):
     """A server runs several builds in one process, and ``mx`` keeps for a pair the stages of
-    whichever probe ended last. Another build's, kept right after this build asked for the
-    verdict, are a gap here: this build read its verdict once, and its plan is that verdict's."""
-    asked = mx.verdict
+    whichever probe ended last. Here another build's are kept right after this build asked
+    for the verdict: a gap, of another kernel. This build reads the verdict of a pair once,
+    and its plan is that verdict's."""
+    asked, reads = mx.verdict, []
 
     def verdict_then_the_other_build(arch, case):
         found = asked(arch, case)
+        reads.append((case.label, case.layout))
         (key,) = [key for key in mx._LIBRARY if key[1:3] == (case.label, case.layout)]
-        mx._LIBRARY[key] = stages(case.layout, **UNSCORED)
+        other = stages(case.layout, **UNSCORED)
+        other["generation"]["kernel"]["lattice"]["k"] = OTHER_K
+        mx._LIBRARY[key] = other
         return found
 
     monkeypatch.setattr(mx, "verdict", verdict_then_the_other_build)
     result = job.build()
+    assert sorted(reads) == sorted((FP4, layout) for layout in SERVED)  # one read of each
     given = {(label, layout): found for label, layout, found in job.dispatched}
     assert {pair: found for pair, found in given.items() if pair[0] == FP4} == {
         (FP4, layout): plan(layout) for layout in SERVED
     }
     assert sorted(job.probed) == sorted((FP4, layout) for layout in SERVED)  # once each
-    # What ``mx`` holds now is the other build's: asked again, it gives no plan.
-    assert all(mx.plan(ARCH, mx.plain_case(FP4, layout)) is None for layout in SERVED)
+    # What ``mx`` holds now is the other build's. Read again, it gives no plan, and the plan
+    # of its kernel is another one than the worker was given.
+    for layout in SERVED:
+        wanted = mx.plain_case(FP4, layout)
+        assert mx.plan(ARCH, wanted) is None
+        unscored = mx.plan(ARCH, wanted, scored=False)
+        assert unscored == dict(plan(layout), lattice={"m": 1, "n": 1, "k": OTHER_K})
+        assert unscored != given[(FP4, layout)]
     assert result["verdict"] == {"status": "complete", "reasons": []}, result["verdict"]
 
 
