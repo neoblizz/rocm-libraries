@@ -934,7 +934,8 @@ def main(argv=None):
     }
     if not args.shards and (len(sharded) > 3 or any(sharded.values())):
         parser.error(
-            "--resume, --shard-launch, --shard-lease, --shard-attempts and --mixed-cpus need --shards"
+            "--resume, --shard-launch, --shard-lease, --shard-attempts and --mixed-cpus "
+            "need --shards"
         )
     if not args.resume and out.exists() and (not out.is_dir() or any(out.iterdir())):
         parser.error(f"--out {out} exists and is not an empty directory")

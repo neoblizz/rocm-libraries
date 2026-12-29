@@ -166,9 +166,17 @@ def until(condition, what, timeout=120.0):
         time.sleep(0.05)
 
 
-def _race(barrier, directory, names, writer):
+_BARRIER = None  # in a racing process: where all of them wait to start together
+
+
+def _ready(barrier):
+    global _BARRIER
+    _BARRIER = barrier
+
+
+def _race(directory, names, writer):
     """Try to publish each of ``names`` as ``writer``; return the names this process won."""
-    barrier.wait(timeout=120)
+    _BARRIER.wait(timeout=120)
     return [
         name
         for name in names
@@ -181,10 +189,10 @@ def race(directory, names, writers):
     one of ``names`` in ``directory``."""
     context = multiprocessing.get_context("spawn")
     barrier = context.Barrier(writers)
-    with context.Pool(writers) as pool:
+    with context.Pool(writers, initializer=_ready, initargs=(barrier,)) as pool:
+        # A process waits at the barrier with its first call, so each takes exactly one.
         results = [
-            pool.apply_async(_race, (barrier, str(directory), names, writer))
-            for writer in range(writers)
+            pool.apply_async(_race, (str(directory), names, writer)) for writer in range(writers)
         ]
         return {writer: found.get(timeout=300) for writer, found in enumerate(results)}
 
