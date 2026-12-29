@@ -139,6 +139,11 @@ def _in(part, name):
     return f"{shares.TREE}/{part.job.name}/{name}"
 
 
+def _record(part, library):
+    """The record of a library of a share's outcome, as its worker returned it."""
+    return coverage._decode(json.loads((part.root / library["record"]).read_text()))
+
+
 def _special(path, arch=harness.ARCH):
     """The names on the way up from ``path`` that the generator's logic check reads: an
     ``Experimental`` component, and the first one that is the architecture's or a chip
@@ -192,9 +197,13 @@ def test_shares_and_their_merge_make_the_job_of_one_host(tmp_path, stub, count, 
         assert {n for n, entry in outcome["files"].items() if entry["published"]} == {
             _in(part, written)
             for library in outcome["libraries"]
-            for written in library["record"]["written"]
+            for written in _record(part, library)["written"]
         }
-        assert {shares.AUDIT} < {
+        # The outcome holds no record: each is a file of the share, listed like the rest.
+        assert [library["record"] for library in outcome["libraries"]] == [
+            f"{shares.RECORDS}/{task}.json" for task in tasks
+        ]
+        assert {shares.AUDIT, *(library["record"] for library in outcome["libraries"])} < {
             n for n, entry in outcome["files"].items() if not entry["published"]
         }
         # A library is staged under the job's own name: what the generator's logic check
@@ -362,17 +371,30 @@ def test_an_outcome_is_held_to_the_files_such_a_library_writes(tmp_path, stub):
     part, _ = _share(job, 1, 1)
     path = part.root / shares.OUTCOME
     kept = json.loads(path.read_bytes())
-    logic = next(n for n, row in enumerate(kept["libraries"]) if row["record"].get("logic_file"))
-    name = next(iter(kept["libraries"][logic]["record"]["written"]))
+    logic = next(
+        n for n, row in enumerate(kept["libraries"]) if _record(part, row).get("logic_file")
+    )
+    copy = part.root / kept["libraries"][logic]["record"]  # the record of that library
+    original = copy.read_bytes()
+    name = next(iter(_record(part, kept["libraries"][logic])["written"]))
 
-    def refused(why, change=None, text=None):
+    def refused(why, change=None, text=None, raw=None):
+        """Change the outcome and that library's record (``change(outcome, record)``, in
+        place, or a record it returns in place of it), or write ``text`` as the outcome or
+        ``raw`` as the record's file; every digest the outcome lists agrees again."""
         outcome = json.loads(json.dumps(kept))
-        if change:
-            change(outcome, outcome["libraries"][logic]["record"])
+        record = coverage._decode(json.loads(original))
+        other = change(outcome, record) if change else None
+        data = raw or json.dumps(coverage._encode(record if other is None else other)).encode()
+        copy.write_bytes(data)
+        listed = outcome.get("files", {}).get(kept["libraries"][logic]["record"])
+        if isinstance(listed, dict):
+            listed["sha256"] = hashlib.sha256(data).hexdigest()
         path.write_text(json.dumps(outcome) if text is None else text)
         with pytest.raises(shares.ShareError, match=f"build again share 1 .*{why}"):
             _merge(job, 1)
         assert not job.exists()
+        copy.write_bytes(original)
 
     refused("its outcome is not one JSON object", text="[1, 2")
     refused("a key is given twice", text='{"share": 1, "share": 1}')
@@ -385,10 +407,15 @@ def test_an_outcome_is_held_to_the_files_such_a_library_writes(tmp_path, stub):
         lambda o, r: o.update(job=str(tmp_path / "other")),
     )
     refused("built by a host that differs in compiler", lambda o, r: o.update(fingerprint=None))
-    refused("exactly the libraries of its share", lambda o, r: o["libraries"].pop())
+    refused("exactly the libraries of its share", lambda o, r: o["libraries"].pop() and None)
     refused("exactly the libraries of its share", lambda o, r: o.update(libraries={"task": 0}))
+    refused(
+        "exactly the libraries of its share",
+        lambda o, r: o["libraries"][logic].update(record=f"{shares.RECORDS}/another.json"),
+    )
     refused("is of another library", lambda o, r: r.update(type="another"))
-    refused("is of another library", lambda o, r: o["libraries"][logic].update(record=[r]))
+    refused("is of another library", lambda o, r: [r])
+    refused("the record of its library [0-9]+ cannot be read", raw=b"{no json")
     refused(
         "does not name the audit of its library in the job",
         lambda o, r: r["library_free_audit"].update(file=str(tmp_path / "audit.json")),
@@ -409,10 +436,10 @@ def test_an_outcome_is_held_to_the_files_such_a_library_writes(tmp_path, stub):
     died = {"type": None, "layout": None, "outcome": "failed", "error": "worker: Dead: gone"}
 
     def row(o, r, **more):
-        o["libraries"][logic]["record"] = dict(died, type=r["type"], layout=r["layout"], **more)
+        return dict(died, type=r["type"], layout=r["layout"], **more)
 
     worker = "names no files and is not the row of a library whose worker died"
-    refused(worker, lambda o, r: r.pop("written"))
+    refused(worker, lambda o, r: r.pop("written") and None)
     refused(worker, lambda o, r: row(o, r, logic_file=str(tmp_path / "a-pipe"), outcome="accepted"))
     refused(worker, lambda o, r: row(o, r, library_free_audit={"library_free": True}))
     refused(worker, lambda o, r: row(o, r, error="it says"))
@@ -422,7 +449,7 @@ def test_an_outcome_is_held_to_the_files_such_a_library_writes(tmp_path, stub):
     refused(session, lambda o, r: o.update(session={"sha256": None}))
     refused(session, lambda o, r: o["session"].update(sha256="0" * 64))
     refused(session, lambda o, r: o["session"].update(violations=3, library_free=False))
-    refused("does not list the files of the share", lambda o, r: o.pop("files"))
+    refused("does not list the files of the share", lambda o, r: o.pop("files") and None)
     refused("does not list the files of the share", lambda o, r: o["files"].update(more="0" * 64))
     refused(
         "does not mark exactly the files its records name",
@@ -487,19 +514,23 @@ def test_an_audit_is_the_audit_of_the_library_its_record_names(tmp_path, stub):
     names. And a share whose session refused a read cannot be said to be clean."""
     job = tmp_path / "job"
     part, _ = _share(job, 1, 1, violations=1)
-    outcome = _outcome(part)
-    first, second = (library["record"] for library in outcome["libraries"][:2])
-    names = [
-        next(n for n in record["written"] if n.startswith("audit/")) for record in (first, second)
-    ]
-    files = [part.tree / name for name in names]
-    data = [file.read_bytes() for file in files]
-    for file, record, name, mine, other in zip(files, (first, second), names, data, data[::-1]):
-        file.write_bytes(other)
-        record["written"][name] = outcome["files"][_in(part, name)]["sha256"] = hashlib.sha256(
-            other
-        ).hexdigest()
     kept = (part.root / shares.OUTCOME).read_bytes()
+    outcome = json.loads(kept)
+    rows = outcome["libraries"][:2]
+    records = [_record(part, row) for row in rows]
+    names = [next(n for n in record["written"] if n.startswith("audit/")) for record in records]
+    files = [part.tree / name for name in names] + [part.root / row["record"] for row in rows]
+    data = [file.read_bytes() for file in files]
+
+    def digest(content):
+        return hashlib.sha256(content).hexdigest()
+
+    for file, row, record, name, other in zip(files, rows, records, names, data[1::-1]):
+        file.write_bytes(other)
+        record["written"][name] = outcome["files"][_in(part, name)]["sha256"] = digest(other)
+        copy = json.dumps(coverage._encode(record)).encode()
+        (part.root / row["record"]).write_bytes(copy)
+        outcome["files"][row["record"]]["sha256"] = digest(copy)
     (part.root / shares.OUTCOME).write_text(json.dumps(outcome))
     with pytest.raises(shares.ShareError, match="is not the audit its record is of"):
         _merge(job, 1)
@@ -637,12 +668,6 @@ def test_a_share_shares_no_cache_and_writes_no_outcome_a_merge_could_not_take(
         with pytest.raises(shares.ShareError, match="no library of it reported writing it"):
             part.finish()
         (part.tree / left).unlink()
-    # Nor one that is larger than a merge reads.
-    most = shares.MOST
-    monkeypatch.setattr(shares, "MOST", 1000)
-    with pytest.raises(shares.ShareError, match="more than the 1000 a merge reads: build the job"):
-        part.finish()
-    monkeypatch.setattr(shares, "MOST", most)
     assert not (part.root / shares.OUTCOME).exists() and not job.exists()
     with pytest.raises(shares.ShareError, match=r"build again share 1 \(no complete attempt\)"):
         _merge(job, 1)
@@ -678,7 +703,7 @@ def test_the_fingerprint_states_every_part_and_none_may_be_missing(tmp_path, mon
     monkeypatch.setattr(scoring, "probe_native", lambda arch=None: {"available": True})
     resolved, compiler = shares._compiler, {"name": "the-compiler", "sha256": "e" * 64}
     monkeypatch.setattr(shares, "_compiler", lambda: compiler)
-    monkeypatch.setattr(shares, "_hip", lambda: "7.0.0")
+    monkeypatch.setattr(shares, "_hip", lambda arch: "7.0.0")
     monkeypatch.setattr(shares, "_resources", lambda: "f" * 64)
     executable = tmp_path / "origami-score"
     executable.write_bytes(b"a scorer")
@@ -829,6 +854,49 @@ def test_a_host_with_the_generator_and_the_scorer_states_every_part_of_itself():
     assert sorted(name for name, value in found.items() if value is None) == []
     assert found == shares.fingerprint(ARCH)
     assert found["toolchain"]["status"] == "ok" and len(found["compiler"]["sha256"]) == 64
+
+
+def test_an_outcome_stays_small_whatever_its_records_hold(tmp_path, monkeypatch):
+    """Records of a few megabytes each, as the libraries of a real architecture have: the
+    outcome names them and holds none, the merge reads each from its own file with the types
+    its worker returned, and the job is the job of one host."""
+    rounds = [(size, size + 1, size + 2, 1) for size in range(60000)]  # tuples, as in a record
+    fakes.install(monkeypatch, labels=("a", "b"))
+    _host(monkeypatch)
+    layouts = list(coverage._MATRIX[harness.ARCH][0]["layouts"])
+    large = {(label, layout): {"rounds": rounds} for label in "ab" for layout in layouts}
+    monkeypatch.setattr(fakes.Pool, "worker", fakes.worker(overrides=large))
+    single = driver.build_all(
+        harness.ARCH, tmp_path / "single", progress=lambda _: None, attestation=lambda: GUARDED
+    )
+    monkeypatch.setattr(fakes.Pool, "worker", _staged(fakes.worker(overrides=large)))
+    job = tmp_path / "job"
+    parts = [_share(job, share, 2)[0] for share in (1, 2)]
+    for part in parts:
+        outcome = (part.root / shares.OUTCOME).read_bytes()
+        copies = [part.root / library["record"] for library in json.loads(outcome)["libraries"]]
+        assert len(outcome) < 20000 < 1000000 < max(copy.stat().st_size for copy in copies)
+        assert b"__tuple__" not in outcome
+        kept = [_record(part, library) for library in json.loads(outcome)["libraries"]]
+        assert any(record.get("rounds") == rounds for record in kept)  # tuples, not lists
+    result = _merge(job, 2)
+    assert [(row["type"], row["layout"], row["outcome"]) for row in result["libraries"]] == [
+        (row["type"], row["layout"], row["outcome"]) for row in single["libraries"]
+    ]
+    assert result["verdict"] == single["verdict"]
+    assert (
+        freeze.verify(job)["status"] == freeze.verify(tmp_path / "single")["status"] == "verified"
+    )
+    stored = json.loads((job / "a" / f"record_{layouts[0]}.json").read_text())
+    assert len(stored["rounds"]) == 60000 and stored["rounds"][7] == [7, 8, 9, 1]
+    # An outcome that would be larger than a merge reads is not written.
+    late = shares.Share(tmp_path / "late", 1, 1)
+    late.reserve()
+    driver.build_all(harness.ARCH, tmp_path / "late", progress=lambda _: None, shares=late)
+    monkeypatch.setattr(shares, "MOST_OUTCOME", 1000)
+    with pytest.raises(shares.ShareError, match="more than the 1000 a merge reads: build the job"):
+        late.finish()
+    assert not (late.root / shares.OUTCOME).exists()
 
 
 # --- the command line --------------------------------------------------------------------------

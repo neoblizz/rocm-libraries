@@ -2002,11 +2002,13 @@ and, last, `outcome.json`, whole and never in place of another file:
 | Part of `outcome.json` | Holds |
 |---|---|
 | `plan` | The sha256 of the plan in one canonical encoding: the architecture, the job's path, N, the scope, what the build has beside its tasks (the settings every worker gets, the roots it denies, the effective request), and every library of the first pass in start order with all its worker is given (search settings, pins and attachments, the scorer profile, its form, its MX plan) except what only a host decides (its helpers) |
-| `libraries` | For each library of the share, its number in the plan and the record its worker returned, with the sha256 of every file it wrote (`written`) |
+| `libraries` | For each library of the share, its number in the plan and the name of the file that holds its record as its worker returned it, with the sha256 of every file it wrote (`records/<number>.json`, a file of the share like the others) |
 | `files` | Every file the share's directory holds when the outcome is written (the session audit, whatever else is there), by its path there, with its sha256 and whether it is a library's own (`published`) |
 | `host`, `fingerprint` | The host's name for itself, and what the host is (below) |
 | `session` | What the command says of its session audit; a merge reads the audit itself |
 
+The outcome holds no record, so it is about a kilobyte for each library, whatever the records
+hold; it may hold 16 MiB (`shares.MOST_OUTCOME`) and a file of a share 256 MiB (`shares.MOST`).
 A share writes no outcome, and says why, if a library's file is not what its worker reported, if
 its directory holds a logic file, a record or an audit no library reported (a worker that died or
 failed after it wrote one leaves such a file, and the freeze of a build on one host refuses it), if
@@ -2029,8 +2031,9 @@ created:
   stated there: a file that is not listed, is missing or differs means the attempt is not taken
   (a second name of the outcome itself, which its writer leaves if it is killed between writing and
   renaming, is the outcome);
-- every record names exactly the files such a library writes (its record, its audit, its helpers'
-  audits, its logic file in its own directory, named after the problem type the record states),
+- every record, read from its file in the share as that file is hashed, names exactly the files
+  such a library writes (its record, its audit, its helpers' audits, its logic file in its own
+  directory, named after the problem type the record states),
   serializes to its record file, states the sha256 its logic file and helper audits have, is of the
   library the merge's own plan has at that number, and states the settings that plan gave its
   worker (architecture, search, pins and attachments, form, MX plan);

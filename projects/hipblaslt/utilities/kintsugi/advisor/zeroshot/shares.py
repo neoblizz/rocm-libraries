@@ -12,14 +12,17 @@ libraries are staged under ``tree/<the job's own name>/``, so every check that r
 names on the way up from a file sees the job's name where a plain build has it, and its
 records name the paths the files will have in JOB (``driver._worker`` with a stage). When
 everything of the share has ended it writes one file last, whole and exclusively,
-``outcome.json``: the digest of the plan, each library's record with the sha256 of every
-file it wrote, every file the share's directory holds then, with its sha256, and what the
-host is (``fingerprint``). A share without that file is not complete.
+``outcome.json``: the digest of the plan, the libraries of the share by their numbers in it,
+every file the share's directory holds then, with its sha256, and what the host is
+(``fingerprint``). The outcome holds no record: each library's record, as its worker
+returned it, is a file of the share (``records/<number>.json``), so an outcome is a few
+hundred bytes for each library. A share without that file is not complete.
 
 ``driver --out JOB --merge-shares N`` plans the job itself, takes for every share its first
 complete attempt that it can take, and creates nothing before every share is checked whole.
 It trusts no summary a share states of itself: the directory must hold exactly the files
-the outcome lists, with those bytes; every record must be the record file, be of the task
+the outcome lists, with those bytes; every record, read from its file as it is hashed, must
+be the record file its library wrote, be of the task
 the merge's own plan has there and state the settings that plan gave its worker; every
 audit is parsed from the bytes that were hashed, the session's too, and what the job says
 of a share's session is derived from them. It then makes JOB, in one exclusive step (a JOB
@@ -50,7 +53,9 @@ SUFFIX = ".shares"  # JOB.shares holds the shares of JOB
 OUTCOME = "outcome.json"  # the last file of a share: without it the share is not complete
 AUDIT = "library-free-audit.json"  # the session audit of the process that built a share
 TREE = "tree"  # a share's files, under the job's own name and the names they have in it
-MOST = 1 << 28  # bytes of an outcome, and of a file of a library
+RECORDS = "records"  # each library's record as its worker returned it, by its plan number
+MOST = 1 << 28  # bytes of a file of a share
+MOST_OUTCOME = 1 << 24  # bytes of an outcome: it lists files, and holds none
 # No link is followed, and what is not a regular file (a pipe) is opened without waiting.
 _READ = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
 _INTO = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_DIRECTORY", 0)
@@ -149,11 +154,13 @@ def _compiler():
     return {"name": os.path.basename(path), "sha256": sha256_file(path)}
 
 
-def _hip():
-    """The HIP build version the generator selects kernel settings by."""
-    from tensilelite.Toolchain.Component import get_rocm_version
+def _hip(arch):
+    """The HIP build version the generator selects kernel settings by, as the assembler it
+    builds the kernels of ``arch`` with states it."""
+    from tensilelite.Kintsugi.logic_loader import _toolchain
 
-    return ".".join(str(part) for part in get_rocm_version())
+    assembler, _ = _toolchain(arch)
+    return ".".join(str(part) for part in assembler.rocm_version)
 
 
 def _scorer_executable():
@@ -243,7 +250,7 @@ def fingerprint(arch):
     found = {
         "toolchain": toolchain if toolchain.get("status") == "ok" else None,
         "compiler": part(_compiler),
-        "hip": part(_hip),
+        "hip": part(_hip, arch),
         "generator": part(coverage.generator_digest),
         "resources": part(_resources),
         "sources": part(coverage.source_digest),
@@ -301,12 +308,20 @@ def _sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def _plain(value):
+    """``value`` with its tuples as lists and its mappings as sorted pairs, keys of any kind."""
+    if isinstance(value, (list, tuple)):
+        return [_plain(item) for item in value]
+    if isinstance(value, dict):
+        pairs = ([repr(key), _plain(item)] for key, item in value.items())
+        return sorted(pairs, key=lambda pair: pair[0])
+    return value
+
+
 def _same(first, second):
-    """Whether two values are one in JSON: a tuple and a list of the same items are."""
-    try:
-        return json.dumps(first, sort_keys=True) == json.dumps(second, sort_keys=True)
-    except (TypeError, ValueError):
-        return False
+    """Whether two values are one but for what a record file cannot tell apart: a tuple
+    and a list of the same items."""
+    return _plain(first) == _plain(second)
 
 
 def _object(pairs):
@@ -683,25 +698,33 @@ class Share(_Plan):
         merge reads the audit itself. ShareError, and no outcome, if a file of a library is
         not what its worker reported, if the directory holds a logic file, a record or an
         audit no library reported (a worker died, or failed after it wrote one: the freeze
-        of a job refuses such a file), anything that is no regular file, or more than a
-        merge reads. Returns ``{share, shares, nonce, directory, outcome_sha256, libraries,
+        of a job refuses such a file), anything that is no regular file, a file of more
+        than ``MOST`` bytes, or if the outcome itself would be larger than a merge reads
+        (``MOST_OUTCOME``). Returns ``{share, shares, nonce, directory, outcome_sha256, libraries,
         failed}``."""
         from ...schema import atomic_write
         from . import coverage
 
         if self.records is None:
             raise ShareError("the share was not built")
+        # Each record as its worker returned it (a tuple stays a tuple), in a file of its
+        # own: the outcome names it, and a merge reads it from there.
+        libraries = []
         try:
-            libraries = [
-                {
-                    "task": number,
-                    "type": record.get("type"),
-                    "layout": record.get("layout"),
-                    "record": coverage._encode(record),
-                }
-                for number, record in self.records
-            ]
-        except TypeError as error:
+            (self.root / RECORDS).mkdir(exist_ok=True)
+            for number, record in self.records:
+                name = f"{RECORDS}/{number}.json"
+                text = json.dumps(coverage._encode(record), separators=(",", ":"))
+                (self.root / name).write_bytes(text.encode())
+                libraries.append(
+                    {
+                        "task": number,
+                        "type": record.get("type"),
+                        "layout": record.get("layout"),
+                        "record": name,
+                    }
+                )
+        except (TypeError, ValueError) as error:
             raise ShareError(f"a record of the share cannot be written: {error}") from None
         # Everything the directory holds now, the libraries' own files marked: the merge
         # takes the share only as it is at this moment.
@@ -742,10 +765,10 @@ class Share(_Plan):
             "session": session,
         }
         data = (json.dumps(document, indent=1, default=str) + "\n").encode()
-        if len(data) > MOST:
+        if len(data) > MOST_OUTCOME:
             raise ShareError(
                 f"the outcome of the share would hold {len(data)} bytes, more than the "
-                f"{MOST} a merge reads: build the job in more shares"
+                f"{MOST_OUTCOME} a merge reads: build the job in more shares"
             )
         atomic_write(self.root / OUTCOME, data, overwrite=False)
         return {
@@ -789,7 +812,7 @@ class Merge(_Plan):
             os.close(_into(*place))
         except OSError:
             raise ShareError("it is no directory of its own (a link, or a file)") from None
-        data = _staged(place, OUTCOME)
+        data = _staged(place, OUTCOME, MOST_OUTCOME)
         try:
             outcome = json.loads(data, object_pairs_hook=_object)
         except ValueError as error:
@@ -822,13 +845,34 @@ class Merge(_Plan):
             raise ShareError("its outcome does not list the files of the share")
         libraries = outcome.get("libraries")
         if type(libraries) is not list or [
-            entry.get("task") if type(entry) is dict else None for entry in libraries
-        ] != self.dealt(share):
+            (entry.get("task"), entry.get("record")) if type(entry) is dict else None
+            for entry in libraries
+        ] != [(number, f"{RECORDS}/{number}.json") for number in self.dealt(share)]:
             raise ShareError("its outcome does not hold exactly the libraries of its share")
-        inside, found, audits = f"{TREE}/{self.job.name}/", [], {}
-        for entry in libraries:
-            number = entry["task"]
-            record = coverage._decode(entry.get("record"))
+        # The directory holds exactly what the outcome lists, with those bytes: what was
+        # there when the share ended, and nothing that came, went or changed since. A
+        # second name of the outcome itself (its writer was killed before it removed the
+        # name it wrote under) is the outcome. Records and audits are kept as they are
+        # hashed: what is checked below is what was read here.
+        there = _held(place)
+        itself = there.pop(OUTCOME, None)
+        there = {name for name, inode in there.items() if inode != itself}
+        inside, found, audits, kept = f"{TREE}/{self.job.name}/", [], {}, {}
+        for name in sorted(there | files.keys()):
+            if name not in files:
+                raise ShareError(f"{name} is in the share, and its outcome does not list it")
+            if name not in there:
+                raise ShareError(f"{name} is listed in its outcome and is not in the share")
+            content = _staged(place, name)
+            if _sha256(content) != files[name]["sha256"]:
+                raise ShareError(f"{name} is not the bytes its outcome states")
+            if name == AUDIT or name.startswith((f"{RECORDS}/", f"{inside}audit/")):
+                kept[name] = content
+        for number in self.dealt(share):
+            try:
+                record = coverage._decode(json.loads(kept.pop(f"{RECORDS}/{number}.json")))
+            except (KeyError, ValueError):
+                raise ShareError(f"the record of its library {number} cannot be read") from None
             label, layout = self.tasks[number]
             case = (
                 (record.get("mx") or {}).get("case")
@@ -877,24 +921,6 @@ class Merge(_Plan):
                     f"{name} is in the share and no record of it names it: the freeze of a "
                     "job refuses such a file"
                 )
-        # The directory holds exactly what the outcome lists, with those bytes: what was
-        # there when the share ended, and nothing that came, went or changed since. A
-        # second name of the outcome itself (its writer was killed before it removed the
-        # name it wrote under) is the outcome.
-        there = _held(place)
-        itself = there.pop(OUTCOME, None)
-        there = {name for name, inode in there.items() if inode != itself}
-        kept = {}
-        for name in sorted(there | files.keys()):
-            if name not in files:
-                raise ShareError(f"{name} is in the share, and its outcome does not list it")
-            if name not in there:
-                raise ShareError(f"{name} is listed in its outcome and is not in the share")
-            content = _staged(place, name)
-            if _sha256(content) != files[name]["sha256"]:
-                raise ShareError(f"{name} is not the bytes its outcome states")
-            if name == AUDIT or name in audits:
-                kept[name] = content
         # Each library's audit is the audit of the process its record names, and is clean
         # where the record says so.
         for name, (library, said) in sorted(audits.items()):
