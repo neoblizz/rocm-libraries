@@ -1,0 +1,301 @@
+# Copyright Advanced Micro Devices, Inc., or its affiliates.
+# SPDX-License-Identifier: MIT
+
+"""A type served in another layout than NN: its matrix row says how it is served, to the
+request preview, the build, the form probes and the cache. The verdicts have the shapes the
+probes return; CPU fakes only."""
+
+import pytest
+from kintsugi.advisor.zeroshot import axes, coverage, shapes
+
+from . import zeroshot_fakes as fakes
+
+ARCH = "gfx1201"
+LAYOUTS = coverage.LAYOUTS
+BF16, FP16, FP32 = "bf16->bf16/f32", "f16->f16/f32", "f32->f32/f32"
+TABLE = {
+    label: {
+        "key": [char, char, char, "S"],
+        "fields": dict(DataType=char, DestDataType=char, ComputeDataType="S"),
+    }
+    for label, char in ((BF16, "B"), (FP16, "H"), (FP32, "S"))
+}
+OWN, OTHER = [16, 16, 32, 1], [32, 32, 16, 1]  # matrix instructions
+# What a row sets beside the details of the verdict it is made from.
+SUMMARY = ("layout", "status", "served", "reason", "layouts")
+SEVERITY = ("error", "inconclusive", "gap", "served", "excluded")  # most severe first
+EVERY = {"description": "library", "arch": ARCH, "all_types": True}
+
+
+def verdict(label, layout, status, reason, **extra):
+    """A verdict as ``coverage.probe`` and ``mx.base_probe`` return one."""
+    found = {"type": label, "layout": layout, "key": TABLE[label]["key"]}
+    return dict(found, status=status, served=status == "served", reason=reason, **extra)
+
+
+def kernel(layout, instruction):
+    """What a probe records of the kernel it would synthesize in ``layout``."""
+    return dict(
+        problem_type=f"Cijk_{layout}",
+        epilogue=True,
+        notes=[],
+        seeding={"mode": "mi" if instruction else "mac", "matrix_instruction": instruction},
+        legal_matrix_instruction=instruction,
+    )
+
+
+def mi(label, layout):
+    return verdict(label, layout, "served", "", origami_scoreable=True, **kernel(layout, OWN))
+
+
+def mac(label, layout):
+    why = "no matrix instruction that Origami models for this type; MAC kernels"
+    return verdict(label, layout, "served", why, origami_scoreable=False, **kernel(layout, None))
+
+
+def inherited(nn, layout):
+    """NN's verdict for another layout, as ``coverage._same_kernel`` hands it out."""
+    return dict(nn, layout=layout, reason=nn["reason"] or f"NN's {OWN} assembles in {layout}")
+
+
+# A layout that is not served, by the verdict a probe gives it.
+NOT_SERVED = {
+    # mx.base_probe: the generator rules this layout out, and not the others
+    "excluded": lambda label, layout: verdict(
+        label, layout, "excluded", f"no kernel in {layout}", api="", stage="generation"
+    ),
+    # coverage.probe: a kernel assembles and synthesis fails
+    "gap": lambda label, layout: verdict(
+        label, layout, "gap", f"not synthesized in {layout}", legal_matrix_instruction=OTHER
+    ),
+    # ... or takes an instruction that does not assemble: the gap carries what it tried
+    "gap with a kernel": lambda label, layout: verdict(
+        label, layout, "gap", f"{OTHER} does not assemble in {layout}", **kernel(layout, OTHER)
+    ),
+    "inconclusive": lambda label, layout: verdict(
+        label,
+        layout,
+        "inconclusive",
+        f"nothing assembled in {layout}",
+        refusals={str(OTHER): ("inconclusive", "?")},
+    ),
+    "error": lambda label, layout: verdict(
+        label, layout, "error", "toolchain: the assembler could not run"
+    ),
+}
+
+
+def outside_nn(label, kind, served):
+    """The verdicts of a type that is not served in NN and NT, and is in TN and TT."""
+    other = NOT_SERVED[kind]
+    return {
+        "NN": other(label, "NN"),
+        "NT": other(label, "NT"),
+        "TN": served(label, "TN"),
+        "TT": served(label, "TT"),
+    }
+
+
+def layout_verdicts(verdicts):
+    """What a row keeps of each layout."""
+    return {
+        layout: {key: v[key] for key in ("status", "reason", "origami_scoreable") if key in v}
+        for layout, v in verdicts.items()
+    }
+
+
+# --- the row ---------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("served", [mi, mac])
+@pytest.mark.parametrize("kind", NOT_SERVED)
+def test_a_row_served_outside_nn_has_the_details_of_its_first_served_layout(kind, served):
+    verdicts = outside_nn(FP16, kind, served)
+    nn, first = verdicts["NN"], verdicts["TN"]
+    row = coverage._row(FP16, verdicts)
+    # The summary of any row: the most severe status with its first reason, served by any layout.
+    worst = first if kind == "excluded" else nn
+    assert (row["status"], row["reason"]) == (worst["status"], worst["reason"])
+    assert row["served"] is True and row["layout"] is None
+    assert row["layouts"] == layout_verdicts(verdicts)
+    # How the type is served: every detail is TN's, none is NN's.
+    assert row.get("origami_scoreable") is first["origami_scoreable"]
+    assert row.get("seeding") == first["seeding"]
+    details = {key: value for key, value in row.items() if key not in SUMMARY}
+    assert details == {key: value for key, value in first.items() if key not in SUMMARY}
+
+
+def _nn_everywhere():
+    nn = mi(BF16, "NN")
+    return {"NN": nn, **{layout: inherited(nn, layout) for layout in LAYOUTS[1:]}}
+
+
+def _excluded_everywhere():
+    refusals = {str(OTHER): ("isa", "invalid instruction"), "MAC": ("tensilelite", "no")}
+    nn = verdict(BF16, "NN", "excluded", "a rule", refusals=refusals, layout_independent=True)
+    return {"NN": nn, **{layout: dict(nn, layout=layout) for layout in LAYOUTS[1:]}}
+
+
+UNCHANGED = {
+    "NN's kernel in every layout": _nn_everywhere,
+    "served in NN alone": lambda: {
+        "NN": mi(BF16, "NN"),
+        **{layout: NOT_SERVED["gap"](BF16, layout) for layout in LAYOUTS[1:]},
+    },
+    "another kernel outside NN": lambda: {
+        "NN": mac(BF16, "NN"),
+        "NT": mi(BF16, "NT"),
+        "TN": NOT_SERVED["error"](BF16, "TN"),
+        "TT": NOT_SERVED["excluded"](BF16, "TT"),
+    },
+    "excluded in every layout": _excluded_everywhere,
+    "served in no layout": lambda: {
+        "NN": NOT_SERVED["gap with a kernel"](BF16, "NN"),
+        "NT": NOT_SERVED["inconclusive"](BF16, "NT"),
+        "TN": NOT_SERVED["gap"](BF16, "TN"),
+        "TT": NOT_SERVED["excluded"](BF16, "TT"),
+    },
+}
+
+
+@pytest.mark.parametrize("case", UNCHANGED)
+def test_a_row_served_in_nn_or_in_no_layout_is_nn_s_verdict_with_the_summary(case):
+    verdicts = UNCHANGED[case]()
+    statuses = [v["status"] for v in verdicts.values()]
+    status = min(statuses, key=SEVERITY.index)
+    expected = dict(
+        verdicts["NN"],
+        layout=None,
+        status=status,
+        served="served" in statuses,
+        reason=next(v["reason"] for v in verdicts.values() if v["status"] == status),
+        layouts=layout_verdicts(verdicts),
+    )
+    row = coverage._row(BF16, verdicts)
+    assert row == expected and repr(row) == repr(expected)  # key by key, in NN's order
+
+
+# --- its readers -----------------------------------------------------------------------------
+
+
+def test_the_forms_of_a_type_served_outside_nn_are_tried_with_its_served_instruction(monkeypatch):
+    tried = []
+
+    def variant(arch, row, form, layout, instruction, fixed_kernel=False):
+        tried.append((row["type"], layout, instruction))
+        return "scoped", "legal", None
+
+    monkeypatch.setattr(coverage, "_variant", variant)
+    form = axes.Form("UseScaleCD", "scale", {"UseScaleCD": True})
+    for label, served, instruction in ((FP16, mi, OWN), (FP32, mac, None)):
+        # NN's gap names an instruction that does not assemble: not the one the type is served with.
+        row = coverage._row(label, outside_nn(label, "gap with a kernel", served))
+        forms = {layout: [form] for layout, v in row["layouts"].items() if v["status"] == "served"}
+        found = coverage._variants_of(ARCH, row, forms, evidence=False)
+        assert [entry["layouts"] for entry in found] == [{"TN": "scoped", "TT": "scoped"}]
+        assert tried == [(label, "TN", instruction), (label, "TT", instruction)]
+        tried.clear()
+
+
+@pytest.mark.parametrize("kind", NOT_SERVED)
+def test_discovery_gives_a_row_served_outside_nn_and_the_cache_returns_it(
+    tmp_path, monkeypatch, kind
+):
+    verdicts, probes = outside_nn(FP16, kind, mi), []
+
+    def probe(arch, label, layout="NN"):
+        probes.append(layout)
+        return verdicts[layout]
+
+    monkeypatch.setattr(coverage, "candidates", lambda: {FP16: TABLE[FP16]})
+    monkeypatch.setattr(coverage, "preflight", lambda arch: None)
+    monkeypatch.setattr(coverage, "probe", probe)
+    for part in ("toolchain", "generator", "source", "scorer", "profile"):
+        monkeypatch.setattr(coverage, f"{part}_digest", lambda *arch: "digest")
+    monkeypatch.setattr(coverage, "_MATRIX", {})
+    monkeypatch.setattr(coverage, "CACHE_DIR", None)
+    monkeypatch.setattr(coverage, "_CACHE_DIR_SET", False)
+    coverage.set_cache_dir(tmp_path / "cache")
+    first = coverage.matrix(ARCH)
+    assert first == [coverage._row(FP16, verdicts)] and probes == list(LAYOUTS)
+    assert first[0].get("origami_scoreable") is True
+    assert first[0].get("seeding") == verdicts["TN"]["seeding"]
+    monkeypatch.setattr(coverage, "_MATRIX", {})
+    again = coverage.matrix(ARCH)
+    assert again == first and repr(again) == repr(first)  # tuples and key order survive
+    # A hit: one record, and no probe ran again.
+    assert len(list((tmp_path / "cache").glob("matrix-*.json"))) == 1 and probes == list(LAYOUTS)
+
+
+# --- the request preview and the build -------------------------------------------------------
+
+
+def matrix_verdicts():
+    """BF16 is served in every layout; FP16 and FP32 in TN and TT only, FP32 by MAC kernels."""
+    return {
+        BF16: _nn_everywhere(),
+        FP16: outside_nn(FP16, "excluded", mi),
+        FP32: outside_nn(FP32, "gap", mac),
+    }
+
+
+@pytest.fixture
+def server(tmp_path, monkeypatch):
+    """A library-free server under a session guard and on the fake pool; its matrix holds the
+    rows of ``matrix_verdicts``."""
+    fakes.install(monkeypatch, labels=TABLE, arch=ARCH)
+    monkeypatch.setattr(coverage, "candidates", lambda: TABLE)
+    rows = [coverage._row(label, found) for label, found in matrix_verdicts().items()]
+    monkeypatch.setattr(coverage, "_MATRIX", {ARCH: rows})
+    domain = shapes.domain
+
+    def sampled(arch, label, **options):
+        # A request asks by label; a worker asks by types and keeps its own domain.
+        if isinstance(label, str):
+            return {"box": {"batch": [1, 16]}}
+        return domain(arch, label, **options)
+
+    monkeypatch.setattr(shapes, "domain", sampled)
+    with fakes.session(tmp_path):
+        yield fakes.server(tmp_path)
+
+
+def _parse(server, **arguments):
+    return server.handlers.call("kintsugi_parse_request", dict(arguments, mode="library"))
+
+
+def _build(server, **arguments):
+    return server.handlers.call("kintsugi_build_library", dict(arguments, wait_seconds=60))
+
+
+def test_the_preview_answers_for_types_served_outside_nn(server):
+    parsed = _parse(server, **EVERY)
+    assert parsed["ready"] and parsed["next_tool"] == "kintsugi_build_library", parsed
+    types = parsed["data_types"]
+    assert types["served"] == [BF16, FP16, FP32] and types["not_served"] == []
+    assert types["origami_unscoreable"] == [FP32]  # its served layouts take MAC kernels
+    assert parsed["effective_request"]["types"] == [BF16, FP16, FP32]
+    for stated, label, unscoreable in (("fp16", FP16, []), ("fp32", FP32, [FP32])):
+        one = _parse(server, description="library", arch=ARCH, a_type=stated)
+        assert one["ready"] and one["data_types"]["served"] == [label], one
+        assert one["data_types"]["origami_unscoreable"] == unscoreable
+
+
+def test_the_build_writes_the_served_layouts_of_types_served_outside_nn(server):
+    def built(**arguments):
+        job = _build(server, **arguments)
+        assert job["state"] == "succeeded", job
+        libraries = job["result"]["libraries"]
+        assert all(library["outcome"] == "accepted" for library in libraries), libraries
+        return job["result"], [(library["type"], library["layout"]) for library in libraries]
+
+    result, pairs = built(**EVERY)
+    assert pairs == [
+        (label, layout)
+        for label, found in matrix_verdicts().items()
+        for layout, v in found.items()
+        if v["served"]
+    ]
+    assert len(pairs) == 8 and result["effective_request"]["types"] == [BF16, FP16, FP32]
+    _, pairs = built(description="library", arch=ARCH, a_type="fp16")
+    assert pairs == [(FP16, "TN"), (FP16, "TT")]
