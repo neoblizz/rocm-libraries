@@ -50,6 +50,11 @@ PERSISTENT = 3
 # The parameters of a request that say how a buffer was turned off.
 BUFFER_KEYS = (*BUFFERS, "PrefetchGlobalRead", "GlobalSplitU", "StreamK")
 KEPT_ON = "asked for it off, TensileLite derives the kernel with it on"
+# What a kernel with each buffer checks of a size: in words, and the predicate.
+OFFSETS = {
+    "BufferLoad": ("the load of A or B", "BufferLoadOffsetLimitCheck"),
+    "BufferStore": ("the store of D", "BufferStoreOffsetLimitCheck"),
+}
 SOURCE = (
     "TensileLite's generator, asked through the library's oracle with its pins "
     "(advisor/zeroshot/floor.py)"
@@ -483,24 +488,16 @@ def no_kernel(floor):
         f"DepthU {kernel['DepthU']} with macro tile {kernel['MacroTile0']} x {kernel['MacroTile1']}"
         for kernel in kernels
     )
-    if kernels[0]["BufferLoad"]:
+    # One condition, as the domain applies it: each floor kernel may fail another check.
+    checks = [(name, OFFSETS[name]) for name in BUFFERS if kernels[0][name]]
+    if checks:
         out.append(
             {
-                "sizes": "A or B beyond the 32-bit buffer load offsets of every floor kernel "
-                f"({loops})",
-                "rule": "BufferLoadOffsetLimitCheck",
-                "why": _words(evidence["BufferLoad"]),
-                "api": "accepted",
-            }
-        )
-    if kernels[0]["BufferStore"]:
-        tiles = ", ".join(str(tile) for tile in sorted({k["MacroTile1"] for k in kernels}))
-        out.append(
-            {
-                "sizes": "D beyond the 32-bit buffer store offset of every floor kernel "
-                f"(MacroTile1 {tiles})",
-                "rule": "BufferStoreOffsetLimitCheck",
-                "why": _words(evidence["BufferStore"]),
+                "sizes": "every floor kernel fails a 32-bit buffer offset check ("
+                + " or ".join(what for _, (what, _) in checks)
+                + f"); the floor kernels: {loops}",
+                "rule": " or ".join(rule for _, (_, rule) in checks),
+                "why": "; ".join(_words(evidence[name]) for name, _ in checks),
                 "api": "accepted",
             }
         )

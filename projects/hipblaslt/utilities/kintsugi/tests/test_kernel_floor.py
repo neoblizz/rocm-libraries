@@ -190,10 +190,17 @@ def test_a_size_is_outside_only_when_every_floor_kernel_refuses_it():
     )
     sample = shapes.sobol(256, 5, domain) + shapes.boundary_strata(5, 8, domain)
     assert all(shapes.no_kernel_reason(s, found) is None for s in sample)
-    assert found["no_kernel"][0]["sizes"] == (
-        "A or B beyond the 32-bit buffer load offsets of every floor kernel (DepthU 128 with "
-        "macro tile 16 x 32; DepthU 128 with macro tile 32 x 16)"
-    )
+    # The list states that one condition: each floor kernel may fail another check.
+    assert found["no_kernel"] == [
+        {
+            "sizes": "every floor kernel fails a 32-bit buffer offset check (the load of A or "
+            "B or the store of D); the floor kernels: DepthU 128 with macro tile 16 x 32; "
+            "DepthU 128 with macro tile 32 x 16",
+            "rule": "BufferLoadOffsetLimitCheck or BufferStoreOffsetLimitCheck",
+            "why": f"{NO_FLAT_LOADS}; {NO_FLAT_STORES}",
+            "api": "accepted",
+        }
+    ]
 
 
 def test_a_recorded_floor_decides_from_its_json_alone():
@@ -314,25 +321,20 @@ def test_the_sizes_left_out_are_listed_with_the_generators_words():
             "api": "accepted",
         },
         {
-            "sizes": "A or B beyond the 32-bit buffer load offsets of every floor kernel "
-            "(DepthU 128 with macro tile 16 x 32)",
-            "rule": "BufferLoadOffsetLimitCheck",
-            "why": NO_FLAT_LOADS,
-            "api": "accepted",
-        },
-        {
-            "sizes": "D beyond the 32-bit buffer store offset of every floor kernel "
-            "(MacroTile1 32)",
-            "rule": "BufferStoreOffsetLimitCheck",
-            "why": NO_FLAT_STORES,
+            "sizes": "every floor kernel fails a 32-bit buffer offset check (the load of A or "
+            "B or the store of D); the floor kernels: DepthU 128 with macro tile 16 x 32",
+            "rule": "BufferLoadOffsetLimitCheck or BufferStoreOffsetLimitCheck",
+            "why": f"{NO_FLAT_LOADS}; {NO_FLAT_STORES}",
             "api": "accepted",
         },
     ]
-    flat = _floor({B: 1, "BufferLoad": False})
-    assert [item["rule"] for item in flat["no_kernel"]] == ["BufferStoreOffsetLimitCheck"]
+    (flat,) = _floor({B: 1, "BufferLoad": False})["no_kernel"]
+    assert flat["rule"] == "BufferStoreOffsetLimitCheck" and flat["why"] == NO_FLAT_STORES
+    assert flat["sizes"].startswith("every floor kernel fails a 32-bit buffer offset check (the")
+    assert "(the store of D);" in flat["sizes"]
     # A request TensileLite answers with the buffer on has no refusal to quote.
     kept = _floor(BufferStore={"refused": {}, "kept_on": 6})
-    assert kept["no_kernel"][-1]["why"] == floor.KEPT_ON
+    assert kept["no_kernel"][-1]["why"] == f"{NO_FLAT_LOADS}; {floor.KEPT_ON}"
 
 
 # --- asking the generator ---------------------------------------------------------------------
@@ -476,11 +478,10 @@ def test_the_floor_is_what_the_generator_derives_and_says():
     assert {r.get("pgr") for r in generator.asked if r.get("BufferLoad") is False} == {0, 1, 2}
     assert [item["rule"] for item in found["no_kernel"]] == [
         "LeadingFree1SizesGreaterOrEqual 2",
-        "BufferLoadOffsetLimitCheck",
-        "BufferStoreOffsetLimitCheck",
+        "BufferLoadOffsetLimitCheck or BufferStoreOffsetLimitCheck",
     ]
     assert found["no_kernel"][0]["why"] == HALF_BYTE
-    assert found["no_kernel"][2]["why"] == floor.KEPT_ON
+    assert found["no_kernel"][1]["why"] == f"{NO_FLAT_LOADS}; {floor.KEPT_ON}"
     assert json.loads(json.dumps(found)) == found
     # Asked again, the generator is asked the same and the floor is the same.
     again = Generator()
@@ -911,8 +912,7 @@ def test_an_8_bit_operand_is_read_one_element_at_a_time(ready):
     # transposed, so its read bounds no size and the floor says nothing of it.
     assert all(kernel[A] == 1 and B not in kernel for kernel in found["kernels"])
     assert [item["rule"] for item in found["no_kernel"]] == [
-        "BufferLoadOffsetLimitCheck",
-        "BufferStoreOffsetLimitCheck",
+        "BufferLoadOffsetLimitCheck or BufferStoreOffsetLimitCheck"
     ]
     search.make_sizes()
     assert [search.domain["box"][axis][0] for axis in shapes.AXES] == [1, 1, 1, 1]

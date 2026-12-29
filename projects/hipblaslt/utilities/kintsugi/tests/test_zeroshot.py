@@ -370,20 +370,13 @@ def test_a_small_synthesis_is_library_free_and_loads(tmp_path, monkeypatch):
     ]
     assert floor["no_kernel"] == [
         {
-            "sizes": "A or B beyond the 32-bit buffer load offsets of every floor kernel "
-            "(DepthU 16 with macro tile 16 x 16)",
-            "rule": "BufferLoadOffsetLimitCheck",
-            "why": "BufferLoad=0 does not support UseBias due to no suppress no load.",
+            "sizes": "every floor kernel fails a 32-bit buffer offset check (the load of A or "
+            "B or the store of D); the floor kernels: DepthU 16 with macro tile 16 x 16",
+            "rule": "BufferLoadOffsetLimitCheck or BufferStoreOffsetLimitCheck",
+            "why": "BufferLoad=0 does not support UseBias due to no suppress no load.; "
+            "GlobalSplitU requires BufferStore (flat store workspace addressing not supported)",
             "api": "accepted",
-        },
-        {
-            "sizes": "D beyond the 32-bit buffer store offset of every floor kernel "
-            "(MacroTile1 16)",
-            "rule": "BufferStoreOffsetLimitCheck",
-            "why": "GlobalSplitU requires BufferStore (flat store workspace addressing not "
-            "supported)",
-            "api": "accepted",
-        },
+        }
     ]
     assert domain == shapes.domain("gfx1201", "f16->f16/f32", floor=floor)
     assert record["certificate"]["floor_breaches"] == []
