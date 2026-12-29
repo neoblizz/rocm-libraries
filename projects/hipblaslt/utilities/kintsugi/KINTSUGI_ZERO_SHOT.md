@@ -1489,11 +1489,13 @@ record in the freeze, or a record without its sizes, has an unknown history. The
 refuses, because no size can be shown independent of that search.
 
 `sizes.json` holds two samples, each case tagged. A `fresh` case is independent: no search of
-the job scored it. A `known_failing` case is a diagnostic: a size above the limit the library's last round
-recorded and did not train on, listed only when it lies inside the caps. A size above the limit is never a
+the job scored it. A `known_failing` case is a diagnostic: a size the library's last round reported
+above the throughput-loss limit, without a kernel or without a model score, and that the search did
+not train on, listed only when it lies inside the caps. A known failing size is never a
 fresh case, and the evaluation summarizes the two samples apart. The
-`kintsugi.challenge-manifest/4` manifest counts both per pair (`pairs`, `samples`) and reports
-how many sizes above the limit were recorded and kept (`known_failing_sizes`). Its `strata` entry reports, for every
+`kintsugi.challenge-manifest/4` manifest counts both samples per pair (`pairs`) and over all pairs
+(`samples`), and reports per pair how many known failing sizes were recorded and kept
+(`known_failing_sizes`). Its `strata` entry reports, for every
 pair and stratum, the fresh draws requested and made, those dropped as duplicates or reserved,
 those kept, and the reason for a stratum the domain or a cap makes infeasible. With the default
 caps `large_m_n`, `large_m_k` and `large_n_k` are infeasible, because one operand alone has more
@@ -2087,7 +2089,7 @@ For round r = 0 … `extra_rounds` (default 4, so at most 5 rounds):
    - any size above the limit in the worst-case search;
    - missing model scores: train, unseen and worst-case sizes a shortlisted kernel admits but no
      admitted kernel has a finite score for (`missing_scores` per round, with `missing_scores_by_split`).
-     They are reported apart from the uncovered sizes. Worst-case sizes above the limit are recorded per sample as
+     They are reported apart from the uncovered sizes. Worst-case sizes above the limit are counted per sample in
      `sizes_above_limit_by_sample` (`dense`, `local`).
 
    After the rounds, two checks of the size domain's floor (§3.4) fail the selection check with a
@@ -2951,7 +2953,8 @@ Omitted (`None`, `{}`, empty lists), the build is unchanged.
   keys, pins or patterns, a pin that is not an integer in its allowed set, an `epilogue` that is
   neither `"shipped"` nor a list of names, and `BiasDataTypeList` without `UseBias`.
 
-**Required kernel parameters.** `StreamK`, with TensileLite's `ValidParameters` values {0, 3, 4, 5}, and
+**Required kernel parameters (fixed before derivation).** `StreamK`, with TensileLite's
+`ValidParameters` values {0, 3, 4, 5}, and
 `UseDualFMAC` with {0, 1} (`genes.PINNABLE`; a test pins both to the registry). `UseDualFMAC = 0` builds
 a library without the dual-issue form: with the same seed it holds the same kernels as the default
 build (§3.3), which is the pair to time against each other.
@@ -2965,7 +2968,7 @@ build (§3.3), which is the pair to time against each other.
 - A type with no legal pinned starting kernel **fails**, with the pin named in the reason; the job lists it in
   `required_settings.unmet`. A pin is never dropped.
 
-**Required epilogue features.** The patterns are `Activation` (sets `Activation` and
+**Required epilogue features (attached after selection).** The patterns are `Activation` (sets `Activation` and
 `ActivationType`), `UseBias`, `BiasDataTypeList` (needs `UseBias`), `UseScaleAlphaVec`, `UseScaleAB`
 and `UseScaleCD`; `"shipped"` means all of them.
 
