@@ -538,6 +538,62 @@ def test_a_least_size_above_two_draws_its_primes_past_the_common_ceiling():
     assert min(n for _, n, _, _ in primes) >= 37 and max(n for _, n, _, _ in primes) > 61
 
 
+def test_primes_beside_a_least_size_above_two_are_drawn_to_fit_together(monkeypatch):
+    """Two 4-bit operands, both least reads 4, 256 KiB and a product cap of 65,536. M and N
+    alone reach thousands and K the common ceiling of 228: drawn apart, hardly a triple fits
+    the cap. Drawn one after another, each within what the others leave, every proposal
+    does, so the stratum is drawn whenever its least triple (5, 5, 2) fits."""
+    types = _types("F4", "F4")
+    floored = _domain(_floor({A: 4, B: 4}, types=types), types=types, budget=256 << 10)
+    domain = shapes.capped(floored, max_mnk=65536)
+    assert [domain["box"][axis][0] for axis in shapes.AXES] == [4, 4, 1, 1]
+    proposed, real = [], shapes.outside_reason
+
+    def judged(shape, found):
+        if shape.get("stratum") == "prime":
+            proposed.append((shapes.key(shape), real(shape, found)))
+        return real(shape, found)
+
+    excluded = {}
+    with monkeypatch.context() as patch:
+        patch.setattr(shapes, "outside_reason", judged)
+        primes = _primes(domain, excluded)
+    # None of the proposals is thrown away: the first 32 are the stratum.
+    assert len(proposed) == 32 and not any(reason for _, reason in proposed)
+    assert "prime" not in excluded and primes == list(dict.fromkeys(size for size, _ in proposed))
+    assert len(primes) > 24 and all(m * n * k <= 65536 for m, n, k, _ in primes)
+    assert all(shapes._is_prime(value) for size in primes for value in size[:3])
+    assert min(min(m, n) for m, n, _, _ in primes) >= 5
+    # M is drawn first, up to where it ends beside the least primes of N and K; K keeps the
+    # common ceiling.
+    assert max(m for m, _, _, _ in primes) > 228 >= max(k for _, _, k, _ in primes)
+    # A cap one triple fits gives that triple; one below it names the stratum, as a stratum
+    # that runs out of proposals is named without a floor.
+    assert _primes(shapes.capped(floored, max_mnk=50), excluded) == [(5, 5, 2, 1)]
+    excluded = {}
+    assert _primes(shapes.capped(floored, max_mnk=49), excluded) == []
+    assert excluded["prime"] == "prime: only 0 of 32 proposals fit the shape domain"
+
+
+def test_a_box_that_starts_above_one_without_a_floor_draws_its_primes_as_it_did():
+    """The conditional draw is a floor's: a domain handed a box that starts above 1, with no
+    floor in it, keeps the independent ranges of its sides and their reasons."""
+    domain = shapes.capped(_domain(), max_mnk=16)
+    domain["box"]["n"][0] = 4
+    assert shapes.FLOOR not in domain
+    excluded = {}
+    sample = shapes.boundary_strata(3, 4, domain, excluded=excluded)
+    # N ranges over [4, 4] beside M and K of 2 (16 elements of product): no prime.
+    assert excluded["prime"] == "no prime in [4, 4]"
+    assert not [s for s in sample if s["stratum"] == "prime"]
+    # The same box of a domain with a floor (N of 4 or more) starts N at the prime 5.
+    floored = shapes.capped(_domain(_floor({B: 4})), max_mnk=16)
+    assert floored["box"]["n"] == domain["box"]["n"] and shapes.FLOOR in floored
+    excluded = {}
+    shapes.boundary_strata(3, 4, floored, excluded=excluded)
+    assert excluded["prime"] == "prime: only 0 of 4 proposals fit the shape domain"
+
+
 # --- a failed floor in the challenge ----------------------------------------------------------
 
 
