@@ -268,18 +268,19 @@ hand.
   fills it and builds nothing (`coverage.prepare`). It probes what the directory does not hold as a
   prepare step publishes it, under a guard with the rules of a build's session, and writes nothing while
   it probes: each record is kept in memory at the point where a build would have stored it. It publishes
-  the records once the probes have ended, the guard has refused no read, and the key, the form owners and
-  the cache settings are those the probes started under: each entry whole, with a mark (`prepared`, the
-  digest of its rows in the order they were probed). It removes nothing. It then reads each entry back as
-  a reader takes it and exits 0 only if every entry is there and equal to what was probed. Rows with a
-  tool failure are not published: a matrix with one, the form rows probed from it (they are probed in the
-  layouts it serves), form rows whose own probe the toolchain failed or whose probe process died, and a
-  type's MX cases with one. An entry that a build stored has no mark: the step probes it again and
-  replaces it. After a refused read nothing is published and what the process holds of the probes is
-  forgotten. The step runs once in a process, and only in one that holds nothing of the architecture's
-  probes, so that what it publishes is what one process probed under one key; the MX cases are probed in
-  no more processes than a build starts for them. Run it with the toolchain and the sources of the
-  builds.
+  the records once the probes have ended, the guard has refused no read, the key, the form owners and the
+  cache settings are those the probes started under, and the rows the process holds are still the ones it
+  kept or read (the forms are probed from the matrix it holds): each entry whole, with a mark
+  (`prepared`, the digest of its rows in the order they were probed), the form rows only with their
+  matrix. It removes nothing. It then reads each entry back as a reader takes it and exits 0 only if
+  every entry is there and equal to what was probed. Rows with a tool failure are not published: a matrix
+  with one, the form rows probed from it (they are probed in the layouts it serves), form rows whose own
+  probe the toolchain failed or whose probe process died, and a type's MX cases with one. An entry that a
+  build stored has no mark: the step probes it again and replaces it. After a refused read nothing is
+  published and what the process holds of the probes is forgotten. The step runs once in a process, and
+  only in one that holds nothing of the architecture's probes, so that what it publishes is what one
+  process probed under one key; the MX cases are probed in no more processes than a build starts for
+  them. Run it with the toolchain and the sources of the builds.
 - **A cache that is only read.** With `--read-only-cache`
   (`coverage.set_cache_dir(path, read_only=True)`) a build plans from a prepared cache or stops. It takes
   an entry only with the prepare step's mark and with its rows in the order they were probed, reads it
