@@ -23,6 +23,7 @@ import re
 import signal
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -35,8 +36,8 @@ from . import shard_cases as cases
 
 # JSON, see ``worker`` and ``_inject``: {"notes": directory, "die_first": [library],
 # "hold": {library: "before" | "after"}, "release": file, "cheat_first": {library: how},
-# "host": {"stale": [directory], "garble": [file, how], "unreadable": true, "manifest": "real",
-# "reads": {part: value}}}
+# "host": {"stale": {directory: "always" | "flaky"}, "garble": [file, how], "unreadable": true,
+# "crash": file, "manifest": "real", "reads": {part: value}}}
 STEER = "SHARD_FAILURE_CASES"
 MODULE = "kintsugi.tests.shard_failure_cases"
 MANIFEST = shards.manifest  # the module's own: ``cases.install`` puts the stub's in its place
@@ -50,6 +51,8 @@ PLANTED = "planted by a process that must not be believed"
 HOLD_S = 600.0  # a held library that no one releases goes on after this long
 # Exit status of ``build``: the job was built, or what the build raised.
 BUILT, CANCELLED, REFUSED, FAILED = 0, 7, 8, 9
+CRASHED = 70  # of a build that ``STEER["host"]["crash"]`` ends
+PUBLICATION = "a file of a library"  # a value of that ``crash``
 
 
 def steering():
@@ -84,6 +87,15 @@ def _hold(steer, mark, mine):
         if driver._stopped() or os.getppid() != parent or time.monotonic() > deadline:
             return
         time.sleep(0.02)
+
+
+def _marked(tree, awaited):
+    """Write the mark the stub waits for into its stage, once the stub has made the tree."""
+    deadline = time.monotonic() + harness.WAIT_S
+    while not tree.is_dir() and time.monotonic() < deadline:
+        time.sleep(0.01)
+    with contextlib.suppress(OSError):
+        (tree / ".stub-finished-{}-{}".format(*awaited)).write_text("")
 
 
 def _sha(text):
@@ -139,11 +151,11 @@ def worker(arch, label, layout, out_dir, deny, options):
 
     ``notes``: a directory that gets a note per library process started (``starts``), per
     library held (``held``) and per record returned (``ended``), and the marks of what
-    happens once. ``die_first``: libraries
-    whose first process (over all hosts) dies as the stub's ``die`` failure does, before it
-    publishes. ``hold``: libraries that wait, before synthesis or after writing every file,
-    until the file ``release`` exists. ``cheat_first``: ``{library: how}``, a record that
-    must not be believed (``_cheated``), once.
+    happens once. ``die_first``: libraries whose first process (over all hosts) dies as the
+    stub's ``die`` failure does, before it publishes. ``hold``: libraries that wait, before
+    synthesis or after writing every file, until the test releases them (``_hold``).
+    ``cheat_first``: ``{library: how}``, a record that must not be believed (``_cheated``),
+    once.
     """
     steer, name = steering(), f"{label} {layout}"
     stage = options.get("stage")
@@ -163,6 +175,10 @@ def worker(arch, label, layout, out_dir, deny, options):
     how = steer.get("hold", {}).get(name)
     if how == "before":
         _hold(steer, mark, mine)
+    if stage and (label, layout) in harness.WAITS:
+        # The stub waits for another library's mark, which no private stage ever gets.
+        awaited = harness.WAITS[label, layout]
+        threading.Thread(target=_marked, args=(Path(stage), awaited), daemon=True).start()
     record = harness.worker(arch, label, layout, out_dir, deny, options)
     cheat = steer.get("cheat_first", {}).get(name)
     if cheat and stage and _first(steer, f"cheated-{label}-{layout}"):
@@ -201,6 +217,11 @@ def ended(directory):
 def garbled(directory):
     """The attempts (``"<task>.<attempt>"``) whose claim or outcome a host garbled."""
     return [note["attempt"] for note in _notes(directory, "garble")]
+
+
+def crashed(directory):
+    """The file, by its name in the job, after whose publication a build was ended."""
+    return [note["file"] for note in _notes(directory, "crashed")]
 
 
 def unread(directory):
@@ -396,25 +417,32 @@ GARBLE = {
 }
 
 
-def _inject(patch, host, steer):
+def _inject(patch, host, steer, job=None):
     """Make this process the host ``STEER["host"]`` describes.
 
-    ``stale``: names of shard directories whose listing is empty here, as a stale one is.
+    ``stale``: ``{name: how}``, shard directories whose listing is empty here, as a stale
+    one is: ``always``, or ``flaky`` (every other time it is listed).
     ``garble``: ``[file, how]``, the first ``claim`` or ``outcome`` this process writes is not
     the document it should be, or fails (``GARBLE``). ``unreadable``: the first read of an
-    outcome by this process fails once. ``manifest: "real"``: the manifest is the one
+    outcome by this process fails once. ``crash``: this process, the build of ``job``, ends
+    at once after it linked a file into place: the file of that name in the job, or with
+    ``PUBLICATION`` the first file of a library that enters the job from a stage, in the
+    middle of that library's publication. ``manifest: "real"``: the manifest is the one
     ``shards.manifest`` computes, with fixed digests for what the stub does not have, and
     ``reads`` gives what this host reads instead of its own Python version, NumPy version,
     CPU model or package file.
     """
     if host.get("stale"):
-        plain_listdir = os.listdir
+        plain_listdir, listed = os.listdir, {}
 
         def listdir(path="."):
             if isinstance(path, (str, os.PathLike)):
                 found = Path(path)
-                if found.name in host["stale"] and found.parent.name == shards.DIRECTORY:
-                    return []
+                how = host["stale"].get(found.name)
+                if how and found.parent.name == shards.DIRECTORY:
+                    listed[found.name] = listed.get(found.name, 0) + 1
+                    if how == "always" or listed[found.name] % 2:
+                        return []
             return plain_listdir(path)
 
         patch.setattr(os, "listdir", listdir)
@@ -441,6 +469,22 @@ def _inject(patch, host, steer):
             return plain_write(path, data, overwrite=overwrite)
 
         patch.setattr(schema, "atomic_write", atomic_write)
+    if host.get("crash"):
+        plain_link, root = os.link, Path(os.path.abspath(job))
+
+        def link(source, target, **options):
+            plain_link(source, target, **options)
+            found = Path(os.path.abspath(target))
+            if root not in found.parents:
+                return
+            name = found.relative_to(root).as_posix()
+            if name == host["crash"] or (
+                host["crash"] == PUBLICATION and not name.startswith(f"{shards.DIRECTORY}/")
+            ):
+                _note(steer, "crashed-build", {"file": name})
+                os._exit(CRASHED)
+
+        patch.setattr(os, "link", link)
     if host.get("unreadable"):
         plain_open = os.open
 
@@ -496,23 +540,30 @@ def _build(patch, job, result, settings):
     (default ``LABELS``), ``types``, ``options``, ``deny`` (roots, given to the build as
     paths), ``cancel`` (the build is cancelled once this file exists) and ``shards``
     (settings of ``shards.Coordinator``; a build on one host without it). The result, or
-    what the build raised, goes to the file ``result``."""
+    what the build raised, goes to the file ``result``. With ``cli`` (arguments) the job is
+    built by the driver's command instead (``_command``)."""
     install(patch, settings.get("labels", LABELS))
-    _inject(patch, steering().get("host", {}), steering())
-    flag = settings.get("cancel")
+    _inject(patch, steering().get("host", {}), steering(), job)
+    if "cli" in settings:
+        return _command(patch, job, result, settings["cli"])
+    flag, deny = settings.get("cancel"), [Path(root) for root in settings.get("deny", [])]
+    Path(job).mkdir(parents=True, exist_ok=True)
     try:
-        found = driver.build_all(
-            harness.ARCH,
-            job,
-            workers=settings["workers"],
-            deny=[Path(root) for root in settings.get("deny", [])],
-            types=settings.get("types"),
-            options=settings.get("options"),
-            progress=lambda message: print(message, file=sys.stderr, flush=True),
-            cancelled=(lambda: os.path.exists(flag)) if flag else None,
-            attestation=lambda: {"status": "guarded", "violations": 0},
-            shards=settings.get("shards"),
-        )
+        # Under a session guard, as the driver's command and a server run a build; its
+        # audit goes beside the result, so that the job holds what a plain build writes.
+        with driver._guard(job, deny, Path(result).with_suffix(".audit.json")):
+            found = driver.build_all(
+                harness.ARCH,
+                job,
+                workers=settings["workers"],
+                deny=deny,
+                types=settings.get("types"),
+                options=settings.get("options"),
+                progress=lambda message: print(message, file=sys.stderr, flush=True),
+                cancelled=(lambda: os.path.exists(flag)) if flag else None,
+                attestation=lambda: {"status": "guarded", "violations": 0},
+                shards=settings.get("shards"),
+            )
         status = BUILT
     except Exception as error:  # noqa: BLE001 - the test reads what the build raised
         found = {"raised": [type(error).__name__, str(error)]}
@@ -524,6 +575,23 @@ def _build(patch, job, result, settings):
         print(f"raised {type(error).__name__}: {error}", file=sys.stderr, flush=True)
     Path(result).write_text(json.dumps(found, default=str))
     return status
+
+
+def _command(patch, job, result, arguments):
+    """The driver's own command on ``job`` with the stub: ``{"exit": status}`` goes to the
+    file ``result``, 2 being a command the driver refused."""
+    from kintsugi.advisor.zeroshot import coverage, provenance
+
+    patch.setattr(provenance, "base", lambda **_: {"server": provenance.server_mode(True, [])})
+    patch.setattr(coverage, "CACHE_DIR", None)
+    patch.setattr(coverage, "_CACHE_DIR_SET", False)
+    patch.delenv(coverage.CACHE_ENV, raising=False)
+    try:
+        status = driver.main(["--arch", harness.ARCH, "--out", str(job), *arguments])
+    except SystemExit as stop:
+        status = stop.code
+    Path(result).write_text(json.dumps({"exit": status}))
+    return BUILT
 
 
 def main(argv=None):
