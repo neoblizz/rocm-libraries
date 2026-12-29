@@ -18,6 +18,7 @@ import pytest
 from ..advisor import corpus, engine, gpu, jobs
 from ..advisor.spec import GemmSpec, from_arguments
 from ..advisor.zeroshot import coverage, driver, shapes
+from ..mcp import tools as mcp_tools
 from ..mcp.server import (
     INTERNAL_ERROR,
     INVALID_PARAMS,
@@ -26,6 +27,7 @@ from ..mcp.server import (
     METHOD_NOT_FOUND,
     PARSE_ERROR,
     Server,
+    _verdict_line,
 )
 from ..mcp.server import arguments as server_arguments
 from ..mcp.tools import PROMPTS, TOOLS
@@ -433,22 +435,23 @@ def test_notifications_never_run_requests_and_requests_wait_for_initialize(tmp_p
                 "arguments.problems has more than 256 items",
             ),
         ),
-        # What only a library-free server takes, and a coverage report of nothing.
+        # What only a server that reads no existing logic takes, and a report of nothing.
         (
             "kintsugi_parse_request",
             (
-                {"description": "fp16", "always_on": {}},
-                "always_on needs a library request on a library-free server",
+                {"description": "fp16", "required_settings": {}},
+                "required_settings needs a library request on a server that reads no existing "
+                "logic",
             ),
         ),
         (
             "kintsugi_build_library",
             (
                 {"description": "fp16", "batch": 8},
-                "batch applies to zero-shot synthesis: start the server with --library-free",
+                "batch applies to a zero-shot build: start the server with --no-existing-logic",
             ),
         ),
-        ("kintsugi_type_coverage", ({}, "give arch, job_id or both")),
+        ("kintsugi_problem_type_support", ({}, "give arch, job_id or both")),
     ],
 )
 def test_arguments_are_checked_against_the_schema_before_anything_runs(
@@ -472,7 +475,7 @@ def test_a_zero_shot_job_that_does_not_fit_the_call_is_refused(tmp_path):
     job = server.jobs.start("library", lambda job: built, wait=30)
     assert job.describe()["state"] == "succeeded"
     asked = {"job_id": job.id, "arch": "gfx942"}
-    reply = server.handle(call(1, "kintsugi_type_coverage", asked))
+    reply = server.handle(call(1, "kintsugi_problem_type_support", asked))
     refused = {"code": INVALID_PARAMS, "message": f"job {job.id} is for gfx1201"}
     assert reply["error"] == refused
 
@@ -542,7 +545,7 @@ def test_parse_request_says_what_to_ask(tmp_path):
         server.handle(call(2, "kintsugi_parse_request", {"description": LIBRARY_REQUEST}))
     )
     assert library["ready"] and library["next_tool"] == "kintsugi_build_library"
-    assert library["spec"]["a"] == "H" and library["spec"]["bias"] is False
+    assert library["problem_type"]["a"] == "H" and library["problem_type"]["bias"] is False
     assert library["time_budget_s"] == 120 and library["backend"] == "roofline"
     for arguments, question in (
         (
@@ -556,7 +559,7 @@ def test_parse_request_says_what_to_ask(tmp_path):
         ),
         (
             {"description": "fp16 on gfx942 64x64x64 cpu only --turbo"},
-            "The shipped-library tools cannot select --turbo. Omit these fields?",
+            "A server that reads the shipped logic cannot select by --turbo. Omit these fields?",
         ),
     ):
         asked = payload(server.handle(call(3, "kintsugi_parse_request", arguments)))
@@ -656,7 +659,7 @@ def test_capabilities_and_find_logic(tmp_path, root, monkeypatch):
     found = payload(server.handle(call(1, "kintsugi_capabilities", {})))
     assert found["logic_tree"]["architectures"] == {"gfx942": 3}
     assert found["logic_tree"]["unreadable_files"] == 0
-    assert found["modes"]["gpu"]["graph_edits"]["available"] is False
+    assert found["modes"]["gpu"]["runtime_edits"]["available"] is False
     empty = tmp_path / "empty"
     empty.mkdir()
     nothing = payload(
@@ -665,7 +668,7 @@ def test_capabilities_and_find_logic(tmp_path, root, monkeypatch):
     assert nothing["logic_tree"]["files"] == 0 and not nothing["modes"]["analytical"]["available"]
     assert found["backends"]["roofline"]["available"] is True
     assert found["backends"]["origami-analytical"]["available"] is False
-    assert found["backends"]["auto"]["resolves_to"] == "roofline"
+    assert found["backends"]["auto"]["uses"] == "roofline"
     assert found["modes"]["analytical"]["available"] and found["modes"]["library"]["available"]
     logic = payload(
         server.handle(call(2, "kintsugi_find_logic", {"description": "bf16 with bias on gfx942"}))
@@ -1174,14 +1177,14 @@ def test_parsing_never_recommends_a_build_no_data_type_can_serve(tmp_path, root)
     assert built["needs_input"] == parsed["questions"]
 
 
-@pytest.mark.parametrize("setting, value", [("variants", "all"), ("always_on", {})])
+@pytest.mark.parametrize("setting, value", [("variants", "all"), ("required_settings", {})])
 def test_a_library_free_server_takes_build_settings_with_a_library_request_only(
     tmp_path, setting, value
 ):
     server = ready(tmp_path, library_free=True)
     arguments = {"description": "fp16 on gfx1201, 64x64x64", "mode": "analytical", setting: value}
     reply = server.handle(call(1, "kintsugi_parse_request", arguments))
-    said = f"{setting} needs a library request on a library-free server"
+    said = f"{setting} needs a library request on a server that reads no existing logic"
     assert reply["error"] == {"code": INVALID_PARAMS, "message": said}
 
 
@@ -1196,7 +1199,12 @@ UNMET = "Kintsugi cannot satisfy {} on gfx1201. {}. Change the request?"
 @pytest.mark.parametrize(
     "stated, module, name, question",
     [
-        ({}, driver, "served_types", "Kintsugi cannot enumerate gfx1201's types: no toolchain"),
+        (
+            {},
+            driver,
+            "served_types",
+            "Kintsugi cannot list the data types of gfx1201: no toolchain",
+        ),
         (
             {"scale_ab": True},
             coverage,
@@ -1220,7 +1228,8 @@ UNMET = "Kintsugi cannot satisfy {} on gfx1201. {}. Change the request?"
             shapes,
             "domain",
             UNMET.format(
-                "batch=8", "A (the sampler cannot report a batch range for a (no toolchain))"
+                "batch=8",
+                "A (the build cannot report the batch range it samples for a (no toolchain))",
             ),
         ),
     ],
@@ -1243,19 +1252,23 @@ def test_a_library_free_server_asks_when_it_cannot_check_what_a_request_states(
 @pytest.mark.parametrize(
     "words, read, asked",
     [
-        ("--transA T --transB N", {"spec.trans_a": True, "spec.trans_b": False}, None),
-        ("transpose=tn", {"spec.trans_a": True, "spec.trans_b": False}, None),
+        (
+            "--transA T --transB N",
+            {"problem_type.trans_a": True, "problem_type.trans_b": False},
+            None,
+        ),
+        ("transpose=tn", {"problem_type.trans_a": True, "problem_type.trans_b": False}, None),
         ("--batch_count 8", {"batch": 8}, None),
         ("--GroupedGemm today", {"problem_fields.grouped_gemm": True}, None),
         (
             "transpose=XY",
-            {"spec.trans_a": None},
+            {"problem_type.trans_a": None},
             "Could not read transpose=XY in the description. Give transpose as a structured "
             "field?",
         ),
         (
             "with fp16 inputs and bf16 inputs",
-            {"spec.a": "H"},
+            {"problem_type.a": "H"},
             "The description gives two values for a_type. Which type?",
         ),
     ],
@@ -1305,7 +1318,7 @@ def test_three_modes_end_to_end_over_stdio(tmp_path, root):
         client.send({"jsonrpc": "2.0", "method": "notifications/initialized"})
         capabilities = client.tool("kintsugi_capabilities")
         assert capabilities["tensilelite_loader"]["available"] is True
-        assert capabilities["backends"]["auto"]["resolves_to"] == "roofline"
+        assert capabilities["backends"]["auto"]["uses"] == "roofline"
 
         # Mode 3: a complete Origami library from plain English, within its budget, no GPU.
         parsed = client.tool("kintsugi_parse_request", description=LIBRARY_REQUEST)
@@ -1560,3 +1573,254 @@ def test_tools_list_states_the_wait_the_server_was_started_with(tmp_path, monkey
         wait = tool["inputSchema"]["properties"].get("wait_seconds")
         if wait and tool["name"] != "kintsugi_job":
             assert "(default 50)" in wait["description"]
+
+
+# --- names: what a reply shows, and the former names a call may still use --------------------
+
+
+def test_every_mode_and_backend_says_what_it_does(tmp_path, root, monkeypatch):
+    """No name is reported alone: a mode and a backend come with what they do, and a mode that
+    is off with what it needs."""
+    monkeypatch.setenv("KINTSUGI_SCORER", str(tmp_path / "missing-scorer"))
+    reading = ready(tmp_path / "reading", logic_root=str(root))
+    found = payload(reading.handle(call(1, "kintsugi_capabilities", {})))
+    assert found["no_existing_logic"] is False and "no_existing_logic" not in found["logic_tree"]
+    assert {name: mode["does"] for name, mode in found["modes"].items()} == mcp_tools.MODES
+    assert {name: b["does"] for name, b in found["backends"].items()} == mcp_tools.BACKENDS
+    assert set(found["modes"]["gpu"]) >= {"kernel_timing", "runtime_edits"}
+    for name, mode in found["modes"].items():  # on: no need stated; off: what is missing
+        assert ("needs" in mode) is (not mode["available"]), name
+    unread = ready(tmp_path / "unread", library_free=True)
+    found = payload(unread.handle(call(1, "kintsugi_capabilities", {})))
+    assert found["no_existing_logic"] is True and found["logic_tree"]["no_existing_logic"] is True
+    assert "library_free" not in found and "library_free" not in found["logic_tree"]
+    for name in ("gpu", "analytical"):
+        mode = found["modes"][name]
+        assert mode["available"] is False and mode["does"] == mcp_tools.MODES[name]
+        assert mode["needs"].startswith("the logic tree") and "--no-existing-logic" in mode["needs"]
+    assert {name: b["does"] for name, b in found["backends"].items()} == mcp_tools.BACKENDS
+    library = found["modes"]["library"]
+    assert library["does"].startswith(mcp_tools.MODES["library"])
+    assert library["does"].endswith(mcp_tools.ZERO_SHOT)
+    assert library["origami_ranking"] == {} and "zero_shot_native" not in library
+    settings = library["required_settings"]
+    assert set(settings) == {"server_default", "kernel_parameters", "epilogue"}
+    assert settings["server_default"] == {"kernel_parameters": {}, "epilogue": []}
+
+
+def test_a_former_tool_name_is_served_and_never_listed(tmp_path):
+    server = ready(tmp_path)
+    listed = {tool["name"] for tool in server.handle(message(1, "tools/list"))["result"]["tools"]}
+    assert listed == {tool["name"] for tool in TOOLS}
+    assert (
+        not listed & set(mcp_tools.FORMER_TOOLS) and set(mcp_tools.FORMER_TOOLS.values()) <= listed
+    )
+    for former, name in mcp_tools.FORMER_TOOLS.items():
+        # The same refusal by either name, over the protocol and in a direct call.
+        by_former, by_name = (server.handle(call(2, tool, {})) for tool in (former, name))
+        assert by_former == by_name and by_name["error"]["code"] == INVALID_PARAMS, name
+        with pytest.raises(mcp_tools.InvalidArguments) as direct:
+            server.handlers.call(former, {})
+        assert str(direct.value) == by_name["error"]["message"]
+    unknown = server.handle(call(3, "kintsugi_no_such_tool", {}))
+    assert unknown["error"]["message"] == "Unknown tool: 'kintsugi_no_such_tool'"
+
+
+def test_former_argument_names_are_taken_as_the_current_ones():
+    old = {
+        "always_on": {"in_process": {"StreamK": 3}, "post_selection": ["UseBias"]},
+        "gates": {"criteria": {}},
+    }
+    new = {
+        "required_settings": {"kernel_parameters": {"StreamK": 3}, "epilogue": ["UseBias"]},
+        "acceptance_criteria": {"criteria": {}},
+    }
+    assert mcp_tools.current_arguments(old) == new == mcp_tools.current_arguments(new)
+    assert mcp_tools.reported_settings(old["always_on"]) == new["required_settings"]
+    assert mcp_tools.settings_argument(new["required_settings"]) == old["always_on"]
+    # The schemas hold the current names only.
+    plan = mcp_tools.TOOL_SCHEMAS["kintsugi_evaluation_plan"]["properties"]
+    assert "acceptance_criteria" in plan and "gates" not in plan
+    build = mcp_tools.TOOL_SCHEMAS["kintsugi_build_library"]["properties"]
+    assert "required_settings" in build and "always_on" not in build
+    assert set(build["required_settings"]["properties"]) == {"kernel_parameters", "epilogue"}
+
+
+@pytest.mark.parametrize(
+    "arguments, said",
+    [
+        (
+            {"always_on": {}, "required_settings": {}},
+            "arguments.always_on is not a known field",
+        ),
+        (
+            {"required_settings": {"in_process": {}, "kernel_parameters": {}}},
+            "arguments.required_settings.in_process is not a known field",
+        ),
+    ],
+    ids=["argument", "setting"],
+)
+def test_a_value_under_both_of_its_names_is_refused(tmp_path, arguments, said):
+    server = ready(tmp_path, library_free=True)
+    asked = dict(arguments, description="an fp16 library on gfx1201")
+    reply = server.handle(call(1, "kintsugi_parse_request", asked))
+    assert reply["error"] == {"code": INVALID_PARAMS, "message": said}
+    with pytest.raises(mcp_tools.InvalidArguments, match="given twice"):
+        mcp_tools.settings_argument({"kernel_parameters": {}, "in_process": {}})
+
+
+def test_the_verdict_line_prints_a_status_as_words():
+    done = {"state": "succeeded", "result": {"verdict": {"status": "complete", "reasons": []}}}
+    assert _verdict_line(done) == "COMPLETE"
+    two = {"status": "two_words", "reasons": ["a", "b"]}
+    assert _verdict_line({"state": "incomplete", "result": {"verdict": two}}) == "TWO WORDS: a; b"
+    assert _verdict_line({"state": "running", "result": {"verdict": two}}) is None
+
+
+@pytest.mark.parametrize(
+    "environment, expected",
+    [
+        ({}, False),
+        ({"KINTSUGI_NO_EXISTING_LOGIC": "1"}, True),
+        ({"KINTSUGI_NO_EXISTING_LOGIC": "0"}, False),
+        ({"KINTSUGI_NO_EXISTING_LOGIC": ""}, False),
+        ({"KINTSUGI_LIBRARY_FREE": "1"}, True),  # the variable's former name
+        ({"KINTSUGI_LIBRARY_FREE": "0"}, False),
+        ({"KINTSUGI_LIBRARY_FREE": ""}, False),
+        # Both set: one could switch off what the other asks for. The server does not start.
+        ({"KINTSUGI_NO_EXISTING_LOGIC": "0", "KINTSUGI_LIBRARY_FREE": "1"}, None),
+        ({"KINTSUGI_NO_EXISTING_LOGIC": "1", "KINTSUGI_LIBRARY_FREE": "0"}, None),
+        ({"KINTSUGI_NO_EXISTING_LOGIC": "1", "KINTSUGI_LIBRARY_FREE": "1"}, None),
+        ({"KINTSUGI_NO_EXISTING_LOGIC": "", "KINTSUGI_LIBRARY_FREE": ""}, None),
+    ],
+    ids=["unset", "set", "zero", "empty", "former", "former-zero", "former-empty"]
+    + ["both-off-on", "both-on-off", "both-on", "both-empty"],
+)
+def test_the_variable_or_its_former_name_decides_and_never_both(
+    monkeypatch, capsys, environment, expected
+):
+    for name in ("KINTSUGI_NO_EXISTING_LOGIC", "KINTSUGI_LIBRARY_FREE"):
+        monkeypatch.delenv(name, raising=False)
+    for name in ("HIP_VISIBLE_DEVICES", "ROCR_VISIBLE_DEVICES", "CUDA_VISIBLE_DEVICES"):
+        monkeypatch.setenv(name, "-1")
+    for name, value in environment.items():
+        monkeypatch.setenv(name, value)
+    if expected is not None:
+        assert server_arguments([]).no_existing_logic is expected
+        return
+    with pytest.raises(SystemExit):
+        server_arguments([])
+    said = "KINTSUGI_NO_EXISTING_LOGIC and its former name KINTSUGI_LIBRARY_FREE are both set"
+    assert said in capsys.readouterr().err
+    # An option on the command line decides without the environment.
+    assert server_arguments(["--no-existing-logic"]).no_existing_logic is True
+
+
+SETTINGS = '{"kernel_parameters": {"StreamK": 3}}'
+FORMER_SETTINGS = '{"in_process": {"StreamK": 3}}'
+
+
+@pytest.mark.parametrize(
+    "given, said",
+    [
+        (["--no-existing-logic", "--library-free"], "--no-existing-logic and its former name"),
+        (["--library-free", "--no-existing-logic"], "--no-existing-logic and its former name"),
+        (
+            ["--no-existing-logic", "--required-settings", SETTINGS, "--always-on", SETTINGS],
+            "--required-settings and its former name --always-on are both given",
+        ),
+        (
+            ["--library-free", "--always-on", FORMER_SETTINGS, "--required-settings", SETTINGS],
+            "--required-settings and its former name --always-on are both given",
+        ),
+    ],
+    ids=["flag", "flag-reversed", "settings", "settings-reversed"],
+)
+def test_an_option_is_never_taken_beside_its_former_name(monkeypatch, capsys, given, said):
+    """Not in either order, and not with the same value twice."""
+    for name in ("KINTSUGI_NO_EXISTING_LOGIC", "KINTSUGI_LIBRARY_FREE"):
+        monkeypatch.delenv(name, raising=False)
+    for name in ("HIP_VISIBLE_DEVICES", "ROCR_VISIBLE_DEVICES", "CUDA_VISIBLE_DEVICES"):
+        monkeypatch.setenv(name, "-1")
+    with pytest.raises(SystemExit):
+        server_arguments(given)
+    assert said in capsys.readouterr().err
+    # Each name alone is taken, and the two mean the same.
+    new = server_arguments(["--no-existing-logic", "--required-settings", SETTINGS])
+    old = server_arguments(["--library-free", "--always-on", FORMER_SETTINGS])
+    assert new.no_existing_logic is old.no_existing_logic is True
+    assert new.required_settings == old.required_settings
+    assert not hasattr(new, "former_no_existing_logic")
+
+
+def test_a_mode_that_is_off_says_what_it_needs_on_a_server_that_reads_logic(
+    tmp_path, root, monkeypatch
+):
+    monkeypatch.setenv("KINTSUGI_SCORER", str(tmp_path / "missing-scorer"))
+    monkeypatch.setattr(gpu, "bench_executable", lambda bench=None: None)  # no hipblaslt-bench
+    logic = "a logic tree with a readable logic file"
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    nothing = ready(tmp_path / "nothing", logic_root=str(empty))
+    modes = payload(nothing.handle(call(1, "kintsugi_capabilities", {})))["modes"]
+    assert {name: mode["available"] for name, mode in modes.items()} == dict.fromkeys(modes, False)
+    assert modes["analytical"]["needs"] == modes["library"]["needs"] == logic
+    assert modes["gpu"]["needs"] == f"{logic}, hipblaslt-bench and a GPU"
+    reading = ready(tmp_path / "reading", logic_root=str(root))
+    modes = payload(reading.handle(call(1, "kintsugi_capabilities", {})))["modes"]
+    assert modes["analytical"]["available"] and "needs" not in modes["analytical"]
+    assert modes["gpu"]["available"] is False
+    assert modes["gpu"]["needs"] == "hipblaslt-bench and a GPU"
+
+
+def test_auto_names_the_backend_it_picks_for_the_architecture_asked(tmp_path, root, monkeypatch):
+    from ..advisor import models
+
+    scorer = tmp_path / "origami-score"
+    scorer.write_text("#!/bin/sh\n")
+    scorer.chmod(0o755)
+    monkeypatch.setenv("KINTSUGI_SCORER", str(scorer))
+    monkeypatch.setattr(models, "origami_modeled", lambda *arguments: ["gfx942"])
+    server = ready(tmp_path / "work", logic_root=str(root))
+
+    def auto(**arguments):
+        return payload(server.handle(call(1, "kintsugi_capabilities", arguments)))["backends"][
+            "auto"
+        ]
+
+    assert auto()["uses"] == auto(arch="gfx942")["uses"] == "origami-analytical"
+    assert auto(arch="gfx1201")["uses"] == "roofline"  # an architecture origami-score lacks
+    assert auto()["does"] == mcp_tools.BACKENDS["auto"]
+
+
+@pytest.mark.parametrize("name", ["required_settings", "always_on"])
+def test_parse_and_build_refuse_required_settings_alike_where_logic_is_read(tmp_path, name):
+    """Also an empty value: the argument is there."""
+    server = ready(tmp_path)
+    arguments = {"description": "a bf16 NN library on gfx942", name: {}}
+    parsed = server.handle(call(1, "kintsugi_parse_request", arguments))
+    built = server.handle(call(2, "kintsugi_build_library", arguments))
+    assert parsed["error"]["code"] == built["error"]["code"] == INVALID_PARAMS
+    assert parsed["error"]["message"].startswith("required_settings needs a library request")
+    assert built["error"]["message"].startswith("required_settings applies to a zero-shot build")
+    assert server.jobs.jobs == {}
+
+
+def test_a_stated_hardware_override_is_listed_with_the_other_unused_values(tmp_path, monkeypatch):
+    fakes.install(monkeypatch)
+    server = ready(tmp_path, library_free=True)
+    arguments = {"description": EVERY_TYPE, "hardware": {"clock_ghz": 1}, "max_kernels": 8}
+    parsed = payload(server.handle(call(1, "kintsugi_parse_request", arguments)))
+    assert parsed["stated_but_unused"] == {"max_kernels": 8, "hardware": {"clock_ghz": 1}}
+    assert not parsed["ready"]
+    for name in ("hardware", "max_kernels"):
+        assert any(q.startswith(f"Build without {name}?") for q in parsed["questions"]), name
+
+
+def test_tool_text_spells_each_schema_id_in_one_piece(tmp_path):
+    listed = ready(tmp_path).handle(message(1, "tools/list"))["result"]["tools"]
+    text = {tool["name"]: tool["description"] for tool in listed}
+    for name in ("kintsugi_evaluation_methodology", "kintsugi_evaluation_plan"):
+        assert "(schema kintsugi.eval-methodology/2)" in text[name], name
+    # No identifier broken where a source line ended.
+    assert not [name for name, said in text.items() if "- " in said.replace(" - ", "")]
