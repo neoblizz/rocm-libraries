@@ -255,10 +255,10 @@ hand.
   probe process with everything it had started (its process group); the wait for a probe reports
   every 30 s, which is where a cancelled job stops.
 - A build probes the forms before it synthesizes any library, so a failure there leaves no library
-  without a job record. The forms run in probe processes like the matrix's (the session guard's
-  rules, journalled refusals, stopped with what they started): one pool of them takes each type's
-  probes in pieces. If one of its processes dies, the pool is given up and each type's forms run
-  in a process of their own, as a type of at most 16 probes always does; one that dies there is
+  without a job record. A type's forms run in probe processes of their own, one per layout (a
+  layout of more than 150 probes in several, a type of at most 16 probes in one), each a probe
+  process like the matrix's (the session guard's rules, journalled refusals, stopped with what it
+  started). If one of a type's processes dies, the type's forms run again in one process, which is
   still isolated down to the form that killed it. A cancelled job stops the forms at the next
   report.
 
@@ -326,14 +326,14 @@ The label grammar accepts any enumerated key, so any combination can be named, p
   form; the first reason is kept). Where one of a form's alternative parameter sets assembled, the
   row records it per layout (`pins`).
 - `variants(arch, rows, workers)` lists the forms in the calling process and probes them in
-  `workers` processes, under a library-free guard, so a registered owner's forms are probed in every
-  mode. A type's probes are cut in order into pieces of at most 16; one pool takes the pieces as its
-  processes come free, every type's next piece before any type's one after, so that no process
-  waits for the type with the most to probe while forms are left. A type of at most 16 probes is
-  probed whole in a process of its own, and so is every type once a process of the pool has died:
-  a form whose probe kills TensileLite's generator is isolated there and `unresolved` alone. The
-  rows are those of one process per type for any count. They are cached like the matrix, keyed
-  also by the registered owners.
+  processes of their own, `workers` at a time, under a library-free guard, so a registered owner's
+  forms are probed in every mode. A type is probed in pieces, one process each: one layout, or an
+  even part of a layout of more than 150 probes; a type of at most 16 probes whole. Every type's
+  next piece starts before any type's one after, so the enumeration does not wait for the type
+  with the most to probe. If a piece's process dies, the type is probed again whole, where a form
+  whose probe kills TensileLite's generator is isolated and `unresolved` alone. The rows are those
+  of one process per type for any count. They are cached like the matrix, keyed also by the
+  registered owners.
 
 **MX block scaling and 4-/6-bit inputs** (`mx.py`).
 

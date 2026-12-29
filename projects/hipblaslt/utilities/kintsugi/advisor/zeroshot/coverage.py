@@ -760,26 +760,28 @@ def _variants_of(arch, row, forms, unowned_mx=False, evidence=True):
 
 # TensileLite's native code can end the process on a problem type it does not expect.
 _DIED = "TensileLite's generator process died while it probed this form"
-# The most probes of one piece of a type's forms (``variants``). Pieces this small keep the
-# probe processes busy while any type has forms left, whatever the probes of a type cost. A
-# type with no more is probed whole, in a process of its own.
-PIECE_PROBES = 16
+# What ``variants`` probes in one process (``_pieces``): a type of at most WHOLE_PROBES
+# probes whole, since a probe process asks the assembler for the target's capabilities
+# before its first probe; else each layout, cut where it holds more than PIECE_PROBES.
+WHOLE_PROBES = 16
+PIECE_PROBES = 150
 
 
-def _pieces(forms, most):
-    """``forms`` (``_forms_of``) cut in probe order into the fewest pieces of at most ``most``
-    probes, of even size: each a run of the (layout, form) pairs, under every layout of
-    ``forms`` (the rows beside the forms name each layout). ``forms`` itself where one piece
-    holds them all."""
-    listed = [(layout, form) for layout, found in forms.items() for form in found]
-    count = -(-len(listed) // most)
-    if count <= 1:
+def _pieces(forms):
+    """``forms`` (``_forms_of``) as the pieces probed in a process each, in probe order:
+    ``forms`` itself for a type of at most ``WHOLE_PROBES`` probes, else the forms of one
+    layout, a layout of more than ``PIECE_PROBES`` in the fewest runs of at most that many,
+    of even size. A piece names every layout of ``forms``: the rows beside the forms name
+    each."""
+    if sum(len(found) for found in forms.values()) <= WHOLE_PROBES:
         return [forms]
-    cuts = [len(listed) * index // count for index in range(count + 1)]
-    return [
-        {layout: [f for at, f in listed[start:end] if at == layout] for layout in forms}
-        for start, end in zip(cuts, cuts[1:])
-    ]
+    pieces = []
+    for layout, found in forms.items():
+        count = -(-len(found) // PIECE_PROBES)
+        for index in range(count):
+            part = found[len(found) * index // count : len(found) * (index + 1) // count]
+            pieces.append({name: part if name == layout else [] for name in forms})
+    return pieces
 
 
 def _merged(entries):
@@ -846,25 +848,22 @@ def variants(arch, rows, workers=1, progress=None):
     """The forms of every type the target computes, probed per served layout.
 
     The forms are listed here and handed to the probes, so a worker process needs no owner
-    registered. A type's probes are cut in order into pieces of at most ``PIECE_PROBES``
-    (``_pieces``), and one pool of ``workers`` probe processes takes the pieces as its
-    processes come free, every type's next piece before any type's one after, so that no
-    process waits while a type has forms left. A type's rows are merged in probe order
-    (``_merged``): they are the rows of one process for the whole type.
+    registered. A type's forms are probed in pieces (``_pieces``: one layout or less; a small
+    type whole), each in a probe process of its own as ``_isolated`` starts one, ``workers``
+    of them at a time and every type's next piece before any type's one after, so that the
+    enumeration does not wait for the type with the most to probe. A type's rows are merged
+    in probe order (``_merged``): they are the rows of one process for the whole type.
 
-    A type that is one piece is probed whole in a process of its own (``_isolated``), and so
-    is every type once a process of the pool has died, ``workers`` of them at a time: the
-    form whose probe ends a process is found there, and the rows are those of one process
-    per type in every case, for any worker count. Every process is guarded.
+    If the process of a piece dies, nothing the type's pieces answered is kept: the type is
+    probed again whole by ``_isolated``, which finds the form whose probe ends a process.
+    A type that is one piece is probed by ``_isolated`` at once. Every process is guarded.
 
     A form of a served type is tried with the type's own kernel first; MX blocks, until the
     MX stage report registers its forms, in TN with every matrix instruction of the types.
-    ``progress`` hears of the pool as a piece ends, a third of ``discovery.WAIT_NOTICE_S``
-    apart at least, and of each process of its own as it ends and every 30 s until then,
-    which is where a cancelled job stops the processes.
+    ``progress`` hears of each piece as its process ends and every 30 s until then, which is
+    where a cancelled job stops the processes.
     """
     import threading
-    import time
     from concurrent.futures import ThreadPoolExecutor
 
     from . import discovery
@@ -873,70 +872,86 @@ def variants(arch, rows, workers=1, progress=None):
     tasks = [(row, forms) for row in rows for forms in [_forms_of(row)] if forms]
     if not tasks:
         return []
-    workers = max(1, workers or 1)
-    found = {}  # the rows of each type, by its place in ``tasks``
-    cut = {at: _pieces(forms, PIECE_PROBES) for at, (_, forms) in enumerate(tasks)}
-    # Every type's first piece, then every type's second, and so on: the types with the most
-    # to probe keep the pool busy to its end.
-    queue = sorted(
-        (turn, at) for at, pieces in cut.items() if len(pieces) > 1 for turn in range(len(pieces))
-    )
-    if queue:
-        calls = []
-        for turn, at in queue:
-            # Only a type's last piece writes the rows beside the forms: they are its last.
-            last = turn == len(cut[at]) - 1
-            calls.append((arch, tasks[at][0], cut[at][turn], unowned and last, last))
-        heard = [float("-inf")]
+    stopped = threading.Event()
+    died = set()  # the types one of whose pieces ended its process
 
-        def tick(done, total):
-            now = time.monotonic()
-            if progress and (done == total or now - heard[0] >= discovery.WAIT_NOTICE_S / 3):
-                heard[0] = now
-                progress(f"probing the forms on {arch}: {done} of {total} pieces done")
-
-        setup = (arch, _SCORER.get(arch))
-        try:
-            answers = discovery.each(
-                workers, _variants_of, calls, discovery.adopt_preflight, setup, tick
-            )
-        except ProbeDied:
-            # A probe ended its process, and the pool with it: every type is probed whole
-            # below, as before there was a pool, which finds the form.
-            answers = None
-        if answers is not None:
-            parts = {}
-            for (_, at), entries in zip(queue, answers):
-                parts.setdefault(at, []).extend(entries)
-            for at, entries in parts.items():
-                for entry in entries:
-                    del entry["status"]  # written again by the merge: a row's last key
-                found[at] = _merged(entries)
-    alone = [at for at in range(len(tasks)) if at not in found]
-    if alone:
-        stopped = threading.Event()
-
-        def watch(label, done):
+    def watch(part):
+        def report(label, done):
             if stopped.is_set():
                 raise CoverageError(
                     f"the forms of {label} were not probed: the enumeration stopped"
                 )
             if progress:
-                progress(f"{'probed' if done else 'probing'} the forms of {label} on {arch}")
+                progress(f"{'probed' if done else 'probing'} the forms of {label} on {arch}{part}")
 
-        pool = ThreadPoolExecutor(max_workers=min(workers, len(alone)))
+        return report
+
+    def piece(at, forms, unowned_mx, evidence, report):
+        """One piece of type ``at`` in a probe process of its own, as ``_isolated`` probes a
+        whole type; None if the process died, or if one of the type's did before."""
+        row = tasks[at][0]
+        if at in died:
+            return None
+        raised = []  # what ``report`` raised: the caller's own error, not a dead process
+
+        def tick(done, _total):
+            try:
+                report(row["type"], bool(done))
+            except BaseException as error:
+                raised.append(error)
+                raise
+
+        call = (arch, row, forms, unowned_mx, evidence)
+        setup = (arch, _SCORER.get(arch))
         try:
-            futures = [
-                pool.submit(_isolated, arch, *tasks[at], unowned, True, watch) for at in alone
-            ]
-            for at, future in zip(alone, futures):
-                found[at] = future.result()
-        finally:
-            # After an error or a cancelled job the types not started are dropped, and the
-            # running ones stop at their next report.
-            stopped.set()
-            pool.shutdown(wait=True, cancel_futures=True)
-    return [entry for at in range(len(tasks)) for entry in found[at]]
+            answer = discovery.each(1, _variants_of, [call], discovery.adopt_preflight, setup, tick)
+        except ProbeDied as error:
+            if error in raised:
+                raise
+            died.add(at)
+            return None
+        return answer[0]
+
+    cut = [_pieces(forms) for _, forms in tasks]
+    # Every type's first piece, then every type's second, and so on: the types with the most
+    # to probe have a piece in every turn.
+    queue = sorted((turn, at) for at, pieces in enumerate(cut) for turn in range(len(pieces)))
+    pool = ThreadPoolExecutor(max_workers=max(1, min(workers or 1, len(queue))))
+    try:
+        futures = {}
+        for turn, at in queue:
+            row, forms = tasks[at]
+            if len(cut[at]) == 1:
+                futures[at, turn] = pool.submit(
+                    _isolated, arch, row, forms, unowned, True, watch("")
+                )
+                continue
+            # Only a type's last piece writes the rows beside the forms: they are its last.
+            last = turn == len(cut[at]) - 1
+            part = watch(f" (piece {turn + 1} of {len(cut[at])})")
+            futures[at, turn] = pool.submit(piece, at, cut[at][turn], unowned and last, last, part)
+        answers = {key: futures[key].result() for key in futures}
+        again = {
+            at: pool.submit(_isolated, arch, *tasks[at], unowned, True, watch(""))
+            for at in sorted(died)
+        }
+        found = []
+        for at, pieces in enumerate(cut):
+            if at in again:
+                found += again[at].result()
+            elif len(pieces) == 1:
+                found += answers[at, 0]
+            else:
+                entries = [entry for turn in range(len(pieces)) for entry in answers[at, turn]]
+                for entry in entries:
+                    del entry["status"]  # written again by the merge: a row's last key
+                found += _merged(entries)
+        return found
+    finally:
+        # After an error or a cancelled job the pieces not started are dropped, and the
+        # running ones stop at their next report.
+        stopped.set()
+        pool.shutdown(wait=True, cancel_futures=True)
 
 
 def form_selection(spec):

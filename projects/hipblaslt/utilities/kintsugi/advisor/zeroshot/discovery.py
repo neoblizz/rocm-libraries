@@ -247,14 +247,13 @@ class Probes:
         """Drop the queued probes, kill each process with everything it started, and wait."""
         groups = []
         for process in list((getattr(self.pool, "_processes", None) or {}).values()):
+            if not process.is_alive():
+                continue
             try:
-                # It leads its own group (``_start``), which outlives it: a pool that broke
-                # has ended its other processes, and what they had started is still running.
-                os.killpg(process.pid, signal.SIGKILL)
+                os.killpg(process.pid, signal.SIGKILL)  # it leads its own group (``_start``)
                 groups.append(process.pid)
-            except (AttributeError, OSError):  # no process groups, not a leader yet, or gone
-                if process.is_alive():
-                    process.terminate()
+            except (AttributeError, OSError):  # no process groups, or not a leader yet
+                process.terminate()
         # Its processes gone, the pool is broken: it fails what is queued and joins them.
         self.pool.shutdown(wait=True, cancel_futures=True)
         deadline = time.monotonic() + STOP_WAIT_S
