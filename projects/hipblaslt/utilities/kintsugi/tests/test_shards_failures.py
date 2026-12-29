@@ -1477,6 +1477,50 @@ def test_a_resume_does_not_hide_what_the_guard_of_the_stopped_coordinator_record
         assert freeze.verify(job)["status"] == "verified"
 
 
+def test_a_resume_does_not_hide_what_the_guard_of_a_cancelled_coordinator_recorded(
+    tmp_path, run, notes, plain
+):
+    """The own host of a coordinator builds eight libraries while the guard of its session
+    has recorded nothing. Then that guard records a violation and the build is cancelled:
+    its host says how it ended, with an audit that is not clean. The build that resumes
+    the job has a clean session of its own. If libraries are in its job as that host built
+    them, the verdict says why the job is not library-free; else they were built again, or
+    the job failed closed."""
+    release, now, cancel = tmp_path / "release", tmp_path / "violate", tmp_path / "cancel"
+    steer = {"notes": str(notes), "hold": dict.fromkeys(LAST, "before"), "release": str(release)}
+    job = tmp_path / "shards" / "job"
+    violating = dict(steer, host={"violate": str(now)})
+    first = run.coordinate(job, steer=violating, cancel=str(cancel), shards={"lease_s": LEASE_S})
+    built = set(NAMES) - set(LAST)
+    failures.until(
+        lambda: len(failures.held(notes, first.pid)) == 2
+        and all(_record(job, name).is_file() for name in built),
+        "the coordinator's own host to hold two libraries after it built eight",
+    )
+    now.touch()
+    failures.until((notes / "violated-host").exists, "the guard of the session to record it")
+    cancel.touch()
+    cancelled = run.finish(first)
+    assert first.returncode == failures.CANCELLED, cancelled
+    # Its own host said how it ended, and what the guard of its session had recorded.
+    said = json.loads((job / "shards" / "hosts" / f"{_hosts(job)[first.pid]}.json").read_text())
+    assert said["state"] != "working" and said["audit"]["violations"] >= 1, said
+    by = {note["library"]: note["pid"] for note in failures.ended(notes)}
+    assert set(by) == built
+    result = _resume(run, job, {"notes": str(notes)})
+    if result["verdict"]["status"] != "failed":
+        _started_once(job, notes, result)
+        kept = [
+            name
+            for name in sorted(built)
+            if json.loads(_record(job, name).read_text())["library_free_audit"]["pid"] == by[name]
+        ]
+        known = _parted(plain)[1][0]["reasons"]
+        more = [reason for reason in result["verdict"]["reasons"] if reason not in known]
+        assert not kept or any("library-free" in reason for reason in more), (kept, more)
+        assert freeze.verify(job)["status"] == "verified"
+
+
 def test_two_resumes_started_at_once_are_one_build(tmp_path, run, notes, plain):
     """Both are held at their first task, each having found the stopped coordinator quiet,
     and go on together."""
