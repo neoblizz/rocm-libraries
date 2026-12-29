@@ -60,16 +60,22 @@ def _of_job(names, sharded):
     return [name for name in names if not (sharded and name.split("/")[0] == SHARDS)]
 
 
+def _logic_under(root, skipped):
+    """Every logic YAML under ``root`` outside the directories ``skipped``, which are not
+    entered, relative and sorted."""
+    found = []
+    for top in root.iterdir():
+        if top.name in skipped or top.name.startswith(".staging-"):
+            continue
+        for path in (top, *top.rglob("*")) if top.is_dir() else (top,):
+            if path.suffix in LOGIC and path.is_file():
+                found.append(path.relative_to(root).as_posix())
+    return sorted(found)
+
+
 def _logic_files(root):
     """Every logic YAML under ``root`` outside the unfrozen directories, relative and sorted."""
-    found = []
-    for path in root.rglob("*"):
-        parts = path.relative_to(root).parts
-        if parts[0] in UNFROZEN or parts[0].startswith(".staging-"):
-            continue
-        if path.suffix in LOGIC and path.is_file():
-            found.append(path.relative_to(root).as_posix())
-    return sorted(found)
+    return _logic_under(root, UNFROZEN)
 
 
 def _digest(data):
@@ -223,7 +229,9 @@ def freeze(out_dir, result, job_sha256=None):
     if len(published) != len(every):
         raise FreezeError("two libraries of the job publish the same logic file")
     sharded = result.get("shards") is not None
-    unlisted = sorted(set(_of_job(_logic_files(root), sharded)) - set(published))
+    # Of a sharded job the transport is not entered: what a dead attempt left is in there.
+    logic = _logic_under(root, unfrozen(True)) if sharded else _logic_files(root)
+    unlisted = sorted(set(logic) - set(published))
     if unlisted:
         raise FreezeError(f"logic files that are not published libraries: {', '.join(unlisted)}")
     try:
@@ -328,7 +336,8 @@ def verified(out_dir):
         # The sealed record says whether the job was built through a shard directory.
         sealed = json.loads(files[job["file"]])
         sharded = isinstance(sealed, dict) and sealed.get("shards") is not None
-        added = sorted(set(_of_job(_logic_files(root), sharded)) - set(listed))
+        logic = _logic_under(root, unfrozen(True)) if sharded else _logic_files(root)
+        added = sorted(set(logic) - set(listed))
         if added:
             return mismatch(f"{added[0]}: not in the frozen list")
         names = _of_job(_record_names(root), sharded)

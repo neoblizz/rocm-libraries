@@ -29,6 +29,9 @@ from . import zeroshot_fakes as fakes
 from .test_budget_wiring import without_helpers
 
 LABELS = cases.LABELS  # 12 libraries; every "refused" one fails
+# What ``cases.build`` passes a coordinator besides its own settings: one made by hand to
+# resume such a build must have the same plan.
+SAME = {"lease_s": cases.LEASE_S, "search": driver.search_configuration()}
 LAYOUTS = ("NN", "NT", "TN", "TT")
 NAMES = [f"{label} {layout}" for label in LABELS for layout in LAYOUTS]
 
@@ -345,7 +348,7 @@ def test_one_reading_of_a_heartbeat_is_no_silence_however_long_the_step_takes(
     assert host._claim(*key) is True
     host._live[key] = Future()  # a library that runs
     host._beat("working")
-    queue = shards.Coordinator(harness.ARCH, job, lease_s=cases.LEASE_S, resume=True)
+    queue = shards.Coordinator(harness.ARCH, job, resume=True, **SAME)
     digest = hashlib.sha256((job / "shards" / "tasks" / f"{key[0]}.json").read_bytes())
     task = shards._Task(key[0], "a", "NN", None, Future(), digest.hexdigest())
     beats = {}
@@ -481,8 +484,12 @@ def test_cancelling_the_build_stops_the_libraries_of_every_host(tmp_path, monkey
     cases.steer(monkeypatch, hang=NAMES)  # every library runs until it is stopped
     job = tmp_path / "shards" / "job"
     worker = hosts(job)
+    deadline = shards.time.monotonic() + 120  # cancelled in any case: no library ever ends
     with pytest.raises(Cancelled):
-        cases.build(job, cancelled=lambda: len(cases.claims(job)) == 4)  # two hosts, two each
+        cases.build(  # two hosts, two each
+            job,
+            cancelled=lambda: len(cases.claims(job)) == 4 or shards.time.monotonic() > deadline,
+        )
     assert worker.wait(timeout=120) == 0
     assert json.loads((job / "shards" / "closed").read_text())["reason"] == "cancelled"
     assert not (job / "zero-shot-job.json").exists()
@@ -520,7 +527,7 @@ def test_a_stopped_build_resumes_and_builds_no_published_library_again(
             driver.build_all(
                 harness.ARCH, job, types=["a"], progress=lambda _: None, shards=resumed
             )
-        with pytest.raises(shards.ShardError, match="plan of another build: its task 0 is not"):
+        with pytest.raises(shards.ShardError, match="plan of another build: search differ"):
             driver.build_all(
                 harness.ARCH, job, options={"seed": 7}, progress=lambda _: None, shards=resumed
             )
@@ -564,11 +571,49 @@ def test_a_resume_is_held_to_the_scope_the_stopped_build_wrote(tmp_path, monkeyp
         cases.build(job, cancelled=lambda: True)
     (job / "shards" / "batches" / "1.json").unlink()  # as if it had stopped before that
     scope = json.loads((job / "scope.json").read_text())
-    resumed = shards.Coordinator(harness.ARCH, job, lease_s=cases.LEASE_S, resume=True)
+    resumed = shards.Coordinator(harness.ARCH, job, resume=True, **SAME)
     with pytest.raises(shards.ShardError, match="its scope differs"):
         resumed.scope(dict(scope, types=scope["types"][:1]))
     resumed.scope(scope)
     resumed.close("stopped")
+
+
+def test_a_resume_that_plans_no_library_takes_no_job_and_writes_no_record(tmp_path, monkeypatch):
+    cases.install(monkeypatch, LABELS)
+    job = tmp_path / "shards" / "job"
+    with pytest.raises(Cancelled):
+        cases.build(job, cancelled=lambda: True)  # the plan and one complete batch
+    resumed = shards.Coordinator(harness.ARCH, job, resume=True, **SAME)
+    resumed.scope(json.loads((job / "scope.json").read_text()))
+    with resumed.batch() as submit:
+        submit.lend()  # its discovery planned nothing
+    with pytest.raises(shards.ShardError, match="which this build did not plan"):
+        resumed.close()
+    with pytest.raises(shards.ShardError, match="is not this build's"):
+        resumed.finish(job / "zero-shot-job.json", b"{}")
+    assert not (job / "zero-shot-job.json").exists()
+    assert not (job / "shards" / "owner.1").exists()
+
+
+def test_a_last_heartbeat_that_cannot_be_read_is_no_lost_host(tmp_path, monkeypatch):
+    """What the guard of a host with a library in the job recorded by its end must be read."""
+    cases.install(monkeypatch, LABELS)
+    job = tmp_path / "shards" / "job"
+    section, read = shards.Coordinator.section, shards._read
+
+    def unread(path, *limit):
+        if os.path.basename(os.path.dirname(path)) == "hosts":
+            raise OSError(errno.EIO, "the server does not answer", str(path))
+        return read(path, *limit)
+
+    def sealing(self):
+        monkeypatch.setattr(shards, "_read", unread)
+        return section(self)
+
+    monkeypatch.setattr(shards.Coordinator, "section", sealing)
+    with pytest.raises(shards.ShardError, match="last heartbeat of the host .* cannot be read"):
+        cases.build(job, lease_s=4.0)
+    assert not (job / "zero-shot-job.json").exists()
 
 
 def test_what_a_stopped_coordinators_host_built_under_a_violation_is_built_again(
@@ -738,6 +783,33 @@ def test_a_coordinator_superseded_during_its_merge_writes_no_job_record(tmp_path
     assert shards._document(job / "shards" / "coordinator.json")["token"].endswith("abcdef")
 
 
+@pytest.mark.parametrize("how", ["removed", "changed"])
+def test_a_job_changed_under_its_coordinator_is_not_frozen(tmp_path, monkeypatch, how):
+    """The fence of a coordinator rests on time. One that was stopped between its fence and
+    the step after it, for longer than half a lease, while the job was resumed, wakes and
+    takes that step in a job that is another coordinator's now. What both wrote is not
+    sealed: the freeze of that job fails."""
+    cases.install(monkeypatch, LABELS)
+    job = tmp_path / "shards" / "job"
+    report = coverage.report
+
+    def late(*arguments, **options):
+        found = report(*arguments, **options)
+        # The step the stopped coordinator had pending lands after the library was accepted.
+        target = job / "a" / "record_NN.json"
+        if how == "removed":
+            target.unlink()
+        else:
+            target.write_text(target.read_text() + " ")
+        return found
+
+    monkeypatch.setattr(coverage, "report", late)
+    result = cases.build(job)
+    assert result["freeze"]["status"] == "refused"
+    assert "a/record_NN.json" in result["freeze"]["reason"]
+    assert freeze.verify(job)["status"] != "verified"
+
+
 def test_two_builds_that_begin_at_once_in_one_directory_are_one(tmp_path, monkeypatch):
     cases.install(monkeypatch, LABELS)
     job = tmp_path / "shards" / "job"
@@ -753,7 +825,7 @@ def test_two_resumes_that_begin_at_once_in_one_directory_are_one(tmp_path, monke
     job = tmp_path / "shards" / "job"
     with pytest.raises(Cancelled):
         cases.build(job, cancelled=lambda: True)
-    settings = {"lease_s": cases.LEASE_S, "resume": True}
+    settings = dict(SAME, resume=True)
     # Both find a coordinator that stopped; the job is the one's that takes it first.
     first = shards.Coordinator(harness.ARCH, job, **settings)
     second = shards.Coordinator(harness.ARCH, job, **settings)
