@@ -3,6 +3,7 @@
 
 """Origami forecasts of ordered comparisons: five statuses, and only ``ok`` is a number."""
 
+import base64
 import re
 import subprocess
 import sys
@@ -11,15 +12,44 @@ from pathlib import Path
 
 import pytest
 from tensilelite.Kintsugi.space import evidence as records
-from tensilelite.Kintsugi.space.schema import identity, untyped, validate, witness_ids
+from tensilelite.Kintsugi.space.schema import (
+    identity,
+    pack_integers,
+    row_index,
+    untyped,
+    validate,
+    witness_ids,
+)
 
-from ..space import origami
+from ..cli import main
+from ..schema import SchemaError, decode
+from ..space import collect, origami
 from ..space.origami import Pair
 from .space_cases import FIXTURE, HIPBLASLT, activated, requires_generator
 
 BINDING = "shared/origami/edit_delta/bindings.cpp"
 SCORER = "shared/origami/edit_delta/edit_delta.cpp"
 BLIND_TEXT = "The model reads no field that this edit changes."
+MISMATCH_TEXT = "logic CU count does not match the hardware profile"
+# Scorer modules as source text, for a scorer that is found on disk. NUMBERS answers a kernel
+# compared with itself as blind, which the control needs, and any other comparison with one
+# pair of times. MISMATCH refuses every comparison, the control included, as the scorer does
+# for a file of another CU count.
+NUMBERS = (
+    "def score(*args):\n"
+    "    return {'status': 'ok', 'base_us': 100.0, 'edit_us': 90.0}\n"
+    "\n\n"
+    "def score_kernels(backend, arch, kind, base, trial, shape):\n"
+    "    if base == trial:\n"
+    f"        return {{'status': 'unsupported', 'detail': {BLIND_TEXT!r}}}\n"
+    "    return {'status': 'ok', 'base_us': 100.0, 'edit_us': 90.0}\n"
+)
+MISMATCH = (
+    "def score(*args):\n"
+    f"    return {{'status': 'unsupported', 'detail': {MISMATCH_TEXT!r}}}\n"
+    "\n\n"
+    "score_kernels = score\n"
+)
 
 
 class Fake:
@@ -69,6 +99,22 @@ def shape_of(document, row=0):
     return table, origami._shape(table, row, keys)
 
 
+def one_row(document):
+    """The same file with its first exact row only: no row selects the second kernel."""
+    held = deepcopy(document)
+    section = held["witnesses"][0]
+    index = row_index(section)
+
+    def packed(numbers):
+        return base64.b64encode(pack_integers(numbers)).decode()
+
+    section["rows"].update(
+        count=1, slot=packed(index["slot"][:1]), sizes=[packed(c[:1]) for c in index["sizes"]]
+    )
+    validate(held)
+    return held
+
+
 def test_without_a_scorer_nothing_is_asked(document):
     payload, decision = one(document, Pair(0, 1, 0), None)
     assert payload["status"] == "not_asked" and records.forecast_text(payload) == "not asked"
@@ -110,6 +156,12 @@ def test_each_status_reads_as_the_design_says(document):
         # The scorer compares two kernels on one launch, or one kernel on two launches.
         (Pair(0, 1, 0, {"launch/GlobalSplitU": 2}), Fake({"MacroTile0"}), "launch-changed"),
         (Pair(0, 1, None), Fake({"MacroTile0"}), "missing-input"),
+        # One launch value at a time: a split or a mapping, never both.
+        (
+            Pair(0, 0, 0, {"launch/GlobalSplitU": 2, "launch/WorkGroupMapping": 4}),
+            Fake({"MacroTile0"}),
+            "launch-changed",
+        ),
         (
             Pair(0, 0, 0, {"launch/GlobalSplitU": 2}),
             Fake(
@@ -143,6 +195,11 @@ def test_each_status_reads_as_the_design_says(document):
             Fake({"MacroTile0"}, raises=ValueError("unsupported hardware profile gfx000")),
             "no-hardware-profile",
         ),
+        (
+            Pair(0, 1, 0),
+            Fake({"MacroTile0"}, raises=ValueError("grid exceeds the scorer's workgroup limit")),
+            "grid-limits",
+        ),
     ],
 )
 def test_unsupported_comparisons_say_why(document, pair, native, reason):
@@ -150,6 +207,40 @@ def test_unsupported_comparisons_say_why(document, pair, native, reason):
     assert payload["status"] == "unsupported" and payload["reason"] == reason
     assert records.forecast_text(payload)
     assert all(payload[name] is None for name in records.NUMBERS)
+
+
+@pytest.mark.parametrize(
+    "change, reason, detail",
+    [
+        # An input the model needs and the kernels do not bind.
+        (
+            lambda section: section["columns"].pop("derived/_GlobalAccumulation"),
+            "missing-input",
+            "Not bound: _GlobalAccumulation",
+        ),
+        # A kernel outside the dense, unclustered grid the model scores.
+        (
+            lambda section: section["columns"]["problem/GroupedGemm"].update(values=[True]),
+            "grid-limits",
+            "GroupedGemm is True",
+        ),
+        # A row index the reader could not decide gives no problem size.
+        (
+            lambda section: section["rows"].update(state="indeterminate", cause="IndexOrder"),
+            "missing-input",
+            "No exact row gives the problem size.",
+        ),
+    ],
+)
+def test_a_comparison_the_model_cannot_take_is_never_asked(document, change, reason, detail):
+    other = deepcopy(document)
+    section = other["witnesses"][0]
+    change(section)
+    section["ids"] = witness_ids(section)  # changed columns are other witnesses
+    native = Fake({"MacroTile0"})
+    payload, _ = one(other, Pair(0, 1, 0), native)
+    assert (payload["status"], payload["reason"]) == ("unsupported", reason)
+    assert payload["detail"] == detail and native.asked == []
 
 
 def test_an_architecture_without_a_profile_is_never_asked(document):
@@ -285,40 +376,29 @@ GENERIC = {
     "backend rejected the launch",  # the model returned an unusable time
     "Formocast rejected the launch",  # the simulation's own rejection, with no cause
 }
+# Words of the native scorer, and the status and reason each one ends in.
+NORMALIZED = {
+    "grid exceeds the scorer's workgroup limit": ("unsupported", "grid-limits"),
+    "expected a valid, unclustered TensileLite grid kernel": ("unsupported", "grid-limits"),
+    "The model reads no field that this edit changes.": ("blind", None),
+    "expected the same launch for both kernels": ("unsupported", "launch-changed"),
+    "logic CU count does not match the hardware profile": ("unsupported", "cu-mismatch"),
+    "invalid or unsupported hardware profile": ("unsupported", "no-hardware-profile"),
+    "unsupported matrix instruction": ("unsupported", origami.INVALID_INPUT),
+}
 
 
-def test_every_native_answer_normalizes_to_a_specific_reason():
-    messages = scorer_messages()
-    assert "grid exceeds the scorer's workgroup limit" in messages
-    for message in messages:
-        status, reason = origami.normalize("unsupported", message)
-        if message in GENERIC:
-            assert (status, reason) == ("unsupported", "scorer"), message
-        else:
-            assert reason != "scorer" or status == "blind", message
-    expected = {
-        "grid exceeds the scorer's workgroup limit": ("unsupported", "grid-limits"),
-        "expected a valid, unclustered TensileLite grid kernel": ("unsupported", "grid-limits"),
-        "The model reads no field that this edit changes.": ("blind", None),
-        "expected the same launch for both kernels": ("unsupported", "launch-changed"),
-        "logic CU count does not match the hardware profile": ("unsupported", "cu-mismatch"),
-        "invalid or unsupported hardware profile": ("unsupported", "no-hardware-profile"),
-        "unsupported matrix instruction": ("unsupported", origami.INVALID_INPUT),
-    }
-    for message, answer in expected.items():
-        assert message in messages and origami.normalize("unsupported", message) == answer
+def test_the_scorers_words_end_in_one_status_and_reason():
+    """The words alone decide: neither the scorer nor its source is needed to read them."""
+    for message, answer in NORMALIZED.items():
+        assert origami.normalize("unsupported", message) == answer, message
     # A profile refusal names its architecture and cause after a fixed prefix.
     prefix = "unsupported hardware profile: "
-    assert prefix in binding_source()
     for cause in ("no device record for gfx90a: pass one", "the device record has no kind"):
         assert origami.normalize("unsupported", prefix + cause) == (
             "unsupported",
             "no-hardware-profile",
         )
-    split = next(message for message in messages if "does not read GlobalSplitU" in message)
-    assert origami.normalize("unsupported", split) == ("unsupported", "split-not-read")
-    mapping = next(message for message in messages if "does not read WorkGroupMapping" in message)
-    assert origami.normalize("unsupported", mapping) == ("unsupported", "mapping-not-read")
     # Legacy statuses: ok and error stand, anything else is read from its words.
     assert origami.normalize("ok", "anything") == ("ok", None)
     assert origami.normalize("error", "grid exceeds the scorer's workgroup limit") == (
@@ -332,10 +412,24 @@ def test_every_native_answer_normalizes_to_a_specific_reason():
     )
 
 
-def test_a_native_grid_limit_is_reported_as_one(document):
-    native = Fake({"MacroTile0"}, raises=ValueError("grid exceeds the scorer's workgroup limit"))
-    payload, _ = one(document, Pair(0, 1, 0), native)
-    assert payload["status"] == "unsupported" and payload["reason"] == "grid-limits"
+def test_every_native_answer_normalizes_to_a_specific_reason():
+    messages = scorer_messages()
+    assert "grid exceeds the scorer's workgroup limit" in messages
+    for message in messages:
+        status, reason = origami.normalize("unsupported", message)
+        if message in GENERIC:
+            assert (status, reason) == ("unsupported", "scorer"), message
+        else:
+            assert reason != "scorer" or status == "blind", message
+    for message, answer in NORMALIZED.items():
+        assert message in messages and origami.normalize("unsupported", message) == answer
+    # A profile refusal names its architecture and cause after a fixed prefix.
+    prefix = "unsupported hardware profile: "
+    assert prefix in binding_source()
+    split = next(message for message in messages if "does not read GlobalSplitU" in message)
+    assert origami.normalize("unsupported", split) == ("unsupported", "split-not-read")
+    mapping = next(message for message in messages if "does not read WorkGroupMapping" in message)
+    assert origami.normalize("unsupported", mapping) == ("unsupported", "mapping-not-read")
 
 
 def test_data_type_codes_match_the_generator():
@@ -367,6 +461,9 @@ def test_narrow_types_and_mx_blocks_reach_the_scorer_inputs(document):
     assert (kind["DataTypeA"], kind["DataTypeB"]) == (21, 20)
     assert (kind["MXBlockA"], kind["MXBlockB"]) == (32, 16)
     assert {("type", "MXBlockA", False), ("type", "MXBlockB", False)} <= set(origami.MODEL_INPUTS)
+
+
+def test_the_live_scorer_lists_the_data_type_codes_of_the_mirror():
     native = origami.locate()
     if native is None or not hasattr(native, "data_types"):
         pytest.skip("requires the native Origami scorer beside origami-score")
@@ -396,11 +493,15 @@ def test_the_live_scorer_agrees_with_the_mirror(document):
     assert (payload["status"] == "ok") == (payload["delta_pct"] is not None)
     payload, _ = one(document, Pair(0, 1, 0), native)
     assert payload["status"] in records.STATUSES
+    # The two kernels differ in fields the mirror says the model reads: never a blind answer.
+    assert payload["status"] != "blind"
 
 
-def fake_module(directory, *names):
+def fake_module(directory, *names, body=None):
+    """A scorer module file: ``body``, or the named functions, each answering an error."""
     directory.mkdir(parents=True, exist_ok=True)
-    body = "".join(f"def {name}(*args):\n    return {{'status': 'error'}}\n" for name in names)
+    if body is None:
+        body = "".join(f"def {name}(*args):\n    return {{'status': 'error'}}\n" for name in names)
     (directory / f"{origami.MODULE}.py").write_text(body or "VALUE = 1\n")
     return directory
 
@@ -412,6 +513,7 @@ def test_the_scorer_is_located_by_directory_only(tmp_path, monkeypatch):
     # An empty directory has no scorer, and nothing else is imported in its place.
     (tmp_path / "empty").mkdir()
     assert origami.locate(tmp_path / "empty") is None
+    assert origami.locate(tmp_path / "absent") is None  # nor has a directory that is not there
     # A module of another version, without score_kernels, is an error, not a scorer.
     old = fake_module(tmp_path / "old", "score")
     with pytest.raises(ValueError, match="score_kernels"):
@@ -422,6 +524,18 @@ def test_the_scorer_is_located_by_directory_only(tmp_path, monkeypatch):
         native = origami.locate(directory)
         assert Path(native.__file__).resolve().parent == directory.resolve()
     assert sys.path == path and origami.MODULE not in sys.modules
+    # A package of that name is a scorer too, loaded from its own directory.
+    package = fake_module(tmp_path / "package" / origami.MODULE, "score", "score_kernels")
+    (package / f"{origami.MODULE}.py").rename(package / "__init__.py")
+    native = origami.locate(tmp_path / "package")
+    assert Path(native.__file__).resolve() == (package / "__init__.py").resolve()
+    # A module of that name already imported is the scorer of its own directory only.
+    first = origami.locate(tmp_path / "first")
+    monkeypatch.setitem(sys.modules, origami.MODULE, first)
+    assert origami.locate(tmp_path / "first") is first
+    second = origami.locate(tmp_path / "second")
+    assert second is not first and Path(second.__file__).resolve().parent == directory.resolve()
+    monkeypatch.delitem(sys.modules, origami.MODULE)
     # Beside origami-score when no directory is given.
     beside = fake_module(tmp_path / "bin", "score", "score_kernels")
     (beside / "origami-score").write_text("")
@@ -464,7 +578,9 @@ def test_model_reads_needs_a_working_control(document):
         origami.model_reads(values, shape, "gfx942", native=refusing)
     assert len(refusing.asked) == 2  # two controls, and nothing was perturbed
     unsupported = Fake({"MacroTile0"}, raises=ValueError("unsupported hardware profile gfx1250"))
-    with pytest.raises(ValueError):
+    with pytest.raises(
+        ValueError, match="control comparison failed: ValueError: unsupported hardware profile"
+    ):
         origami.model_reads(values, shape, "gfx1250", native=unsupported)
     # With a working control, only a number is a read; a refusal or a failure is unknown.
     picky = Picky({"MacroTile0"}, rejects={"DepthU"}, refuses={"MatrixInstruction"})
@@ -518,3 +634,111 @@ def test_rows_are_checked_before_anything_is_scored(document):
     other = deepcopy(document)
     rows_of = other["witnesses"][0]
     assert origami.first_row(other, rows_of["slots"] + 5) is None
+
+
+def test_compare_names_two_kernels_and_an_exact_row_of_the_file(document):
+    """A pair without a row takes the first exact row of its base kernel; one with a row
+    keeps it, whichever kernel the row selects."""
+    pairs = collect.comparisons(document, [(0, 1, None), (1, 0, None), (0, 1, 1)])
+    assert pairs == [Pair(0, 1, 0), Pair(1, 0, 1), Pair(0, 1, 1)]
+    for compare, message in (
+        ((0, 9, None), "--compare: gfx942.yaml has no slot 9"),
+        ((9, 0, 0), "--compare: gfx942.yaml has no slot 9"),
+        ((0, 1, 2), "--compare: gfx942.yaml has no exact row 2"),
+    ):
+        with pytest.raises(SchemaError, match=re.escape(message)):
+            collect.comparisons(document, [compare])
+
+
+def test_a_kernel_no_exact_row_selects_is_compared_on_no_row(document, tmp_path):
+    held = one_row(document)
+    # Its first row is the row a pair takes when it names none: it has none to give.
+    with pytest.raises(SchemaError, match="--compare 1:0: no exact row selects slot 1"):
+        collect.comparisons(held, [(1, 0, None)])
+    # Scored without a pair it meets the other kernels on no row: the forecast says so, the
+    # scorer is not asked and no model reads are measured without a problem size.
+    wanted = collect.Requests(score=True, origami=fake_module(tmp_path, body=NUMBERS), slot=1)
+    (attached,) = collect.attach_all([held], [], wanted)
+    (forecast,) = attached["evidence"]
+    assert forecast["kind"] == "forecast" and forecast["subject"]["base"]["row"] is None
+    payload = forecast["payload"]
+    assert (payload["status"], payload["reason"]) == ("unsupported", "missing-input")
+    assert payload["detail"] == "No exact row gives the problem size."
+    assert wanted.decisions[0]["scorer_calls"] == 0
+
+
+@pytest.mark.parametrize(
+    "body, producer, note, calls, forecast",
+    [
+        (NUMBERS, "native", None, 1, "-10.00%"),
+        (
+            MISMATCH,
+            "mirror",
+            "mirror: the scorer's control comparison failed: unsupported (cu-mismatch): "
+            + MISMATCH_TEXT,
+            1,
+            MISMATCH_TEXT,
+        ),
+        (None, "mirror", None, 0, "not asked"),
+    ],
+    ids=["a scorer that answers", "a scorer that refuses the file", "no scorer"],
+)
+def test_model_reads_come_from_the_scorer_only_when_its_control_passes(
+    document, tmp_path, monkeypatch, body, producer, note, calls, forecast
+):
+    # This host has no scorer beside origami-score: only the directory given can hold one.
+    monkeypatch.setenv("KINTSUGI_SCORER", str(tmp_path / "absent"))
+    directory = fake_module(tmp_path / "scorer", body=body) if body else None
+    wanted = collect.Requests(score=True, origami=directory)
+    (attached,) = collect.attach_all([document], [], wanted)
+    (decision,) = wanted.decisions
+    payloads = {item["kind"]: item["payload"] for item in attached["evidence"]}
+    assert sorted(payloads) == ["forecast", "model-reads"] and len(attached["evidence"]) == 2
+    assert payloads["model-reads"]["producer"] == producer
+    assert decision.get("model_reads") == note
+    assert (decision["native"], decision["scorer_calls"]) == (body is not None, calls)
+    assert records.forecast_text(payloads["forecast"]) == forecast
+    # Asked or not, a forecast lists the changed fields the model reads.
+    assert "derived/MacroTile0" in payloads["forecast"]["reads"]
+
+
+def test_the_command_line_forecasts_the_comparisons_it_is_asked(capsys, tmp_path):
+    requires_generator()
+    scorer = fake_module(tmp_path / "scorer", body=NUMBERS)
+
+    def space(*args):
+        code = main(["space", *map(str, args)])
+        captured = capsys.readouterr()
+        return code, captured.out, captured.err
+
+    asked = ("--logic", FIXTURE, "--score-origami", "--origami", scorer)
+    code, out, _ = space("evidence", *asked, "--compare", "0:1", "--compare", "1:0:1", "--json")
+    forecasts = [item for item in decode(out.encode())["evidence"] if item["kind"] == "forecast"]
+    compared = sorted(
+        (item["subject"]["base"]["slot"], item["subject"]["trial"]["slot"])
+        + (item["subject"]["base"]["row"], records.forecast_text(item["payload"]))
+        for item in forecasts
+    )
+    assert code == 0 and compared == [(0, 1, 0, "-10.00%"), (1, 0, 1, "-10.00%")]
+    # Without a pair: the first kernel against every other one, summarized as text.
+    code, out, _ = space("evidence", *asked)
+    line = "2 evidence records (1 forecast, 1 model-reads); forecasts 1 ok\n"
+    assert (code, out) == (0, "gfx942.yaml: " + line)
+    # The page's summary counts the evidence it embeds; its --slot is the kernel compared.
+    page, saved = tmp_path / "space.html", tmp_path / "space.json"
+    code, out, _ = space("export", *asked, "--slot", 1, "--output", page, "--space-json", saved)
+    assert code == 0 and out.endswith("  evidence: " + line)
+    (held,) = decode(saved.read_bytes())
+    (forecast,) = [item for item in held["evidence"] if item["kind"] == "forecast"]
+    assert (forecast["subject"]["base"]["slot"], forecast["subject"]["base"]["row"]) == (1, 1)
+    # A slot or a row the file lacks, and a scorer of another version, are schema errors.
+    for extra, message in (
+        (("--compare", "0:9"), "--compare: gfx942.yaml has no slot 9"),
+        (("--compare", "0:1:7"), "--compare: gfx942.yaml has no exact row 7"),
+        (
+            ("--origami", fake_module(tmp_path / "old", "score")),
+            "has no score_kernels(): it is another version",
+        ),
+    ):
+        code, _, err = space("evidence", *asked, *extra)
+        assert code == 5 and message in err, err
