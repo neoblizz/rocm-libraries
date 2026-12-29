@@ -2,13 +2,14 @@
 # SPDX-License-Identifier: MIT
 
 """``mx.matrix``'s pool of probe processes: what every process that answered read is counted
-in the guard of the process that asked, whichever of them failed.
+in the guard of the process that asked, however the listing ends.
 
 The pool is a stand-in that runs each probe at once in this process, without the session
 guard as a spawned process is, and keeps a probe's error in its future as a process pool
 does. The probes are stand-ins for ``mx._compute``; ``mx._pooled`` is the real one. CPU only.
 """
 
+import threading
 from concurrent.futures import Future
 from types import SimpleNamespace
 
@@ -23,20 +24,45 @@ ARCH = "gfx950"
 BROKE = "the probe broke"
 
 
+class Late(Future):
+    """The job of a process that answers a moment after the caller first waits for it; that
+    wait is interrupted, as by a signal to the caller alone."""
+
+    def __init__(self, deliver):
+        super().__init__()
+        self.interrupted = False
+        self.timer = threading.Timer(0.05, deliver, [self])
+
+    def result(self, timeout=None):
+        if not self.interrupted:
+            self.interrupted = True
+            self.timer.start()
+            raise KeyboardInterrupt
+        return super().result(timeout)
+
+
 class Pool(fakes.Pool):
     """``fakes.Pool`` with the answers of a process pool: a probe runs without the guard of
-    the process that asked, and its error is its future's."""
+    the process that asked, and its error is its future's. The job of a label of ``late`` is
+    a ``Late`` one."""
+
+    late = ()
+    waited = []  # the Late jobs of the test, for it to end their timers
 
     def submit(self, function, *args):
-        future = Future()
         active = guard._STATE["guard"]
         guard._STATE["guard"] = None
         try:
-            future.set_result(function(*args))
+            answer, deliver = function(*args), Future.set_result
         except Exception as error:  # noqa: BLE001 - whatever the probe raised is its answer
-            future.set_exception(error)
+            answer, deliver = error, Future.set_exception
         finally:
             guard._STATE["guard"] = active
+        if args[1] in Pool.late:
+            Pool.waited.append(Late(lambda future: deliver(future, answer)))
+            return Pool.waited[-1]
+        future = Future()
+        deliver(future, answer)
         return future
 
 
@@ -59,6 +85,8 @@ def pooled(tmp_path, monkeypatch):
     monkeypatch.setattr(mx, "_MATRIX", {})
     monkeypatch.setattr(mx, "_load", lambda arch, label: None)
     monkeypatch.setattr(mx, "ProcessPoolExecutor", Pool)
+    monkeypatch.setattr(Pool, "late", ())
+    monkeypatch.setattr(Pool, "waited", [])
     # ``_pooled`` sets the device variable and the cache directory of its process, which is
     # this one: both are put back after the test.
     monkeypatch.setenv("HIP_VISIBLE_DEVICES", "-1")
@@ -72,26 +100,45 @@ def pooled(tmp_path, monkeypatch):
     def run(probe, progress=None):
         monkeypatch.setattr(mx, "_compute", probe)
         with fakes.session(tmp_path) as active:
-            with pytest.raises(Exception) as caught:  # noqa: PT011 - each test says which
+            with pytest.raises(BaseException) as caught:  # noqa: PT011 - each test says which
                 mx.matrix(ARCH, only=labels, workers=2, progress=progress)
         return caught.value, active
 
-    return SimpleNamespace(labels=labels, denied=denied, notes=notes, refused=refused, run=run)
+    yield SimpleNamespace(labels=labels, denied=denied, notes=notes, refused=refused, run=run)
+    for job in Pool.waited:
+        if job.interrupted:
+            job.timer.join()
 
 
 def paths(active):
     return [violation["path"] for violation in active.violations]
 
 
+def reads_and_is_refused(pooled, refused):
+    """A probe that reads the notes and, for a label of ``refused``, first the denied file
+    named there, turning the guard's refusal into a verdict of its own as a real probe does."""
+
+    def probe(arch, label):
+        if label in refused:
+            try:
+                pooled.refused(refused[label])
+            except PermissionError:
+                pass
+        open(pooled.notes).close()
+        return [], {}
+
+    return probe
+
+
 @needs_generator
-def test_the_refusal_of_a_probe_process_outlives_the_error_of_an_earlier_one(pooled):
+def test_the_refusal_of_a_probe_process_is_counted_after_the_error_of_an_earlier_one(pooled):
     first, second, third = pooled.labels
 
     def probe(arch, label):
         if label == first:
             raise RuntimeError(BROKE)
         if label == second:
-            pooled.refused("library.yaml")
+            pooled.refused("library.yaml")  # the guard's PermissionError ends this probe
         open(pooled.notes).close()
         return [], {}
 
@@ -100,25 +147,18 @@ def test_the_refusal_of_a_probe_process_outlives_the_error_of_an_earlier_one(poo
     assert paths(active) == [str(pooled.denied / "library.yaml")]
     assert active.accessed[str(pooled.denied / "library.yaml")] == 1
     assert active.accessed[str(pooled.notes)] == 1
-    # And the refused read is the listing's error, before the other process's own.
-    assert type(error) is coverage.CoverageError and str(error) == (
-        f"the MX probe of {second} read a path the library-free guard denies: "
-        f"{pooled.denied / 'library.yaml'}"
-    )
+    # The listing ends in the first failure in label order, as it did.
+    assert type(error) is RuntimeError and str(error) == BROKE
 
 
 @needs_generator
 def test_every_refused_probe_process_is_counted_and_the_first_is_the_error(pooled):
     first, second, third = pooled.labels
+    turned = reads_and_is_refused(pooled, {third: "third.yaml"})
 
     def probe(arch, label):
         if label == third:
-            try:  # a probe turns a refused read into a verdict of its own
-                pooled.refused("third.yaml")
-            except PermissionError:
-                pass
-            open(pooled.notes).close()
-            return [], {}
+            return turned(arch, label)
         pooled.refused("first.yaml" if label == first else "second.yaml")
 
     error, active = pooled.run(probe)
@@ -133,24 +173,18 @@ def test_every_refused_probe_process_is_counted_and_the_first_is_the_error(poole
 @needs_generator
 def test_the_error_of_a_probe_process_is_raised_once_the_others_are_counted(pooled):
     first, second, third = pooled.labels
+    turned = reads_and_is_refused(pooled, {third: "third.yaml"})
 
     def probe(arch, label):
         if label == second:
             raise RuntimeError(BROKE)
-        if label == third:
-            try:
-                pooled.refused("third.yaml")
-            except PermissionError:
-                pass
-        open(pooled.notes).close()
-        return [], {}
+        return turned(arch, label)
 
     said = []
     error, active = pooled.run(probe, said.append)
     assert paths(active) == [str(pooled.denied / "third.yaml")]
     assert active.accessed[str(pooled.notes)] == 2  # of the first process and of the third
-    # No process was stopped by the guard: the error is the failed process's own, and the
-    # listing reported the labels before it, as it did.
+    # The error is the failed process's own, and the listing reported the labels before it.
     assert type(error) is RuntimeError and str(error) == BROKE
     assert said == [f"MX cases of {first} on {ARCH} (1/3)"]
 
@@ -158,26 +192,29 @@ def test_the_error_of_a_probe_process_is_raised_once_the_others_are_counted(pool
 @needs_generator
 def test_a_cancelled_listing_counts_the_processes_that_were_still_probing(pooled):
     first, second, third = pooled.labels
-
-    def probe(arch, label):
-        if label == third:
-            try:
-                pooled.refused("third.yaml")
-            except PermissionError:
-                pass
-        open(pooled.notes).close()
-        return [], {}
-
     said = []
 
     def cancelled(message):
         said.append(message)
         raise Cancelled("the job was cancelled")
 
-    error, active = pooled.run(probe, cancelled)
+    error, active = pooled.run(reads_and_is_refused(pooled, {third: "third.yaml"}), cancelled)
     assert paths(active) == [str(pooled.denied / "third.yaml")]
     assert active.accessed[str(pooled.notes)] == 3
     assert type(error) is Cancelled and said == [f"MX cases of {first} on {ARCH} (1/3)"]
+
+
+@needs_generator
+def test_an_interrupted_wait_counts_the_process_it_waited_for_once_it_answers(pooled, monkeypatch):
+    first, second, third = pooled.labels
+    monkeypatch.setattr(Pool, "late", (first,))
+    said = []
+    probe = reads_and_is_refused(pooled, {first: "first.yaml", third: "third.yaml"})
+    error, active = pooled.run(probe, said.append)
+    # The first process answered after the interrupt: its audit is counted, in label order.
+    assert paths(active) == [str(pooled.denied / "first.yaml"), str(pooled.denied / "third.yaml")]
+    assert active.accessed[str(pooled.notes)] == 3
+    assert type(error) is KeyboardInterrupt and said == []
 
 
 @needs_generator
