@@ -995,7 +995,9 @@ def build_all(
     one if omitted).
     ``discovery_workers``: processes probing the types when they are not known yet (1: in
     this process; see ``coverage.matrix``), and the forms if above 1 (else the job's worker
-    count probes them); the job is the same for any count.
+    count probes them); the job is the same for any count. Where neither count is stated, a
+    build that made its budget here probes the forms with that budget's CPUs; under a
+    ``budget`` it was given, with a third of the machine's.
     ``shares``: a ``shares.Share`` builds its share of the job's first libraries into its own
     directory and returns once they have ended (the caller then writes the share's outcome);
     a ``shares.Merge`` takes those libraries from the shares of the job instead of building
@@ -1013,8 +1015,7 @@ def build_all(
         raise ValueError("shares is a shares.Share or a shares.Merge")
     if shares is not None and shares.uncached:
         progress(
-            "zero-shot: a share and a merge do not use the coverage cache: "
-            f"{coverage.CACHE_ENV} is ignored"
+            f"a share and a merge do not use the coverage cache: {coverage.CACHE_ENV} is ignored"
         )
     deny = list(deny)  # read once: every guard, the provenance and the plan get the same
     started = time.monotonic()
@@ -1024,6 +1025,7 @@ def build_all(
     if helpers != SPARE and (type(helpers) is not int or helpers < 0):
         raise ValueError(f"helpers must be a non-negative integer or {SPARE!r}")
     selection = coverage.form_selection(variants)  # ValueError before anything is written
+    own = budget is None  # a budget made here: no other build draws on its CPUs
     budget = budget or budget_module.Budget(workers)  # ValueError before anything is written
     # The operator's cap on the slots of this build's libraries, helpers included.
     limit = budget_module.cap(workers)
@@ -1074,9 +1076,12 @@ def build_all(
         )
     # The forms are probed with the job's worker count unless discovery was given its own,
     # and before any library is written: if they cannot be probed, nothing is left behind.
+    # Without either count they take the CPUs of a budget made here, not the machine's: an
+    # allocation can be a small part of it. A budget that was given is other builds' too, and
+    # probes hold none of its slots: a third of the machine's CPUs then.
     form_workers = discovery_workers
     if not callable(form_workers) and form_workers <= 1:
-        form_workers = workers or max(1, (os.cpu_count() or 2) // 3)
+        form_workers = workers or (budget.cpus if own else max(1, (os.cpu_count() or 2) // 3))
     if shares is not None and not callable(form_workers):
         form_workers = min(form_workers, budget.cpus)
     variant_list = coverage.variant_rows(arch, progress, form_workers)
@@ -1207,7 +1212,7 @@ def build_all(
         )
         if share is not None:
             mine = share.mine(first)
-            progress(f"zero-shot: share {share.share}/{share.shares} builds {len(mine)} of them")
+            progress(f"share {share.share}/{share.shares} builds {len(mine)} of them")
             run(mine, stage=str(share.tree))
             share.built(records)
             stages.close()
@@ -1540,8 +1545,9 @@ def main(argv=None):
         metavar="N",
         help="make the job --out names from its N shares (see --share): every share must "
         "have a complete attempt of this very plan, by a host like this one, with every "
-        "file as its records state; the late form libraries, the gate, the job record "
-        "and the freeze follow as in any build. --out must not exist",
+        "file as its records state; the libraries for problem-type variants that no built "
+        "library covers, the problem-type coverage check, the job record and the freeze "
+        "follow as in any build. --out must not exist",
     )
     parser.add_argument(
         "--mixed-cpus",

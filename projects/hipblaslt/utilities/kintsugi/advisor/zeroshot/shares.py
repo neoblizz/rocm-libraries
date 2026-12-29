@@ -1429,7 +1429,7 @@ class Merge(_Plan):
                     real = False
                 if not real:
                     self.notes.append(
-                        f"zero-shot: share {share}: {name[:80]!r} is no attempt of a share (a "
+                        f"share {share}: {name[:80]!r} is no attempt of a share (a "
                         "directory of its own, named by 16 hex digits): not read"
                     )
                     continue
@@ -1447,7 +1447,7 @@ class Merge(_Plan):
                 except OSError:
                     pass  # no outcome: nothing of it is read
         except OSError as error:
-            self.notes.append(f"zero-shot: share {share}: its attempts cannot be listed ({error})")
+            self.notes.append(f"share {share}: its attempts cannot be listed ({error})")
         finally:
             os.close(inside)
         return found
@@ -1498,8 +1498,7 @@ class Merge(_Plan):
                 ) as error:
                     passed.append({"nonce": name, "reason": str(error)[:500]})
             self.notes += [
-                f"zero-shot: share {share}: attempt {p['nonce']} is not taken: {p['reason']}"
-                for p in passed
+                f"share {share}: attempt {p['nonce']} is not taken: {p['reason']}" for p in passed
             ]
             if share not in taken:
                 why = "; ".join(f"{p['nonce']}: {p['reason']}" for p in passed)

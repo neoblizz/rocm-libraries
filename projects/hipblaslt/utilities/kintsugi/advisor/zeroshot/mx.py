@@ -1826,7 +1826,10 @@ def _load(arch, label):
     if path is None:
         return None
     try:
-        record = json.loads(path.read_text())
+        text = coverage._entry_text(path)
+        if text is None:
+            return None  # not a regular file
+        record = json.loads(text)
         if record.get("schema") != SCHEMA or record.get("key") != key:
             return None
         if record.get("label") != label:
