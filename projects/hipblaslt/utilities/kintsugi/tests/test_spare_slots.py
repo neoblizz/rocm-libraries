@@ -15,6 +15,7 @@ import functools
 import json
 import multiprocessing
 import os
+import socket
 import threading
 import time
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
@@ -447,6 +448,52 @@ def test_results_are_the_same_whichever_calls_the_helpers_had_no_slot_for(
     assert all(same_arrays(a, b) for a, b in zip(found_scores, scores)) and found_kept == kept
     assert selected[0] == chosen and selected[1] == trace and np.array_equal(selected[2], served)
     assert report["clean"] and report["expected"] == 3 and report["failed"] is None
+
+
+@pytest.mark.parametrize("kind", ["started for work", "of a fixed size"])
+def test_a_call_is_sent_ahead_only_if_the_pipe_is_certain_to_hold_it(monkeypatch, kind):
+    spawn = multiprocessing.get_context("spawn")
+
+    class Small:
+        """A spawn context whose pipes hold 16 KiB in each direction."""
+
+        Process = spawn.Process
+
+        @staticmethod
+        def Pipe():
+            ends = spawn.Pipe()
+            for end in ends:
+                with socket.socket(fileno=os.dup(end.fileno())) as pipe:
+                    pipe.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 8 * 1024)
+            return ends
+
+    monkeypatch.setattr(multiprocessing, "get_context", lambda _method: Small)
+    if kind == "of a fixed size":
+        pool = helpers.HelperPool(1)
+    else:  # two may run and one is up, as when a library has just been lent a second
+        pool = helpers.HelperPool(2, allowed=lambda: 2)
+    found = []
+    try:
+        if kind == "started for work":
+            up(pool, 1)
+        pool.install("echo", helper_cases.echo, 1)
+        # The first call and its result are larger than the pipe; the second is below the
+        # size that goes ahead to a busy helper where a pipe holds it, and above this one's.
+        values = [b"a" * 64 * 1024, b"b" * 24 * 1024, b"c"]
+        assert pool._helpers[0].room < len(values[1]) < helpers.AHEAD_BYTES
+        mapping = threading.Thread(
+            target=lambda: found.extend(pool.map("echo", values)), daemon=True
+        )
+        mapping.start()
+        mapping.join(WAIT)
+        # Sent ahead, it would fill the pipe while the helper waits to send its first
+        # result: neither would move again.
+        assert not mapping.is_alive() and [value for value, _ in found] == values
+    finally:
+        if not found:  # the map never ended: its helpers are not waited for
+            for helper in pool._helpers:
+                helper.process.kill()
+        pool.close()
 
 
 def test_a_helper_computes_a_call_with_the_install_it_was_made_for(tmp_path):

@@ -26,6 +26,7 @@ import multiprocessing
 import os
 import pickle
 import signal
+import socket
 import threading
 import time
 from multiprocessing import connection as mp_connection
@@ -37,8 +38,9 @@ from . import guard as guard_module
 
 POLL_SECONDS = 0.5  # how often a waiting owner looks at its cancellation flag
 STOP_SECONDS = 60.0  # a helper finishes the calls it holds, then stops; killed after this long
-# A call larger than this goes only to an idle helper: sent ahead to a busy one it could fill the
-# pipe while that helper waits to send a result as large, and neither would move again.
+# A call larger than this, or than the pipe to its helper is certain to hold (``_room``), goes
+# only to an idle helper: sent ahead to a busy one it could fill the pipe while that helper
+# waits to send a result as large, and neither would move again.
 AHEAD_BYTES = 32 * 1024
 # How long an owner without a function of its own waits before it offers its calls again to
 # helpers that had no CPU slot for them.
@@ -196,9 +198,20 @@ class _CallFailed(Exception):
         self.helper, self.position, self.why = helper, position, why
 
 
+def _room(channel):
+    """The bytes the pipe ``channel`` is certain to hold beside nothing else: a quarter of its
+    send buffer, 0 where that cannot be asked."""
+    try:
+        with socket.socket(fileno=os.dup(channel.fileno())) as end:
+            return end.getsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF) // 4
+    except (OSError, ValueError):
+        return 0
+
+
 class _Helper:
     def __init__(self, index, process, channel, audit_path, ready):
         self.index, self.process, self.channel = index, process, channel
+        self.room = _room(channel)  # the largest call sent to it while it is busy
         self.pid = process.pid  # kept: the process object is let go once it is joined
         self.audit_path = audit_path
         self.load = 0  # calls sent and not yet answered
@@ -373,7 +386,7 @@ class HelperPool:
                         if lazy:  # of this install: a helper computes it with no other
                             call += (self._installs[name],)
                         data = pickle.dumps(call, _PROTOCOL)
-                        if helper.load and len(data) > AHEAD_BYTES:
+                        if helper.load and len(data) > min(AHEAD_BYTES, helper.room):
                             ahead = False
                             break
                         if lazy:
