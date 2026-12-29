@@ -7,6 +7,7 @@ import contextlib
 import hashlib
 import json
 import os
+import re
 from concurrent.futures import Future
 from pathlib import Path
 
@@ -18,12 +19,15 @@ HEADER = dict(
     oracle.EPILOGUE,
     UseBeta=True,
     Batched=True,
+    ComputeDataType=0,
     ActivationComputeDataType=0,
     DestDataType=4,
     BiasDataTypeList=[0, 4],
     BiasSrc="D",
 )
-PLAIN_HEADER = dict(UseBeta=True, Batched=True, UseBias=0, Activation=False, UseScaleAlphaVec=0)
+PLAIN_HEADER = dict(
+    UseBeta=True, Batched=True, ComputeDataType=0, UseBias=0, Activation=False, UseScaleAlphaVec=0
+)
 # Typed keys (A, B, D, compute) of the labels the tests use; any other label is fp32.
 KEYS = {"f8->b8/f32": ["F8", "F8", "B8", "S"]}
 
@@ -330,3 +334,19 @@ BASELINE_UID = "baseline-kernel"
 def baseline_replay(arch, pair, shapes):
     """A replay of the baseline library's dispatch that agrees with ``BASELINE_UID`` rows."""
     return [BASELINE_UID for _ in shapes]
+
+
+def rewrites(client, earlier, option):
+    """Whether the bench client's source replaces the argument ``earlier`` by ``option``
+    before it parses: the loop that assigns the new word, and its call ahead of the parse."""
+    code = " ".join(client.split())
+    loop = re.search(
+        r"void (\w+)\(int argc, char\* argv\[\]\) \{ static char (\w+)\[\] = \"%s\"; "
+        r"for\(int i = 1; i < argc; \+\+i\) if\(!strcmp\(argv\[i\], \"%s\"\)\) \{ .*? "
+        r"argv\[i\] = \2; \} \}" % (re.escape(option), re.escape(earlier)),
+        code,
+    )
+    if not loop:
+        return False
+    call, parse = code.find(f" {loop[1]}(argc, argv);"), code.find("parse_command_line(argc, argv")
+    return 0 <= loop.end() <= call < parse

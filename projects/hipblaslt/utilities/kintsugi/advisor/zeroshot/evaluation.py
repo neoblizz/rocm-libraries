@@ -214,6 +214,42 @@ def _command(what, template, values, capture):
     return command
 
 
+def _one_experiment(commands):
+    """Why the two sides' commands of a case are not one experiment, or None.
+
+    The sides differ in the library each loads and in nothing else. hipblaslt-bench is told
+    its library by one variable of its environment (``Runner.library``), so the two commands
+    differ in the value of that assignment alone: another variable, the executable or an
+    argument that differs is another experiment. Another runner's two commands may differ in
+    one word, its library binding.
+    """
+    from . import conditions as conditions_module
+
+    first, second = (commands[side].split() for side in SIDES)
+    if len(first) != len(second):
+        return "the two sides' commands differ in more than the library they load"
+    differing = [index for index, word in enumerate(first) if second[index] != word]
+    runner = next(
+        (i for i, word in enumerate(first) if os.path.basename(word) == conditions_module.RUNNER),
+        None,
+    )
+    if runner is None:
+        extra = differing[1:]
+    else:
+        binding = methodology_module.RUNNERS[conditions_module.RUNNER].library + "="
+        extra = [
+            i
+            for i in differing
+            if i >= runner or not (first[i].startswith(binding) and second[i].startswith(binding))
+        ]
+    if extra:
+        return (
+            "the two sides differ in more than the library they load "
+            f"({first[extra[0]]} and {second[extra[0]]})"
+        )
+    return None
+
+
 def _challenge_parameters(root):
     manifest = root / challenge_module.DIRECTORY / "manifest.json"
     if not manifest.exists():
@@ -253,7 +289,7 @@ def _build(root, check, job, layers, *, help_text, acknowledge, gates, dataset):
     if unfrozen:
         raise EvaluationError(f"covered without a frozen library: {unfrozen}")
     init = settings["initialization"]["value"]
-    timing, cases, selected = [], {}, {}
+    timing, cases, selected, apart = [], {}, {}, []
     for size in drawn["sizes"]:
         pair = (size["type"], size["layout"])
         if pair not in covered:
@@ -263,13 +299,14 @@ def _build(root, check, job, layers, *, help_text, acknowledge, gates, dataset):
         shape = f"{size['m']}x{size['n']}x{size['k']}x{size.get('batch', 1)}"
         case = f"{pair[0]}:{pair[1]}:{shape}"
         common = {"case": case, "type": pair[0], "layout": pair[1], "sample": sample}
-        options = None
+        options, commands = None, {}
         for side in SIDES:
             # The sides share the template and every value but those of their own side.
             rendered, per_case = rendering.case(*pair, size, side)
             values = _values(*pair, size, side, **rendered)
             command = _command(f"the timing command of {case}", steps["timing"], values, capture)
             options = options or command
+            commands[side] = command
             timing.append(
                 {
                     "id": f"timing:{case}:{side}",
@@ -285,6 +322,9 @@ def _build(root, check, job, layers, *, help_text, acknowledge, gates, dataset):
             raise EvaluationError(
                 f"the timing command does not tell {other} from {case}: it must select each one"
             )
+        different = _one_experiment(commands)
+        if different and f"base cases: {pair[0]} {pair[1]}: {different}" not in apart:
+            apart.append(f"base cases: {pair[0]} {pair[1]}: {different}")
     empty = [f"{pair[0]} {pair[1]}" for pair in covered if not cases.get(pair)]
     if empty:
         raise EvaluationError(f"the challenge set has no fresh case for covered {empty}")
@@ -310,7 +350,7 @@ def _build(root, check, job, layers, *, help_text, acknowledge, gates, dataset):
     timing += exercised["timing"]
     if dataset is not None and "disclosure" not in dataset:
         dataset = dict(dataset, disclosure=_disclosure(dataset, root, published, timing))
-    unmet = exercised["gaps"] + ((dataset or {}).get("disclosure") or {}).get("gaps", [])
+    unmet = apart + exercised["gaps"] + ((dataset or {}).get("disclosure") or {}).get("gaps", [])
     if unmet:
         label = "diagnostic"
     return {
@@ -462,21 +502,50 @@ def _planned_conditions(
             gaps.append(text)
 
     def render(key, entry, pair, size, placed):
-        """``{side: (command, per-case values)}`` of one case under a condition: the base
-        command of each side with the condition's arguments at ``{condition}``."""
+        """``{side: (command, per-case values, command without the arguments, arguments)}``
+        of one case under a condition: the base command of each side with the condition's
+        arguments at ``{condition}``, and the two apart for the check of what each states."""
         found = {}
         for side in SIDES:
             rendered, per_case = rendering.case(*pair, size, side)
             values = _values(*pair, size, side, **rendered)
             try:
-                values["condition"] = _render(entry["arguments"], {**values, **placed})
+                arguments = _render(entry["arguments"], {**values, **placed})
             except KeyError as error:
                 raise EvaluationError(
                     f"condition {key}: placeholder {error} has no value for this condition"
                 ) from None
             what = f"the timing command of {pair[0]} {pair[1]} under {key}"
-            found[side] = (_command(what, steps["timing"], values, capture), per_case)
+            command = _command(what, steps["timing"], dict(values, condition=arguments), capture)
+            bare = _render(template, dict(values, condition=conditions_module.PLACE))
+            found[side] = (command, per_case, bare, arguments)
         return found
+
+    def checked(condition, commands, size, pair, header):
+        """``(request, problems)`` of one case: each side's command is checked, and the two
+        must make the client issue one request."""
+        requests, problems = {}, []
+        for side in SIDES:
+            _, _, bare, arguments = commands[side]
+            requests[side], found = conditions_module.check_case(
+                condition, bare, size, pair[1], header, arguments
+            )
+            problems += [
+                problem if side == SIDES[0] else f"{side} side: {problem}"
+                for problem in found
+                if problem not in problems
+            ]
+        differing = sorted(
+            field
+            for field, value in requests[SIDES[0]].items()
+            if requests[SIDES[1]][field] != value
+        )
+        if differing:
+            problems.append(f"the two sides state different requests ({', '.join(differing)})")
+        different = _one_experiment({side: commands[side][0] for side in SIDES})
+        if different and different not in problems:
+            problems.append(different)
+        return requests[SIDES[0]], problems
 
     for row in catalog["libraries"]:
         if not row["covered"]:
@@ -485,7 +554,7 @@ def _planned_conditions(
         header = libraries[pair][0]
         transposed = {f"Transpose{side}": op != "N" for side, op in zip("AB", pair[1])}
         for entry in base:
-            if (entry["type"], entry["layout"]) == pair and entry["side"] == SIDES[0]:
+            if (entry["type"], entry["layout"]) == pair:  # both sides: each runs its own
                 _, problems = conditions_module.check_case(
                     None, entry["options"], _case_fields(entry)[2], pair[1], header
                 )
@@ -516,10 +585,7 @@ def _planned_conditions(
                     placed = conditions_module.case_values(condition, size, pair[1], parameters)
                     size = dict(size, batch=size.get("batch", 1))
                     commands = render(key, entries[key], pair, size, placed)
-                    # The sides differ in their library directory only: one request.
-                    request, why = conditions_module.check_case(
-                        condition, commands[SIDES[0]][0], size, pair[1], header
-                    )
+                    request, why = checked(condition, commands, size, pair, header)
                     if why:
                         break
                     cases.append((size, commands, request))

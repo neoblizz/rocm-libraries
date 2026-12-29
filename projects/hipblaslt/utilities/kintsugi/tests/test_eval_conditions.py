@@ -318,10 +318,27 @@ def test_a_condition_entry_is_checked_like_a_step(tmp_path, monkeypatch, change,
         _plan(tmp_path, monkeypatch, changes=change)
 
 
-def test_condition_flags_are_checked_against_the_help_capture():
+def test_a_replacement_runner_keeps_its_own_options_in_a_condition(tmp_path, monkeypatch):
+    # the fixture's runner is not the client: an option only it knows is its own to read
+    changes = {"conditions__beta__arguments": "--beta 0.5 --c_equal_d --custom"}
+    _, _, out, plan = _plan(tmp_path, monkeypatch, changes=changes)
+    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    beta = next(e for e in _document(out)["steps"]["timing"] if e.get("condition") == "beta")
+    assert beta["options"].endswith("--beta 0.5 --c_equal_d --custom")
+
+
+def test_condition_flags_are_checked_on_the_commands_a_plan_renders(tmp_path, monkeypatch):
     assert evaluation.check_methodology(methodology(), HELP)[2]["validated"] is True
-    with pytest.raises(evaluation.EvaluationError, match="--bias_vector"):
-        evaluation.check_methodology(methodology(), HELP.replace("--bias_vector X\n", "\n"))
+    # a flag no case emits need not be in the capture: no fixture library splits a kernel
+    unused = HELP.replace("  --workspace X\n", "")
+    assert unused != HELP
+    _, _, _, plan = _plan(tmp_path / "unused", monkeypatch, bench_help=unused)
+    assert plan["label"] == "promotion" and plan["flags_validated"] is True
+    # one that a planned case emits must be
+    missing = HELP.replace("  --bias_vector X\n", "")
+    assert evaluation.check_methodology(methodology(), missing)[2]["validated"] is True
+    with pytest.raises(InvalidArguments, match="flags absent .*--bias_vector"):
+        _plan(tmp_path / "missing", monkeypatch, bench_help=missing)
 
 
 def test_a_library_without_the_epilogue_is_planned_without_those_conditions(tmp_path, monkeypatch):
