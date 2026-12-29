@@ -1171,6 +1171,11 @@ def _sha(path):
             "warmup_iterations: value must be",
         ),
         ({"settings__initialization__value": ["trig_float"]}, "initialization: value must be"),
+        # A step is as required as a setting, its command is text, and an entry holds the
+        # fields of its own section only.
+        ({"steps__timing": None}, "step timing: missing"),
+        ({"steps__timing__command": ["fakebench"]}, "step timing: the command must be text"),
+        ({"settings__iterations__arguments": "--iters"}, "setting iterations: unknown fields"),
     ],
 )
 def test_an_incomplete_methodology_is_refused(tmp_path, monkeypatch, change, words):

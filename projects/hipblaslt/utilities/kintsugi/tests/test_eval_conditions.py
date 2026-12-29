@@ -399,6 +399,10 @@ def test_a_batched_condition_no_drawn_size_fits_is_named_and_has_no_case(tmp_pat
             "placeholder 'lda' has no value for this condition",
             marks=pytest.mark.generator,
         ),
+        (
+            {"conditions__beta__arguments": "--beta 0.5;true --c_equal_d"},
+            "condition beta: words that are not plain arguments ['0.5;true']",
+        ),
     ],
 )
 def test_a_condition_entry_is_checked_like_a_step(tmp_path, monkeypatch, change, words):
@@ -588,6 +592,29 @@ def test_a_record_without_a_baseline_replay_is_incomplete_and_not_eligible(tmp_p
     check = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
     assert not check["eligible"] and check["blocking"] == ["results", "baseline_parity"]
     assert check["gates"]["bar"]["status"] == "pass"  # the bar itself is met and reported
+    # a replay that predicts fewer cases than it was given, or fails, is none either
+    timing = _document(out)["steps"]["timing"]
+    given = sum(e["side"] == "baseline" and e["layout"] == "NN" for e in timing)
+
+    def short(arch, pair, shapes):
+        return [fakes.BASELINE_UID] * (len(shapes) - 1)
+
+    monkeypatch.setattr(evaluation, "predict_baseline", short)
+    check = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    assert check["gates"]["baseline_parity"] == {
+        "status": "unavailable",
+        "detail": f"the replay returned {given - 1} of {given} predictions",
+    }
+
+    def failing(arch, pair, shapes):
+        raise RuntimeError("no model of the baseline's library families")
+
+    monkeypatch.setattr(evaluation, "predict_baseline", failing)
+    check = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    assert check["gates"]["baseline_parity"] == {
+        "status": "unavailable",
+        "detail": "RuntimeError: no model of the baseline's library families",
+    }
 
 
 def _first(rows, suffix, key="solution_uid"):
@@ -667,6 +694,55 @@ def test_a_missing_baseline_uid_is_counted_and_never_agreed(tmp_path, monkeypatc
     assert baseline["status"] == "mismatch" and baseline["agree"] == 0
     assert baseline["unlaunched"] == baseline["cases"]
     assert sum(r.startswith("no launched uid:") for r in recorded["reasons"]) == baseline["cases"]
+
+
+def test_a_plan_that_times_nothing_has_no_parity_on_either_side(tmp_path, monkeypatch):
+    # no library passed its loader check, so none is covered: the plan it gets has no case
+    unchecked = {(LABEL, layout): {"outcome": "unchecked"} for layout in fakes.LAYOUTS}
+    server, job, out, plan = _plan(
+        tmp_path, monkeypatch, overrides=unchecked, acknowledge=True, gates=BAR
+    )
+    assert plan["label"] == "diagnostic" and plan["counts"] == {"timing": 0}
+    recorded = _recorded(server, job, out, plan)  # the load proof alone
+    assert recorded["results"] == 1
+    # agreement over no case is not an agreement
+    assert recorded["parity"] == {
+        "status": "unavailable",
+        "reason": "no planned zero-shot timing case",
+    }
+    assert recorded["baseline_parity"] == {
+        "status": "unavailable",
+        "reason": "no planned baseline timing case",
+    }
+    assert recorded["reasons"] == ["parity: unavailable", "baseline parity: unavailable"]
+    assert recorded["status"] == "incomplete"
+    assert recorded["bar"]["criteria"]["min_speedup"]["status"] == "unavailable"
+
+
+def test_results_over_a_plan_without_a_catalog_have_no_parity_and_compare_no_request(
+    tmp_path, monkeypatch
+):
+    headless = {(LABEL, "NN"): {"header": None}}
+    server, job, out, plan = _plan(tmp_path, monkeypatch, overrides=headless)
+    assert plan["conditions"] == {"status": "unavailable"}
+    reported = []
+
+    def capture(rows):  # one case of the library without a header reports the request it issued
+        timed = next(row for row in rows if row["id"].startswith(f"timing:{LABEL}:NN:"))
+        timed["request"] = {"beta": 0.0}
+        reported.append(timed["id"])
+
+    recorded = _recorded(server, job, out, plan, capture)
+    parity = recorded["parity"]
+    assert parity["status"] == "unavailable" and set(parity) == {"status", "reason"}
+    assert parity["reason"].startswith("EvaluationError: ")
+    assert parity["reason"].endswith("the frozen library has no ProblemType header")
+    # the request the case reported is named as not compared, not passed over
+    assert recorded["reasons"] == [
+        f"request not compared: {reported[0]}: EvaluationError",
+        "parity: unavailable",
+    ]
+    assert recorded["status"] == "incomplete"
 
 
 @pytest.mark.generator
@@ -1120,6 +1196,11 @@ def test_a_dataset_without_type_columns_says_its_rows_are_not_typed(tmp_path, mo
 def test_an_unreadable_dataset_is_refused_and_a_large_one_is_not_read(tmp_path, monkeypatch):
     with pytest.raises(InvalidArguments, match="dataset: rows unreadable"):
         _with_dataset(tmp_path, monkeypatch, "[1, 2", name="broken.json")
+    assert not list(tmp_path.rglob("plan.json"))
+    # so is JSON that holds no list of row objects
+    (tmp_path / "list").mkdir()
+    with pytest.raises(InvalidArguments, match="dataset: rows unreadable: ValueError"):
+        _with_dataset(tmp_path / "list", monkeypatch, "[1, 2]", name="list.json")
     assert not list(tmp_path.rglob("plan.json"))
     # above the read limit the same rows are never read: the file is registered, not refused
     monkeypatch.setattr(evaluation, "MAX_DISCLOSED_BYTES", 4)
