@@ -676,7 +676,7 @@ namespace TensileLite
         // False only when the launch guard (hip::SolutionAdapter::launchKernel) would
         // refuse the grid that generateSingleCall launches for this problem. True for
         // everything this cannot say that of: a persistent kernel (its grid is resolved
-        // at launch), a handwritten kernel (it builds its own), an A2A staging-keep
+        // at launch), a handwritten kernel (it builds its own), an A2AGemm staging-keep
         // launch, and a grid that cannot be computed.
         bool                 launchGridFits(Problem const& problem, Hardware const& hardware) const;
         origami::reduction_t getSKReduction(Problem const& problem, Hardware const& hardware) const;

@@ -2246,7 +2246,11 @@ namespace TensileLite
     bool ContractionSolution::launchGridFits(Problem const& problem, Hardware const& hardware) const
     try
     {
-        if(sizeMapping.isPersistent() || handwrittenCustomKernel() || problem.a2aStagingKeep())
+        // An A2AGemm staging-keep launch is validated and given its tail rows where it is built.
+        const bool staged = problem.a2aStagingKeep()
+                            && (problemType.fusedA2A == FusedA2A::A2AGemm
+                                || problem.fusedA2A() == FusedA2A::A2AGemm);
+        if(sizeMapping.isPersistent() || handwrittenCustomKernel() || staged)
             return true;
 
         // The grid of generateSingleCall's non-persistent branches, with its arithmetic.

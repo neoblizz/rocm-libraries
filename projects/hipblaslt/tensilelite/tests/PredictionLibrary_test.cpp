@@ -631,6 +631,12 @@ TEST(PredictionLibraryTest, PassesOverAKernelWhoseLaunchGridIsAboveTheLimit)
     selected                        = fixture.lib.findTopSolutions(problem, fixture.hardware, 1);
     ASSERT_EQ(selected.size(), 1u);
     EXPECT_EQ(selected.front(), persistent);
+
+    // The staging-keep flag means nothing on a problem that is not a fused A2AGemm.
+    problem.setA2AStagingKeep(true);
+    selected = fixture.lib.findTopSolutions(problem, fixture.hardware, 1);
+    ASSERT_EQ(selected.size(), 1u);
+    EXPECT_EQ(selected.front(), persistent);
 }
 
 TEST(PredictionLibraryTest, KeepsAKernelWhoseLaunchGridFits)
@@ -678,9 +684,10 @@ TEST(PredictionLibraryTest, KeepsAKernelWhoseLaunchGridFits)
     EXPECT_EQ(selected.front(), regular);
     regular->customKernel.name.clear();
 
-    // An A2A staging-keep launch is validated where it is built.
+    // An A2AGemm staging-keep launch is validated where it is built.
     {
         auto staged = launchProblem(kLargestBatch + 1);
+        staged.setFusedA2A(FusedA2A::A2AGemm);
         staged.setA2AStagingKeep(true);
         selected = fixture.lib.findTopSolutions(staged, fixture.hardware, 1);
         ASSERT_EQ(selected.size(), 1u);
@@ -822,8 +829,15 @@ TEST(PredictionLibraryTest, LaunchGridFitsAnswersAsTheLaunchGuardDoes)
         auto solution = makeLaunchSolution(0, kLaunchTile);
         auto problem  = launchProblem(kLargestBatch + 1);
         ASSERT_FALSE(solution->launchGridFits(problem, hardware));
+        // Staging-keep counts on a fused A2AGemm, of the problem or of the kernel.
         problem.setA2AStagingKeep(true);
+        EXPECT_FALSE(solution->launchGridFits(problem, hardware));
+        problem.setFusedA2A(FusedA2A::A2AGemm);
         EXPECT_TRUE(solution->launchGridFits(problem, hardware));
+        problem.setFusedA2A(FusedA2A::Disabled);
+        solution->problemType.fusedA2A = FusedA2A::A2AGemm;
+        EXPECT_TRUE(solution->launchGridFits(problem, hardware));
+        solution->problemType.fusedA2A = FusedA2A::Disabled;
         problem.setA2AStagingKeep(false);
         solution->sizeMapping.clusterDim = {2, 0, 1};
         EXPECT_TRUE(solution->launchGridFits(problem, hardware));
