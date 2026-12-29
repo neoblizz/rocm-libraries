@@ -52,10 +52,14 @@ def test_explicit_selection_can_include_busy_devices(smi, capsys):
             {"gpu": 0, "usage": {"gfx_activity": 0}},
         ]
     }
+    # What amd-smi prints for no process is not a user of GPU 0, and neither is this process.
+    # A row that names no GPU is not a device.
+    nobody = {"process_info": "No running processes detected"}
     smi["amd-smi", "process", "--json"] = [
-        {"gpu": 0, "process_list": [{"process_info": {"pid": os.getpid()}}]},
-        {"gpu": 1, "process_list": [{"process_info": "No running processes detected"}]},
+        {"gpu": 0, "process_list": [nobody, {"process_info": {"pid": os.getpid()}}]},
+        {"gpu": 1, "process_list": [nobody]},
         {"gpu": 2, "process_list": [{"process_info": {"pid": foreign}}]},
+        {"gpu": "N/A", "process_list": [{"process_info": {"pid": foreign}}]},
     ]
     assert detect_devices() == [Device("0", "GPU")]
     messages = capsys.readouterr().err
@@ -96,6 +100,11 @@ def test_hip_selects_from_rocr_order(smi, monkeypatch):
     assert detect_devices("all") == [Device("0", "Physical 3")]
     with pytest.raises(ValueError, match="valid IDs: 0"):
         detect_devices("3")
+    # An entry ROCr cannot use ends its list: a device that does not exist, a bad octal number.
+    monkeypatch.delenv("HIP_VISIBLE_DEVICES")
+    for mask in ("2,7,1", "2,08,1"):
+        monkeypatch.setenv("ROCR_VISIBLE_DEVICES", mask)
+        assert detect_devices() == [Device("0", "Physical 2")]
 
 
 def test_cuda_mask_applies_after_rocr_only_when_hip_is_unset(smi, monkeypatch):
@@ -122,19 +131,27 @@ def test_numeric_aliases_never_duplicate_devices(smi, monkeypatch, variable):
 
 
 def test_sysfs_skips_cpu_nodes_and_resolves_rocr_uuid(smi, monkeypatch, tmp_path):
-    for node, gpu_id, unique_id in [(0, 0, 0), (2, 42, 10), (10, 13, 11)]:
+    # Node 11 has no readable GPU ID, so it is not a device.
+    for node, gpu_id, unique_id in [(0, 0, 0), (2, 42, 10), (10, 13, 11), (11, "unreadable", 12)]:
         path = tmp_path / "topology/nodes" / str(node)
         path.mkdir(parents=True)
         (path / "gpu_id").write_text(f"{gpu_id}\n")
-        (path / "properties").write_text(f"unique_id {unique_id}\n")
+        (path / "properties").write_text(f"cpu_cores_count 0\nunique_id {unique_id}\n")
     assert detect_devices() == [Device("0"), Device("1")]
-    queue = tmp_path / "proc" / str(os.getpid() + 1) / "queues/0"
-    queue.mkdir(parents=True)
-    (queue / "gpuid").write_text("42")
+    # Another process holds GPU 42. A queue of this process, or one that names no GPU, holds none.
+    other = os.getpid() + 1
+    for pid, queue, gpu_id in [(other, 0, "42"), (other, 1, "unreadable"), (os.getpid(), 0, "13")]:
+        path = tmp_path / "proc" / str(pid) / "queues" / str(queue)
+        path.mkdir(parents=True)
+        (path / "gpuid").write_text(gpu_id)
     assert detect_devices() == [Device("1")]
     monkeypatch.setenv("ROCR_VISIBLE_DEVICES", "GPU-000000000000000b")
     assert detect_devices() == [Device("0")]
     monkeypatch.setenv("ROCR_VISIBLE_DEVICES", "GPU-0000")
+    assert not detect_devices("all")
+    # A node whose properties cannot be read has no UUID to be selected by.
+    (tmp_path / "topology/nodes/10/properties").unlink()
+    monkeypatch.setenv("ROCR_VISIBLE_DEVICES", "GPU-000000000000000b")
     assert not detect_devices("all")
 
 
@@ -184,8 +201,9 @@ def test_same_physical_device_cannot_be_locked_through_a_different_mask(monkeypa
         monkeypatch.setenv("ROCR_VISIBLE_DEVICES", "2,1")
         with pytest.raises(ValueError, match="no available GPUs"):
             run_tasks([task], lambda *_: None, [Device("0")])
+        return device.id
 
-    run_tasks([1], other_run, [Device("2")])
+    assert run_tasks([1], other_run, [Device("2")]) == ["2"]
 
 
 def test_default_lock_survives_changes_to_job_environment(monkeypatch, tmp_path):
@@ -195,8 +213,9 @@ def test_default_lock_survives_changes_to_job_environment(monkeypatch, tmp_path)
         monkeypatch.setenv("ROCR_VISIBLE_DEVICES", "01")
         with pytest.raises(ValueError, match="no available GPUs"):
             run_tasks([task], lambda *_: None, [Device("0")])
+        return device.id
 
-    run_tasks([1], other_run, [Device("1")])
+    assert run_tasks([1], other_run, [Device("1")]) == ["1"]
 
 
 def test_default_lock_directory_must_be_private(tmp_path):
@@ -282,4 +301,6 @@ def test_invalid_worker_limit_and_empty_inputs():
         run_tasks([1], unexpected, [Device("0")], max_workers=0)
     with pytest.raises(ValueError, match="no available GPUs"):
         run_tasks([1], unexpected, [])
+    with pytest.raises(ValueError, match="invalid GPU ID 'gpu0'"):
+        run_tasks([1], unexpected, [Device("gpu0")])
     assert run_tasks([], unexpected, [Device("0")]) == []
