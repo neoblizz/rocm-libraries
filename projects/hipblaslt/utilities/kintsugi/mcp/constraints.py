@@ -139,6 +139,13 @@ def _keys(name):
     return [PROBLEM_FIELDS.get(name, name)]
 
 
+def _switch(requested):
+    """True or false as a request states a switch: a boolean or a boolean word, else None."""
+    if isinstance(requested, str):
+        return spec.BOOLEANS.get(requested.lower())
+    return requested if isinstance(requested, bool) else None
+
+
 def _holds(name, requested, fields, defaults):
     """Whether a problem type, read over TensileLite's ``defaults``, meets one stated field.
 
@@ -151,7 +158,7 @@ def _holds(name, requested, fields, defaults):
         keys = _keys(name)
         if defaults is None and not set(keys) & fields.keys():
             return False
-        return any(_value(key, fields, defaults) for key in keys) is requested
+        return any(_value(key, fields, defaults) for key in keys) is _switch(requested)
     key = PROBLEM_FIELDS.get(name, name)
     if key not in fields and key not in (defaults or {}):
         return False  # a field the problem type omits needs the defaults as evidence
@@ -163,10 +170,7 @@ def _holds(name, requested, fields, defaults):
     default = (defaults or {}).get(key, "" if isinstance(fields.get(key), str) else 0)
     actual = fields.get(key, default)
     if isinstance(actual, bool):
-        wanted = requested if isinstance(requested, bool) else None
-        if isinstance(requested, str):
-            wanted = spec.BOOLEANS.get(requested.lower())
-        return actual is wanted
+        return actual is _switch(requested)
     if requested is False:
         return actual == default
     if requested is True:

@@ -2340,7 +2340,7 @@ read in two passes:
 
 - **Selectors.** A `name=value` pair, a `--name` flag, a hipblaslt-bench option and a
   `HIPBLASLT_` enumerator are read first and removed from the text. The name is a request
-  field, a `_defaultProblemType` key or one of its spellings, a bench option
+  field or `swizzle`, a `_defaultProblemType` key or one of its spellings, a bench option
   (`problem_words.BENCH_FIELDS`, `BENCH_UNUSED`) or an enumerator (`problem_words.API`). Each
   bench option and enumerator either names request fields or carries the reason a build has
   no use for it, and the question gives that reason. A value that the field cannot take, two

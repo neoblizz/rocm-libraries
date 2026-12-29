@@ -380,10 +380,11 @@ _NEGATION = (
     r"unable|lack(?:ing)?|instead\s+of|rather\s+than|avoid(?:ing)?)(?![a-z0-9])"
 )
 _NEG = _NEGATION + r"\s+(?:an?\s+|any\s+|the\s+|use\s+|using\s+|need\s+|want\s+)?"
-# Negations that follow a feature: "bias disabled", "gradient off", "bias: no".
+# Negations that follow a feature: "bias disabled", "gradient off", "bias: no". A bare "no"
+# before another word of the clause negates that word instead ("mxfp8 no swizzle").
 _POST_NEG = (
-    r"\s*(?:is\s+|=\s*|:\s*)?(?:disabled|off|false|none|no|0|not\s+(?:needed|required|used|"
-    r"wanted|enabled))(?![a-z0-9])"
+    r"\s*(?:(?:is\s+|=\s*|:\s*)?(?:disabled|off|false|none|0|not\s+(?:needed|required|used|"
+    r"wanted|enabled))|(?:is\s+|=\s*|:\s*)no|no(?!\s+[a-z0-9]))(?![a-z0-9])"
 )
 _WORD_NUMBERS = {
     "a": 1,
@@ -618,6 +619,9 @@ _READERS = {
     },
     **dict.fromkeys(problem_words.LAYOUT_FLAGS, _transposed),
 }
+# The names a description can assign: the fields, and "swizzle" (either operand), which only
+# a description states.
+_ASSIGNABLE = {**_READERS, "swizzle": _boolean}
 _KEYS = {key.lower(): key for key in problem_words.WORDS}
 _OPTIONS = {
     name.lower(): name for name in (*problem_words.BENCH_FIELDS, *problem_words.BENCH_UNUSED)
@@ -642,7 +646,7 @@ _API_NAME = re.compile(r"(?<![\w-])hipblaslt_\w+", re.IGNORECASE)
 def _target(name):
     """What a written name selects: a request field, a ProblemType key or a bench option."""
     low = name.lower()
-    if low in _READERS or low == "transpose":
+    if low in _ASSIGNABLE or low == "transpose":
         return low
     if low in _KEYS:
         return problem_words.TYPE_KEYS.get(_KEYS[low], _KEYS[low])
@@ -668,7 +672,7 @@ def _literal(target, word):
             raise ValueError("transpose must be NN, NT, TN or TT")
         return [(name, op == "t") for name, op in zip(("trans_a", "trans_b"), word.lower())]
     try:
-        value = _READERS[target](word)
+        value = _ASSIGNABLE[target](word)
     except KeyError:
         raise ValueError(f"{word!r} is not a value of {target}") from None
     choices = _CHOICES.get(target)
@@ -728,9 +732,9 @@ def _selectors(text, request, zero_shot, properties):
                 span = (span[0], end if word else span[1])
             except ValueError:
                 keyed(target, True)
-        elif _READERS[target] is _boolean:
+        elif _ASSIGNABLE[target] is _boolean:
             state(target, True)
-        elif _READERS[target] is _transposed:
+        elif _ASSIGNABLE[target] is _transposed:
             value = {"n": False, "t": True}.get((word or "").lower())
             state(target, True if value is None else value)
             span = (span[0], span[1] if value is None else end)
@@ -782,7 +786,7 @@ def _selectors(text, request, zero_shot, properties):
                 for field_name, value in _literal(target, word):
                     state(field_name, value)
             except (ValueError, OverflowError):
-                unread(name, word, target)
+                unread(name, word, "swizzle_a or swizzle_b" if target == "swizzle" else target)
         spans.append(span)
     for found in _DASHED.finditer(text):
         if free(found.span()):
