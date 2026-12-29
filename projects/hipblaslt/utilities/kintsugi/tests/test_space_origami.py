@@ -646,7 +646,7 @@ def test_compare_names_two_kernels_and_an_exact_row_of_the_file(document):
         ((9, 0, 0), "--compare: gfx942.yaml has no slot 9"),
         ((0, 1, 2), "--compare: gfx942.yaml has no exact row 2"),
     ):
-        with pytest.raises(SchemaError, match=message):
+        with pytest.raises(SchemaError, match=re.escape(message)):
             collect.comparisons(document, [compare])
 
 
@@ -693,7 +693,7 @@ def test_model_reads_come_from_the_scorer_only_when_its_control_passes(
     (attached,) = collect.attach_all([document], [], wanted)
     (decision,) = wanted.decisions
     payloads = {item["kind"]: item["payload"] for item in attached["evidence"]}
-    assert sorted(payloads) == ["forecast", "model-reads"]
+    assert sorted(payloads) == ["forecast", "model-reads"] and len(attached["evidence"]) == 2
     assert payloads["model-reads"]["producer"] == producer
     assert decision.get("model_reads") == note
     assert (decision["native"], decision["scorer_calls"]) == (body is not None, calls)
