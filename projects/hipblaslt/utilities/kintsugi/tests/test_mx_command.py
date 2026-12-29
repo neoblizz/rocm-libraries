@@ -183,17 +183,27 @@ def test_the_command_prints_the_counts_and_failures_of_the_report_it_writes(
 
 
 @needs_generator
-def test_the_command_prints_one_verdict_and_refuses_a_text_that_names_no_case(probes, capsys):
-    plain = case(FP4, "NN")
-    probes.answers[plain] = verdict(plain, "gap", "scoring", "the scorer has no 4-bit type")
-    assert mx.main(["--arch", ARCH, "--case", "fp4->f32/f32 NN none+none column/column"]) == 0
-    assert json.loads(capsys.readouterr().out) == probes.answers[plain]
-    assert probes.probed == [plain]
+def test_the_command_prints_one_verdict_and_refuses_a_text_that_names_no_case(monkeypatch, capsys):
+    """A request hipBLASLt itself refuses needs no probe: its verdict is the product's own."""
+    monkeypatch.setattr(coverage, "preflight", lambda arch: None)  # gfxX has no toolchain
+    skipped = {"status": "skipped", "reason": "an earlier stage did not pass"}
+    refused = {
+        "NN": ("swizzled", "a swizzled A needs op(A) = T (validateMatmulSwizzleArgs)"),
+        "TN": ("tiled", "F8 has no tiled order (isValidOrderForDatatype)"),
+    }
+    for layout, (order, reason) in refused.items():
+        text = f"f8->bf16/f32 {layout} {PRE}+{PRE} {order}/column"
+        assert mx.main(["--arch", ARCH, "--case", text]) == 0
+        found = json.loads(capsys.readouterr().out)
+        assert (found["case"], found["status"], found["stage"]) == (text, "excluded", "api")
+        assert found["reason"] == reason and found["scale"] == [PRE, PRE]
+        assert found["stages"]["api"]["source"] == "rocblaslt_mat_utils.hpp"
+        assert [found["stages"][stage] for stage in mx.STAGES[1:]] == [skipped] * 6
     # A layout TensileLite has not, and a text that is no case id at all.
     for text in ("fp4->f32/f32 NX none+none column/column", "fp4"):
         assert mx.main(["--arch", ARCH, "--case", text]) == 2
-        assert capsys.readouterr().err == f"mx: not an MX case: {text!r}\n"
-    assert probes.probed == [plain]
+        said = capsys.readouterr()
+        assert said.err == f"mx: not an MX case: {text!r}\n" and not said.out
 
 
 @needs_generator
