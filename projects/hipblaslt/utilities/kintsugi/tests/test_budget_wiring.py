@@ -435,11 +435,13 @@ def test_a_calls_slots_are_free_when_its_future_is_done(machine):
 def test_what_a_dead_worker_left_running_keeps_its_slots_until_it_is_gone(
     tmp_path, monkeypatch, machine
 ):
+    if not hasattr(os, "killpg"):
+        pytest.skip("no process groups here")
     monkeypatch.setattr(driver, "GROUP_WAIT_S", 0.2)
-    monkeypatch.setattr(driver, "GROUP_POLL_S", 0.05)
+    monkeypatch.setattr(budget_module, "QUARANTINE_POLL_S", 0.05)
     monkeypatch.setattr(driver, "_worker", cases.leave_a_tool)
     (tmp_path / "tools").mkdir()
-    shared = budget_module.Budget(1)
+    shared, cancel = budget_module.Budget(1), threading.Event()
     try:
         with driver.library_pool(shared) as submit:
             dead = submit(ARCH, "dies", "NN", tmp_path, (), {})
@@ -447,6 +449,14 @@ def test_what_a_dead_worker_left_running_keeps_its_slots_until_it_is_gone(
         # The build has the library's outcome and its block has ended, while the tool its
         # worker started still runs: on the library's slot, which stays charged.
         (tool,) = [int(pid) for pid in os.listdir(tmp_path / "tools")]
+        assert not gone([tool]) and shared.quarantined == 1 and shared._used == 1
+        # A build that is cancelled meanwhile is not held up by that slot: the library it
+        # could not start is withdrawn.
+        cancelled = driver.library_pool(shared, cancelled=cancel.is_set)
+        with pytest.raises(Cancelled), cancelled as submit:
+            held_up = submit(ARCH, "next", "NN", tmp_path, (), {})
+            cancel.set()
+            assert wait_for([held_up], WAIT).done and held_up.cancelled()
         assert not gone([tool]) and shared.quarantined == 1
         with driver.library_pool(shared) as submit:
             waiting = submit(ARCH, "next", "NN", tmp_path, (), {})
@@ -461,8 +471,94 @@ def test_what_a_dead_worker_left_running_keeps_its_slots_until_it_is_gone(
         assert free == 1
 
 
+def test_a_worker_its_executor_left_behind_is_ended_and_its_slot_comes_back(
+    tmp_path, monkeypatch, machine
+):
+    from concurrent.futures import process
+
+    if not hasattr(process, "_ExecutorManagerThread"):
+        pytest.skip("this executor has no manager thread to fail")
+    monkeypatch.setattr(driver, "_worker", cases.leave_a_tool)
+    real, failing = threading.Thread.start, [1]
+
+    def start(self):
+        if failing and type(self).__name__ == "_ExecutorManagerThread":
+            failing.clear()  # the worker is spawned by now; nothing will give it work
+            raise RuntimeError("can't start new thread")
+        real(self)
+
+    monkeypatch.setattr(threading.Thread, "start", start)
+    shared, before = budget_module.Budget(1), set(multiprocessing.active_children())
+    with driver.library_pool(shared) as submit:
+        stranded = submit(ARCH, "next", "NN", tmp_path, (), {})
+        assert "can't start new thread" in str(stranded.exception(WAIT))
+        # Its worker was ended and waited for through its own handle, so its exit is
+        # confirmed and the slot is free: the next library runs on it.
+        assert submit(ARCH, "next", "NN", tmp_path, (), {}).result(WAIT) == "next"
+    assert not failing and shared.quarantined == 0
+    # No worker is left to hold up the end of this process.
+    assert set(multiprocessing.active_children()) <= before
+    with shared.slots() as free:
+        assert free == 1
+
+
+def test_a_library_worker_that_cannot_lead_or_report_its_group_fails_at_start(monkeypatch):
+    led, reported, ran = [], [], []
+    monkeypatch.setattr(os, "setpgid", lambda pid, group: led.append((pid, group)), raising=False)
+    # In this process, as a test's pool of threads runs it: no group is asked for.
+    driver._start_worker(None, ran.append, ("first",), reported.append)
+    assert (led, reported, ran) == ([], [], ["first"])
+    # In a worker process: it leads a group and reports it before anything else.
+    monkeypatch.setattr(multiprocessing, "parent_process", lambda: object())
+    driver._start_worker(None, ran.append, ("second",), reported.append)
+    assert (led, reported, ran) == ([(0, 0)], [os.getpid()], ["first", "second"])
+    driver._start_worker(None, ran.append, ("third",))  # not a library pool's: none either
+    assert len(led) == 1 and ran == ["first", "second", "third"]
+
+    def refuse(pid, group):
+        raise PermissionError("not allowed")
+
+    monkeypatch.setattr(os, "setpgid", refuse)
+    with pytest.raises(PermissionError):
+        driver._start_worker(None, ran.append, ("never",), reported.append)
+    monkeypatch.setattr(os, "setpgid", lambda pid, group: None)
+    with pytest.raises(OSError, match="no file to report"):
+        driver._start_worker(None, ran.append, ("never",), driver._unreported)
+    # Nothing of the library ran in a worker that failed there.
+    assert reported == [os.getpid()] and ran == ["first", "second", "third"]
+
+
+def test_slots_nothing_confirms_free_are_lost_after_a_bound(machine, monkeypatch):
+    monkeypatch.setattr(budget_module, "QUARANTINE_POLL_S", 0.01)
+    monkeypatch.setattr(budget_module, "QUARANTINE_S", 2.0)
+    calls, shared, asked = Calls(), budget_module.Budget(1), []
+
+    class Leaves(ThreadPoolExecutor):
+        """An executor whose call leaves something running that never ends."""
+
+        def __init__(self):
+            super().__init__(1)
+
+        def left(self):
+            def nothing_left():
+                asked.append(1)
+                return False
+
+            return nothing_left
+
+    with shared.gate(Leaves) as pool:
+        assert pool.submit(int, 7).result(WAIT) == 7  # published, and its block ends
+    assert shared.quarantined == 1
+    with shared.gate(lambda: ThreadPoolExecutor(1)) as pool:
+        waiting = pool.submit(calls.run, "next")
+        # The slot is asked about and not given out. After the bound it is lost, and the
+        # request that can then never start fails instead of waiting for ever.
+        assert "could not be confirmed" in str(waiting.exception(WAIT))
+    assert asked and calls.started == [] and shared.quarantined == 1
+
+
 def test_a_call_whose_executor_does_not_close_fails_and_keeps_its_slots(machine):
-    calls, shared = Calls(), budget_module.Budget(2)
+    calls, shared = Calls(), budget_module.Budget(3)
 
     class Stuck(ThreadPoolExecutor):
         def __init__(self):
@@ -472,34 +568,36 @@ def test_a_call_whose_executor_does_not_close_fails_and_keeps_its_slots(machine)
             super().__exit__(*details)
             raise OSError("the worker did not end")
 
-    with shared.gate(Stuck) as pool:
-        future = pool.submit(calls.run, "a")
-        calls.wait_started(1)
-        wide = pool.submit(int, 1, slots=2)  # waits for both slots
-        calls.release("a")
-        # Not its result: nothing confirms that what it ran has ended.
-        assert isinstance(future.exception(WAIT), OSError)
-        # The request that could never start now fails instead of waiting for ever.
-        assert "could not be confirmed" in str(wide.exception(WAIT))
-    assert shared.quarantined == 1
-    with shared.slots() as free:  # the slot is not given out again
-        assert free == 1
-    with shared.gate(lambda: ThreadPoolExecutor(1)) as pool:
-        with pytest.raises(RuntimeError, match="could not be confirmed"):
-            pool.submit(int, 1, slots=2)
-        assert pool.submit(int, 1).result(WAIT) == 1
-
     class Unstarted(Stuck):
         """An executor that has a worker but no thread to manage it: nothing closes it."""
 
         def submit(self, function, *arguments):
             raise RuntimeError("can't start new thread")
 
-    with shared.gate(Unstarted) as pool:  # the call fails with the first error
+    with shared.gate(Stuck) as pool:
+        future = pool.submit(calls.run, "a")
+        calls.wait_started(1)
+        wide = pool.submit(int, 1, slots=3)  # waits for every slot
+        calls.release("a")
+        # Not its result: nothing confirms that what it ran has ended.
+        assert isinstance(future.exception(WAIT), OSError)
+        # The request that could never start now fails instead of waiting for ever.
+        assert "could not be confirmed" in str(wide.exception(WAIT))
+        # A call that failed by itself fails with its own error; the close comes second.
+        own = pool.submit(calls.run, "b", ValueError("its own"))
+        calls.release("b")
+        error = own.exception(WAIT)
+        assert isinstance(error, ValueError) and isinstance(error.__context__, OSError)
+    with shared.gate(Unstarted) as pool:  # the first error is the one read here too
         assert "can't start new thread" in str(pool.submit(int, 7).exception(WAIT))
-    assert shared.quarantined == 2  # and the worker it may have left keeps its slot too
-    with shared.gate(lambda: ThreadPoolExecutor(1)) as pool, pytest.raises(RuntimeError):
-        pool.submit(int, 1)  # no slot is left to start anything on
+    # None of the three slots is given out again, and a request that cannot fit is refused.
+    until(lambda: shared._lost == 3)
+    assert shared.quarantined == 3
+    with pytest.raises(RuntimeError, match="could not be confirmed"), shared.slots():
+        pass
+    with shared.gate(lambda: ThreadPoolExecutor(1)) as pool:
+        with pytest.raises(RuntimeError, match="could not be confirmed"):
+            pool.submit(int, 1)
 
 
 def test_a_call_nothing_watches_holds_its_slot_until_it_has_ended(machine):
@@ -525,7 +623,7 @@ def test_a_call_nothing_watches_holds_its_slot_until_it_has_ended(machine):
         assert free == 1
 
 
-@pytest.mark.parametrize("thread", ["kintsugi-budget", "kintsugi-budget-aside"])
+@pytest.mark.parametrize("thread", ["kintsugi-budget", "kintsugi-budget-call"])
 def test_a_request_whose_threads_cannot_start_is_not_made(machine, monkeypatch, thread):
     calls, shared, real, failing = Calls(), budget_module.Budget(1), threading.Thread.start, [1]
 
@@ -538,7 +636,7 @@ def test_a_request_whose_threads_cannot_start_is_not_made(machine, monkeypatch, 
     monkeypatch.setattr(threading.Thread, "start", start)
     with shared.gate(lambda: ThreadPoolExecutor(1)) as pool:
         with pytest.raises(RuntimeError, match="can't start new thread"):
-            pool.submit(calls.run, "refused")
+            pool.submit(calls.run, "refused")  # its own thread, or the starter's
         made = pool.submit(calls.run, "made")  # the refused one is gone: one call starts
         calls.wait_started(1)
         calls.release("made", "refused")
@@ -548,32 +646,39 @@ def test_a_request_whose_threads_cannot_start_is_not_made(machine, monkeypatch, 
         assert free == 1
 
 
-def test_a_request_refused_while_a_slot_is_held_never_runs_and_the_slot_comes_back(
-    machine, monkeypatch
-):
-    calls, shared, real, failing = Calls(), budget_module.Budget(1), threading.Thread.start, []
+def test_a_request_is_refused_in_one_step_while_another_arrives(machine, monkeypatch):
+    calls, shared, real = Calls(), budget_module.Budget(1), threading.Thread.start
+    failing, arrive, arrived, seen, made = [1], threading.Event(), threading.Event(), {}, []
 
     def start(self):
         if failing and self.name == "kintsugi-budget":
             failing.clear()
+            # The request that is about to be refused is in the line. Another arrives now:
+            # it is not made, and finds no line to start, before this one is out again.
+            arrive.set()
+            seen["line held"] = shared._lock.locked()
+            seen["made meanwhile"] = arrived.wait(0.5)
             raise RuntimeError("can't start new thread")
         real(self)
 
     monkeypatch.setattr(threading.Thread, "start", start)
     with shared.gate(lambda: ThreadPoolExecutor(1)) as pool:
-        with shared.slots() as held:
-            until(lambda: shared._starter is None)  # nothing waits: the starter has ended
-            failing.append(1)
-            with pytest.raises(RuntimeError, match="can't start new thread"):
-                pool.submit(calls.run, "refused")
-            # Another request gets a starter: it does not find the refused one in the line.
-            made = pool.submit(calls.run, "made")
-            assert held == 1 and not wait_for([made], 0.2).done and calls.started == []
-        # The holder left though a starter could not start meanwhile: its slot is free.
+
+        def another():
+            assert arrive.wait(WAIT)
+            made.append(pool.submit(calls.run, "made"))
+            arrived.set()
+
+        other = threading.Thread(target=another)
+        other.start()
+        with pytest.raises(RuntimeError, match="can't start new thread"):
+            pool.submit(calls.run, "refused")
+        other.join(WAIT)
+        assert seen == {"line held": True, "made meanwhile": False} and len(made) == 1
         calls.wait_started(1)
         calls.release("made", "refused")
-        assert made.result(WAIT) == "made"
-    assert calls.started == ["made"]
+        assert made[0].result(WAIT) == "made"
+    assert calls.started == ["made"]  # the refused request never ran
     with shared.slots() as free:
         assert free == 1
 
@@ -604,30 +709,44 @@ def test_a_line_that_cannot_be_read_fails_what_waits_and_the_next_request_starts
         assert free == 1
 
 
-def test_an_outcome_no_thread_can_start_for_is_published_on_the_kept_thread(machine, monkeypatch):
+def test_a_call_ends_on_its_own_thread_and_a_waiting_callback_holds_up_no_other(
+    machine, monkeypatch
+):
     calls, shared, seen, real = Calls(), budget_module.Budget(1), [], threading.Thread.start
+    started = []
 
     def start(self):
-        if self.name == "kintsugi-budget-outcome":
-            raise RuntimeError("can't start new thread")
+        started.append(self.name)
         real(self)
 
     def then(_future):
-        seen.append(threading.current_thread().name)
-        with shared.slots() as free:  # the call's own slot, free by now
+        calls.wait_started(2)  # "b" holds the one slot by now
+        seen.append(threading.current_thread())
+        with shared.slots() as free:  # waits for the slot "b" frees when it ends
             seen.append(free)
 
     monkeypatch.setattr(threading.Thread, "start", start)
-    with ThreadPoolExecutor(1) as executor, shared.gate(executor) as pool:
-        future = pool.submit(calls.run, "a")
-        future.add_done_callback(then)
+    with ThreadPoolExecutor(2) as executor, shared.gate(executor) as pool:
+        first = pool.submit(calls.run, "a")
+        first.add_done_callback(then)
+        second = pool.submit(calls.run, "b")
+        second.add_done_callback(lambda _future: seen.append(threading.current_thread()))
         calls.wait_started(1)
+        assert started.count("kintsugi-budget-call") == 2  # each call has its thread already
+        del started[:]
         calls.release("a")
-        assert future.result(WAIT) == "a"
-        # Not on the executor's thread or the starter, which the callback's request needs.
-        until(lambda: seen == ["kintsugi-budget-aside", 1])
-    with shared.gate(lambda: ThreadPoolExecutor(1)) as pool:  # an executor closes there too
-        assert pool.submit(int, 7).result(WAIT) == 7
+        assert first.result(WAIT) == "a" and calls.wait_started(2)[1] == "b"
+        calls.release("b")
+        # The end of "b" is not held up by the callback of "a", which waits for its slot.
+        assert second.result(WAIT) == "b"
+        until(lambda: len(seen) == 3)
+    ended = [found for found in seen if isinstance(found, threading.Thread)]
+    assert len(ended) == 2 and ended[0] is not ended[1] and 1 in seen
+    assert {found.name for found in ended} == {"kintsugi-budget-call"}
+    # No call needed a thread when it ended: at most a starter for the callback's request
+    # and a thread of the executor's.
+    assert "kintsugi-budget-call" not in started
+    assert all(name.startswith(("kintsugi-budget", "ThreadPoolExecutor")) for name in started)
     with shared.slots() as free:
         assert free == 1
 
