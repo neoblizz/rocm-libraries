@@ -608,6 +608,8 @@ def test_a_case_the_replay_cannot_decide_is_unavailable_not_agreed(tmp_path, mon
 
 
 def test_predict_admits_a_stated_request_and_marks_what_it_cannot_decide(tmp_path, monkeypatch):
+    import types
+
     from kintsugi.advisor import models
     from kintsugi.advisor.zeroshot import scoring
 
@@ -625,32 +627,32 @@ def test_predict_admits_a_stated_request_and_marks_what_it_cannot_decide(tmp_pat
     )
     ranked = []
 
-    class Scorer:
-        compute_units = 96
+    admitted = []
+
+    class Scorer(scoring.RuntimeScorer):
+        """The scorer with its native module replaced: a device of 96 CUs under uniform
+        summation order, no selection refusal and a fixed ranking. ``admits`` is its own."""
 
         def __init__(self, arch, problem, snapshot=None):
-            self.problem = problem
+            self.arch, self.problem_type, self.target = arch, problem, None
+            self.native = types.SimpleNamespace(selection_refusals=self.no_refusal)
+            policy = {"uniform_summation_order": True}
+            self.profile = types.SimpleNamespace(compute_units=96, policy=policy)
+            self.calls, self.undecided = 0, {}
 
-        def admits(self, solutions, shapes):
-            """The size and request predicates, as the scorer's filter applies them."""
-            import numpy
-
-            kinds = models.Types.of(self.problem)
-            return numpy.array(
-                [
-                    [
-                        models.not_applicable(s, shape, kinds, self.problem) is None
-                        for shape in shapes
-                    ]
-                    for s in solutions
-                ]
-            )
+        @staticmethod
+        def no_refusal(target, problem, records, shapes):
+            admitted.append([dict(shape) for shape in shapes])
+            return [[None] * len(shapes) for _ in records]
 
         def native_order(self, solutions, size):
             ranked.append(size)
             return [0, 1]
 
+    assert Scorer.admits is scoring.RuntimeScorer.admits
     monkeypatch.setattr(scoring, "RuntimeScorer", Scorer)
+    # The kernels are sketches, not stored solutions: the loader's conversion is not theirs.
+    monkeypatch.setattr(scoring, "loader_record", lambda _: {"tileProcessingStrategy": "Default"})
     size = {"m": 128, "n": 128, "k": 4096, "batch": 1}
     request, _ = conditions.request_of("bench", size, "NN")
     plain = {**size, **conditions.replay_fields(request)}
@@ -662,14 +664,15 @@ def test_predict_admits_a_stated_request_and_marks_what_it_cannot_decide(tmp_pat
         return 64
 
     monkeypatch.setattr(models, "automatic_split", split)
-    assert evaluation.predict(
-        "some-arch", logic, [plain, small, dict(small, workspace_bytes=4 << 20)]
-    ) == [
+    wider = dict(small, workspace_bytes=4 << 20)
+    assert evaluation.predict("some-arch", logic, [plain, small, wider]) == [
         "split",  # no workspace stated: the first kernel of the ranking
         "plain",  # 4 MiB of split workspace does not fit in 1 MiB
         "split",
     ]
     assert resolved == [96, 96]  # the scorer's CU count reaches the resolver
+    # the scorer's filter was given the requests as stated, with that CU count
+    assert admitted == [[dict(shape, compute_units=96) for shape in (plain, small, wider)]]
     assert all(
         set(shape) == {"m", "n", "k", "batch"} for shape in ranked
     )  # the ranking reads sizes

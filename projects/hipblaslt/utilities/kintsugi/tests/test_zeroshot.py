@@ -6,6 +6,7 @@ runtime's ranking order on the CPU, and, with TensileLite and a current origami-
 synthesis end to end and the library-free MCP server."""
 
 import json
+import math
 import os
 
 import numpy as np
@@ -15,6 +16,7 @@ from kintsugi.advisor.zeroshot import guard, scoring, select, shapes
 from kintsugi.mcp.server import Server
 from kintsugi.mcp.tools import InvalidArguments
 
+from . import pick_cases
 from .advisor_cases import needs_generator
 
 
@@ -110,18 +112,27 @@ def shape_domain():
 
 
 def test_sobol_sizes_stay_in_the_box_and_cover_it_in_log_space(shape_domain):
-    # Check the proposal distribution in a box where the joint limits remove no points.
-    shape_domain["box"] = {axis: [1, 256] for axis in shapes.AXES}
-    sample = shapes.sobol(512, 7, shape_domain)
-    for axis in shapes.AXES:
-        values = np.array([s[axis] for s in sample])
-        low, high = shape_domain["box"][axis]
-        assert values.min() >= low and values.max() <= high
-        # log-uniform: about half the sizes below the box's geometric middle
-        middle = np.sqrt(low * high)
-        assert 0.35 < float(np.mean(values < middle)) < 0.65
-    assert shapes.sobol(64, 7, shape_domain) == shapes.sobol(64, 7, shape_domain)
-    assert len(shapes.dedupe(sample + sample)) == len(shapes.dedupe(sample))
+    # Check the proposal distribution in boxes where the joint limits remove no points: a small
+    # one on all four axes, and the wide single-GEMM ranges (10 GiB of FP16 at their corner).
+    wide = {"m": [1, 32768], "n": [1, 32768], "k": [1, 65536], "batch": [1, 1]}
+    for box in ({axis: [1, 256] for axis in shapes.AXES}, wide):
+        shape_domain["box"] = box
+        assert (
+            shapes.outside_reason({axis: box[axis][1] for axis in shapes.AXES}, shape_domain)
+            is None
+        )
+        sample = shapes.sobol(512, 7, shape_domain)
+        for axis in shapes.AXES:
+            values = np.array([s[axis] for s in sample])
+            low, high = box[axis]
+            assert values.min() >= low and values.max() <= high
+            if low == high:
+                continue
+            # log-uniform: about half the sizes below the box's geometric middle
+            middle = np.sqrt(low * high)
+            assert 0.35 < float(np.mean(values < middle)) < 0.65
+        assert shapes.sobol(64, 7, shape_domain) == shapes.sobol(64, 7, shape_domain)
+        assert len(shapes.dedupe(sample + sample)) == len(shapes.dedupe(sample))
 
 
 def test_boundary_strata_include_skinny_and_tiny_sizes(shape_domain):
@@ -387,8 +398,10 @@ def test_a_small_synthesis_is_library_free_and_loads(tmp_path, monkeypatch):
     table = record["genes"]
     assert table["genes"]["sk"]["domain"] == [0, 3, 4, 5] and table["genes"]["sk"]["searched"]
     assert table["genes"]["dtl"]["searched"] is False and table["genes"]["dtl"]["probe"]
-    assert set(table["usage"]["legal"]["sk"]["derived"]) >= {"0", "3", "4", "5"}
-    assert sum(table["usage"]["selected"]["sk"]["derived"].values()) == record["kernel_count"]
+    # the modes the genomes asked for, and the modes their derived kernels carry
+    for counted in ("requested", "derived"):
+        assert set(table["usage"]["legal"]["sk"][counted]) >= {"0", "3", "4", "5"}
+        assert sum(table["usage"]["selected"]["sk"][counted].values()) == record["kernel_count"]
     assert table["blind"]["classes"] <= table["blind"]["kernels"]
     assert record["feature_seeds"]["legal"] > 0
 
@@ -462,6 +475,9 @@ def test_boundary_strata_cross_every_tiny_value_with_both_axes(shape_domain):
 def test_exclude_drops_reserved_sizes():
     a = [dict(m=1, n=2, k=3, batch=b, stratum="x") for b in (1, 2)]
     assert shapes.exclude(a, [dict(a[1], stratum="y")]) == a[:1]
+    # two sizes of one batch differ in their matrix dimensions
+    b = [dict(m=m, n=n, k=k, batch=1, stratum="x") for m, n, k in ((1, 2, 3), (4, 5, 6))]
+    assert shapes.exclude(b, [dict(m=4, n=5, k=6, batch=1, stratum="y")]) == b[:1]
 
 
 def test_guard_denies_earlier_jobs_links_bytes_and_built_libraries(tmp_path):
@@ -522,6 +538,196 @@ def test_zero_k_requests_are_scored_and_routed():
         for column, shape in enumerate(found):
             order = native.rank_order(profile.native, FP16, kernels, shape)
             assert picks[column] == order[0][0], (arch, shape)
+
+
+# --- the runtime's ranking: Origami's own order, and the scorer's replay of it ----------------
+
+
+def _reference_profiles(native):
+    """The profile of every architecture the scorer has a reference record for."""
+    for arch in dict.fromkeys(str(record["arch"]) for record in native.reference_devices()):
+        yield scoring.profile(native, arch)
+
+
+def _half_kernel(native, profile, tile, depth, **fields):
+    """A loader record of the profile's largest FP16 matrix instruction with a macro tile."""
+    table = native.instructions(profile.arch, profile.device)
+    instruction = scoring.largest_first(table["Half"])[0]
+    kernel = scoring.one_wave(instruction[:3], int(profile.hardware["wavefront_size"]))
+    kernel.update(macroTile=[tile[0], tile[1], 1], depthU=depth, **fields)
+    return kernel
+
+
+def _ranked(native, profile, kernels, shape):
+    """``(indexes, latencies)`` of origami::rank_configs' order of ``kernels`` at ``shape``."""
+    order = native.rank_order(profile.native, FP16, kernels, shape)
+    return [int(index) for index, _ in order], [float(latency) for _, latency in order]
+
+
+@needs_scorer
+def test_origamis_order_ranks_rejected_kernels_by_tile_intensity():
+    """Kernels Origami rejects follow the scored ones, by descending tile arithmetic intensity;
+    the pick is the first kernel of that order the size admits."""
+    native, _ = scoring.native_module()
+    problem = {"m": 9, "n": 9, "k": 64, "batch": 1}
+    tiles = [(64, 64), (128, 128), (32, 32)]  # tile intensities 32, 42.7 and 21.3 at depth 32
+    for profile in _reference_profiles(native):
+
+        def status(kernel, profile=profile):
+            return native.rank_latency(profile.native, FP16, kernel, problem)
+
+        # Without a matrix instruction a kernel ranks as a dot2 one, rejected above M = 2.
+        rejected = [
+            _half_kernel(native, profile, tile, 32, matrixInstruction=[], index=index)
+            for index, tile in enumerate(tiles)
+        ]
+        assert [status(kernel)["status"] for kernel in rejected] == ["rejected"] * 3, profile.arch
+        # every kernel rejected: the order is tile intensity, highest first
+        assert _ranked(native, profile, rejected, problem)[0] == [1, 0, 2], profile.arch
+        # scored kernels come first, by latency
+        scored = [
+            _half_kernel(native, profile, tile, 32, index=index) for index, tile in enumerate(tiles)
+        ]
+        mixed = [rejected[0], scored[1], scored[2]]
+        latency = {index: status(mixed[index]) for index in (1, 2)}
+        assert all(found["status"] == "ok" for found in latency.values()), (profile.arch, latency)
+        assert abs(latency[1]["us"] - latency[2]["us"]) > 1e-6, (profile.arch, latency)
+        expected = sorted(latency, key=lambda index: latency[index]["us"]) + [0]
+        assert _ranked(native, profile, mixed, problem)[0] == expected, profile.arch
+        picks = native.rank_picks(
+            profile.native, FP16, rejected, [problem], [[True], [False], [True]]
+        )
+        assert list(picks) == [0], profile.arch  # kernel 1 ranks first but does not admit the size
+
+
+@needs_scorer
+def test_origamis_order_breaks_identical_tiles_by_occupancy():
+    """Two copies of one tile at occupancies 2 and 1: the copy whose occupancy is nearest the
+    grid's waves per compute unit ranks first, on the compute units of the device."""
+    native, _ = scoring.native_module()
+    record = next(dict(d) for d in native.reference_devices() if d["kind"] == "nominal")
+
+    def order(units, m, n):
+        profile = scoring.profile(native, record["arch"], dict(record, compute_units=units))
+        assert profile.compute_units == units
+        pair = [
+            _half_kernel(native, profile, (64, 64), 32, CUOccupancy=occupancy, index=index)
+            for index, occupancy in enumerate((2, 1))
+        ]
+        return _ranked(native, profile, pair, {"m": m, "n": n, "k": 1024, "batch": 1})
+
+    # one tile on 64 CUs: the two score alike, and the occupancy-1 copy fits the grid better
+    found, latency = order(64, 64, 64)
+    assert found == [1, 0] and latency[0] == latency[1], (found, latency)
+    # 100 tiles: two waves per CU on 64 CUs, still one on 256
+    found, latency = order(64, 640, 640)
+    assert found == [0, 1], (found, latency)
+    found, latency = order(256, 640, 640)
+    assert found == [1, 0] and latency[0] == latency[1], (found, latency)
+
+
+@needs_generator
+@needs_scorer
+@pytest.mark.parametrize("arch", pick_cases.DEVICES)
+def test_the_scorers_order_and_picks_are_origamis_over_a_library(arch):
+    """``RuntimeScorer.native_order`` and ``picks`` of 40 stored kernels: every kernel once,
+    the scored ones by the latency the scorer gives each alone, the rejected ones after; and
+    the pick from a sub-library, given in another order, is an index into the whole list."""
+    rng = np.random.default_rng(5)
+    scorer = pick_cases.synthesis(arch).scorer
+    solutions = []
+    for index in range(40):
+        mt0, mt1 = (int(v) for v in rng.choice([16, 32, 64, 128, 256], size=2))
+        depth = int(rng.choice([32, 64, 128]))
+        occupancy = int(rng.choice([1, 2]))
+        solutions.append(pick_cases.kernel(arch, index, (mt0, mt1, depth), occupancy))
+    # The loader's records, converted here: what the scorer's order must have ranked.
+    records = [scoring.loader_record(solution) for solution in solutions]
+    for index, (record, solution) in enumerate(zip(records, solutions)):
+        tile = [solution["MacroTile0"], solution["MacroTile1"]]
+        assert (record["macroTile"][:2], record["depthU"]) == (tile, solution["DepthU"])
+        assert (record["CUOccupancy"], record["index"]) == (solution["CUOccupancy"], index)
+    sizes = ((1, 1024, 1024), (64, 64, 65536), (4096, 4096, 4096), (777, 33, 5000))
+    found = [{"m": m, "n": n, "k": k, "batch": 1} for m, n, k in sizes]
+    latency, _ = scorer.matrix(solutions, found)
+    members = [int(k) for k in rng.permutation(len(solutions))[:17]]
+    admitted = rng.random(latency.shape) < 0.7
+    everywhere = scorer.picks(solutions, found, np.ones(latency.shape, dtype=bool))
+    picks = scorer.picks(solutions, found, admitted, members)
+    for column, shape in enumerate(found):
+        order = scorer.native_order(solutions, shape)
+        assert sorted(order) == list(range(len(solutions))), shape
+        direct = scorer.native.rank_order(scorer.target, scorer.problem_type, records, shape)
+        assert order == [int(index) for index, _ in direct], shape
+        ranked = latency[order, column]
+        scored = int(np.isfinite(ranked).sum())
+        assert scored > 1 and np.isfinite(ranked[:scored]).all(), (shape, ranked.tolist())
+        # ascending but for the ties Origami's tie-breaks reorder
+        assert (np.diff(ranked[:scored]) > -1e-9).all(), (shape, ranked.tolist())
+        assert everywhere[column] == order[0], (shape, order[:5])
+        part = scorer.native_order([solutions[k] for k in members], shape)
+        expected = next((members[i] for i in part if admitted[members[i], column]), -1)
+        assert picks[column] == expected, (shape, [members[i] for i in part[:5]])
+    assert len(set(picks.tolist())) > 1  # the sizes do not all go to one kernel
+
+
+@needs_generator
+@needs_scorer
+@pytest.mark.parametrize("arch", pick_cases.DEVICES)
+def test_identical_tiles_tie_break_on_occupancy_by_the_device_cu_count(arch):
+    """Two stored kernels with one macro tile and occupancies 2 and 1 tie on latency while the
+    tile grid fits the CUs; rank_configs then takes the occupancy nearest the grid's waves per
+    CU, on the CU count of the device the scorer ranks on."""
+    scorer = pick_cases.synthesis(arch).scorer
+    cus = scorer.compute_units
+    occupancy = (2, 1)
+    solutions = [
+        pick_cases.kernel(arch, 10 + i, (64, 64, 32), occ) for i, occ in enumerate(occupancy)
+    ]
+    # 10 x 10 tiles, and exactly one tile per CU
+    for m, n in ((640, 640), (64, 64 * cus)):
+        shape = {"m": m, "n": n, "k": 1024, "batch": 1}
+        latency, reasons = scorer.matrix(solutions, [shape])
+        latency = latency[:, 0]
+        assert np.isfinite(latency).all() and not reasons, (shape, reasons)
+        native = scorer.native_order(solutions, shape)
+        tiles = (m // 64) * (n // 64)
+        tied = abs(latency[0] - latency[1]) < 1e-9
+        need = min(max(math.ceil(tiles / cus), 1), 4)
+        expected = sorted(
+            (0, 1), key=lambda i: (0.0 if tied else latency[i], abs(occupancy[i] - need))
+        )
+        assert native == expected, (shape, latency.tolist())
+        picks = scorer.picks(solutions, [shape], np.ones((2, 1), dtype=bool))
+        assert picks.tolist() == [native[0]], shape
+        if tiles <= cus:
+            assert tied, (shape, latency.tolist())
+            assert native[0] == 1  # one wave per CU: occupancy 1
+
+
+@needs_generator
+@needs_scorer
+@pytest.mark.parametrize("arch", pick_cases.DEVICES)
+def test_zero_k_requests_are_admitted_scored_and_routed_by_the_scorer(arch):
+    """K = 0 still dispatches a kernel: the scorer's own filter admits both requests to stored
+    kernels, scores them and picks as Origami orders."""
+    scorer = pick_cases.synthesis(arch).scorer
+    narrow = {"GlobalReadVectorWidthA": 1, "GlobalReadVectorWidthB": 1}
+    solutions = [
+        pick_cases.kernel(arch, index, (tile, tile, 32), **narrow)
+        for index, tile in enumerate((16, 64))
+    ]
+    # The first size is the K = 0 case of the hipBLASLt test suite (matmul_k0).
+    found = [{"m": 4, "n": 4, "k": 0, "batch": 1}, {"m": 300, "n": 70, "k": 0, "batch": 5}]
+    latency, reasons = scorer.matrix(solutions, found)
+    assert np.isfinite(latency).all() and not reasons, reasons
+    assert scoring.admits(solutions, found, scorer.problem_type).all()
+    admitted = scorer.admits(solutions, found)
+    assert admitted.all()
+    picks = scorer.picks(solutions, found, admitted)
+    for column, shape in enumerate(found):
+        assert picks[column] == scorer.native_order(solutions, shape)[0], shape
+        assert latency[picks[column], column] <= latency[:, column].min() + 1e-9, shape
 
 
 def test_mac_thread_tiles_must_be_multiples_of_the_vector_width():

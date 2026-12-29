@@ -19,6 +19,16 @@ from .advisor_cases import needs_generator
 from .test_zeroshot import needs_scorer
 
 ARCH = "gfx1201"
+# What a stage record measures: it differs between two runs, and with the helpers started.
+MEASURED = (
+    "wall_s",
+    "cpu_s",
+    "thread_cpu_s",
+    "children_cpu_s",
+    "peak_rss_mb",
+    "children_peak_rss_mb",
+    "processes_started",
+)
 TILES = [1, 9, 2, 14, 3, 6, 20, 5, 11, 4, 8, 17, 0, 13, 7, 12, 10, 15, 16, 19, 18, 21, 22]
 
 
@@ -98,6 +108,7 @@ def test_scoring_is_the_same_with_any_number_of_helpers(count, every_request, mo
     assert report["clean"] and len(report["helpers"]) == count
     assert all(same_arrays(a, b) for a, b in zip(found, expected))
     assert found_kept == kept  # counts, and the order reasons and sizes first appeared in
+    assert shared.helpers is pool
     # three requests went to the helpers in blocks; the single kernel stayed in this process
     assert [name for name, _ in blocks] == ["score"] * 3
     assert all(len(arguments) > 4 for _, arguments in blocks)
@@ -162,11 +173,13 @@ def test_a_helper_that_dies_or_fails_while_scoring_fails_the_request(every_reque
         # no count of the failed request was kept, and the pool takes no more work
         assert (shared.refusals, shared.launch["kernel_sizes"]) == before
         assert shared.scorer.calls == 0 and shared._last_launchable is None
+        assert shared.helpers is pool
         with pytest.raises(helpers.HelperError):
             shared._utility(cases.kernels(TILES), cases.sizes(37))
     finally:
         report = pool.close()
-    assert tile == cases.BOOM or not report["clean"]
+    # a helper that reported an exception still exits cleanly; a dead one does not
+    assert report["clean"] is (tile == cases.BOOM)
 
 
 @pytest.mark.parametrize(
@@ -207,15 +220,21 @@ def test_a_helper_that_loaded_another_scorer_module_scores_nothing(every_request
 # --- the MAC fallback selection --------------------------------------------------------------
 
 
-def fallback(pool):
-    """A fallback selection over kernels Origami rejects: several greedy steps."""
+def fallback(pool, scored=6):
+    """A fallback selection over kernels Origami rejects at all but the first ``scored``
+    sizes: several greedy steps. The scorer ranks with those latencies, in this process and,
+    rebuilt from its profile, in every helper."""
     rng = np.random.default_rng(7)
     stub = cases.StubSynthesis(pool)
     stub.kernels = cases.kernels(TILES)
     stub.train = cases.sizes(60)
     shape = (len(stub.kernels), len(stub.train))
     stub.lat = np.full(shape, np.inf)
-    stub.lat[:, :6] = rng.random((shape[0], 6))  # the sizes Origami does score
+    drawn = rng.random((shape[0], 6))
+    stub.lat[:, :scored] = drawn[:, :scored]  # the sizes Origami does score
+    stub.scorer = cases.ScoredScorer(
+        stub.arch, stub.logic_type, snapshot={"latency": stub.lat.tolist()}
+    )
     stub.adm = rng.random(shape) < 0.4
     efficiency = np.where(stub.adm, rng.random(shape), 0.0)
     chosen, _, trace, served = stub.choose_fallback(list(range(shape[0])), efficiency)
@@ -228,6 +247,9 @@ def test_the_fallback_selection_is_the_same_with_trials_side_by_side(
 ):
     chosen, trace, served = fallback(None)
     assert len(chosen) > 3 and trace[-1].get("stop")
+    # the latencies of the scored sizes decide what those sizes are served by
+    unscored = fallback(None, scored=0)
+    assert not np.array_equal(served[:6], unscored[2][:6])
 
     blocks = mapped(monkeypatch)
     pool = helpers.HelperPool(count)
@@ -350,8 +372,13 @@ def library(out, label, layout, rounds, count):
     uids = [str(kernel.pop("solution_uid")) for kernel in record["kernels"]]
     # every kernel's UID is on its solution, in the record's order, before the UIDs are masked
     assert len(set(uids)) == len(uids) and re.findall(r"SolutionUID: (\S+)", text) == uids
-    for volatile in ("elapsed_s", "logic_file", "timing"):
+    for volatile in ("elapsed_s", "logic_file"):
         record.pop(volatile)
+    # The stage record stays, without what a clock, the memory or the process table measured:
+    # the stages in order, their facts and the derivations and scorer calls of each.
+    for span in (*record["timing"]["stages"], record["timing"]["total"]):
+        for measured in MEASURED:
+            span.pop(measured)
     record["validation"].pop("sha256")  # covers the solution UIDs
     record["build_check"].pop("tail")  # the checker's progress bar prints a rate
     record = json.loads(json.dumps(record, default=str).replace(str(out), "OUT"))
