@@ -147,7 +147,8 @@ One worker per GPU takes the next edit. Without `--devices`, busy GPUs are skipp
 list or `all` uses them anyway. Results stay in queue order. To resume, repeat the command with
 the same `--receipts` directory; a retried edit restarts at the probe without mixing samples
 across attempts. Receipts made without `--workspace` before the default became 128 MiB are
-resumed with `--workspace 268435456`, the default they were measured under. Run one Kintsugi job per GPU on a quiet machine. In the summary, `relaunches`
+resumed with `--workspace 268435456`, the default they were measured under, and with the plan
+and the other inputs they were made with. Run one Kintsugi job per GPU on a quiet machine. In the summary, `relaunches`
 counts processes restarted after a signal, and `unstable` counts unresolved edits that failed the
 stability check.
 

@@ -634,8 +634,9 @@ def _recorded_workspace(records):
     """``(size, doubt)``: the one workspace the launches of recorded bench measurements
     stated, or None with what is wrong.
 
-    A record that failed before its probe says nothing: an error with no incumbent and an
-    empty object of commands, as ``bench_runner`` leaves it. Every other record must state
+    A record that failed before its probe says nothing: an error with no incumbent, an
+    empty object of commands and no trace of a launch (a timing count, a relaunch, timed
+    pairs), as ``bench_runner`` leaves it. Every other record must state
     the same readable size (``_workspace_of``): one that states another, or none that can
     be read (a skipped or timed record without commands too), leaves the workspace of the
     report unknown (``UNKNOWN_WORKSPACE``), and the commands offered then use the current
@@ -644,7 +645,10 @@ def _recorded_workspace(records):
 
     def before_probe(record):
         failed = record.get("decision") == "error" and record.get("commands") == {}
-        return failed and "incumbent" in record and record["incumbent"] is None
+        status = record.get("timing_status")
+        counted = any(status.values()) if isinstance(status, dict) else status is not None
+        launched = counted or record.get("relaunches") or record.get("pairs_us")
+        return failed and "incumbent" in record and record["incumbent"] is None and not launched
 
     stated = {_workspace_of(record) for record in records if not before_probe(record)}
     if not stated:

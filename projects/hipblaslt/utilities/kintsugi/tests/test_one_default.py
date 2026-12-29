@@ -454,6 +454,17 @@ def test_a_recorded_workspace_is_one_size_that_every_probe_states():
     assert graph._recorded_workspace([good, dict(BEFORE_PROBE, incumbent={})]) == unknown
     unbound = {key: value for key, value in BEFORE_PROBE.items() if key != "incumbent"}
     assert graph._recorded_workspace([good, unbound]) == unknown  # the field is written
+    # a launch that was timed or restarted did not fail before its probe
+    counts = {"converged": 0, "stable": 0, "noisy": 0}
+    for trace in (
+        {"timing_status": dict(counts, converged=1)},
+        {"timing_status": []},
+        {"relaunches": 1},
+        {"pairs_us": [[1.0, 2.0]]},
+    ):
+        assert graph._recorded_workspace([good, dict(BEFORE_PROBE, **trace)]) == unknown, trace
+    idle = dict(BEFORE_PROBE, timing_status=counts, relaunches=0)
+    assert graph._recorded_workspace([good, idle]) == (7, None)
     assert graph._recorded_workspace([good, {"commands": {}}]) == unknown
     shapes = ("probe", ["probe"], {"probe": "--workspace 7"}, {"baseline": ["-m", "8"]})
     for commands in (*shapes, [], "", False, 0, None):
