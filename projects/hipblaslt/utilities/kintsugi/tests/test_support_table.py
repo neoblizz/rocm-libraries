@@ -355,7 +355,8 @@ def test_mx_rows_that_name_no_case_or_repeat_one_are_not_counted_twice():
     text = table["text"]
     at = next(index for index, line in enumerate(text) if line.startswith("data type  MX TN"))
     assert not any(line.startswith("other ") for line in text[:at])
-    assert text[at + 2].split(None, 1) == ["other", "1 not requested"]  # after m's line
+    # After m's line: one supported case in TN that was not requested, none in TT.
+    assert text[at + 2].split() == ["other", "1", "not", "requested", "-"]
 
 
 def test_mx_cases_of_a_record_without_a_required_list_follow_the_scope():
