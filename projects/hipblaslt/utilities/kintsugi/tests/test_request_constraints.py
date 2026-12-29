@@ -1069,10 +1069,8 @@ def test_a_problem_class_in_prose_stops_the_shipped_library_tools(tmp_path):
 # --- MX cases: a request that states an MX field is resolved against the cases built ----------
 
 REAL_REPORT = coverage.report  # the gate itself; ``fakes.install`` replaces it for the builds
+REAL_FIELDS = coverage.fields  # a form's fields; the ``server`` fixture reads its table only
 FP4 = "fp4->f32/f32"
-FP4_FIELDS = dict(
-    DataType="F4", DestDataType="S", ComputeDataType="S", HighPrecisionAccumulate=False
-)
 
 
 def mx_cases(*rows):
@@ -1094,8 +1092,9 @@ def _mx_rows():
     return scaled, swizzled, fp4_scaled, gap
 
 
-def real_gate(monkeypatch):
-    """The job's own gate, over libraries whose headers are those of their cases."""
+def real_gate(server, monkeypatch):
+    """The job's own gate, over libraries whose headers are those of their cases; an MX
+    case's label is a form of its type, whose fields the generator's tables give."""
     from kintsugi.advisor.zeroshot import mx
 
     from .test_mx import logic_text
@@ -1104,6 +1103,12 @@ def real_gate(monkeypatch):
         wanted = mx.parse_id(plan["case"]) if plan else mx.plain_case(label, layout)
         return logic_text(arch, wanted, uids)
 
+    table = server.table
+    monkeypatch.setattr(
+        coverage,
+        "fields",
+        lambda label: dict(table[label]) if label in table else REAL_FIELDS(label),
+    )
     monkeypatch.setattr(coverage, "report", REAL_REPORT)
     monkeypatch.setattr(fakes.Pool, "worker", fakes.worker(text=text))
 
@@ -1114,7 +1119,7 @@ def test_a_request_for_mx_builds_the_served_cases_beside_the_base_libraries(serv
 
     scaled, _, _, _ = _mx_rows()
     names = mx_cases(scaled)
-    real_gate(monkeypatch)
+    real_gate(server, monkeypatch)
     for arguments in ({"a_type": "fp8", "mx": True}, {"description": "fp8 library with MX"}):
         result = built(server, [MIXED], **arguments)
         # The served case that holds mx=true, beside the type's base libraries.
@@ -1144,7 +1149,7 @@ def test_a_request_for_mx_without_a_served_case_is_refused_with_the_stage(server
 def test_mx_false_seals_no_library_with_an_mx_block(server):
     from kintsugi.advisor.zeroshot import mx
 
-    serve(server, FP4, FP4_FIELDS)
+    serve(server, FP4, REAL_FIELDS(FP4))
     scaled, swizzled, fp4_scaled, gap = _mx_rows()
     mx_cases(scaled, swizzled, fp4_scaled, gap)
     result = built(server, [*FIELDS, FP4], all_types=True, mx=False)
@@ -1172,10 +1177,10 @@ def test_a_scale_type_or_free_block_is_held_only_by_an_operand_with_a_block():
 
 @needs_generator
 def test_the_gate_replayed_from_the_record_follows_its_mx_scope(server, monkeypatch, tmp_path):
-    serve(server, FP4, FP4_FIELDS)
+    serve(server, FP4, REAL_FIELDS(FP4))
     scaled, swizzled, fp4_scaled, gap = _mx_rows()
     mx_cases(scaled, swizzled, fp4_scaled, gap)
-    real_gate(monkeypatch)
+    real_gate(server, monkeypatch)
     parsed, job = submit(server, a_type="fp4", mx=False)
     assert job["state"] == "succeeded", job
     result = job["result"]
