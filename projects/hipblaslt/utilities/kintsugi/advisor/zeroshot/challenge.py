@@ -309,7 +309,7 @@ def _stored(out):
     except (OSError, ValueError) as error:
         raise ChallengeError(f"{STORED} is unreadable: {error}") from None
     if not isinstance(manifest, dict) or not isinstance(sizes, list):
-        raise ChallengeError(f"{STORED} is unreadable: not a manifest and sizes")
+        raise ChallengeError(f"{MANIFEST} must hold a JSON object and sizes.json a JSON array")
     return manifest, sizes
 
 
@@ -399,9 +399,13 @@ def _same_request(manifest, check, parameters):
     if manifest.get("freeze_digest") != check["digest"]:
         raise ChallengeError(f"{MANIFEST} states another freeze, or none")
     if manifest.get("parameters") != parameters:
+        found = (
+            f"are {manifest['parameters']}, not the ones given"
+            if "parameters" in manifest
+            else "are missing"
+        )
         raise ChallengeError(
-            f"the parameters in {MANIFEST} are {manifest.get('parameters')}, not the ones "
-            "given; evaluation sizes are never redrawn"
+            f"the parameters in {MANIFEST} {found}; evaluation sizes are never redrawn"
         )
 
 

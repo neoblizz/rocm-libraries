@@ -233,8 +233,12 @@ def test_a_concurrent_draw_never_yields_a_second_set(tmp_path, monkeypatch, othe
         ),
         (
             "no manifest object",
-            "evaluation/challenge/manifest.json or sizes.json is unreadable: not a manifest and "
-            "sizes",
+            "evaluation/challenge/manifest.json must hold a JSON object and sizes.json a JSON array",
+        ),
+        (
+            "no parameters",
+            "the parameters in evaluation/challenge/manifest.json are missing; evaluation sizes "
+            "are never redrawn",
         ),
         ("a cut manifest", "evaluation/challenge/manifest.json or sizes.json is unreadable: "),
         ("no manifest", "the evaluation sizes could not be published"),
@@ -253,6 +257,10 @@ def test_a_stored_set_that_is_not_this_draw_is_neither_served_nor_replaced(
         manifest.write_text(json.dumps(dict(drawn["manifest"], schema="kintsugi.challenge/1")))
     elif stored == "no manifest object":
         manifest.write_text("[]")
+    elif stored == "no parameters":
+        manifest.write_text(
+            json.dumps({k: v for k, v in drawn["manifest"].items() if k != "parameters"})
+        )
     elif stored == "a cut manifest":
         manifest.write_text(manifest.read_text()[:-2])
     else:
