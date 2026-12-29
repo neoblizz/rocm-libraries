@@ -62,7 +62,7 @@ import sys
 from pathlib import Path, PurePosixPath
 from typing import NamedTuple
 
-from . import freeze, helpers
+from . import freeze, helpers, names
 
 # The documents of a view, by the name each has in the job.
 JOB, FROZEN, SCOPE, FORMS = freeze.JOB, freeze.RECORD, "scope.json", freeze.FORMS
@@ -1111,14 +1111,26 @@ def _viewed(job_dir):
         raise ValueError(f"{given}: {type(error).__name__}: {error}") from None
 
 
+def _current(name, document):
+    """``document``, the file ``name`` of a job, under today's names (``names.current``): two
+    builds are compared by what they recorded, not by the names it was written with."""
+    if name == JOB:
+        return names.current("job", document)
+    if name == FROZEN:
+        return names.current("freeze", document)
+    if _is_record(name):
+        return names.current("library", document)
+    return names.current("audit", document) if name.startswith("audit/") else document
+
+
 def _view(given, tree):
     check, files, logic_files, sealed = _verified(tree)
     if check["status"] != "verified":
         why = check.get("detail") or check["status"]
         raise ValueError(f"{given}: the freeze does not verify: {why}")
-    documents = {name: _json(name, data) for name, data in files.items()}
+    documents = {name: _current(name, _json(name, data)) for name, data in files.items()}
     hashes = {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}
-    job, frozen = documents[JOB], _json(FROZEN, sealed)
+    job, frozen = documents[JOB], _current(FROZEN, _json(FROZEN, sealed))
     records = {name: found for name, found in documents.items() if _is_record(name)}
     if not isinstance(job, dict) or not all(isinstance(r, dict) for r in records.values()):
         raise ValueError(f"{given}: a record that is not a JSON object")
