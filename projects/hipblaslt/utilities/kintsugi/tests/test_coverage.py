@@ -621,6 +621,7 @@ def _verdicts(arch):
     return {item["type"]: item for item in coverage.matrix(arch)}
 
 
+@pytest.mark.slow
 @needs_generator
 @needs_scorer
 def test_gfx1201_matrix_serves_mixed_outputs_and_complex_and_excludes_by_capability():
@@ -656,6 +657,7 @@ def test_gfx1201_matrix_serves_mixed_outputs_and_complex_and_excludes_by_capabil
     assert len(report["required"]) == 4 * (report["counts"]["served"] - 2) + 2 * 9
 
 
+@pytest.mark.slow
 @needs_generator
 @needs_scorer
 def test_gfx1201_scaled_fp8_and_int8_variants_are_legal_and_scoped(monkeypatch):
@@ -718,6 +720,7 @@ def test_gfx950_mx_variants_are_legal_and_scoped():
         assert verdict[0] == "scoped", verdict
 
 
+@pytest.mark.slow
 @needs_generator
 @needs_scorer
 def test_gfx942_matrix_takes_fnuz_fp8_and_serves_tf32():
