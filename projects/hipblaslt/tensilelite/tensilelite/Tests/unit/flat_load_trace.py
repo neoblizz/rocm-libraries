@@ -64,7 +64,7 @@ _COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
 _TOKEN = re.compile(r"\s*(0[xX][0-9a-fA-F]+|\d+|[A-Za-z_.$][\w.$]*|[-+*()])")
 _LABEL = re.compile(r"^([A-Za-z_.$][\w.$]*):$")
 _REGISTER = re.compile(r"^(s|v|acc)(?:(\d+)|\[(.*)\])$")
-_WORD = re.compile(r"^(off|[a-z]+cnt\(\d+\))$")
+_WORD = re.compile(r"^(off|(vm|lgkm)cnt\(\d+\))$")   # no SGPR base; the counters s_waitcnt waits for
 _NAMED_REGISTERS = ("vcc", "exec", "m0", "vcc_lo", "vcc_hi", "exec_lo", "exec_hi")
 # Directives that place or describe code and do not change what a wave computes.
 _IGNORED_DIRECTIVES = {".text", ".globl", ".p2align", ".align", ".type", ".section", ".protected", ".amdgcn_target"}

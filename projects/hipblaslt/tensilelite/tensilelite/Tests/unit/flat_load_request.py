@@ -23,7 +23,10 @@ Known limits. The differential oracle takes control flow to depend on sizes alon
 that by comparing the executed lines; a kernel with a path that legitimately depends on a
 stride needs another reference. Which operand a load reads is taken from the name of its
 address register (flat_load_trace). What a work-group writes is not traced, so that its A, B
-and D belong to one tile and batch is checked for A and B only.
+and D belong to one tile and batch is checked for A and B only. Operand data is not traced
+either: where the tail loop reads a whole slab inside the matrix, a lane that reads padding
+in the reference reads, at the same (batch, column, row), an element of the next column in a
+packed layout, and that the kernel leaves such a value out of the sum is not shown here.
 """
 
 import math

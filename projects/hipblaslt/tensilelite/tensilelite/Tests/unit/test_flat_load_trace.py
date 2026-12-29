@@ -139,6 +139,7 @@ def test_an_operand_is_a_whole_expression():
     ("v_mfma_f64_16x16x4_f64 acc[0:7], v[6:7], v[6:7], acc[0:7] cbsz:1", "no model for the modifier cbsz:1"),
     ("ds_read_b64 v[8:9], v5 offset:0 frobnicate:1", "no model for the modifier frobnicate:1"),
     ("global_load_dword v4, v[6:7], off glc", "no model for the modifier glc"),
+    ("s_waitcnt frobcnt(0)", "symbol frobcnt is not defined here"),
 ])
 def test_a_family_member_or_a_modifier_without_a_model_is_refused(line, message):
     """A name that looks like a modelled family's, and a word behind an operand, are not passed over."""
