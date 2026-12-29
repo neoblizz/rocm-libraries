@@ -277,6 +277,12 @@ def test_an_error_that_cannot_cross_processes_is_raised_as_it_is(workers):
         _checked(workers, cases.answer, [(0,), (1, "odd"), (2, "raise"), (3,)])
 
 
+def test_a_check_that_cannot_be_sent_to_a_process_is_made_by_the_caller():
+    here = [(index, os.getpid()) for index in range(3)]
+    # A function defined here has no name a worker process could import.
+    assert _checked(3, lambda index: (index, os.getpid()), [(0,), (1,), (2,)]) == here
+
+
 def test_after_the_first_failure_the_processes_make_no_more_calls(tmp_path, monkeypatch):
     made, marker = _notes(tmp_path), _marker(tmp_path)
     # Two processes: the first call fails at once, the next two wait until this process has

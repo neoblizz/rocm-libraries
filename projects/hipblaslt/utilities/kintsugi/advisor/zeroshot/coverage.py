@@ -1739,6 +1739,8 @@ def _answers(count, cancelled, function, calls):
                         except BrokenProcessPool:
                             died = broken = True
                             raise
+                        except Exception:  # noqa: BLE001 - a call that could not be sent
+                            answer, error, refused = (False, None), None, ()
                         made = error is None and answer[0]
                         here = made and bool(refused) and pool.guard is None
                         found.append((made and not here, answer[1] if made and not here else None))
