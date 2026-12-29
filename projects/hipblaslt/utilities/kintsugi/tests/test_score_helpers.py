@@ -463,6 +463,7 @@ def library(out, label, layout, rounds, count):
     return record, re.sub(r"SolutionUID: \S+", "SolutionUID: X", text), report
 
 
+@pytest.mark.slow
 @needs_generator
 @needs_scorer
 @pytest.mark.parametrize(
