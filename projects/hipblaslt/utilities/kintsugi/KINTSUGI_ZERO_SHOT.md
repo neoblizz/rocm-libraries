@@ -1190,31 +1190,45 @@ repeat. Solution UIDs include time and 24 random bits, so file hashes and the ch
 from them can change between builds.
 
 Whether two frozen jobs are the same build is therefore not a comparison of bytes.
-`python -m kintsugi.advisor.zeroshot.identity JOB_A JOB_B` (`identity.py`) answers it: exit 0 if they are
-identical, 1 with the libraries and places that differ, 2 if a job cannot be read or anything else fails.
+`python -m kintsugi.advisor.zeroshot.identity JOB_A JOB_B` (`identity.py`) answers it. It prints
+`identical: DIGEST` and exits 0, or prints `different: ...` with the libraries and places that differ and
+exits 1; it exits 2 when a job cannot be read or anything else in it fails. (Python itself exits 1 when it
+cannot import the package: read the first word of the output, not the status alone.)
+
 It compares what two verified freezes seal and attests neither job. Both freezes must verify, the tool
-reads the bytes that check hashed, and a job's rows, records, freeze entries and audits must account for
-each other one to one: an audit that no record lists, or a helper without a sealed clean audit, is refused.
+reads the bytes that check hashed, and a job's rows, records, freeze entries, logic files and audits must
+account for each other one to one, with the hashes the job states for them: an audit that no record lists,
+a helper without a sealed clean audit of its own, a manifest that is not the sealed files, or a
+`scope.json` that is not the sealed scope is refused. A job with a `shards/` directory needs the freeze
+check of the multi-host build, which leaves that directory out.
 
 The job record, every library record, the scope, the gate's form rows and the freeze record are compared
 as parsed JSON. Every published logic file is compared as text, line by line: TensileLite's loader and
 PyYAML read some scalars differently, so nothing in it is read as a number or a string. Each Solution UID
 is first replaced by its order of first appearance in the job's planned library order, in logic files,
-records and the freeze record alike, so which row names which kernel is compared; a UID is taken as
-TensileLite decodes it, and two spellings of one UID are one UID.
+records and the freeze record alike, so which row names which kernel is compared. A UID is taken as
+TensileLite decodes it, so two spellings of one UID are one UID; in a logic file each solution must hold
+its UID once, as one scalar on one line after its key.
 
-Only what the table `identity.RUN_DEPENDENT` lists, each entry with its reason, is normalized: wall and
-CPU times, memory, process ids and counts, worker and CPU counts, the hashes of files that hold UIDs or
-times, the helper rows of a library's audit, the time prefix of log lines, the progress bar among the
-last lines of the build check's output (the last three lines of the check's own output stay), the hosts
-of a multi-host build, the job directory's own path
-(whole path components only), and in the session's guard the directories that stood beside the job (the
-guard denies each of them, so an explicitly denied one among them is not told apart). Derivation and
-scorer-call counters, stage names, provenance, search settings, the thread policy and the certificate
-stay. The contents of `audit/` follow the process layout and are not compared. A library whose
-minimum-cover solve stopped on its time limit (§3.8) is listed apart: what such a solve reports depends
-on the load of the machine in any build, and it is still compared. With one job the command prints the
-digest of its view.
+Only what the table `identity.RUN_DEPENDENT` lists, each entry with its reason, is normalized:
+
+- wall and CPU times, memory, process ids and counts, worker and CPU counts, and the hashes of files that
+  hold UIDs or times (each hash is checked against the sealed bytes first);
+- the helper rows of a library's audit, the time prefix of log lines, and the progress lines among the
+  last lines of the build check's output (the last three lines of the check's own output stay);
+- the hosts of a multi-host build;
+- the job directory's own path in any text, between path boundaries; in an error, also the random name of
+  the directory a library was checked in and the index and process id of a helper;
+- in the session's guard: the entries that stood beside the job, or in a work directory around it that
+  the session allows (the guard denies each of them, so an explicitly denied one among them is not told
+  apart), and the path of such a directory, which is written from the job.
+
+Derivation and scorer-call counters, stage names, provenance, search settings, the thread policy and the
+certificate stay. The contents of `audit/`, the guard rules of the workers among them, follow the process
+layout and are not compared. A record text that holds the tool's placeholder `<job>` is refused. A
+library whose minimum-cover solve stopped on its time limit (§3.8) is listed apart: what such a solve
+reports depends on the load of the machine in any build, and it is still compared. With one job the
+command prints the digest of its view.
 
 ### 3.5 Scoring: Origami, roofline and runtime dispatch
 
