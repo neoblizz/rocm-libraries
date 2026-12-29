@@ -1909,20 +1909,31 @@ def matrix(arch, only=None, progress=None, workers=None):
             max_workers=min(workers, len(missing)), mp_context=context
         ) as pool:
             jobs = {label: pool.submit(_pooled, arch, label, cache_dir, rules) for label in missing}
+            # A failure is raised once the audit of every process that answered is counted:
+            # the first refused probe, else the first error. No label after it is kept.
+            refused, failed = [], []
             for done, (label, job) in enumerate(jobs.items(), 1):
-                found, audit = job.result()
-                if audit:
-                    active.violations.extend(audit["violations"])
-                    for path, count in audit["accessed"].items():
-                        active.accessed[path] = active.accessed.get(path, 0) + count
-                if found is None:
-                    raise coverage.CoverageError(
-                        f"the MX probe of {label} read a path the library-free guard denies: "
-                        f"{audit['violations'][-1]['path']}"
-                    )
-                memo[label] = found
-                if progress:
-                    progress(f"MX cases of {label} on {arch} ({done}/{len(missing)})")
+                try:
+                    found, audit = job.result()
+                    if audit:
+                        active.violations.extend(audit["violations"])
+                        for path, count in audit["accessed"].items():
+                            active.accessed[path] = active.accessed.get(path, 0) + count
+                    if found is None:
+                        refused.append(
+                            coverage.CoverageError(
+                                f"the MX probe of {label} read a path the library-free guard "
+                                f"denies: {audit['violations'][-1]['path']}"
+                            )
+                        )
+                    elif not (refused or failed):
+                        memo[label] = found
+                        if progress:
+                            progress(f"MX cases of {label} on {arch} ({done}/{len(missing)})")
+                except BaseException as error:  # noqa: BLE001 - raised after the loop
+                    failed.append(error)
+            if refused or failed:
+                raise (refused or failed)[0]
     else:
         for label in missing:
             if progress:
