@@ -19,13 +19,15 @@ scalars differently.
 The module compares what two verified freezes seal; it does not attest either job. It makes
 the checks of ``freeze.verified`` itself, on bytes it reads once each, without following a link
 and without waiting for the writer of a pipe, and compares those bytes: what is compared is
-what was verified. Then it asks the freeze's own check as well, and gives no view of a job
-that check refuses. A job is viewed only if both pass and its rows, records, published
-files and audits account for each other: one record and one sealed clean audit per row, one
-per helper a record lists, no other audit, and the same SolutionUIDs in a library's record,
-logic file and freeze entry. The audits' contents, ``evaluation/``, ``withdrawn-audit/`` and
-``shards/`` are not part of a view. A job is read against the build directory its record
-states, wherever it is read from. Nothing is written.
+what was verified. "Verified" here means that the freeze's rules hold for the bytes read
+through the pinned descriptors: the mark, the record's digest, the list, the sha256 of
+every sealed file, and no logic file or record that is not sealed. The product's own check
+is ``freeze.verify``; this module does not call it. A job is viewed only if that holds and
+its rows, records, published files and audits account for each other: one record and one
+sealed clean audit per row, one per helper a record lists, no other audit, and the same
+SolutionUIDs in a library's record, logic file and freeze entry. The audits' contents,
+``evaluation/``, ``withdrawn-audit/`` and ``shards/`` are not part of a view. A job is read
+against the build directory its record states, wherever it is read from. Nothing is written.
 
 The guard policy of a job's session (the roots it allowed and denied, where it kept its audit,
 how many roots it denied) is no result of the build: it names the job's own directory and
@@ -211,6 +213,8 @@ _PINS = (
     all(hasattr(os, name) for name in ("O_DIRECTORY", "O_NOFOLLOW", "O_NONBLOCK", "fpathconf"))
     and os.open in os.supports_dir_fd
     and os.scandir in os.supports_fd
+    and os.stat in os.supports_dir_fd
+    and os.stat in os.supports_follow_symlinks
 )
 _PLAIN = re.compile(r"[A-Za-z_][\w-]*\Z")
 _HELPER_ROWS = ("helpers", "helpers_expected")  # with them: "helpers_failed", which names one
@@ -697,6 +701,15 @@ class _Tree:
                     found[entry.name] = "file" if entry.is_file(follow_symlinks=False) else "other"
         return found
 
+    def kind(self, parts, name):
+        """What ``name`` in the directory ``parts`` is, asked of the directory's descriptor
+        without following a link: "file", "directory", "link" or "other". OSError where it
+        cannot be examined."""
+        mode = os.stat(name, dir_fd=self.directory(parts), follow_symlinks=False).st_mode
+        if stat.S_ISLNK(mode):
+            return "link"
+        return "directory" if stat.S_ISDIR(mode) else "file" if stat.S_ISREG(mode) else "other"
+
     def read(self, name):
         """The bytes of the regular file ``name`` (a relative path), opened from its
         directory's descriptor without following a link and without waiting for the writer
@@ -734,33 +747,43 @@ def _names(tree, skipped, transport):
     and its descriptor is released at once, unless it is a top directory that holds a
     record: the records are read from it afterwards.
 
-    ValueError for a link at the top of the job, for a record's name that is a link or
-    anything else than a regular file (the freeze would search a linked directory for
-    records, and a link is never looked through here, not even to see what it leads to),
-    and for a name with a logic suffix whose path the freeze check could not spell: it asks
-    about each of them by its path, whatever the name stands for."""
+    The freeze's check lists every directory of the job by its path, those it leaves out
+    afterwards too, and asks about every name with a logic suffix by its path. ValueError,
+    with the name: for a directory or such a name whose path that check could not spell;
+    for such a name that cannot be examined; for a link at the top of the job; and for a
+    record's name that is a link or anything else than a regular file. A link is never
+    looked through, not even to see what it leads to: what a name stands for is asked of
+    its directory's descriptor, without following."""
     logic, records = [], set()
 
-    def candidate(parts, name, kind):
+    def candidate(parts, name):
         relative = "/".join((*parts, name))
-        if Path(name).suffix in freeze.LOGIC:
-            tree.spelled(relative)  # before it matters what it is
-            if kind in ("file", "link"):
-                logic.append(relative)
+        tree.spelled(relative)  # before it matters what it is
+        try:
+            kind = tree.kind(parts, name)
+        except OSError as error:
+            raise ValueError(f"{relative}: it cannot be examined ({error.strerror})") from None
+        if kind in ("file", "link"):
+            logic.append(relative)
 
-    def search(parts):
+    def below(parts, searched):
+        """The directory ``parts`` and everything below it; it is closed again afterwards."""
+        tree.spelled("/".join(parts))
         for name, kind in sorted(tree.entries(parts).items()):
-            candidate(parts, name, kind)
+            if searched and Path(name).suffix in freeze.LOGIC:
+                candidate(parts, name)
             if kind == "directory":
-                search((*parts, name))
+                below((*parts, name), searched)
         tree.release(parts)
 
     for name, kind in sorted(tree.entries().items()):
-        if name in transport:
-            continue
         searched = not (name in skipped or name.startswith(".staging-"))
-        if searched:
-            candidate((), name, kind)
+        if searched and Path(name).suffix in freeze.LOGIC:
+            candidate((), name)
+        if name in transport:
+            if kind == "directory":  # listed by the freeze's check as well, then left out
+                below((name,), False)
+            continue
         if kind == "link":
             what = "file a worker wrote" if name == FORMS else "file or directory of the job"
             raise ValueError(f"{name}: a symbolic link, not a {what}")
@@ -768,20 +791,23 @@ def _names(tree, skipped, transport):
             records.add(FORMS)
         if kind != "directory":
             continue
+        tree.spelled(name)
         held = False
         for entry, sort in sorted(tree.entries((name,)).items()):
             record = entry.startswith("record_") and entry.endswith(".json")
             if record or (name == "audit" and entry.endswith(".json")):
-                if sort == "link":
+                # Refused at once, so that its directory is not kept for it.
+                actual = tree.kind((name,), entry)
+                if actual == "link":
                     raise ValueError(f"{name}/{entry}: a symbolic link, not a file a worker wrote")
-                if sort != "file":  # refused at once: its directory is not kept for it
+                if actual != "file":
                     raise ValueError(f"{name}/{entry} is not a regular file")
                 records.add(f"{name}/{entry}")
                 held = True
-            if searched:
-                candidate((name,), entry, sort)
-                if sort == "directory":
-                    search((name, entry))
+            if searched and Path(entry).suffix in freeze.LOGIC:
+                candidate((name,), entry)
+            if sort == "directory":
+                below((name, entry), searched)
         if not held:
             tree.release((name,))  # nothing more is read from it
     return sorted(logic), sorted(records)
@@ -901,51 +927,14 @@ def guard_policy(job_dir):
     return _viewed(job_dir)[1]
 
 
-def _mount(fd):
-    """The id of the mount an open descriptor is in, as the kernel tells this process; None
-    where it cannot be read."""
-    try:
-        with open(f"/proc/self/fdinfo/{fd}", encoding="ascii") as told:
-            for line in told:
-                if line.startswith("mnt_id:"):
-                    return int(line.partition(":")[2])
-    except (OSError, ValueError):
-        pass
-    return None
-
-
-def _elsewhere(root, pinned):
-    """Why the path ``root`` does not lead to the directory of the descriptor ``pinned``, or
-    None: opened as a second descriptor it must be in the same mount and have the same
-    device and inode, and the mount of both must be readable."""
-    try:
-        fd = os.open(os.fspath(root), os.O_RDONLY | os.O_DIRECTORY)
-    except OSError as error:
-        return f"it cannot be opened ({error})"
-    try:
-        named, opened, mounts = os.fstat(fd), os.fstat(pinned), (_mount(fd), _mount(pinned))
-    except OSError as error:
-        return f"it cannot be compared ({error})"
-    finally:
-        os.close(fd)
-    # Equal mount id, device and inode of two directory descriptors are one directory in
-    # one mount, so everything below it is one view by path and by descriptor.
-    if None in mounts:
-        return "the mount of a directory cannot be read"
-    if mounts[0] != mounts[1]:
-        return "it is in another mount"
-    if (named.st_dev, named.st_ino) != (opened.st_dev, opened.st_ino):
-        return "it is another directory"
-    return None
-
-
 def _viewed(job_dir):
     """``(view, guard policy)`` of the job in ``job_dir``."""
     given = Path(job_dir)
     try:
         try:
-            # For messages and for the freeze's own check; the job itself is pinned below.
-            root = given.resolve(strict=True)
+            # For messages, and for the length of the paths the freeze's check would spell;
+            # the job itself is pinned below.
+            root = given.resolve()
         except RuntimeError as error:  # a loop of links
             raise ValueError(f"{given}: {error}") from None
         # Pinned once: a link that leads elsewhere afterwards, or a directory exchanged for
@@ -976,23 +965,6 @@ def _view(given, tree, root):
     if check["status"] != "verified":
         why = check.get("detail") or check["status"]
         raise ValueError(f"{given}: the freeze does not verify: {why}")
-    # Then the product's own check, by path: this module gives no view of a job that check
-    # refuses, whatever the tree holds besides the job and whatever Python lists it. Every
-    # file it opens was just read here as a regular file below the pinned root; a file that
-    # someone exchanges in between is the limit of a reader of jobs at rest. The path must
-    # lead to the directory that is pinned: the two checks look at one job or at none.
-    elsewhere = _elsewhere(root, tree.directory(()))
-    if elsewhere:
-        raise ValueError(
-            f"{given}: its resolved path {root} is not the directory that was opened: {elsewhere}"
-        )
-    try:
-        product = freeze.verify(root)
-    except Exception as error:  # noqa: BLE001 - what the check cannot do is a refusal
-        product = {"status": "failed", "detail": f"{type(error).__name__}: {error}"}
-    if product.get("status") != "verified":
-        why = product.get("detail") or product.get("status")
-        raise ValueError(f"{given}: the freeze's own check does not verify: {why}")
     documents = {name: _json(name, data) for name, data in files.items()}
     hashes = {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}
     job, frozen = documents[JOB], _json(FROZEN, sealed)

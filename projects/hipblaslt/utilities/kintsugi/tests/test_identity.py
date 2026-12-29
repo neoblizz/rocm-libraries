@@ -1376,6 +1376,12 @@ def test_a_link_led_elsewhere_or_a_file_exchanged_during_a_view_is_never_waited_
         finally:
             monkeypatch.setattr(os, "stat", stat_)
         assert not [path for path, _ in asked if str(path).endswith("extra")], asked
+        # What the reader does ask below the job (what a record's name stands for) it asks of
+        # a directory's descriptor without following; by path it asks about the job alone.
+        below = [named for _, named in asked if "dir_fd" in named]
+        assert below and all(named["follow_symlinks"] is False for named in below), asked
+        assert {path for path, named in asked if "dir_fd" not in named} <= {str(copy)}, asked
+        asked.clear()
     # Exchanged before it was listed, the link is not followed: it is no directory of the job.
     copy = spoiled("exchanged-before-the-listing")
     monkeypatch.setattr(identity, "_read", exchanging_the_directory(copy, JOB))
@@ -1436,85 +1442,25 @@ def test_the_freeze_check_made_here_agrees_with_the_freezes_own(built, tmp_path,
         assert mine["detail"] == theirs["detail"] or name == "list removed", name
         with pytest.raises(ValueError, match="does not verify"):
             identity.view(copy)
-    # The tool asks the freeze's own check as well, after its own: it gives no view of a job
-    # that check refuses, whatever the reason and whatever the tree holds besides the job.
+    # The tool has one reader and does not call the freeze's own check: with that check
+    # replaced by one that would refuse everything, a sound job is still viewed.
     digest = identity.digest(identity.view(job))
-    for refusal in (
-        lambda root: {"status": "mismatch", "dir": str(root), "detail": "said by the freeze"},
-        lambda root: {"status": "not frozen", "dir": str(root), "detail": "said by the freeze"},
-        lambda root: (_ for _ in ()).throw(OSError("said by the freeze")),
-    ):
-        with monkeypatch.context() as patched:
-            patched.setattr(freeze, "verify", refusal)
-            assert _checked(job)[0]["status"] == "verified"
-            with pytest.raises(ValueError, match="own check does not verify: .*said by the freeze"):
-                identity.view(job)
-            assert identity.main([str(job)]) == 2 and identity.main([str(job), str(job)]) == 2
-    assert identity.digest(identity.view(job)) == digest
-
-    # The freeze's own check reads by path, so the path must lead to the directory that was
-    # opened. Where resolving the job's name gives another directory (here one whose list is
-    # a pipe that would never answer), the job is refused and that check is not called.
-    other = tmp_path / "another directory"
-    shutil.copytree(job, other, symlinks=True)
-    other.chmod(0o755)
-    (other / freeze.LIST).unlink()
-    os.mkfifo(other / freeze.LIST)
-    resolve, called = Path.resolve, []
-
-    def misled(self, strict=False):
-        return other if self == job else resolve(self, strict=strict)
-
     with monkeypatch.context() as patched:
-        patched.setattr(Path, "resolve", misled)
-        patched.setattr(
-            freeze, "verify", lambda root: called.append(root) or {"status": "verified"}
-        )
-        with pytest.raises(ValueError, match="is not the directory that was opened"):
-            identity.view(job)
-        assert identity.main([str(job)]) == 2 and called == []
-    assert identity.digest(identity.view(job)) == digest
-    # The same device and inode are not enough: a job named through another process's root
-    # is opened in that process's mounts, and its path is walked in this one's. The two
-    # descriptors must be in one mount, and the mount of both must be readable.
-    for mounts, refused in (((7, 8), True), ((None, 7), True), ((7, None), True), ((7, 7), False)):
-        told, called = iter(mounts), []
-        with monkeypatch.context() as patched:
-            patched.setattr(identity, "_mount", lambda fd: next(told))
-            patched.setattr(
-                freeze, "verify", lambda root: called.append(root) or {"status": "verified"}
-            )
-            if refused:
-                with pytest.raises(ValueError, match="is not the directory that was opened"):
-                    identity.view(job)
-                assert called == []
-            else:
-                assert identity.digest(identity.view(job)) == digest and called == [job]
-    opened = os.open(job, os.O_RDONLY)
-    try:
-        assert type(identity._mount(opened)) is int  # as this kernel tells it
-    finally:
-        os.close(opened)
-    assert identity._mount(opened) is None  # of no descriptor
+        patched.setattr(freeze, "verify", lambda root: pytest.fail("the tool called freeze.verify"))
+        patched.setattr(freeze, "verified", lambda root: pytest.fail("the tool called it"))
+        assert identity.digest(identity.view(job)) == digest
 
-    def as_both_checks(path):
-        """The tool's answer for the job in ``path``: its digest where the tool's check and
-        the freeze's own both verify it, a refusal where either does not. True for a
-        refusal. Which of the two refuses a tree follows the Python that lists it."""
+    def denied(path):
+        """Whether this process is refused when it asks what ``path`` is."""
         try:
-            theirs = freeze.verify(path)["status"]
-        except Exception:  # noqa: BLE001
-            theirs = "failed"
-        if theirs == "verified" and _checked(Path(path).resolve())[0]["status"] == "verified":
-            assert identity.digest(identity.view(path)) == digest
-            return False
-        with pytest.raises(ValueError, match="does not verify"):
-            identity.view(path)
-        assert identity.main([str(path)]) == 2
-        return True
+            os.stat(path, follow_symlinks=False)
+        except PermissionError:
+            return True
+        return False
 
-    # A candidate for a logic file that cannot be asked about: a pipe with such a name in a
-    # directory that may be listed and not searched.
+    # A candidate for a logic file that cannot be examined: a pipe with such a name in a
+    # directory that may be listed and not searched. The tool refuses the job wherever the
+    # question is really refused, and the freeze's own check does wherever asking raises.
     closed = tmp_path / "closed"
     shutil.copytree(job, closed, symlinks=True)
     closed.chmod(0o755)
@@ -1522,26 +1468,32 @@ def test_the_freeze_check_made_here_agrees_with_the_freezes_own(built, tmp_path,
     os.mkfifo(closed / "extra" / "unused.yaml")
     (closed / "extra").chmod(0o400)
     try:
-        refused = as_both_checks(closed)
-        assert refused or not _asking_raises(closed / "extra" / "unused.yaml")
+        candidate = closed / "extra" / "unused.yaml"
+        if denied(candidate):
+            assert _checked(closed)[0]["status"] == "mismatch"
+            with pytest.raises(ValueError, match="extra/unused.yaml: it cannot be examined"):
+                identity.view(closed)
+            assert identity.main([str(closed)]) == 2
+            if _asking_raises(candidate):
+                assert freeze.verify(closed)["status"] == "mismatch"
+        else:  # a process that may search any directory: the pipe is no logic file
+            assert identity.digest(identity.view(closed)) == digest
+            assert freeze.verify(closed)["status"] == "verified"
     finally:
         (closed / "extra").chmod(0o755)
 
     # A job at a root so long that the freeze check cannot spell a path it needs. Read below
-    # a pinned root every name is short, and the job is refused all the same: where the list
-    # no longer fits (the freeze record still does), and where everything sealed fits and an
-    # empty directory with the name of a logic file does not (the freeze check asks about it).
-    # An empty directory with any other long name is refused where the freeze's own check
-    # cannot list it, and is no part of the job where it can.
+    # a pinned root every name is short, and the job is refused all the same, with the name:
+    # where the list no longer fits (the freeze record still does); where everything sealed
+    # fits and an empty directory with the name of a logic file does not (the freeze check
+    # asks about it); and where such a directory has any other name (the freeze check lists
+    # every directory by its path).
     limit = os.pathconf(tmp_path, "PC_PATH_MAX")
     unspelled, unlisted = "y" * 95 + ".yaml", "z" * 100
-    for index, (length, extra, name) in enumerate(
-        (
-            (limit - 15, None, freeze.LIST),
-            (limit - 96, unspelled, unspelled),
-            (limit - 96, unlisted, None),
-        )
+    for index, (length, extra) in enumerate(
+        ((limit - 15, None), (limit - 96, unspelled), (limit - 96, unlisted))
     ):
+        name = extra or freeze.LIST
         deep = (tmp_path / f"long {index}").resolve()
         deep.mkdir()
         while len(os.fsencode(str(deep))) < length:
@@ -1553,22 +1505,27 @@ def test_the_freeze_check_made_here_agrees_with_the_freezes_own(built, tmp_path,
         try:
             shutil.copytree(job, ".", symlinks=True, dirs_exist_ok=True)
             if extra:  # without it the job is sound at this root, for both checks
-                assert as_both_checks(".") is False
+                assert freeze.verify(".")["status"] == "verified"
+                assert identity.digest(identity.view(".")) == digest
                 Path(".").chmod(0o755)
                 Path(extra).mkdir()
-            if name is None:
-                as_both_checks(".")
-                continue
             mine = _checked(Path(".").resolve())[0]
             assert mine["status"] == "mismatch", name
             assert f"{name}: with the job's directory its path is longer" in mine["detail"]
             with pytest.raises(ValueError, match="longer than a path may be"):
                 identity.view(".")
             assert identity.main(["."]) == 2
-            # The freeze's own check refuses it too, and names it: always for a file it must
-            # read, and for a name it only asks about wherever asking raises.
+            # The freeze's own check, as an oracle: it refuses the job too, and names what it
+            # could not reach, always for a file it must read; for a name it only asks about
+            # wherever asking raises; for a directory it only lists wherever listing raises.
             theirs = freeze.verify(".")
-            if extra is None or _asking_raises(Path(".").resolve() / extra):
+            if extra == unlisted:
+                try:
+                    listed = sorted(Path(".").resolve().rglob("*"))
+                except OSError:
+                    listed = None
+                assert (theirs["status"] == "mismatch") == (listed is None), name
+            elif extra is None or _asking_raises(Path(".").resolve() / extra):
                 assert theirs["status"] == "mismatch", name
                 assert "File name too long" in theirs["detail"] and name in theirs["detail"]
             else:
