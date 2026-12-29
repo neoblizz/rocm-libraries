@@ -844,6 +844,40 @@ def test_a_published_type_that_answers_otherwise_fails_the_certificate():
     ]
 
 
+def test_a_challenge_needs_the_same_floor_in_the_certificate_and_the_sizes(tmp_path, monkeypatch):
+    """The challenge draws from the certificate's domain: one that lost its floor would
+    draw sizes no kernel serves, whatever the sampled sizes recorded."""
+    from kintsugi.advisor.zeroshot import challenge, driver
+
+    from . import zeroshot_fakes as fakes
+
+    def job(directory, record):
+        fakes.install(monkeypatch, overrides={("a", "TT"): record})
+        driver.build_all("gfx1201", directory, progress=lambda _: None)
+
+    half = models.Types("H", "H", "H", "S")
+    found = _floor(types=half)
+    floored = shapes.domain("gfx1201", half, profile=fakes.DEVICE, floor=found)
+    record = fakes.shape_record("gfx1201")
+    record["sizes"].update(floored)
+    record["certificate"]["domain"] = floored
+    (tmp_path / "both").mkdir()
+    job(tmp_path / "both", record)
+    drawn = challenge.draw(tmp_path / "both")["sizes"]
+    own = [size for size in drawn if size["layout"] == "TT" and size["sample"] == challenge.FRESH]
+    assert own and all(size["n"] >= 2 for size in own)
+    assert all(shapes.outside_reason(size, floored) is None for size in own)
+    # The floor in the sampled sizes alone, or in the certificate alone, is refused.
+    for side in ("sizes", "certificate"):
+        record = fakes.shape_record("gfx1201")
+        target = record["sizes"] if side == "sizes" else record["certificate"]["domain"]
+        target[shapes.FLOOR] = found
+        (tmp_path / side).mkdir()
+        job(tmp_path / side, record)
+        with pytest.raises(challenge.ChallengeError, match="TT.*recorded synthesis sizes"):
+            challenge.draw(tmp_path / side)
+
+
 def test_the_job_names_the_sizes_without_a_kernel():
     from kintsugi.advisor.zeroshot import driver
 
