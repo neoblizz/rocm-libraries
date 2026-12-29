@@ -1103,7 +1103,8 @@ def check_plan(root, check, plan_sha256=None):
     if plan_sha256 not in (None, digest):
         raise EvaluationError("the plan is not the one issued under this plan_sha256")
     try:
-        planned = decode(data)
+        # Under today's names, as the plan rebuilt below is; the sha256 is of the bytes.
+        planned = names.current("plan", decode(data))
         if planned["freeze_digest"] != check["digest"]:
             raise EvaluationError("the plan belongs to another freeze")
         job = _job(root)
@@ -1430,12 +1431,12 @@ def _condition_summaries(planned, by_id):
 def evaluate_bar(planned, by_id):
     """Each criterion of the plan's bar against the paired measurements of the fresh cases:
     ``pass``, ``fail``, or ``unavailable`` while a fresh case lacks a measurement on a side.
-    Residual-hole cases and the cases under a run-time condition are summarized apart and
-    never enter a criterion."""
+    The cases of the known failing sizes (``challenge``) and the cases under a run-time
+    condition are summarized apart and never enter a criterion."""
     measured = _summary(*_speedups(planned, by_id, challenge_module.FRESH))
     result = {
         "fresh": measured,
-        "residual_holes": _summary(*_speedups(planned, by_id, challenge_module.HOLE)),
+        "known_failing_sizes": _summary(*_speedups(planned, by_id, challenge_module.KNOWN_FAILING)),
         "conditions": _condition_summaries(planned, by_id),
         "criteria": None,
         "passes": None,

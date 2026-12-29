@@ -598,7 +598,7 @@ def test_python_callers_cannot_change_the_targets_and_the_record_holds_what_ran(
     drawn = challenge.draw(tmp_path / "seeded", draws=8, per_stratum=1)
     fresh = {challenge.shape_module.key(s) for s in drawn["sizes"] if s["sample"] == "fresh"}
     assert fresh and not fresh & _recorded_sizes(tmp_path / "seeded")
-    # No sample, residual holes included, is a size of the splits or one fed back.
+    # No sample, the known failing sizes included, is a size of the splits or one fed back.
     every = {challenge.shape_module.key(s) for s in drawn["sizes"]}
     assert fresh < every and not every & _split_and_feedback_sizes(tmp_path / "seeded")
     # A worker that ran other settings than the record's makes the job incomplete.
@@ -732,7 +732,7 @@ def test_challenge_sizes_are_sealed_by_the_freeze(tmp_path, monkeypatch):
     sizes = json.loads((out / "evaluation/challenge/sizes.json").read_text())
     fresh = [s for s in sizes if s["sample"] == "fresh"]
     assert not _recorded_sizes(out) & {shapes.key(s) for s in fresh}
-    # No sample, residual holes included, is a size of the splits or one fed back.
+    # No sample, the known failing sizes included, is a size of the splits or one fed back.
     assert len(fresh) < len(sizes)
     assert not _split_and_feedback_sizes(out) & {shapes.key(s) for s in sizes}
     assert sum(sum(pair.values()) for pair in manifest["pairs"].values()) == len(sizes)
@@ -758,10 +758,11 @@ def test_the_exclusion_uses_the_recorded_splits_and_feedback(tmp_path, monkeypat
     samples = {}
     for size in sizes:
         samples.setdefault(shapes.key(size), set()).add(size["sample"])
-    # The hole the last round fed back is training data: neither a draw nor a residual hole.
-    assert fed in recorded and fed not in samples and samples[hole] == {"residual-hole"}
+    # The hole the last round fed back is training data: neither a draw nor a known failing
+    # size.
+    assert fed in recorded and fed not in samples and samples[hole] == {"known_failing"}
     assert not recorded & {key for key, found in samples.items() if "fresh" in found}
-    assert manifest["samples"] == {"fresh": len(sizes) - 4, "residual-hole": 4}
+    assert manifest["samples"] == {"fresh": len(sizes) - 4, "known_failing": 4}
     assert all(pair["fresh"] > 0 for pair in manifest["pairs"].values())
 
 
@@ -774,7 +775,7 @@ def test_caps_that_empty_a_library_refuse_the_draw_and_zero_strata_is_kept(tmp_p
     drawn = _challenge(server, job, per_stratum=0)
     assert drawn["manifest"]["parameters"]["per_stratum"] == 0
     sizes = json.loads((out / "evaluation/challenge/sizes.json").read_text())
-    assert {s["stratum"] for s in sizes} == {"challenge", "hole"}
+    assert {s["stratum"] for s in sizes} == {"challenge", "known_failing"}
 
 
 def test_two_draws_at_once_publish_one_set(tmp_path, monkeypatch):
@@ -1098,7 +1099,7 @@ def test_a_plan_times_every_challenge_case_on_both_sides(tmp_path, monkeypatch):
     assert all(len(options) == 1 for options in bare.values())
     assert len({next(iter(options)) for options in bare.values()}) == len(bare)
     assert {entry["layout"] for entry in timing} == set(fakes.LAYOUTS)
-    assert {entry["sample"] for entry in timing} == {"fresh", "residual-hole", "condition"}
+    assert {entry["sample"] for entry in timing} == {"fresh", "known_failing", "condition"}
     proof = document["steps"]["library_load_proof"]
     assert proof["command"] == "fakebench load --all"
     assert proof["evidence"] == {
@@ -1422,7 +1423,7 @@ def test_complete_results_record_and_promote(tmp_path, monkeypatch):
     bar = recorded["bar"]
     assert bar["passes"] is True and bar["fresh"]["measured"] == bar["fresh"]["cases"]
     assert bar["criteria"]["min_speedup"]["measured"] == pytest.approx(1.2)
-    assert bar["residual_holes"]["cases"] == 4  # summarized apart from the fresh sample
+    assert bar["known_failing_sizes"]["cases"] == 4  # summarized apart from the fresh sample
     assert fakes.load(out / "evaluation/results.json") == {
         k: v for k, v in recorded.items() if k != "job_id"
     }

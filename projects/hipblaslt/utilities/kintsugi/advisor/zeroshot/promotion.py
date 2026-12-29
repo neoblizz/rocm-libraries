@@ -72,10 +72,11 @@ def _uncovered(plan):
 
 
 def _summary(path):
-    """``(document, problem)`` of the stored summary, read as strictly as the ingests: None and
-    no problem if there is none, None and why if it repeats a JSON field or is not JSON."""
+    """``(document, problem)`` of the stored summary, read as strictly as the ingests and
+    under today's names: None and no problem if there is none, None and why if it repeats a
+    JSON field or is not JSON."""
     try:
-        return decode(path.read_bytes()), None
+        return names.current("results", decode(path.read_bytes())), None
     except FileNotFoundError:
         return None, None
     except (OSError, ValueError, RecursionError) as error:

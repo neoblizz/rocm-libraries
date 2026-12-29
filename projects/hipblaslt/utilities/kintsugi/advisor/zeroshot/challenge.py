@@ -8,13 +8,16 @@ seed (``kintsugi.challenge/2 | arch | list digest``). Identical inputs and draw 
 reproduce the sizes. Per frozen (type, layout) there are two samples, kept
 apart. ``fresh`` draws come from the library's recorded sampling domain inside the caps
 (log-uniform Sobol and the boundary strata of ``shapes``), without any size a search of the
-job gave its scorer. ``residual-hole`` diagnostics are the holes the library's last round left
-and did not train on. A library whose synthesis sizes are not in the freeze cannot show a draw
-independent, and a pair without a fresh case has nothing to measure: both refuse the draw and
-nothing is written.
+job gave its scorer. ``known_failing`` diagnostics are the known failing sizes: the sizes a
+library's last round still reported above the throughput-loss limit, without a kernel, or
+without a model score, and that the search did not train on. A library whose synthesis sizes
+are not in the freeze cannot show a draw independent, and a pair without a fresh case has
+nothing to measure: both refuse the draw and nothing is written.
 
 The set and its manifest are published once, atomically, to ``evaluation/challenge/``; a later
-call recomputes both from the freeze and returns the stored set only if it is identical.
+call recomputes both from the freeze and returns the stored set only if it is identical. A set
+published under an earlier manifest schema is held to the same comparison and returned under
+today's names (``names.current``).
 
 Usage: ``python -m kintsugi.advisor.zeroshot.challenge DIR [--draws N] [--per-stratum N]
 [--max-mnk N] [--max-elements N]``.
@@ -36,11 +39,18 @@ from . import names
 from . import shapes as shape_module
 
 DOMAIN = "kintsugi.challenge/2"
-SCHEMA = "kintsugi.challenge-manifest/3"
+# 4: the sample of known failing sizes, its stratum and its counts under today's names
+SCHEMA = "kintsugi.challenge-manifest/4"
 DIRECTORY = Path("evaluation") / "challenge"
 DEFAULTS = {"draws": 64, "per_stratum": 4, "max_mnk": 1 << 40, "max_elements": 1 << 30}
 MINIMUM = {"draws": 1, "per_stratum": 0, "max_mnk": 1, "max_elements": 1}
-FRESH, HOLE = "fresh", "residual-hole"
+FRESH, KNOWN_FAILING = "fresh", "known_failing"
+# What a manifest says of the sizes no fresh case may be.
+EXCLUDED = (
+    "every size a search of the job gave its scorer, from each library's record: the splits, "
+    "the probes, each round's worst-case search sample and feedback, and the sizes a failed "
+    "search had scored; a known failing size is never a fresh case"
+)
 HOLE_KINDS = ("worst_holes", "uncovered_holes", "unscored_holes")
 
 
@@ -98,9 +108,10 @@ def synthesis_sizes(record):
         raise ValueError(f"feedback has {feedback} recorded sizes, expected {sizes['feedback']}")
 
 
-def _residual_holes(record, domain):
-    """Holes the last round recorded (over target, unadmitted or without a score) that the
-    search did not train on."""
+def _known_failing(record, domain):
+    """The known failing sizes of a library: those its last round recorded (above the
+    throughput-loss limit, without a kernel or without a model score) that the search did not
+    train on."""
     trained = {tuple(size) for size in record["sizes"]["splits"]["train"]}
     trained.update(shape_module.key(h) for step in record["rounds"] for h in step["feedback_sizes"])
     last = record["rounds"][-1]
@@ -122,18 +133,19 @@ def floor_failures(record):
 
 
 def _evidence(root, check):
-    """``(domains, reserved, holes, doubted)`` from the records the verified freeze covers.
+    """``(domains, reserved, failing, doubted)`` from the records the verified freeze covers.
 
-    ``reserved`` holds every size a search of the job gave its scorer, and every residual
-    hole. A split is never rebuilt from a seed. ``doubted``: the libraries whose certificate
-    found the floor of the domain not to hold, each with the reasons (``floor_failures``).
+    ``reserved`` holds every size a search of the job gave its scorer, and every known
+    failing size (``failing``, per library). A split is never rebuilt from a seed.
+    ``doubted``: the libraries whose certificate found the floor of the domain not to hold,
+    each with the reasons (``floor_failures``).
     """
     from .driver import slug
 
     document = names.current("freeze", json.loads((root / freeze_module.RECORD).read_text()))
     job = names.current("job", json.loads((root / freeze_module.JOB).read_text()))
     published = {(item["type"], item["layout"]): item for item in check["published"]}
-    domains, reserved, holes, doubted = {}, set(), {}, {}
+    domains, reserved, failing, doubted = {}, set(), {}, {}
     for row in job.get("libraries") or []:
         label, layout = row["type"], row["layout"]
         item = published.get((label, layout))
@@ -158,8 +170,8 @@ def _evidence(root, check):
             if len(both) == 1 or len({json.dumps(found, sort_keys=True) for found in both}) > 1:
                 raise ValueError("the certificate and sampling domains differ in their floor")
             domains[label, layout] = domain
-            holes[label, layout] = _residual_holes(record, domain)
-            reserved.update(map(shape_module.key, holes[label, layout]))
+            failing[label, layout] = _known_failing(record, domain)
+            reserved.update(map(shape_module.key, failing[label, layout]))
             failed = floor_failures(record)
             if failed:
                 doubted[label, layout] = failed
@@ -170,7 +182,7 @@ def _evidence(root, check):
             ) from None
     if not domains:
         raise ChallengeError("no frozen libraries to challenge")
-    return domains, reserved, holes, doubted
+    return domains, reserved, failing, doubted
 
 
 def _digest(sizes):
@@ -194,12 +206,12 @@ def _compute(root, check, parameters):
     """``(manifest, sizes)`` this freeze draws with ``parameters``; ChallengeError if a library
     has no size history or a frozen pair would be left without a fresh case."""
     base = seed(check["arch"], check["list_digest"])
-    domains, reserved, holes, doubted = _evidence(root, check)
+    domains, reserved, failing, doubted = _evidence(root, check)
     caps = {name: parameters[name] for name in ("max_mnk", "max_elements")}
     requested = {"challenge": parameters["draws"]}
     if parameters["per_stratum"]:
         requested.update(dict.fromkeys(shape_module.STRATA, parameters["per_stratum"]))
-    sizes, counts, strata, hole_counts, empty = [], {}, {}, {}, []
+    sizes, counts, strata, failing_counts, empty = [], {}, {}, {}, []
     for (label, layout), domain in domains.items():
         pair = f"{label} {layout}"
         own = _pair_seed(base, label, layout)
@@ -238,16 +250,18 @@ def _compute(root, check, parameters):
                 fresh.append(dict(shape, type=label, layout=layout, sample=FRESH))
             seen.add(size)
         left = [
-            dict(shape_module.to_problems([hole])[0], stratum="hole")
-            for hole in holes[label, layout]
-            if shape_module.outside_reason(hole, limits) is None
+            dict(shape_module.to_problems([failed])[0], stratum=KNOWN_FAILING)
+            for failed in failing[label, layout]
+            if shape_module.outside_reason(failed, limits) is None
         ]
-        counts[pair] = {FRESH: len(fresh), HOLE: len(left)}
+        counts[pair] = {FRESH: len(fresh), KNOWN_FAILING: len(left)}
         strata[pair] = report
-        hole_counts[pair] = {"recorded": len(holes[label, layout]), "kept": len(left)}
+        failing_counts[pair] = {"recorded": len(failing[label, layout]), "kept": len(left)}
         if not fresh:
             empty.append(pair)
-        sizes += fresh + [dict(hole, type=label, layout=layout, sample=HOLE) for hole in left]
+        sizes += fresh + [
+            dict(failed, type=label, layout=layout, sample=KNOWN_FAILING) for failed in left
+        ]
     if empty:
         raise ChallengeError(
             f"the caps leave no fresh case for {', '.join(empty)}: nothing was drawn; raise "
@@ -264,15 +278,14 @@ def _compute(root, check, parameters):
         "pairs": counts,
         "sizes": len(sizes),
         "samples": {
-            sample: sum(pair[sample] for pair in counts.values()) for sample in (FRESH, HOLE)
+            sample: sum(pair[sample] for pair in counts.values())
+            for sample in (FRESH, KNOWN_FAILING)
         },
         "sizes_sha256": _digest(sizes),
         "reserved_sizes": len(reserved),
         "strata": strata,
-        "residual_holes": hole_counts,
-        "excluded": "every size a search of the job gave its scorer, from each library's "
-        "record: the splits, the probes, each round's adversarial sample and feedback, and "
-        "the sizes a failed search had scored; a residual hole is never a fresh case",
+        "known_failing_sizes": failing_counts,
+        "excluded": EXCLUDED,
     }
     if doubted:
         # Only of a job with such a library. Its draws are of a domain whose floor did not
@@ -284,6 +297,13 @@ def _compute(root, check, parameters):
 
 
 def _stored(out):
+    """``(manifest, sizes, sealed)`` of the published set, or None without one.
+
+    The manifest and the sizes are under today's names (``names.current``): what a set
+    published under an earlier manifest schema calls otherwise is renamed, and nothing else
+    is changed. ``sealed``: whether the sha256 the manifest states is that of the sizes as
+    they are stored, which it stays.
+    """
     if not (out / "manifest.json").exists():
         return None
     try:
@@ -293,7 +313,9 @@ def _stored(out):
         raise ChallengeError(f"the existing challenge set is unreadable: {error}") from None
     if not isinstance(manifest, dict) or not isinstance(sizes, list):
         raise ChallengeError("the existing challenge set is unreadable: not a manifest and sizes")
-    return manifest, sizes
+    sealed = _digest(sizes) == manifest.get("sizes_sha256")
+    found = names.current("sizes", {"manifest": manifest, "sizes": sizes})
+    return found["manifest"], found["sizes"], sealed
 
 
 def _publish(out, manifest, sizes):
@@ -314,6 +336,9 @@ def _publish(out, manifest, sizes):
 
 def draw(job_dir, freeze_digest=None, **parameters):
     """Publish (or verify and return) the job's challenge set: ``{status, manifest, sizes}``.
+
+    An existing set is returned under today's names, whatever manifest schema it was
+    published under; its ``sizes_sha256`` is of the sizes as they are stored.
 
     Raises ChallengeError if the freeze does not verify or is not the one issued under
     ``freeze_digest`` (when the caller kept it), a library's synthesis sizes are not on
@@ -339,12 +364,16 @@ def draw(job_dir, freeze_digest=None, **parameters):
     stored = stored or _stored(out)  # a concurrent call published first
     if stored is None:
         raise ChallengeError("the challenge set could not be published")
-    _same_request(stored[0], check, parameters)
-    if _digest(stored[1]) != stored[0].get("sizes_sha256"):
+    held, listed, sealed = stored
+    _same_request(held, check, parameters)
+    if not sealed:
         raise ChallengeError("the existing challenge set was edited: sizes.json does not match")
-    if stored[0] != manifest or stored[1] != sizes:
+    # Every field and every size is compared under today's names. The sha256 alone is of the
+    # sizes as they are stored: it is held to them (``sealed``) and they are held to this
+    # draw here, so it is the draw's own sha256 wherever the stored names are today's.
+    if dict(held, sizes_sha256=manifest["sizes_sha256"]) != manifest or listed != sizes:
         raise ChallengeError("the existing challenge set was edited: not the set this freeze draws")
-    return {"status": "existing", "manifest": manifest, "sizes": stored[1], "dir": str(out)}
+    return {"status": "existing", "manifest": held, "sizes": listed, "dir": str(out)}
 
 
 def _same_request(manifest, check, parameters):

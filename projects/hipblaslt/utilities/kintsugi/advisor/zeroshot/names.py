@@ -42,7 +42,34 @@ SERVER = {}
 SUMMARY = {}
 
 # The statistics of a library and the settings of its search.
-SEARCH = {}
+SEARCH = {
+    # The evaluation sizes as ``challenge.draw`` reads them, one document:
+    # {"manifest": manifest.json, "sizes": sizes.json}. The known failing sizes were the
+    # sample "residual-hole" of stratum "hole" under manifest schema 3.
+    "sizes": (
+        ("manifest", "schema", {"kintsugi.challenge-manifest/3": "kintsugi.challenge-manifest/4"}),
+        ("manifest", "residual_holes", "known_failing_sizes"),
+        (("manifest.samples", "manifest.pairs{}"), "residual-hole", "known_failing"),
+        (
+            "manifest",
+            "excluded",
+            {
+                "every size a search of the job gave its scorer, from each library's record: "
+                "the splits, the probes, each round's adversarial sample and feedback, and the "
+                "sizes a failed search had scored; a residual hole is never a fresh case": "every "
+                "size a search of the job gave its scorer, from each library's record: the "
+                "splits, the probes, each round's worst-case search sample and feedback, and "
+                "the sizes a failed search had scored; a known failing size is never a fresh case"
+            },
+        ),
+        ("sizes[]", "sample", {"residual-hole": "known_failing"}),
+        ("sizes[]", "stratum", {"hole": "known_failing"}),
+    ),
+    # The sample of a timing case of the known failing sizes.
+    "plan": (("steps.timing[]", "sample", {"residual-hole": "known_failing"}),),
+    # Their summary in results.json, beside the fresh sample's.
+    "results": (("bar", "residual_holes", "known_failing_sizes"),),
+}
 
 # The evaluation's documents.
 EVALUATION = {}
