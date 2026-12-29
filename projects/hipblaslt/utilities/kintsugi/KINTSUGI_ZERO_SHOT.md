@@ -766,8 +766,8 @@ then runs `processKernelSource` with `KernelWriterAssembly` for each kernel, in 
 - `printExit` (`SystemExit`) inside codegen is caught: it once killed an fp64 worker with exit 255.
 
 **Helper processes (optional).** `build_all(helpers=N)` and the driver's `--helpers N` give each library
-N helper processes (`helpers.HelperPool`) that derive and assemble candidates and score beside the
-library's own process, so a library runs on N + 1 processes. The default, 0, does everything in the library's process.
+N helper processes (`helpers.HelperPool`) that derive candidates and score beside the library's own
+process, so a library runs on N + 1 processes. The default, 0, does everything in the library's process.
 
 - The pool starts once per library, when the epilogue probe and `choose_mode` have settled its oracle
   (`Oracle.use_helpers`). Those probes and always-on attachment (§6.1) use oracles of their own and stay

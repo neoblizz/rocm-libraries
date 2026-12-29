@@ -250,6 +250,37 @@ def test_a_batched_probe_leaves_what_the_serial_probe_leaves(mode, cached, count
     assert len(search.oracle.assembled) < sum(wanted)
 
 
+# Domains no registry gives: a value twice, and values that are equal with another text (True
+# and 1). The serial loops ask a later one only where the first left it untaken.
+ODD = {
+    "dtva": (False, True, 1),  # the second is kept: its equal is never asked
+    "dtvb": (False, True, 1),  # dropped alone, so both are asked, with different genomes
+    "lsu": (1, 2, 2, 4, 4, 8),  # 2 is kept; 4 never assembles and is asked again each time
+    "tlds": (-1, 0, 1, 2, 2),  # 2 is taken on the wider genomes: its repeat is not asked there
+}
+
+
+@pytest.mark.parametrize("count", (0, 2))
+def test_repeated_and_equal_values_are_asked_as_the_serial_probe_asks_them(count):
+    space, oracle = space_of("mac"), cases.oracle()
+    space.domains.update(ODD)
+    references, wider = pools(space)
+    census = cases.serial_probe(space, references, oracle.derive_many, oracle.assembles, wider)
+    expected = outcome(space, oracle)
+    assert census["dtva"].keys() == {"True"} and census["dtvb"].keys() == {"True", "1"}
+    assert census["dtvb"]["1"]["beside"] == {"dtva": True}
+    assert space.domains["dtvb"] == (False, True, 1) and space.domains["lsu"] == (1, 2)
+    pool = helpers.HelperPool(count) if count else None
+    try:
+        search = search_of("mac", pool, batched=True)
+        search.space.domains.update(ODD)
+        search.space.probe(references, *search._probing(), wider=wider)
+        same(outcome(search.space, search.oracle), expected)
+    finally:
+        if pool is not None:
+            pool.close()
+
+
 def test_a_probe_without_an_assembler_is_batched_the_same(monkeypatch):
     space, oracle = space_of("mac"), cases.oracle()
     references, wider = pools(space)
