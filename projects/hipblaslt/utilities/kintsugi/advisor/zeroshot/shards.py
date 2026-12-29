@@ -16,11 +16,13 @@ stays in its stage. A dead attempt's task is offered again, ``attempts`` times a
 that it is the dead worker of a build on one host.
 
 What this handles is faults: a process or a host that dies or is late, a view of the
-directory that is stale, a write that is interrupted or whose answer is lost, a worker whose
-record is wrong. It is no defence against a process that runs as the user who owns the job
-and means harm: such a process can write anywhere in the job, here as in a build on one
-host, and the checks of this module are not a boundary against it. What a build on one host
-has stands here too: the freeze seals the bytes the workers reported.
+directory that is stale, a write that is interrupted or whose answer is lost, a record that
+is not its attempt's own or does not agree with the files of its stage. What a record says
+of its library is the worker's, as on one host: a generator that returns a wrong record
+breaks the build there as here. It is no defence against a process that runs as the user who
+owns the job and means harm: such a process can write anywhere in the job, here as in a
+build on one host, and the checks of this module are not a boundary against it. What a build
+on one host has stands here too: the freeze seals the bytes the workers reported.
 
 Files under ``<job>/shards`` (mode 0700; a file is read only if it is this user's and no one
 else can write it), all JSON without duplicate keys::
@@ -1400,13 +1402,19 @@ class Coordinator:
             # After "built" it may be merging.
             if closed.get("reason") != "built" and closed.get("coordinator") == was.get("token"):
                 return own
-        deadline = time.monotonic() + lease_s / 2
-        while time.monotonic() < deadline:
+        deadline, read = time.monotonic() + lease_s / 2, False
+        while time.monotonic() < deadline or not read:
             time.sleep(min(1.0, lease_s / 10))
             try:
                 now = _document(self.files.coordinator)
-            except (OSError, ShardError):
+            except (OSError, ShardError) as error:
+                if time.monotonic() > deadline + lease_s:  # no evidence that it stands still
+                    raise ShardError(
+                        f"the coordinator's heartbeat in {self.files.job} cannot be read: {error}"
+                    ) from None
+                read = False
                 continue
+            read = True  # the last look of the watch must be one that saw it
             if (now.get("token"), now.get("beat")) != (was.get("token"), was.get("beat")):
                 raise ShardError(f"{self.files.job} has a coordinator at work")
         startable(self.files.job, True)  # it may have written the job record meanwhile
@@ -2151,7 +2159,9 @@ class Coordinator:
         ):
             raise _Refused("its record is of another library")
         try:
-            driver._summary(record)  # what the merge reads of it: wrong types end here
+            summary = driver._summary(record)  # what the merge reads of it first
+            if type(summary["kernels"]) not in (int, type(None)):
+                raise TypeError("its kernel count is no number")
         except Exception as error:  # noqa: BLE001 - whatever a malformed record raises
             why = f"its record cannot be merged: {type(error).__name__}: {error}"
             raise _Refused(why[:TEXT]) from None

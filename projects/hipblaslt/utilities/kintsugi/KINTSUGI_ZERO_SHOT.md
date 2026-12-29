@@ -2056,8 +2056,10 @@ without `shards` is unchanged.
 
 **What it handles, and what it does not.** The layer handles faults: a process or a host that dies or
 is late, a view of the directory that is stale, a write that is interrupted or whose answer is lost, a
-worker whose record is wrong. It is no defence against an adversary that runs with the build's own
-uid: such a process can write anywhere in the job, here exactly as in a build on one host, and the
+record that is not its attempt's own or does not agree with the files of its stage. What a record
+says of its library is the worker's, as on one host: a generator that returns a wrong record breaks
+the build there as here (a record the merge cannot read at all is refused). It is no defence against
+an adversary that runs with the build's own uid: such a process can write anywhere in the job, here exactly as in a build on one host, and the
 checks below are not a boundary against it. What a build on one host has stands here too: the freeze
 seals the bytes the workers reported, so a file changed after its record fails the freeze or its
 verification.
