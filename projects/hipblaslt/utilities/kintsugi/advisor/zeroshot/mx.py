@@ -1961,7 +1961,7 @@ def solutions_problem(path, case):
         return None
     try:
         with open(path) as handle:
-            logic = yaml.safe_load(handle)
+            logic = coverage.loaded(yaml.safe_load, handle)
         default = (logic.get("DefaultSolution") or {}).get("MXScaleFormat")
         found = [s.get("MXScaleFormat", default) for s in logic.get("Solutions") or []]
     except Exception as error:  # noqa: BLE001 - an unreadable file is not a library

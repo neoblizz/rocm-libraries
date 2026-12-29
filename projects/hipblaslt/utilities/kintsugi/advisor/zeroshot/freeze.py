@@ -21,6 +21,7 @@ set.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime
 import hashlib
 import json
@@ -88,7 +89,15 @@ def _solution_uids(path):
 
 
 def _solutions_in(data):
-    """The SolutionUID of every solution the bytes of a logic file hold, in file order."""
+    """The SolutionUID of every solution the bytes of a logic file hold, in file order.
+    Within a block of ``coverage.ahead`` a parse made ahead of exactly these bytes is used."""
+    coverage = sys.modules.get(f"{__package__}.coverage")
+    parsed = getattr(coverage, "parsed", None)
+    return _solutions_of(data) if parsed is None else parsed(_solutions_of, data)
+
+
+def _solutions_of(data):
+    """``_solutions_in``, parsed here: a function of the bytes alone."""
     import yaml
 
     loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
@@ -162,6 +171,28 @@ def _reconcile(root, row):
     }
 
 
+@contextlib.contextmanager
+def _parsed_ahead(root, result):
+    """Within the block the logic files of the job's published rows are parsed ahead in
+    check processes, where ``coverage.checking`` states them around the freeze
+    (``coverage.ahead``); ``_solutions_in`` then finds the parse of the bytes ``_reconcile``
+    has read itself. Nothing else of the freeze is done anywhere but here."""
+    coverage, files = sys.modules.get(f"{__package__}.coverage"), []
+    if getattr(coverage, "ahead", None) is not None:
+        try:
+            for name in ("libraries", "mx_libraries"):
+                listed = result.get(name) or []
+                if isinstance(listed, (list, tuple)):  # rows that can be read twice
+                    files += [row["logic_file"] for row in listed if row.get("logic_file")]
+        except Exception:  # noqa: BLE001 - the loop meets it where it always did
+            files = []
+    if not files:
+        yield
+        return
+    with coverage.ahead(_solutions_of, files, inside=root):
+        yield
+
+
 def _as_written(written, sealing):
     """FreezeError unless ``sealing`` (``{relative path: sha256}`` of the logic files, worker
     records and audits about to be frozen) is exactly what the job's workers reported writing."""
@@ -201,10 +232,11 @@ def freeze(out_dir, result, job_sha256=None):
         raise FreezeError(f"{root} is already frozen")
     if not (root / JOB).is_file():
         raise FreezeError(f"{root} has no {JOB}")
-    libraries, mx_libraries = (
-        [_reconcile(root, row) for row in result.get(name) or [] if row.get("logic_file")]
-        for name in ("libraries", "mx_libraries")
-    )
+    with _parsed_ahead(root, result):
+        libraries, mx_libraries = (
+            [_reconcile(root, row) for row in result.get(name) or [] if row.get("logic_file")]
+            for name in ("libraries", "mx_libraries")
+        )
     every = libraries + mx_libraries
     published = {item["file"]: root / item["file"] for item in every}
     if len(published) != len(every):

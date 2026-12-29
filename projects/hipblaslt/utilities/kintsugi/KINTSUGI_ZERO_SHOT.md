@@ -1958,6 +1958,29 @@ per-library times from the per-layout records.
   probes the variants if no one has) and, after the sealed record, `record`, `freeze` and `verify`.
   A build through MCP starts with `request` (from the tool call to the job's start: the types are
   enumerated there, before the job is admitted) and ends with `reverify`, the job runner's own check.
+  - `gate` and `freeze` spend nearly all their time parsing the libraries' logic files (the whole
+    file of each MX library for the gate, every published one for the freeze). Both run in the
+    build's own process, as without check processes: it opens, reads, hashes and judges every
+    file itself, in its order, so every refusal, its words and the session's audit of refused
+    reads are its own. What check processes do for it is remember a function of bytes
+    (`coverage.ahead`): the build's process reads the logic files once more before its loop gets
+    to them, hands the bytes to check processes on the build's CPU slots (at most one per slot
+    and per file, guarded and counted in the session's audit; they open no file of the job), and
+    keeps each parse under the sha256 of the bytes it was made from. Where the loop parses, it
+    takes the parse of exactly the bytes it has read; no parse at hand, other bytes, a parse
+    that raised or a check process that died, and it parses in place.
+  - A file is read ahead only if it is a regular file inside the job that the guard's rules
+    allow, through a pinned descriptor, so that read never waits, is never refused and never
+    opens a pipe's end; anything else is left to the loop. In the session's audit a logic file
+    is therefore opened twice by the build's process (and once more through the name
+    `/proc/self/fd/N`); on a job whose gate or freeze stops early, files the loop did not reach
+    may have been read ahead. Leaving the stage waits for the parses being made and ends no
+    process. Both stages keep `workers` 1, which counts library and probe processes: their check
+    processes show in `processes_started` and `children_cpu_s`.
+  - Nothing is parsed ahead when the logic files of a stage hold less than 8 MiB in all, or for
+    a caller of `freeze.freeze` or `coverage.report` that states no workers around the call
+    (`coverage.checking`, which `build_all` does with its budget's slots). `verify` always reads
+    and hashes in its caller's process (2 to 3 ms a file).
 - **`discovery`** (beside the stages) says what producing the matrix and the variants cost, measured
   where they were produced: the same figures as a stage, `computed` (false: read from the disk cache)
   and `in_run` (false: an earlier request of the same server produced them, so this job paid nothing).
