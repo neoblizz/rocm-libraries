@@ -74,10 +74,11 @@ class Oracle(harness.StubOracle):
         orphan = steering().get("orphan")
         if orphan and genome["a"] == LINGER and self._toolchain is not None:
             note(orphan[1])  # a helper, computing from now on
-            time.sleep(600)
+            time.sleep(2 * PATIENCE)
         if orphan and genome["a"] == END and self._toolchain is None:
-            wait(lambda: os.listdir(orphan[1]))  # its helpers are computing
-            os._exit(71)
+            if wait(lambda: os.listdir(orphan[1])):  # its helpers are computing
+                os._exit(71)
+            raise RuntimeError("stub: no helper started computing")
         return super()._derive(genome)
 
 
@@ -114,7 +115,8 @@ def synthesize(
                 helpers.grow()  # starts the helpers this library has been lent by now
             return len(os.listdir(directory)) >= count
 
-        wait(met)
+        if not wait(met):
+            raise RuntimeError("stub: the processes of the job did not meet")
     if (found.get("orphan") or [None])[0] == f"{label} {layout}":
         if not wait(lambda: helpers.grow() > 0):
             raise RuntimeError("stub: the library was lent no helper")

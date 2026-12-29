@@ -21,6 +21,7 @@ import multiprocessing
 import os
 import pickle
 import signal
+import sys
 import time
 from multiprocessing import connection as mp_connection
 from pathlib import Path
@@ -35,15 +36,35 @@ STOP_SECONDS = 60.0  # a helper finishes the calls it holds, then stops; killed 
 # pipe while that helper waits to send a result as large, and neither would move again.
 AHEAD_BYTES = 32 * 1024
 _PROTOCOL = pickle.HIGHEST_PROTOCOL
+_NONE = object()  # in a map's results: not computed yet
 
 
 class HelperError(RuntimeError):
     """A helper died or failed, so the work it was given has no result."""
 
 
+def _end_with_owner():
+    """Have the kernel end this helper when its owner is gone, whatever the helper is doing
+    then (Linux: the parent-death signal, which follows the thread that started the helper).
+    Elsewhere a helper notices at its next message. One that is an orphan already ends here."""
+    owner = multiprocessing.parent_process()
+    if owner is None or not sys.platform.startswith("linux"):
+        return
+    try:
+        import ctypes
+
+        if ctypes.CDLL(None, use_errno=True).prctl(1, int(signal.SIGKILL)):  # PR_SET_PDEATHSIG
+            return
+    except (OSError, AttributeError):
+        return
+    if os.getppid() != owner.pid:
+        os._exit(1)
+
+
 def _serve(channel, rules, audit_path):
     """A helper's life: install functions, answer calls in the order received, stop when told
     or when the owner's end of ``channel`` closes."""
+    _end_with_owner()
     budget_module.limit_threads()  # a helper is one CPU: before any math library is loaded
     os.environ.setdefault("HIP_VISIBLE_DEVICES", "-1")
     signal.signal(signal.SIGINT, signal.SIG_IGN)  # the owner decides when a helper stops
@@ -148,6 +169,7 @@ class HelperPool:
         self._helpers = []  # those that started
         self._wanted = 0  # helpers ``grow`` last set out to have running
         self._attempted = 0  # helpers a start was attempted for
+        self._incomplete = False  # a helper did not start, or was not given what is installed
         self._installed = {}  # name -> its latest install, for the helpers that start later
         self._ticket = 0
         self._stopped = None  # why the pool takes no more work
@@ -174,8 +196,13 @@ class HelperPool:
         self._installed[name] = message
         if self._allowed is None:
             self.grow()
-        for helper in running:
-            self._send(helper, message)
+        try:
+            for helper in running:
+                self._send(helper, message)
+        except HelperError as error:  # some helpers have it and some do not: no more work
+            self._incomplete = True
+            self._failed = self._stopped = str(error)
+            raise
 
     def available(self):
         """How many helpers ``grow`` would leave running now, without starting any: all of a
@@ -204,9 +231,12 @@ class HelperPool:
         ``local`` computes one argument in this process, as the helpers' function does; with it
         the owner works beside its helpers instead of waiting for them, and computes everything
         when none is running. HelperError if a helper died or its function raised, or if there
-        is neither a helper nor ``local``; no result of a failed ``map`` is used. When a
-        helper's function raised and there is a ``local``, the owner computes that argument
-        itself first: if it raises here too, that error is the one raised, as without helpers.
+        is neither a helper nor ``local``; no result of a failed ``map`` is used.
+
+        With a ``local``, a call that raises fails the ``map`` as it fails one process that
+        computes the arguments in order: the owner computes what has no result yet, in order
+        up to the argument that raised, and the first error it meets is the one raised. Only
+        if it meets none is a helper's report the helper's own failure (``HelperError``).
         """
         self._usable()
         if name not in self._installed:
@@ -214,7 +244,7 @@ class HelperPool:
         if not self._helpers and local is None:
             raise HelperError(f"no helper is running to compute {name!r}, and no local function")
         arguments = list(arguments)
-        results = [None] * len(arguments)
+        results = [_NONE] * len(arguments)
         todo = collections.deque(range(len(arguments)))
         flying = {}  # ticket -> (helper, position)
         workers = len(self._helpers) + (local is not None)
@@ -239,7 +269,14 @@ class HelperPool:
                         helper.load += 1
                 if todo and local is not None:
                     position = todo.pop()
-                    results[position] = local(arguments[position])
+                    try:
+                        results[position] = local(arguments[position])
+                    except Cancelled:
+                        raise
+                    except Exception as error:
+                        self._stopped = f"{type(error).__name__}: {error}"
+                        self._in_order(local, arguments, results, position)  # an earlier one
+                        raise
                     self._collect(flying, results, 0)
                 else:
                     self._collect(flying, results, POLL_SECONDS)
@@ -248,8 +285,8 @@ class HelperPool:
             self._failed = self._stopped = reported
             if local is not None:
                 # The owner's own error, if it has one: a library's record must not depend
-                # on which process was given the argument. Else the failure is the helper's.
-                local(arguments[failure.position])
+                # on which process was given which argument. Else the failure is the helper's.
+                self._in_order(local, arguments, results, failure.position + 1)
             raise HelperError(reported) from None
         except HelperError as error:
             self._failed = self._stopped = str(error)
@@ -258,6 +295,14 @@ class HelperPool:
             self._stopped = f"{type(error).__name__}: {error}"
             raise
         return results
+
+    @staticmethod
+    def _in_order(local, arguments, results, end):
+        """Compute in the owner, in order, the arguments before ``end`` that have no result:
+        the first error is the one a single process would have raised."""
+        for position in range(end):
+            if results[position] is _NONE:
+                local(arguments[position])
 
     def close(self):
         """Stop every helper, wait for it and return ``report()``. Safe to call twice."""
@@ -276,12 +321,13 @@ class HelperPool:
         """``{"expected", "helpers", "failed", "clean"}`` after ``close``.
 
         ``expected`` is the number of helpers that had to start: all of a pool of a fixed
-        size once something is installed (0 before), and of a pool that grows those it set
-        out to start (what it may run and never tried to is not among them). ``helpers``
-        lists each one that started with its pid, exit code and audit summary. ``failed`` is
-        the ``HelperError`` that stopped the pool, if one did. ``clean`` needs every expected
-        helper to have started, exited with 0 and, under a guard, left an audit file without
-        violations; a helper whose function raised can still be clean."""
+        size once something is installed or a start was tried (0 before), and of a pool that
+        grows those it set out to start (what it may run and never tried to is not among
+        them). ``helpers`` lists each one that started with its pid, exit code and audit
+        summary. ``failed`` is the ``HelperError`` that stopped the pool, if one did.
+        ``clean`` needs every expected helper to have started, been given what was installed,
+        exited with 0 and, under a guard, left an audit file without violations; a helper
+        whose function raised can still be clean."""
         rows = [
             {"helper": h.index, "pid": h.pid, "exit": h.exit, "audit": h.audit}
             for h in self._helpers
@@ -289,9 +335,13 @@ class HelperPool:
         if self._allowed is not None:
             expected = self._attempted
         else:
-            expected = self.count if self._installed or rows else 0
-        clean = len(rows) == expected and all(
-            row["exit"] == 0 and (self._rules is None or _clean(row["audit"])) for row in rows
+            expected = self.count if self._installed or self._attempted else 0
+        clean = (
+            not self._incomplete
+            and len(rows) == expected
+            and all(
+                row["exit"] == 0 and (self._rules is None or _clean(row["audit"])) for row in rows
+            )
         )
         return {"expected": expected, "helpers": rows, "failed": self._failed, "clean": clean}
 
@@ -329,6 +379,7 @@ class HelperPool:
             except Exception as error:  # noqa: BLE001 - no helper: the library fails, audited
                 if ours is not None:
                     ours.close()
+                self._incomplete = True
                 self._failed = self._stopped = f"helper {index} did not start: {error}"
                 raise HelperError(self._failed) from None
             finally:
@@ -340,6 +391,7 @@ class HelperPool:
                 for message in self._installed.values():
                     self._send(helper, message)
         except HelperError as error:  # one that is gone before it was set up did not start
+            self._incomplete = True
             self._failed = self._stopped = str(error)
             raise
 
