@@ -419,3 +419,59 @@ def test_a_domain_whose_only_sizes_are_epilogues_is_not_empty():
     )
     with pytest.raises(ValueError, match="leaves no size in the domain"):
         _domain(_floor(BOTH), budget=15)
+
+
+# --- the proposals of the log-uniform draw beside a raised least size -------------------------
+
+
+def test_the_log_uniform_draw_proposes_what_the_raised_least_sizes_can_reach(monkeypatch):
+    """A product cap of 63 beside a least N of 32 leaves (1, N, 1, 1), N from 32 to 63: 32
+    sizes. Proposals up to the ceilings of the box (63 on every axis) would find few."""
+    domain = shapes.capped(_domain(_floor({B: 32})), max_mnk=63)
+    assert [domain["box"][axis] for axis in shapes.AXES] == [[1, 63], [32, 63], [1, 63], [1, 63]]
+    sample = shapes.sobol(32, 7, domain)
+    assert {shapes.key(s) for s in sample} <= {(1, n, 1, 1) for n in range(32, 64)}
+    assert len(sample) > 16 and all(shapes.outside_reason(s, domain) is None for s in sample)
+    every = {shapes.key(s) for s in shapes.sobol(2048, 7, domain)}
+    assert every == {(1, n, 1, 1) for n in range(32, 64)}
+    # The limits are those of each axis beside the least sizes; the box is not narrowed.
+    seen = {}
+
+    def capture(sampler, count, low, high, domain, name, adjust=None):
+        seen[name] = (list(low), list(high))
+        return []
+
+    monkeypatch.setattr(shapes, "_sample", capture)
+    shapes.sobol(32, 7, domain)
+    assert seen["sobol"] == ([1, 32, 1, 1], [1, 63, 1, 1])
+    # Without a floor the proposals are those of the box, as the box states them.
+    plain = shapes.capped(_domain(), max_mnk=63)
+    shapes.sobol(32, 7, plain, stratum="plain")
+    assert seen["plain"] == ([1, 1, 1, 1], [63, 63, 63, 63])
+    # At 16 GiB the proposals of M beside N of 2 end at the store offset of D, not at the
+    # ceiling of the box; a size above them and inside the box is one the floor refuses.
+    plain, domain = _pair("reads, 16 GiB")
+    shapes.sobol(32, 7, domain, stratum="reads")
+    low, high = seen["reads"]
+    corner = {"m": 1, "n": 2, "k": 1, "batch": 1}
+    assert low == [1, 2, 1, 1] and high[0] == (0xFFFFF000 - 1) // 8 < domain["box"]["m"][1]
+    assert high == [
+        shapes._upper(domain, corner, axis, domain["box"][axis][1]) for axis in "mnk"
+    ] + [shapes._upper(domain, corner, "batch", domain["box"]["batch"][1])]
+    for axis, limit in zip(shapes.AXES, high):
+        if limit < domain["box"][axis][1]:
+            assert shapes.outside_reason(dict(corner, **{axis: limit + 1}), domain)
+
+
+def test_a_domain_with_no_positive_size_draws_no_log_uniform_size():
+    domain = shapes.capped(_domain(_floor(BOTH)), max_elements=5)
+    assert shapes.outside_reason({"m": 2, "n": 2, "k": 1, "batch": 1}, domain)
+    assert shapes.sobol(32, 5, domain) == []
+    # The same caps on the domain without the floor leave positive sizes, which are drawn.
+    plain = shapes.capped(_domain(), max_elements=5)
+    assert {shapes.key(s) for s in shapes.sobol(32, 5, plain)} <= {
+        (1, 1, 1, 1),
+        (2, 1, 1, 1),
+        (1, 2, 1, 1),
+        (1, 1, 2, 1),
+    }

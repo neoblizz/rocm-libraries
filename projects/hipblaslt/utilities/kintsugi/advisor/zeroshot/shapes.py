@@ -337,10 +337,21 @@ def _sample(sampler, count, low, high, domain, stratum, adjust=None):
 
 
 def sobol(count, seed, domain, stratum="sobol"):
-    """Scrambled log-uniform proposals over all four axes, conditioned on the joint limits."""
+    """Scrambled log-uniform proposals over all four axes, conditioned on the joint limits.
+
+    The box of a domain with a floor keeps the ceilings of the domain without it, which
+    the raised least sizes of the other axes may not reach. Its proposals end where each
+    axis does beside those least sizes: every positive size of the domain lies below, and
+    one with no positive size (its epilogues are all it holds) has nothing to draw here.
+    """
     from scipy.stats import qmc
 
     low, high = zip(*(domain["box"][axis] for axis in AXES))
+    if FLOOR in domain:
+        corner = _corner(domain)
+        if outside_reason(corner, domain):
+            return []
+        high = [_upper(domain, corner, axis, limit) for axis, limit in zip(AXES, high)]
     return _sample(qmc.Sobol(d=4, scramble=True, seed=seed), count, low, high, domain, stratum)
 
 
