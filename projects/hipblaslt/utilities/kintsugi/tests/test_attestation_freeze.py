@@ -456,7 +456,7 @@ def test_attest_refuses_a_job_whose_guards_denied_no_root(tmp_path, monkeypatch,
         fakes.rewrote(record, audit)
         return record
 
-    fakes.Pool.worker = no_root
+    monkeypatch.setattr(fakes.Pool, "worker", no_root)
     with guard.LibraryFree(allowed_roots=[str(tmp_path)]):
         job = fakes.server(tmp_path).handlers.call("kintsugi_build_library", dict(ALL))
     out = Path(job["result"]["out_dir"])
