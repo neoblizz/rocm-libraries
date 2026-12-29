@@ -290,11 +290,14 @@ hand.
   that waited for it and cannot fit without it fails then. The other slots of the enumeration are free
   when it ends. The forms' halving probes again in the place of a process that died, never beside what
   it left: a pool whose process died and left something running fails with a `CoverageError` that is no
-  `ProbeDied`, and the enumeration ends. Where ended processes are not collected (a container whose
-  first process does not reap), what the pool itself killed keeps its group, and that slot is lost too.
-  A probe process killed while it sends its result does not keep the pool from closing: the pool gives
-  up its end of the result pipe before it waits for its executor. The wait for a probe reports every 30
-  s, which is where a cancelled job stops. A probe's answer travels through its future.
+  `ProbeDied`: that type fails, and the enumeration fails when it reaches it. Until then the thread
+  that probed it takes the next type, whose probe process runs beside what was left: one process more
+  than slots for each such leftover, which takes a probe process killed from outside while its tool
+  runs. Where ended processes are not collected (a container whose first process does not reap), what
+  the pool itself killed keeps its group, and that slot is lost too. A probe process killed while it
+  sends its result does not keep the pool from closing: the pool gives up its end of the result pipe
+  before it waits for its executor. The wait for a probe reports every 30 s, which is where a cancelled
+  job stops. A probe's answer travels through its future.
 - A build probes the forms before it synthesizes any library, so a failure there leaves no library
   without a job record. Each type's forms still run in a process of their own, and one that dies is
   still isolated down to the form that killed it; that process is now a probe process like the
