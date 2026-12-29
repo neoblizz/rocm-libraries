@@ -246,12 +246,20 @@ hand.
   returns a context manager yielding it (`discovery.held`), which is how a CPU budget lends its slots: it
   is called only when probes have to run, so a memoized or cached matrix claims nothing.
 - A build probes on its CPU budget (§3.11): `build_all` passes the budget's `slots`, within its own cap
-  `workers`, for the types, the forms and the MX cases. A `discovery_workers` the caller states is that
-  many processes of the caller's own, as before; the driver CLI states none. The MCP server states
-  its budget's `slots` around every tool call (`discovery.stated`), which every enumeration of that call
-  that names no count then uses, so a call that has to enumerate waits for a slot and probes on the free
-  ones, and a call whose answer is known takes none. Probe and helper processes set one thread for the
-  math libraries before they load them.
+  `workers`, for the types, the forms and the MX cases. The MCP server states its budget's `slots`
+  around every tool call (`discovery.stated`), which every enumeration of that call that names no
+  count then uses, so a call that has to enumerate waits for a slot and probes on the free ones, and a
+  call whose answer is known takes none. What is not on the budget:
+  - A `discovery_workers` the caller states is that many processes of the caller's own, as before,
+    and holds no slot; the driver CLI states none. With a stated count of 0 or 1 the types are probed
+    in the calling process and the forms in as many processes as the build's cap `workers`, else as
+    the budget has CPUs: the caller's own too.
+  - One or two unprobed MX labels are probed in the calling process, while the build holds the slots
+    it was granted for them; more are probed in spawned processes, one per slot granted.
+  - Type and form probe processes and helpers set one thread for the math libraries before they load
+    them. An MX probe process does not: it runs with what its parent's environment says, which the
+    driver CLI and a library-free server set at start (§3.11) and a Python caller of `build_all` or a
+    server started otherwise does not.
 - Failures leave nothing behind, whatever the count. A probe turns a read the library-free guard
   refuses into a verdict, so an enumeration during which the guard refused a read ends in
   `CoverageError` and is neither kept nor cached. A probe process journals each refusal as it happens:
@@ -482,7 +490,7 @@ python3 -m kintsugi.advisor.zeroshot.mx --api-tables HIPBLASLT_DIR
 `mx_api.json` from a hipBLASLt source tree. The matrix is cached per label under the coverage cache; more
 than two unprobed labels are probed in spawned processes (`KINTSUGI_MX_WORKERS`, else a third of the
 CPUs; a build and the MCP server give the count their CPU budget grants, and simultaneous callers share
-one enumeration). Exit codes: 0 no failing case, 1 a gap, inconclusive or error, 2 the probe cannot run or an
+one enumeration); one or two are probed in the calling process. Exit codes: 0 no failing case, 1 a gap, inconclusive or error, 2 the probe cannot run or an
 argument names no type or case.
 
 *Results* (CPU; counts are cases). "Before": a scorer build without `scoring.capability`, 4- and
@@ -771,13 +779,18 @@ driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
 - `build_all(helpers=N)` and the driver's `--helpers N` give each library exactly N instead, from its
   start. The library asks for N + 1 slots and holds them as far as the budget has them: a count the
   budget cannot hold still starts, and such a library runs alone, on more processes than slots.
-- A library's record does not say which process computed what. When a candidate or a block raises, in
-  a helper or in the library's process, that process computes what has no result yet in order, up to
-  the one that raised, and fails with the first error it meets: the one a library without helpers has.
-  Only a failure the helper alone has (it died, it could not be set up) names the helper.
+- A library's record does not say which process computed what. When a candidate, a block or a trial
+  raises, in a helper or in the library's process, the library's process puts its counters back and
+  computes the whole request again alone, in order. The error, the derivations and scorer calls its
+  stage counts and the cached certificates are then those of a library without helpers, and so is the
+  partial record of a library that fails there. Only a failure the helper alone has names the helper:
+  it died (nothing is computed again for it), it could not be set up, or its function raised where the
+  library's own does not. An exit of the generator (`SystemExit`) that escapes a derivation fails its
+  library like any error: `synthesize` raises a `RuntimeError` that names it, with the partial record.
 
-- The pool starts once per library, when the epilogue probe and `choose_mode` have settled its oracle
-  (`Oracle.use_helpers`). Those probes and always-on attachment (§6.1) use oracles of their own and stay
+- The pool is handed to the oracle once per library, when the epilogue probe and `choose_mode` have
+  settled it (`Oracle.use_helpers`). An exact count starts its helpers then; a pool on lent slots
+  starts a helper when a batch is shared or a request is cut and a slot has been lent. Those probes and always-on attachment (§6.1) use oracles of their own and stay
   in process. So does coverage, which needs the derived `Solution` to assemble it: a helper returns none,
   and `Oracle.assembles` refuses a certificate without one.
 - A helper is set up from the library's toolchain and ISA data, so it does not probe the assembler again.
@@ -795,8 +808,10 @@ driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
   helper are in flight. `_score` changes nothing of its synthesis: each block returns its Origami
   refusal counts, launch-outcome counts and scorer calls, and the library's process adds them in block
   order once every block has answered, and records the sizes seen itself. So `refusals_top`,
-  `host_launch`, the observed sizes and `origami_calls` do not depend on N, and a failed request
-  leaves no count behind. Smaller requests stay in process: measured on MI and MAC kernels, helpers
+  `host_launch`, the observed sizes and `origami_calls` do not depend on N. A request that fails is
+  scored again in one piece by the library's process, so it fails with the error and the scorer calls
+  it has without helpers; one that does not fail there (a helper's own failure) leaves no count
+  behind. Smaller requests stay in process: measured on MI and MAC kernels, helpers
   were faster from 3,000 pairs up and slower below 1,000, and one helper was slower for 1,000 kernels
   at 4 sizes, where every helper receives every kernel's state. A helper loads the scorer module itself; one that
   loaded another module than the library's fails the first block it is given. A block that rebinds
@@ -821,7 +836,9 @@ driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
   job's). Once it is set, a build that waits for a slot to probe on stops waiting, a library not yet
   started is skipped, a running one stops at its next progress message or derivation batch, stops its
   helpers and waits for them, and `build_all` raises. A worker closes its pool however it ends. The
-  helpers of a worker that died end within half a second of it, and its slots wait for them (§3.11).
+  helpers of a worker that died end within half a second of it unless they are stopped or held in
+  native code, and a tool it had started ends by itself (a build check within 900 s): the library's
+  slots stay charged until all of them are gone (§3.11). Cancellation does not end them.
 
 **Why codegen is in the oracle.** Run 2 libraries passed `_build_and_validate_solution` but failed the
 device build. The causes were VGPRs over 256, bias in a compute type the writer lacks, and MAC
@@ -1924,7 +1941,8 @@ as much as round 0.
 Each one imports fresh, installs its own guard and exits when its library is done, so live workers never
 outnumber the slots and a worker that dies fails its own library only. A slot is one live process of
 any kind: a library's worker, a helper it runs (a helper of an exact count, or one on a lent slot) or a
-discovery probe (§3.1). A worker leads a process group of its own, which it reports as it starts, and
+discovery probe (§3.1). The tools a worker runs and waits for (the assembler, a build check) hold no
+slot of their own: the worker waits meanwhile, and the build checks take turns (below). A worker leads a process group of its own, which it reports as it starts, and
 a helper watches its worker: it ends within half a second of it, unless it is stopped or held in
 native code. When a worker has exited, its slots are free once that group is empty. If something is
 still in it after ten seconds (a tool the worker had started, a helper that could not end itself), the
@@ -1965,7 +1983,9 @@ outcome is handed to the build.
   `workers` is the libraries that run at once when each holds one slot; with an exact helper count
   fewer do (four libraries on four slots with one helper each run two at a time), which the build's
   first progress line says beside its slots. Neither changes a library: the same request gives the same
-  records for any number of slots.
+  records for any number of slots, the partial record of a library that fails included. The budget
+  counts the slots it holds for libraries that have ended (`Budget.quarantined`); the job does not
+  record them.
 
 The runs in the table below used the earlier rule, `min(tasks, cpu_count // 3)`: 8 workers on the build
 workstation.
@@ -2738,13 +2758,12 @@ synchronously, which takes minutes on gfx1201.
   - M8, N3 and M1;
   - full type coverage;
   - a fresh challenge-set evaluation of all served types against a current baseline.
-- **A worker process that dies** (a native crash, an out-of-memory kill) breaks the whole library pool:
-  every library not finished by then fails with `BrokenProcessPool`, and which ones those are depends
-  on the worker count. No library of such a job is published: the audits are missing, so `build_all`
-  moves every logic file of the job to `withdrawn-audit/`, the file of a worker that died after
-  publishing included, and the verdict is `failed`. The failed rows still differ between worker
-  counts; `tests/test_parallel_results.py` keeps that as an expected failure. A library whose
-  synthesis raises fails alone, with the same records for any worker count.
+- **A worker process that dies** (a native crash, an out-of-memory kill) fails its own library: each
+  library has a worker and an executor of its own, so the others run to their end and the failed rows
+  are the same for any worker count (`tests/test_parallel_results.py`). No library of such a job is
+  published: the dead worker's audit is missing, so `build_all` moves every logic file of the job to
+  `withdrawn-audit/`, the file of a worker that died after publishing included, and the verdict is
+  `failed`. A library whose synthesis raises fails alone, with the same records for any worker count.
 
 ---
 
@@ -2763,7 +2782,7 @@ synchronously, which takes minutes on gfx1201.
   - `genes.py`: `classify`, `model_coverage`, `Space` (`probe`, `mutate`, `seeds`, `feature_seeds`,
     `record`), `audit_pins`, `BLIND_RULE`, CLI `main`;
   - `helpers.py`: `HelperPool` (`install`, `grow`, `available`, `map`, `close`), `fold`;
-  - `score_helpers.py`: `split`, `utility`, `Trials`, `SPLIT_PAIRS`;
+  - `score_helpers.py`: `split`, `blocks`, `Trials`, `SPLIT_PAIRS`;
   - `synth.py`: `DEFAULT_TARGETS`, `choose_mode`, `open_space`, `settle`, `make_sizes`, `map_elites`,
     `choose`, `choose_fallback`, `choose_bands`, `hunt`, `synthesize`;
   - `always_on.py`: `parse`, `merge`, `from_cli`, `pin`, `check_pins`, `evidence`, `plan`, `attach`,

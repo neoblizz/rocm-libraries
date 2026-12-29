@@ -277,6 +277,14 @@ def test_a_gates_limit_of_zero_is_no_limit_and_a_bad_one_is_refused(machine):
                 pass
     assert budget_module.cap(None) is None and budget_module.cap(0) is None
     assert budget_module.cap(4) == 4
+    for bad in ("", "3", False):  # a number, not text that holds one: that is the environment's
+        with pytest.raises(ValueError, match="worker limit"):
+            budget_module.cap(bad)
+        with pytest.raises(ValueError, match="worker limit"):
+            budget_module.settings(bad, environ={})
+        with pytest.raises(ValueError, match="worker limit"):
+            budget_module.Budget(bad)
+    assert budget_module.settings(0, environ={budget_module.LIMIT_VARIABLE: "3"})[0] == 3
     with shared.gate(ThreadPoolExecutor) as pool:
         for bad in (0, 1.5, True):  # a call holds whole slots
             with pytest.raises(ValueError, match="slots must be a positive integer"):

@@ -979,7 +979,7 @@ def main(argv=None):
         type=int,
         help="the most CPU slots the build holds at once, for its probes, its libraries and "
         "their helpers together (default, and 0: every CPU the process may use, within "
-        "KINTSUGI_CPU_BUDGET, its Slurm allocation and its memory)",
+        "KINTSUGI_CPU_BUDGET, its Slurm allocation, its memory and its open-file limit)",
     )
     parser.add_argument(
         "--helpers",
@@ -989,8 +989,9 @@ def main(argv=None):
         help="helper processes per library that derive candidates and score beside its worker. "
         f"{SPARE} (the default): the CPU slots no library waits for are lent to the running "
         f"libraries, {SPARE_MOST} each at most, until each ends, and the build never runs more "
-        "processes than it has slots. N: exactly N per library, which holds N + 1 slots; "
-        "a count the slots cannot hold still starts, on more CPUs than the build was given. "
+        "processes than it has slots. N: exactly N per library, which asks for N + 1 slots "
+        "and is charged as many of them as the build has: a count the slots cannot hold still "
+        "starts, on more CPUs than the build was given. "
         "The libraries are the same either way",
     )
     parser.add_argument(
