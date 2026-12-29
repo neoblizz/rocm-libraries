@@ -1,0 +1,91 @@
+# Copyright Advanced Micro Devices, Inc., or its affiliates.
+# SPDX-License-Identifier: MIT
+
+"""A call that fails with an error whose text cannot be printed fails a ``HelperPool.map`` as any
+other error does: the note of why the pool stopped, a helper's report of a failed call and of a
+failed set-up are made without printing what cannot be printed. The helpers are real spawned
+processes."""
+
+import pytest
+from kintsugi.advisor.zeroshot import helpers
+
+from . import unprintable_cases as cases
+
+
+def owner(value):
+    """The owner's own call: what the helpers' function does."""
+    if value == 13:
+        raise KeyError(cases.Mute())
+    return value
+
+
+def test_the_error_of_these_tests_has_no_text():
+    with pytest.raises(RuntimeError, match="has no repr"):
+        str(KeyError(cases.Mute()))
+    with pytest.raises(RuntimeError, match="has no repr"):
+        str(cases.Stop(cases.Mute()))
+
+
+def test_the_owners_failed_call_fails_the_map_with_its_own_error():
+    """The owner computes the last argument itself. Its error is what the map raises, as one
+    process raises it, and the pool then says why it takes no more work."""
+    with helpers.HelperPool(2) as pool:
+        pool.install("echo", cases.echo)
+        with pytest.raises(KeyError) as failure:
+            pool.map("echo", [1, 2, 3, 13], local=owner)
+        assert type(failure.value.args[0]) is cases.Mute
+        with pytest.raises(helpers.HelperError, match="takes no more work .KeyError"):
+            pool.map("echo", [1], local=owner)
+    report = pool.report()
+    assert report["clean"] and report["failed"] is None
+    assert [row["exit"] for row in report["helpers"]] == [0, 0]
+
+
+def test_a_helpers_failed_call_is_reported_and_the_helper_stays_up():
+    """A helper's function raises the error: the helper reports the call as failed, with the
+    error's type, and runs to its end; the map fails with that report."""
+    with helpers.HelperPool(1) as pool:
+        pool.install("echo", cases.echo)
+        with pytest.raises(helpers.HelperError, match=r"helper 1 .* failed: KeyError"):
+            pool.map("echo", [13, 1])
+    report = pool.report()
+    assert report["clean"] and "failed: KeyError" in report["failed"]
+    assert [row["exit"] for row in report["helpers"]] == [0]
+
+
+def test_the_owner_meets_itself_what_a_helpers_failed_call_was_given():
+    """With a local function the owner computes the argument of a helper's failed call: its
+    own error is the one raised, not a failure of the helper."""
+    with helpers.HelperPool(1) as pool:
+        pool.install("echo", cases.echo)
+        with pytest.raises(KeyError) as failure:
+            pool.map("echo", [13, 1, 2], local=owner)
+        assert type(failure.value.args[0]) is cases.Mute
+    report = pool.report()
+    assert report["clean"] and [row["exit"] for row in report["helpers"]] == [0]
+
+
+def test_a_failed_set_up_is_reported_by_the_first_call():
+    with helpers.HelperPool(1) as pool:
+        pool.install("refused", cases.refused)
+        with pytest.raises(helpers.HelperError, match="set-up failed: KeyError"):
+            pool.map("refused", [1])
+    report = pool.report()
+    assert report["clean"] and "set-up failed: KeyError" in report["failed"]
+    assert [row["exit"] for row in report["helpers"]] == [0]
+
+
+def test_what_ends_the_owners_call_from_outside_passes_through_the_map():
+    """Not an ``Exception``: the map notes why the pool stopped and lets it pass, whatever its
+    text."""
+
+    def interrupted(_value):
+        raise cases.Stop(cases.Mute())
+
+    with helpers.HelperPool(1) as pool:
+        pool.install("echo", cases.echo)
+        with pytest.raises(cases.Stop):
+            pool.map("echo", [1, 2], local=interrupted)
+        with pytest.raises(helpers.HelperError, match="takes no more work .Stop"):
+            pool.map("echo", [1], local=owner)
+    assert pool.report()["clean"]
