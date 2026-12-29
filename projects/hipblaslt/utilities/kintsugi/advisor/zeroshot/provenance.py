@@ -184,7 +184,7 @@ def toolchain(arch):
 def collect(arch, *, session=None, probe=None, settings=None, deny_roots=(), search=None):
     """The job's provenance: the session's ``base`` (collected now if not given), the scorer,
     toolchain, fixed certificate targets, the search configuration the workers run with
-    (``driver.search_configuration``; the constants if omitted) and the always-on settings."""
+    (``driver.search_configuration``; the constants if omitted) and the required settings."""
     from . import driver
 
     record = dict(session) if session else base(deny_roots=deny_roots)
@@ -200,7 +200,7 @@ def collect(arch, *, session=None, probe=None, settings=None, deny_roots=(), sea
         toolchain=toolchain(arch),
         certificate_targets=dict(constants["targets"], overridable=False),
         search={k: v for k, v in constants.items() if k != "targets"},
-        always_on=(settings.as_dict() if hasattr(settings, "as_dict") else settings) or {},
+        required_settings=(settings.as_dict() if hasattr(settings, "as_dict") else settings) or {},
     )
     return record
 

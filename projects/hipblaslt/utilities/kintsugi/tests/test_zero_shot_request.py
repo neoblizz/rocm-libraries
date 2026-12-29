@@ -277,7 +277,7 @@ def test_the_epilogue_note_states_the_merged_settings(tmp_path, monkeypatch):
     job = _build(server, description=ONE, always_on={"post_selection": ["Activation"]})
     note = next(n for n in job["result"]["assumptions"] if n.startswith("epilogue:"))
     assert "post_selection ['Activation']" in note and "{'StreamK': 3}" in note
-    merged = {"in_process": {"StreamK": 3}, "post_selection": ["Activation"]}
+    merged = {"kernel_parameters": {"StreamK": 3}, "epilogue": ["Activation"]}
     assert job["result"]["effective_request"]["always_on"] == merged
 
 

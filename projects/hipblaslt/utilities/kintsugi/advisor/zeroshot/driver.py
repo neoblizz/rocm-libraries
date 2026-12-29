@@ -373,8 +373,8 @@ def _left_out(floors):
 def _summary(record):
     certificate = record.get("certificate")
     certificate = certificate if isinstance(certificate, dict) else {}
-    settings = record.get("always_on") or {}
-    post = settings.get("post") or {}
+    settings = record.get("required_settings") or {}
+    post = settings.get("attachment") or {}
     refusals = record.get("refusals") or {}  # set only when every seed was refused
     genes = record.get("genes") or {}
     floors = _recorded_floors(record)
@@ -419,8 +419,8 @@ def _summary(record):
         "error": record.get("error")
         or (record.get("reason") if record.get("outcome") == "failed" else None),
         "refusal": next(iter(sorted(refusals.items(), key=lambda item: -item[1])), None),
-        "always_on": {
-            "pins_verified": settings.get("pins_verified"),
+        "required_settings": {
+            "kernel_parameters_verified": settings.get("kernel_parameters_verified"),
             "attached": post.get("attached"),
             "refused": post.get("refused"),
             "fields": post.get("fields"),
@@ -473,9 +473,9 @@ def verdict(result):
             reasons.append(f"loader {name}: {row.get('validation') or 'unchecked'}")
         if row.get("logic_file") and row.get("search") != expected:
             reasons.append(f"search {name}: the worker's settings are not the job's recorded ones")
-    unmet = (result.get("always_on") or {}).get("unmet") or []
+    unmet = (result.get("required_settings") or {}).get("unmet") or []
     if unmet:
-        reasons.append(f"always_on: {len(unmet)} libraries unmet")
+        reasons.append(f"required settings: {len(unmet)} libraries do not meet them")
     reasons += provenance_module.missing(result.get("provenance"))
     return {"status": "incomplete" if reasons else "complete", "reasons": reasons}
 
@@ -873,14 +873,24 @@ def build_all(
         # {path in the job: sha256} of every record, audit and published logic file, as its
         # worker reported writing it; the freeze seals these bytes and no others.
         "written": written,
-        "options": options,
-        "always_on": {
+        # As the workers took them, but for the name of the required settings: ``always_on``
+        # is the keyword of ``synth.synthesize``, not a name of the record.
+        "options": {
+            ("required_settings" if name == "always_on" else name): value
+            for name, value in options.items()
+        },
+        "required_settings": {
             **settings.as_dict(),
-            # Refused patterns, and libraries that failed while pins were set (pins never drop).
+            # Refused epilogue features, and libraries that failed while kernel parameters
+            # were required (a required parameter is never dropped).
             "unmet": [
-                {"type": r["type"], "layout": r["layout"], "refused": r["always_on"]["refused"]}
+                {
+                    "type": r["type"],
+                    "layout": r["layout"],
+                    "refused": r["required_settings"]["refused"],
+                }
                 for r in built
-                if r["always_on"]["refused"]
+                if r["required_settings"]["refused"]
             ]
             + [
                 {"type": r["type"], "layout": r["layout"], "failed": r["error"]}
@@ -955,15 +965,15 @@ def main(argv=None):
         action="append",
         default=[],
         metavar="NAME=VALUE",
-        help="always-on in-process parameter, such as StreamK=3 (repeatable)",
+        help="a kernel parameter required of every kernel, such as StreamK=3 (repeatable)",
     )
     parser.add_argument(
         "--attach",
         action="append",
         default=[],
         metavar="PATTERN",
-        help="always-on post-selection pattern, or 'shipped' for all (repeatable): "
-        + ", ".join(always_on_module.PATTERNS),
+        help="an epilogue feature required of every library, attached after its kernels "
+        "are selected, or 'shipped' for all (repeatable): " + ", ".join(always_on_module.PATTERNS),
     )
     args = parser.parse_args(argv)
     budget_module.limit_threads()  # this process and every worker and tool it starts

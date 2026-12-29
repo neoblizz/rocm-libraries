@@ -29,8 +29,19 @@ ROWS = ("libraries[]", "mx_libraries[]")  # the summary rows of a job record
 
 # The kinds of document: a job record (zero-shot-job.json, and the result of an MCP job), a
 # library's record_<layout>.json, zero-shot-freeze.json, a file-read audit, the evaluation's
-# plan, results and criteria, and the evaluation sizes.
-KINDS = ("job", "library", "freeze", "audit", "plan", "results", "criteria", "sizes")
+# plan, results and criteria, the evaluation sizes, and the required settings of a request or
+# a record (what ``always_on.parse`` takes).
+KINDS = (
+    "job",
+    "library",
+    "freeze",
+    "audit",
+    "plan",
+    "results",
+    "criteria",
+    "sizes",
+    "required_settings",
+)
 
 # Verdicts, outcomes and job states.
 VERDICTS = {}
@@ -47,7 +58,53 @@ SEARCH = {}
 # The evaluation's documents.
 EVALUATION = {}
 
-SUBJECTS = (VERDICTS, SERVER, SUMMARY, SEARCH, EVALUATION)  # {kind: rules}, applied in this order
+# What a request requires of every kernel of a build (``always_on``): the section, and the
+# keys of the settings wherever a record holds them. The copies the MCP server writes of a
+# request (``scope`` and ``effective_request``) are found under its name for the section,
+# the earlier one and today's.
+_SETTINGS = (("", "in_process", "kernel_parameters"), ("", "post_selection", "epilogue"))
+_STATED = tuple(
+    f"{section}.{name}"
+    for section in ("effective_request", "effective_request.constraints", "scope.constraints")
+    for name in ("always_on", "required_settings")
+)
+
+
+def _settings(*where):
+    """The rules of the settings' keys, for the settings at each path of ``where``."""
+    return tuple((where, old, new) for _, old, new in _SETTINGS)
+
+
+REQUIRED = {
+    "required_settings": _SETTINGS,
+    "library": (
+        ("", "always_on", "required_settings"),
+        *_settings("required_settings"),
+        ("required_settings", "post", "attachment"),
+        ("required_settings", "pins_verified", "kernel_parameters_verified"),
+    ),
+    "job": (
+        (("", "options", "provenance", *ROWS), "always_on", "required_settings"),
+        *_settings(
+            "required_settings",
+            "options.required_settings",
+            "provenance.required_settings",
+            *_STATED,
+        ),
+        (
+            tuple(f"{rows}.required_settings" for rows in ROWS),
+            "pins_verified",
+            "kernel_parameters_verified",
+        ),
+    ),
+    "freeze": (
+        ("provenance", "always_on", "required_settings"),
+        *_settings("provenance.required_settings", *_STATED),
+    ),
+}
+
+# {kind: rules}, applied in this order
+SUBJECTS = (VERDICTS, SERVER, SUMMARY, SEARCH, REQUIRED, EVALUATION)
 
 
 def _mappings(node, path):

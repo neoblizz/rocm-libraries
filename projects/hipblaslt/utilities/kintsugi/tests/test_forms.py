@@ -506,7 +506,7 @@ def test_a_form_goes_through_generation_scoring_the_loader_and_the_gate(
 def test_a_form_the_api_cannot_request_or_a_pin_contradicts_is_not_synthesized():
     with pytest.raises(ValueError, match="validateMatmulSwizzleArgs"):
         synth.Synthesis("gfx942", f"{BF16}+SwizzleTensorA", "NN", progress=lambda _m: None)
-    with pytest.raises(ValueError, match="always-on pins set"):
+    with pytest.raises(ValueError, match="required kernel parameters set"):
         synth.Synthesis(
             "gfx1201", f"{F16}+OutputAmaxD", "NN", progress=lambda _m: None, pins={"StreamK": 3}
         )

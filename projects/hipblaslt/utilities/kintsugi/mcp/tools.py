@@ -1438,7 +1438,7 @@ class Handlers:
                 types=types,
                 out_dir=out_dir,
                 notes=notes,
-                always_on=result.get("always_on") if arguments.get("job_id") else None,
+                always_on=result.get("required_settings") if arguments.get("job_id") else None,
                 **_variant_gate(arch, forms, arguments.get("variants")),
                 **({"mx_cases": mx_cases} if mx_cases else {}),
             )
