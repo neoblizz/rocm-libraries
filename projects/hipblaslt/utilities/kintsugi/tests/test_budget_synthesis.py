@@ -13,6 +13,7 @@ import os
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+import pytest
 from kintsugi.advisor.zeroshot import budget as budget_module
 from kintsugi.advisor.zeroshot import coverage, driver
 
@@ -60,6 +61,7 @@ def library(directory, layout):
     return record, document, (audit["pid"], times["started"], times["stopped"])
 
 
+@pytest.mark.slow
 @needs_generator
 @needs_scorer
 def test_real_libraries_are_the_same_built_alone_and_side_by_side(tmp_path, monkeypatch):

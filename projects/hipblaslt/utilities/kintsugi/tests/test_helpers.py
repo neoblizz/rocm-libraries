@@ -888,6 +888,7 @@ def _library(out, label, layout, rounds, count):
     return record, text, uids
 
 
+@pytest.mark.slow
 @needs_generator
 @needs_scorer
 @pytest.mark.parametrize(
