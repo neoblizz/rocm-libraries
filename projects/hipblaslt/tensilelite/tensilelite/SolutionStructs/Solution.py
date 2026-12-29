@@ -2923,16 +2923,6 @@ class Solution(collections.abc.Mapping):
       # The amax workspace/counter indexes dense output tiles within one batch.
       # Publish the corresponding runtime predicate, including for explicit YAML.
       state["BatchSizeEqual"] = 1
-    # MX scales are operands of the matrix instruction: without one no instruction takes them,
-    # and the scale tensors' parameters derive from MIWaveTile and MIInputPerThread.
-    if (state["ProblemType"].get("MXBlockA", 0) or state["ProblemType"].get("MXBlockB", 0)) \
-        and not state.get("EnableMatrixInstruction", True):
-      reject(state, printRejectionReason,
-             "MX scales (MXBlockA=%d, MXBlockB=%d) are implemented only for kernels with a matrix "
-             "instruction: the scales are operands of that instruction, which this kernel does not "
-             "have. Set a MatrixInstruction"
-             % (state["ProblemType"].get("MXBlockA", 0), state["ProblemType"].get("MXBlockB", 0)))
-      return
     # The limit that needs derived state (the decoupled pair) is checked where it exists.
     if _oneSidedMX(state):
       if tuple(state["ISA"])[:2] != (12, 5):
@@ -4315,6 +4305,19 @@ class Solution(collections.abc.Mapping):
       # not supported with multiple summations, bug is maybe something with
       # how stagger iteration is wrapped when unroll loop exits
       state["StaggerU"] = 0
+
+    # MX scales are operands of the matrix instruction, and the scale tensors below take their
+    # tiles and read widths from it. A kernel without one cannot apply them, so the solution
+    # is invalid even where NoReject silences the rejection.
+    if (state["ProblemType"]["MXBlockA"] or state["ProblemType"]["MXBlockB"]) \
+        and not state["EnableMatrixInstruction"]:
+      reject(state, printRejectionReason,
+             "MX scales (MXBlockA=%d, MXBlockB=%d) are implemented only for kernels with a matrix "
+             "instruction: the scales are operands of that instruction, which this kernel does not "
+             "have. Set a MatrixInstruction"
+             % (state["ProblemType"]["MXBlockA"], state["ProblemType"]["MXBlockB"]))
+      state["Valid"] = False
+      return
 
     if state["ProblemType"]["MXBlockA"]:
       state["DirectToVgprMXSA"] = state["DirectToVgprA"]
