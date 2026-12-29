@@ -187,9 +187,10 @@ def test_helper_processes_are_lent_as_far_as_memory_has_room(machine, monkeypatc
         assert [lent() for lent in made] == [2, 2] and counted(shared) == 6
         # A call that arrives now has a slot and no memory for its worker: it waits for a
         # call to end, as every later call did when a lent slot was a held slot.
+        until(lambda: shared._starter is None)  # the thread that started them has ended
         looked, look = [], shared._next
 
-        def looks():  # the thread that starts requests looks at the line
+        def looks():  # the thread that starts the next request looks at the line
             found = look()
             looked.append(found is None)
             return found

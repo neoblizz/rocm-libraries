@@ -2012,7 +2012,12 @@ def test_the_fallback_selection_is_the_same_on_a_pool_that_grows_between_steps(e
 
     def grown():  # a helper starts for work: those a step may have are up before its trials
         count = grow()
-        brought_up(pool, count)
+        if count:
+            most, pool.count = pool.count, count  # and no more than those, yet
+            try:
+                brought_up(pool, count)
+            finally:
+                pool.count = most
         return count
 
     pool.grow = grown
