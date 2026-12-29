@@ -6,6 +6,7 @@ to, which is not the path as written when ``..`` follows a name that does not ex
 CPU fakes only."""
 
 import os
+from pathlib import Path
 
 import pytest
 from kintsugi.advisor.zeroshot import driver, provenance
@@ -82,16 +83,51 @@ def test_out_that_leads_to_no_earlier_job_is_built_there(jobs, name, capsys):
     assert not (jobs / "missing").exists() and entries(jobs / "old") == before
 
 
-@pytest.mark.skipif(os.geteuid() == 0, reason="the superuser may search any directory")
-def test_out_the_system_cannot_walk_is_an_error_as_before(jobs):
-    """As written, the path goes through a directory that may not be searched. Nothing can say
-    where it leads, so no job is built where its ".." would lead."""
+unprivileged = pytest.mark.skipif(
+    os.geteuid() == 0, reason="the superuser may search and list any directory"
+)
+
+
+@unprivileged
+def test_out_the_system_cannot_walk_is_judged_as_written_as_before(jobs):
+    """As written, the path goes through a directory that may not be searched. Where the check
+    of the path as written ends in the system's error (which depends on the Python version),
+    the driver still does, and builds no job where the ".." of the path would lead."""
+    written = "jobs/locked/missing/../../fresh"
     locked = jobs / "locked"
     locked.mkdir()
     locked.chmod(0)
     try:
-        with pytest.raises(PermissionError):
-            run("jobs/locked/missing/../../fresh")
+        try:
+            Path(written).exists()
+        except PermissionError:
+            with pytest.raises(PermissionError):
+                run(written)
+            assert not (jobs / "fresh").exists()
+        else:
+            assert run(written) == 0 and (jobs / "fresh" / "zero-shot-job.json").is_file()
     finally:
         locked.chmod(0o700)
-    assert not (jobs / "fresh").exists()
+
+
+class Reached(Exception):
+    """The driver went past its checks of ``--out`` and asked for the guard of the job."""
+
+
+@unprivileged
+def test_out_that_leads_to_a_directory_that_may_not_be_listed_goes_on_as_before(jobs, monkeypatch):
+    """Nothing can be told about such a directory, empty or not: the driver goes on as it did."""
+    sealed = jobs / "sealed"
+    sealed.mkdir()
+    sealed.chmod(0o300)
+
+    def reached(*args, **options):
+        raise Reached
+
+    monkeypatch.setattr(driver, "_guard", reached)
+    try:
+        with pytest.raises(Reached):
+            run("jobs/missing/../sealed")
+    finally:
+        sealed.chmod(0o700)
+    assert not list(sealed.iterdir()) and not (jobs / "missing").exists()
