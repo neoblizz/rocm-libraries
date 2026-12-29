@@ -1220,8 +1220,9 @@ its UID once, as one scalar on one line after its key.
 
 Only what the table `identity.RUN_DEPENDENT` lists, each entry with its reason, is normalized:
 
-- wall and CPU times, memory, process ids and counts, worker and CPU counts, and the hashes of files that
-  hold UIDs or times (each hash is checked against the sealed bytes first);
+- wall and CPU times, memory, process ids and counts, worker and CPU counts, what discovery cost the
+  process that produced it, and the hashes of files that hold UIDs or times (each hash is checked
+  against the sealed bytes first);
 - the helper rows of a library's audit, the time prefix of log lines, and the progress lines among the
   last lines of the build check's output (the last three lines of the check's own output stay);
 - the hosts of a multi-host build;
