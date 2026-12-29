@@ -104,7 +104,7 @@ def test_the_journals_are_closed_though_the_pools_own_close_fails(tmp_path, monk
     # refusal is in the session's audit, and the process's report counts as incomplete.
     assert [(r["path"], r["pid"]) for r in active.violations] == [(str(denied), pid)]
     assert active.children[pid]["violations"] == 1 and active.children[pid]["complete"] is False
-    assert active.report()["library_free"] is False
+    assert active.report()["clean"] is False
     assert not os.path.exists(pool.journals)
     assert gone({pid}) and multiprocessing.active_children() == []
 
@@ -158,7 +158,7 @@ def test_a_refusal_whose_counting_failed_is_read_from_the_journal(tmp_path, monk
     # The refusal was not in the audit when the counting failed, so it is not booked as
     # counted: the journal brings it in.
     assert [(r["path"], r["pid"]) for r in active.violations] == [(str(denied), pid)]
-    assert active.report()["library_free"] is False
+    assert active.report()["clean"] is False
     assert not os.path.exists(pool.journals)
     assert gone({pid}) and multiprocessing.active_children() == []
 
@@ -198,7 +198,7 @@ def test_a_journal_whose_writer_may_still_write_is_kept(tmp_path, monkeypatch, l
             # nor removed, and the audit says that the journals are kept, and where.
             (kept,) = active.violations
             assert (kept["event"], kept["path"]) == ("journal", pool.journals)
-            assert "kept" in kept["reason"] and active.report()["library_free"] is False
+            assert "kept" in kept["reason"] and active.report()["clean"] is False
             assert active.children[pid]["complete"] is False
             journal = os.path.join(pool.journals, f"{pid}.jsonl")
             assert not gone({pid}) and journalled(journal) == []

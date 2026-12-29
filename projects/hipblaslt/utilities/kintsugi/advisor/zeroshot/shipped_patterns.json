@@ -579,5 +579,5 @@
    "Z,Z,Z,Z": {"files": 27, "header": {"Activation": false, "ActivationType": "none", "BiasDataTypeList": [], "UseBias": 0, "UseScaleAB": "", "UseScaleAlphaVec": 0, "UseScaleCD": false}}
   }
  },
- "schema": "kintsugi.always-on/1"
+ "schema": "kintsugi.shipped-patterns/1"
 }

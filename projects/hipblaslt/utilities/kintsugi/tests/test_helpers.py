@@ -154,10 +154,8 @@ def test_a_helper_that_dies_fails_the_batch_and_the_audit(tmp_path):
     report = pool.close()
     assert sorted(row["exit"] for row in report["helpers"]) == [0, 3] and not report["clean"]
     assert "died while computing" in report["failed"]
-    audit = helpers.fold(
-        {"file": str(owner.log_path), "violations": 0, "library_free": True}, report
-    )
-    assert audit["library_free"] is False and audit["helpers_expected"] == 2
+    audit = helpers.fold({"file": str(owner.log_path), "violations": 0, "clean": True}, report)
+    assert audit["clean"] is False and audit["helpers_expected"] == 2
     assert "exited with 3" in helpers.unaccounted(audit)
 
 
@@ -172,7 +170,7 @@ def test_a_helper_function_that_raises_fails_the_batch_and_is_reported():
         report = pool.close()
     # the process ran to its end, so the guard's evidence is whole; the failure is kept apart
     assert report["clean"] and "failed: RuntimeError: boom" in report["failed"]
-    assert helpers.fold({"violations": 0, "library_free": True}, report)["helpers_failed"]
+    assert helpers.fold({"violations": 0, "clean": True}, report)["helpers_failed"]
     with helpers.HelperPool(1) as pool:
         pool.install("broken", cases.broken)
         with pytest.raises(helpers.HelperError, match="set-up failed: ValueError: no set-up"):
@@ -206,12 +204,12 @@ def test_helpers_run_under_the_owner_rules_and_leave_audits(tmp_path):
     assert report["clean"] and report["failed"] is None and pool.close() == report
     for row in report["helpers"]:
         audit = json.loads(Path(row["audit"]["file"]).read_text())
-        assert audit["library_free"] is True and audit["pid"] == row["pid"]
+        assert audit["clean"] is True and audit["pid"] == row["pid"]
         assert audit["denied_roots"] == owner.denied and audit["allowed_roots"] == owner.allowed
         assert str(job / "notes.txt") in audit["paths"]
     names = sorted(path.name for path in (job / "audit").iterdir())
     assert names == ["a_NN.helper-1.json", "a_NN.helper-2.json"]
-    summary = {"file": str(owner.log_path), "violations": 0, "library_free": True}
+    summary = {"file": str(owner.log_path), "violations": 0, "clean": True}
     assert helpers.unaccounted(helpers.fold(summary, report)) is None
 
     pool = helpers.HelperPool(1, guard=owner)
@@ -220,10 +218,8 @@ def test_helpers_run_under_the_owner_rules_and_leave_audits(tmp_path):
         pool.map("size", [str(earlier / "library.yaml")])
     report = pool.close()
     assert report["helpers"][0]["exit"] == 0 and not report["clean"]
-    audit = helpers.fold(
-        {"file": str(owner.log_path), "violations": 0, "library_free": True}, report
-    )
-    assert audit["violations"] == 1 and audit["library_free"] is False
+    audit = helpers.fold({"file": str(owner.log_path), "violations": 0, "clean": True}, report)
+    assert audit["violations"] == 1 and audit["clean"] is False
     assert helpers.unaccounted(audit) == "the audit of helper 1 is not clean"
 
 
@@ -234,7 +230,7 @@ def test_an_unstarted_pool_is_clean_and_a_guard_needs_an_audit_path(tmp_path):
         "failed": None,
         "clean": True,
     }
-    assert helpers.unaccounted({"file": "x", "library_free": True}) is None  # no helpers
+    assert helpers.unaccounted({"file": "x", "clean": True}) is None  # no helpers
     with pytest.raises(ValueError, match="audit path"):
         helpers.HelperPool(1, guard=guard.LibraryFree(allowed_roots=[tmp_path]))
     with pytest.raises(ValueError, match="at least one"):
@@ -257,7 +253,7 @@ def test_a_guarded_process_cannot_start_helpers_outside_its_guard(tmp_path):
     assert (
         helpers.unaccounted(
             helpers.fold(
-                {"file": str(active.log_path), "violations": 0, "library_free": True}, pool.report()
+                {"file": str(active.log_path), "violations": 0, "clean": True}, pool.report()
             )
         )
         is None
@@ -376,12 +372,12 @@ def test_a_worker_counts_its_helpers_in_the_library_audit(tmp_path, monkeypatch)
     _stub_synthesis(monkeypatch, seen)
     out = tmp_path / "job"
     plain = driver._worker("stub", "a->a/a", "NN", str(out), [], {})
-    assert "helpers" not in seen[0] and "helpers" not in plain["library_free_audit"]
+    assert "helpers" not in seen[0] and "helpers" not in plain["file_read_audit"]
 
     record = driver._worker("stub", "a->a/a", "NT", str(out), [], {"helpers": 2})
-    audit = record["library_free_audit"]
+    audit = record["file_read_audit"]
     assert record["outcome"] == "built" and record["digests"] == plain["digests"]
-    assert audit["library_free"] is True and audit["violations"] == 0
+    assert audit["clean"] is True and audit["violations"] == 0
     assert audit["helpers_expected"] == 2 and audit["helpers_failed"] is None
     assert [row["exit"] for row in audit["helpers"]] == [0, 0]
     files = sorted(path.name for path in (out / "audit").glob("a_a_a_NT*"))
@@ -391,9 +387,9 @@ def test_a_worker_counts_its_helpers_in_the_library_audit(tmp_path, monkeypatch)
 
     failed = driver._worker("stub", "a->a/a", "TN", str(out), [], {"helpers": 2, "seed": 1})
     assert failed["outcome"] == "failed" and failed["error"].startswith("HelperError: helper 1")
-    assert failed["library_free_audit"]["library_free"] is False
-    assert sorted(row["exit"] for row in failed["library_free_audit"]["helpers"]) == [0, 3]
-    assert "died while computing" in failed["library_free_audit"]["helpers_failed"]
+    assert failed["file_read_audit"]["clean"] is False
+    assert sorted(row["exit"] for row in failed["file_read_audit"]["helpers"]) == [0, 3]
+    assert "died while computing" in failed["file_read_audit"]["helpers_failed"]
 
 
 @pytest.mark.parametrize("exit_by", ["an interrupt in synthesis", "a failed audit write"])
@@ -422,7 +418,7 @@ def test_a_cancelled_worker_stops_and_an_unstarted_one_is_skipped(tmp_path, monk
     out = tmp_path / "job"
     running = driver._worker("stub", "a->a/a", "NN", str(out), [], {"helpers": 2, "seed": 2})
     assert running["outcome"] == "failed" and running["error"].startswith("Cancelled")
-    helper_rows = running["library_free_audit"]["helpers"]
+    helper_rows = running["file_read_audit"]["helpers"]
     assert [row["exit"] for row in helper_rows] == [0, 0]
     assert not any(_alive(row["pid"]) for row in helper_rows)
     unstarted = driver._worker("stub", "b->b/b", "NN", str(out), [], {"helpers": 2})
@@ -553,7 +549,7 @@ def _saved(out):
     records = {}
     for path in sorted(out.glob("*/record_*.json")):
         record = json.loads(path.read_text().replace(str(out), "OUT"))
-        for volatile in ("library_free_audit", "log"):
+        for volatile in ("file_read_audit", "log"):
             record.pop(volatile)
         record["timing"] = stage_facts(record["timing"])
         records[path.name] = record
@@ -637,12 +633,12 @@ def _tamper(kind):
     def after(record):
         if record["layout"] != "TT":
             return
-        row = record["library_free_audit"]["helpers"][1]
+        row = record["file_read_audit"]["helpers"][1]
         path = Path(row["audit"]["file"])
         if kind == "deleted":
             path.unlink()
         elif kind == "not clean":
-            path.write_text(json.dumps(dict(json.loads(path.read_text()), library_free=False)))
+            path.write_text(json.dumps(dict(json.loads(path.read_text()), clean=False)))
         elif kind == "another process":
             path.write_text(json.dumps(dict(json.loads(path.read_text()), pid=row["pid"] + 1)))
         elif kind == "unreadable":
@@ -672,7 +668,7 @@ def test_a_helper_audit_changed_after_its_worker_returned_withdraws_the_job(
     pytest.importorskip("numpy")
     _job(monkeypatch, after=_tamper(kind))
     result = driver.build_all(ARCH, tmp_path / "job", helpers=2, **GUARDED)
-    assert result["library_free"]["all_library_free"] is False
+    assert result["file_read_audit"]["all_clean"] is False
     assert all(row["outcome"].startswith("withdrawn") for row in result["libraries"])
     assert result["verdict"]["status"] == "failed" and not (tmp_path / "job" / "FROZEN").exists()
     assert len(list((tmp_path / "job" / "withdrawn-audit").iterdir())) == 4
@@ -685,13 +681,56 @@ def test_the_freeze_reconciles_the_helpers_of_each_published_library(tmp_path, m
     record = driver._worker(ARCH, "a", "NN", str(out), [], {"helpers": 2})
     row = driver._summary(record)
     assert freeze._reconcile(out, row)["audit"] == "audit/a_NN.json"
-    edited = dict(record, library_free_audit=dict(record["library_free_audit"], helpers_expected=3))
+    edited = dict(record, file_read_audit=dict(record["file_read_audit"], helpers_expected=3))
     (out / "a" / "record_NN.json").write_text(json.dumps(edited))
-    with pytest.raises(freeze.FreezeError, match="a helper's library-free audit"):
+    with pytest.raises(freeze.FreezeError, match="a helper's file-read audit"):
         freeze._reconcile(out, row)
     (out / "a" / "record_NN.json").write_text(json.dumps(record))
     (out / "audit" / "a_NN.helper-2.json").unlink()
-    with pytest.raises(freeze.FreezeError, match="a helper's library-free audit"):
+    with pytest.raises(freeze.FreezeError, match="a helper's file-read audit"):
+        freeze._reconcile(out, row)
+
+
+def test_the_freeze_reconciles_helper_audits_written_with_the_earlier_names(tmp_path, monkeypatch):
+    """A worker's record and the audits of its process and of its helpers, as they were
+    written before the audit took its name, are read as today's: accounted for while clean,
+    and refused where one is not."""
+    pytest.importorskip("numpy")
+    _job(monkeypatch)
+    out = (tmp_path / "job").resolve()
+    record = driver._worker(ARCH, "a", "NN", str(out), [], {"helpers": 2})
+    row = driver._summary(record)
+    audits = sorted((out / "audit").glob("*.json"))
+    assert [path.name for path in audits] == [
+        "a_NN.helper-1.json",
+        "a_NN.helper-2.json",
+        "a_NN.json",
+    ]
+    for path in audits:
+        written = json.loads(path.read_text())
+        assert written["schema"] == "kintsugi.file-read-audit/1" and written["clean"] is True
+        path.write_text(json.dumps(fakes.earlier_names("audit", written)))
+        earlier = json.loads(path.read_text())
+        assert earlier["schema"] == "kintsugi.library-free-audit/1" and "clean" not in earlier
+        assert earlier["library_free"] is True
+    stored = fakes.earlier_names("library", json.loads((out / "a" / "record_NN.json").read_text()))
+    section = stored["library_free_audit"]
+    assert "file_read_audit" not in stored and section["library_free"] is True
+    assert [sent["audit"]["library_free"] for sent in section["helpers"]] == [True, True]
+    assert not [sent for sent in section["helpers"] if "clean" in sent["audit"]]
+    (out / "a" / "record_NN.json").write_text(json.dumps(stored))
+    assert freeze._reconcile(out, row)["audit"] == "audit/a_NN.json"
+    # The helpers' audits are read from their files again: one that is not clean is refused.
+    helper = out / "audit" / "a_NN.helper-2.json"
+    clean = helper.read_text()
+    helper.write_text(json.dumps(dict(json.loads(clean), library_free=False)))
+    with pytest.raises(freeze.FreezeError, match="a helper's file-read audit"):
+        freeze._reconcile(out, row)
+    helper.write_text(clean)
+    assert freeze._reconcile(out, row)["audit"] == "audit/a_NN.json"
+    worker = out / "audit" / "a_NN.json"
+    worker.write_text(json.dumps(dict(json.loads(worker.read_text()), library_free=False)))
+    with pytest.raises(freeze.FreezeError, match="the worker's file-read audit is not clean"):
         freeze._reconcile(out, row)
 
 
@@ -705,15 +744,15 @@ def test_a_failing_helper_fails_its_library_and_a_dead_one_withdraws_the_job(
     rows = {row["layout"]: row for row in result["libraries"]}
     record = json.loads((tmp_path / "job" / "a" / "record_NT.json").read_text())
     assert record["outcome"] == "failed" and record["error"].startswith("HelperError: helper")
-    assert record["library_free_audit"]["helpers_failed"]
+    assert record["file_read_audit"]["helpers_failed"]
     if kind == "die":  # a helper without an exit code of 0 and an audit: nothing is published
-        assert record["library_free_audit"]["library_free"] is False
-        assert result["library_free"]["all_library_free"] is False
+        assert record["file_read_audit"]["clean"] is False
+        assert result["file_read_audit"]["all_clean"] is False
         assert all(row["logic_file"] is None for row in rows.values())
         assert result["verdict"]["status"] == "failed"
     else:  # a reported error fails the library as it does without helpers; the others stand
-        assert record["library_free_audit"]["library_free"] is True
-        assert result["library_free"]["all_library_free"] is True
+        assert record["file_read_audit"]["clean"] is True
+        assert result["file_read_audit"]["all_clean"] is True
         assert [layout for layout, row in rows.items() if row["logic_file"]] == ["NN", "TN", "TT"]
         assert result["verdict"]["status"] == "checks_failed"
         assert "library a NT: failed" in result["verdict"]["reasons"]
@@ -791,7 +830,7 @@ def _traced(tmp_path, monkeypatch):
     )
     assert result["freeze"]["status"] == "frozen"
     record = json.loads((out / "a" / "record_NN.json").read_text())
-    return out, record["library_free_audit"]["helpers"]
+    return out, record["file_read_audit"]["helpers"]
 
 
 def _trace(out, rows, drop=()):
@@ -935,9 +974,9 @@ def _library(out, label, layout, rounds, count):
         )
     assert not active.violations and record["outcome"] == "built", record.get("loader_check")
     if pool is not None:
-        summary = {"file": str(active.log_path), "violations": 0, "library_free": True}
+        summary = {"file": str(active.log_path), "violations": 0, "clean": True}
         audit = helpers.fold(summary, pool.report())
-        assert audit["library_free"] and len(audit["helpers"]) == count
+        assert audit["clean"] and len(audit["helpers"]) == count
         assert helpers.unaccounted(audit) is None
     # each recorded kernel owns the UID of its slot in the file, and no UID twice
     uids = [kernel.pop("solution_uid") for kernel in record["kernels"]]

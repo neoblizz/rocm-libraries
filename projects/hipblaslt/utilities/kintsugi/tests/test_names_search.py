@@ -368,7 +368,7 @@ def test_the_readers_of_a_library_record_take_an_earlier_one_through_its_names()
     assert {key: row[key] for key in ROW if key != "search_space"} == {
         key: value for key, value in ROW.items() if key != "search_space"
     }
-    assert row["search_space"]["searched"] == ["dual"] and row["origami_scoreable"] is True
+    assert row["search_space"]["searched"] == ["dual"] and row["ranked_by_origami"] is True
     assert row["search_space"]["selected"] == RECORD["search_space"]["usage"]["selected"]
 
 

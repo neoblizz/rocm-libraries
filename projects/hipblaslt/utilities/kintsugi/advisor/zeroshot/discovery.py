@@ -31,6 +31,8 @@ from concurrent.futures.process import BrokenProcessPool
 # progress callback, which is also where a cancelled job stops.
 WAIT_NOTICE_S = 30.0
 STOP_WAIT_S = 10.0  # the most a stopped pool waits for what its probes had started to be gone
+# What a kind of shared result checks, as a waiting caller is told.
+CHECKED = {"matrix": "data types", "variants": "problem-type variants"}
 
 _FLIGHTS = {}  # (kind, key) -> the computation running for it
 _FLIGHTS_LOCK = threading.Lock()
@@ -79,8 +81,8 @@ def once(kind, memo, key, compute, progress=None, shared=()):
         while True:
             if progress:
                 progress(
-                    f"waiting for the {kind} discovery of {key} that another request started"
-                    + (f" ({waited:.0f} s)" if waited else "")
+                    f"waiting for another request's support check of {key} "
+                    f"({CHECKED.get(kind, kind)})" + (f" ({waited:.0f} s)" if waited else "")
                 )
             if flight.done.wait(WAIT_NOTICE_S):
                 break
@@ -115,7 +117,7 @@ def unrefused(compute, what):
     if active is not None and len(active.violations) > before:
         refused = active.violations[before].get("path")
         raise coverage.CoverageError(
-            f"the library-free guard refused a read while the {what} was enumerated: {refused}"
+            f"the file-read guard refused a read while the {what} was enumerated: {refused}"
         )
     return value
 
@@ -276,7 +278,13 @@ class Probes:
                 os.killpg(process.pid, signal.SIGKILL)  # it leads its own group (``_start``)
                 groups.append(process.pid)
             except (AttributeError, OSError):  # no process groups, or not a leader yet
-                process.terminate()
+                process.kill()  # not a request to end: one that ignored it would live on
+        # A process killed while it sends a result leaves the executor's thread reading the
+        # rest of a message that never comes, for as long as a process holds the writing
+        # end of that pipe, and this one does. Given up here, the read ends with the last
+        # of the pool's processes, and the pool can close.
+        with contextlib.suppress(AttributeError, OSError):  # an executor without that pipe
+            self.pool._result_queue._writer.close()
         # Its processes gone, the pool is broken: it fails what is queued and joins them.
         self.pool.shutdown(wait=True, cancel_futures=True)
         deadline = time.monotonic() + STOP_WAIT_S
@@ -420,7 +428,7 @@ def matrix_rows(arch, workers, scorer, progress=None):
                 label, layout, nn = ready.popleft()
                 if nn is None:
                     if progress:
-                        progress(f"probing {label} on {arch}")
+                        progress(f"checking TensileLite support for {label} on {arch}")
                     future = pool.submit(coverage.probe, arch, label, layout)
                 else:
                     # The serial enumeration's rule, with what it would call here.
@@ -436,7 +444,10 @@ def matrix_rows(arch, workers, scorer, progress=None):
                 running[future] = (label, layout)
             done = wait(running, WAIT_NOTICE_S, return_when=FIRST_COMPLETED).done
             if not done and progress:  # also where a cancelled job stops the probes
-                progress(f"probing {arch}: {finished} of {len(labels)} types done")
+                progress(
+                    f"checking TensileLite support on {arch}: {finished} of {len(labels)} "
+                    "data types done"
+                )
             for future in done:
                 label, layout = running.pop(future)
                 verdict = verdicts[label][layout] = pool.result(future)
@@ -451,7 +462,10 @@ def matrix_rows(arch, workers, scorer, progress=None):
                 if not left[label]:
                     finished += 1
                     if progress:
-                        progress(f"probed {label} on {arch} ({finished} of {len(labels)})")
+                        progress(
+                            f"checked TensileLite support for {label} on {arch} "
+                            f"({finished} of {len(labels)})"
+                        )
     return [
         coverage._row(
             label, {layout: verdicts[label][layout] for layout in coverage.layouts(label)}
