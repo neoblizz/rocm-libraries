@@ -61,7 +61,9 @@ ATTEMPT = re.compile(r"[0-9a-f]{16}")  # the name ``Share.reserve`` gives an att
 MOST = 1 << 28  # bytes of a file of a share
 MOST_OUTCOME = 1 << 24  # bytes of an outcome: it lists files, and holds none
 ROOM = 1024  # bytes of path a library writes below the tree of its share, at most
-CHUNK = 32  # files of a share that one check process of a merge reads and hashes in one go
+# What one check process of a merge reads and hashes in one go: this many files of a share,
+# a record counting for ``RECORD`` of them (it is decoded and written down again too).
+CHUNK, RECORD = 32, 8
 # What a file counts for where a merge asks for check processes (``coverage.POOLED_BYTES``):
 # reading or copying one takes about as long as parsing that much.
 COUNTED = 1 << 12
@@ -1301,7 +1303,8 @@ class Merge(_Plan):
         has none) and ``{name: (sha256, kept)}`` of the files of that attempt which check
         processes read beside ``check`` (``_read``), ``{}`` where none did. The reading runs
         ahead of the share ``check`` has reached, one item per check process
-        (``coverage.window``): a record is an item, and so are ``CHUNK`` other files."""
+        (``coverage.window``): an item is ``CHUNK`` files, or as many records as count
+        for that many."""
         from . import coverage
 
         if not coverage.stated():  # no check process: nothing is listed or read ahead
@@ -1323,27 +1326,26 @@ class Merge(_Plan):
                 there = _held(place)
             except OSError:
                 continue  # said when the attempt is checked
-            itself, chunk = there.pop(OUTCOME, (None, None, 0)), []
+            itself, chunk, counted = there.pop(OUTCOME, (None, None, 0)), [], 0
             for name in sorted(name for name, inode in there.items() if inode[:2] != itself[:2]):
-                if name.startswith(f"{RECORDS}/"):
-                    items.append((share, place, [[name, "record"]]))
-                    continue
                 keep = name == AUDIT or name.startswith(f"{inside}audit/")  # as ``_attempt``
-                chunk.append([name, "kept" if keep else None])
-                if len(chunk) == CHUNK:
-                    items.append((share, place, chunk))
-                    chunk = []
+                record = name.startswith(f"{RECORDS}/")
+                chunk.append([name, "record" if record else "kept" if keep else None])
+                counted += RECORD if record else 1
+                if counted >= CHUNK:
+                    items.append((share, place, chunk, counted))
+                    chunk, counted = [], 0
             if chunk:
-                items.append((share, place, chunk))
-        left = collections.Counter(share for share, _, _ in items)
+                items.append((share, place, chunk, counted))
+        left = collections.Counter(share for share, *_ in items)
         made, ahead_of = {share: {} for share in first}, iter(items)
         with coverage.window(_read, len(items)) as ahead:
             for share in range(1, self.shares + 1):
                 while left[share]:  # until every item of this share was taken
                     item = next(ahead_of, None)
                     if item is not None:
-                        owner, (reached, steps), names = item
-                        ahead.reading(COUNTED * len(names))
+                        owner, (reached, steps), names, counted = item
+                        ahead.reading(COUNTED * counted)
                         data = (str(reached.anchor), steps, reached.seen_by(steps), names)
                         ahead.add((owner, names), data)
                     if item is None or ahead.full():

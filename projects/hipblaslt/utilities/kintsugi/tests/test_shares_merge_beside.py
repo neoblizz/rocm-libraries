@@ -172,11 +172,11 @@ def test_a_merge_is_the_same_job_on_one_slot_and_with_check_processes(tmp_path, 
     for workers in (2, 6):
         sizes = found[workers][3]
         asked = [item for item in found[workers][2] if item[0] in ("_read", "_copy")]
-        # Every chunk of files and every record that was read ahead, and every library
-        # that was copied, was a check process's: a record is an item of its own.
+        # Every chunk of files and records that was read ahead, of both shares, and
+        # every library that was copied, was a check process's.
         assert all(beside for _, beside in asked)
         assert sum(name == "_copy" for name, _ in asked) >= 12
-        assert sum(name == "_read" for name, _ in asked) >= 12
+        assert sum(name == "_read" for name, _ in asked) >= 2
         # Never more check processes than the build has slots.
         assert sizes and max(sizes) <= workers, sizes
 
