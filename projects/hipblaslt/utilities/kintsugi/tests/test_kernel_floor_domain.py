@@ -286,6 +286,8 @@ def _disclosed(directory, failed, edit=None):
         "NT": {"passes": not failed, "reasons": failed, "floor_breaches": [], "domain": floored},
         "TN": {"passes": True, "reasons": [], "floor_breaches": [], "domain": floored},
     }
+    for certificate in certificates.values():
+        certificate["floor_published"] = None  # both checks of the floor are on record
     library = directory / driver.slug(LABEL)
     library.mkdir(parents=True)
     for layout, certificate in certificates.items():
@@ -614,7 +616,11 @@ def _challenged(directory, monkeypatch, caps=None, **failed):
         record["sizes"].update(floored)
         reasons = failed.get(layout, [])
         record["certificate"] = dict(
-            domain=floored, passes=not reasons, reasons=reasons, floor_breaches=[]
+            domain=floored,
+            passes=not reasons,
+            reasons=reasons,
+            floor_breaches=[],
+            floor_published=None,
         )
         overrides[("a", layout)] = record
     fakes.install(monkeypatch, overrides=overrides)

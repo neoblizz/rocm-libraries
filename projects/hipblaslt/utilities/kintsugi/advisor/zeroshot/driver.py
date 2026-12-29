@@ -49,7 +49,24 @@ UNLIKE_FLOORS = (
     "size domain: the floor the sizes were sampled with is not the floor of the certificate's "
     "domain: the certificate does not vouch for what the samples left out"
 )
-UNVOUCHED = (UNASKED_FLOOR, UNVOUCHED_FLOOR, UNLIKE_FLOORS)
+# A verdict on a floor is the result of its two checks; a certificate that does not carry
+# one of them, as the synthesis records it, gives none.
+UNCHECKED_BREACHES = (
+    "size domain: the certificate does not carry the result of the floor's breach check "
+    "(floor_breaches, a list): nothing says that no kernel was derived below the floor"
+)
+UNCHECKED_PUBLISHED = (
+    "size domain: the certificate does not carry the result of the floor's published-type "
+    "check (floor_published, null or an object): nothing says that the floor is the "
+    "published type's"
+)
+UNVOUCHED = (
+    UNASKED_FLOOR,
+    UNVOUCHED_FLOOR,
+    UNLIKE_FLOORS,
+    UNCHECKED_BREACHES,
+    UNCHECKED_PUBLISHED,
+)
 SEARCH_OPTIONS = ("seed", "generations", "offspring")
 
 
@@ -259,8 +276,10 @@ def floor_failures(record):
     through it the gate and ``coverage.no_kernel``, the challenge, and the evaluation's
     disclosure. A floor is recorded twice, with the sizes a search sampled and in its
     certificate's domain. It is verified only when the certificate is there with its verdict
-    and lists no failure of the floor (a kernel derived below it, a published type that
-    answers otherwise), the two recorded floors are one by their JSON (the predicates read
+    and the results of both checks of the floor as the synthesis records them
+    (``floor_breaches``, a list; ``floor_published``, null or an object), lists no failure
+    of the floor (a kernel derived below it, a published type that answers otherwise), the
+    two recorded floors are one by their JSON (the predicates read
     ``true``, which ``==`` takes a 1 for), and each names the problem type it was asked of
     (``evidence.asked_type``). Anything else is a reason here: an empty list of failures
     is no verdict without a certificate that gave one, and a certificate vouches only for
@@ -269,7 +288,8 @@ def floor_failures(record):
     certificate = record.get("certificate") or {}
     reasons = certificate.get("reasons") or []
     failures = [why for why in reasons if why.startswith("size domain:")]
-    for breach in certificate.get("floor_breaches") or []:
+    breaches = certificate.get("floor_breaches")
+    for breach in breaches if type(breaches) is list else ():
         if f"size domain: {breach}" not in failures:
             failures.append(f"size domain: {breach}")
     sampled, certified = _recorded_floors(record)
@@ -277,6 +297,12 @@ def floor_failures(record):
         return failures
     if type(certificate.get("passes")) is not bool:
         failures.append(UNVOUCHED_FLOOR)
+    else:
+        if type(breaches) is not list:
+            failures.append(UNCHECKED_BREACHES)
+        published = certificate.get("floor_published", False)
+        if published is not None and type(published) is not dict:
+            failures.append(UNCHECKED_PUBLISHED)
     twice = isinstance(record.get("sizes"), dict) and isinstance(certificate.get("domain"), dict)
     if twice and json.dumps(sampled, sort_keys=True) != json.dumps(certified, sort_keys=True):
         failures.append(UNLIKE_FLOORS)

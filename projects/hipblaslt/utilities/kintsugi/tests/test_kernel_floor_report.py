@@ -63,6 +63,7 @@ def _record(layout, breaches=(), drift=None, left_out=LEFT_OUT, **fields):
         "passes": not failures,
         "reasons": failures,
         "floor_breaches": list(breaches),
+        "floor_published": None,
         "domain": {} if left_out is None else {shapes.FLOOR: _recorded_floor(left_out)},
     }
     return dict(type=LABEL, layout=layout, outcome="accepted", certificate=certificate, **fields)
@@ -164,6 +165,7 @@ def test_the_job_names_the_sizes_without_a_kernel():
     found = _floor(asked_type=dict(ASKED))
     label = "f8xfp4->f32/f32"
     certificate = {"passes": True, "domain": _domain(found)}
+    certificate.update(floor_breaches=[], floor_published=None)  # both checks, clean
     record = {"type": label, "layout": "NT", "outcome": "accepted", "certificate": certificate}
     held = driver._summary(record)
     assert held["no_kernel"] == found["no_kernel"] and "floor_failures" not in held
@@ -484,3 +486,55 @@ def test_a_certificate_vouches_only_for_the_floor_the_sizes_were_sampled_with(
     assert _readings(record, tmp_path)["row"] == [] and driver.UNLIKE_FLOORS.startswith(
         "size domain: "
     )
+
+
+def test_a_certificate_without_both_floor_checks_gives_no_verdict_on_its_floor(
+    monkeypatch, tmp_path
+):
+    """The verdict on a floor is the result of its two checks, as the synthesis records
+    them: the list of kernels derived below it and what the published type answered. A
+    certificate with a verdict of its own that lacks one of them, or holds something else
+    in its place, says nothing of the floor, and each reader names what is missing."""
+    record, found = _complete(monkeypatch, tmp_path)
+    pair = (record["type"], record["layout"])
+    certificate = record["certificate"]
+    assert certificate["passes"] is True and certificate["floor_breaches"] == []
+    assert "floor_published" in certificate and certificate["floor_published"] is None
+    assert driver.floor_failures(record) == []
+
+    def without(name):
+        return {key: value for key, value in certificate.items() if key != name}
+
+    cases = {
+        "no floor_breaches": (without("floor_breaches"), [driver.UNCHECKED_BREACHES]),
+        "no floor_published": (without("floor_published"), [driver.UNCHECKED_PUBLISHED]),
+        "breaches of a wrong type": (
+            dict(certificate, floor_breaches="none"),
+            [driver.UNCHECKED_BREACHES],
+        ),
+        "null for the breaches": (
+            dict(certificate, floor_breaches=None),
+            [driver.UNCHECKED_BREACHES],
+        ),
+        "a list for the published type": (
+            dict(certificate, floor_published=[]),
+            [driver.UNCHECKED_PUBLISHED],
+        ),
+        "neither": (
+            without("floor_breaches") | {"floor_published": False},
+            [driver.UNCHECKED_BREACHES, driver.UNCHECKED_PUBLISHED],
+        ),
+    }
+    for name, (kept, reasons) in cases.items():
+        assert driver.floor_failures(dict(record, certificate=kept)) == reasons, name
+        found_ = _readings(dict(record, certificate=kept), tmp_path)
+        assert found_ == _unverified(pair, found, reasons), name
+    # What the published type answered, when it is not the type the floor was asked of, is
+    # an object: with no drift in it the floor is verified.
+    answered = {"asked_of": "Cijk_Bias", "differs": [], "drift": None}
+    assert (
+        driver.floor_failures(dict(record, certificate=dict(certificate, floor_published=answered)))
+        == []
+    )
+    for reason in (driver.UNCHECKED_BREACHES, driver.UNCHECKED_PUBLISHED):
+        assert reason.startswith("size domain: ")
