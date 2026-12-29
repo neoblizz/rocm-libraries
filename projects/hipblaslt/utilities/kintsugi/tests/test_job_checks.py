@@ -76,7 +76,7 @@ def nothing_left_behind(tmp_path, monkeypatch):
     monkeypatch.setattr(tempfile, "tempdir", str(scratch))
     yield
     assert multiprocessing.active_children() == []
-    assert list(scratch.glob("kintsugi-probes-*")) == []
+    assert list(scratch.glob("kintsugi-probes-*")) == [] == list(scratch.glob("kintsugi-checks-*"))
     # No check gave up waiting for its marker: no order of events went unobserved.
     assert list(tmp_path.rglob(f"*{cases.MISSED}")) == []
 
@@ -273,11 +273,12 @@ def _scripted(monkeypatch, script, order=None, closes=True):
     ``raise`` (the call raised in its process), ``unsent`` (it could not be sent to one),
     ``die`` (a process died), ``lost`` (its audit cannot be counted), ``no start`` (no
     process could start for it). One answer arrives each time this process waits for one:
-    in ``order`` (positions), else as the calls were handed out. Returns the list of how
-    each pool was left (the kind of error, or None) and, for each call handed out, how many
-    handed out before it had no answer yet. ``closes`` false: a pool left on an error
-    cannot close either."""
-    left, unanswered, pending = [], [], {}
+    in ``order`` (positions), else as the calls were handed out; ``failed``: the call raised
+    in its process an error that can be sent. Returns ``left`` (how each pool was left: the
+    kind of error, or None), ``unanswered`` (for each call handed out, how many handed out
+    before it had no answer yet) and ``waiting`` (how many had none when a pool was left).
+    ``closes`` false: a pool left on an error cannot close either."""
+    left, unanswered, waiting, pending = [], [], [], {}
     order = list(range(len(script))) if order is None else list(order)
 
     class Scripted:
@@ -291,6 +292,7 @@ def _scripted(monkeypatch, script, order=None, closes=True):
 
         def __exit__(self, kind, error, trace):
             left.append(kind)
+            waiting.append(len(pending))
             if kind is not None and not closes:
                 raise RuntimeError("cannot join thread before it is started")
             return False
@@ -309,6 +311,8 @@ def _scripted(monkeypatch, script, order=None, closes=True):
         def _count(self, future):
             if future.how == "lost":
                 raise RuntimeError("the audit cannot be counted")
+            if future.how == "failed":
+                return (False, pickle.dumps(ValueError("failed there"))), None, []
             made = future.how == "answer"
             return (made, pickle.dumps((AHEAD, future.position)) if made else None), None, []
 
@@ -326,7 +330,7 @@ def _scripted(monkeypatch, script, order=None, closes=True):
 
     monkeypatch.setattr(discovery, "Probes", Scripted)
     monkeypatch.setattr(concurrent.futures, "wait", arrive)
-    return left, unanswered
+    return types.SimpleNamespace(left=left, unanswered=unanswered, waiting=waiting)
 
 
 def _release(pipe):
@@ -400,14 +404,14 @@ def test_after_the_first_failure_no_more_calls_are_handed_out(tmp_path, monkeypa
 
 
 def test_no_more_calls_are_handed_out_than_there_are_processes(monkeypatch):
-    left, unanswered = _scripted(monkeypatch, ["answer"] * 8)
+    pool = _scripted(monkeypatch, ["answer"] * 8)
     calls = [(index,) for index in range(8)]
     with coverage.checking(2):
         check = coverage.ahead(cases.answer, lambda: calls)
     assert [check(*call) for call in calls] == [(AHEAD, index) for index in range(8)]
     # Two processes: each call after the first is handed out while exactly one handed
     # out before it has no answer yet, whenever the answers arrive.
-    assert unanswered == [0, 1, 1, 1, 1, 1, 1, 1] and left == [None]
+    assert pool.unanswered == [0, 1, 1, 1, 1, 1, 1, 1] and pool.left == [None]
 
 
 def test_an_answer_that_cannot_be_sent_back_is_made_by_the_caller(tmp_path):
@@ -466,6 +470,39 @@ def test_a_check_process_opens_regular_files_only(tmp_path, monkeypatch):
             _release(pipe)
 
 
+def test_what_a_check_process_opens_is_a_regular_file_by_its_descriptor(tmp_path):
+    plain, pipe, link = (tmp_path / name for name in ("plain", "pipe", "link"))
+    plain.write_text("plain\n")
+    os.mkfifo(pipe)
+    link.symlink_to(plain)
+    descriptor = coverage._regular(plain, os.O_RDONLY)
+    try:
+        assert os.read(descriptor, 16) == b"plain\n"
+    finally:
+        os.close(descriptor)
+    with pytest.raises(FileNotFoundError):
+        coverage._regular(tmp_path / "none", os.O_RDONLY)
+    found = {}
+
+    def opened():
+        for name, other in (("pipe", pipe), ("link", link)):
+            try:
+                os.close(coverage._regular(other, os.O_RDONLY))
+            except coverage._Left as left:
+                found[name] = str(left)
+
+    # A pipe nobody writes to is opened without waiting for a writer and found to be no
+    # regular file by its own descriptor: not by its name, which can be given to something
+    # else between a look at it and the open. A link is not followed. Both are left.
+    with _threads(opened) as (thread,):
+        try:
+            thread.start()
+            assert _until(lambda: len(found) == 2)
+        finally:
+            _release(pipe)
+    assert "regular files only" in found["pipe"] and "follows no link" in found["link"]
+
+
 def test_a_check_process_that_dies_fails_the_checks_closed(tmp_path, monkeypatch):
     files = [tmp_path / f"{index}.yaml" for index in range(5)]
     marker = _marker(tmp_path)
@@ -510,7 +547,7 @@ AHEAD, HERE, DEAD = "made ahead", "made here", "not checked"
 def test_a_death_or_a_failed_start_names_the_first_call_it_left_unanswered(
     tmp_path, monkeypatch, processes, script, order, outcome, left
 ):
-    how_left, _ = _scripted(monkeypatch, script, order)
+    how_left = _scripted(monkeypatch, script, order).left
     files = [tmp_path / f"{index}.yaml" for index in range(len(script))]
     calls = [(index,) for index in range(len(script))]
     with coverage.checking(processes):
@@ -545,7 +582,7 @@ def test_a_pool_that_cannot_be_made_or_closed_fails_the_checks_closed(tmp_path, 
     # No pool at all, and a pool that could start no thread and cannot close either.
     monkeypatch.setattr(discovery, "Probes", unmade)
     checks = [first()]
-    how_left, _ = _scripted(monkeypatch, ["no start"], closes=False)
+    how_left = _scripted(monkeypatch, ["no start"], closes=False).left
     checks.append(first())
     assert len(how_left) == 1 and how_left[0] is not None
     for check in checks:
@@ -557,10 +594,38 @@ def test_a_pool_that_cannot_be_made_or_closed_fails_the_checks_closed(tmp_path, 
 def test_an_audit_that_cannot_be_counted_is_not_passed_over(monkeypatch):
     # The first call raised in its process; the audit of the second, which was being made,
     # cannot be counted: that error is raised, not the answer of a caller that goes on.
-    how_left, _ = _scripted(monkeypatch, ["raise", "lost"])
-    with coverage.checking(2), pytest.raises(RuntimeError, match="audit cannot be counted"):
-        coverage.ahead(cases.answer, lambda: [(0,), (1,)])
-    assert how_left == [RuntimeError]
+    pool = _scripted(monkeypatch, ["raise", "lost", "answer"])
+    with coverage.checking(3), pytest.raises(RuntimeError, match="audit cannot be counted"):
+        coverage.ahead(cases.answer, lambda: [(0,), (1,), (2,)])
+    # The third call, being made then, was waited for before the pool was left on the error.
+    assert pool.left == [RuntimeError] and pool.waiting == [0]
+
+
+def test_a_flag_that_fails_is_raised_once_the_calls_being_made_have_answered(monkeypatch):
+    pool, asked = _scripted(monkeypatch, ["answer"] * 4), []
+
+    def cancelled():  # fails the fourth time it is read: two calls are being made then
+        asked.append(None)
+        if len(asked) == 4:
+            raise RuntimeError("the flag failed")
+        return False
+
+    with coverage.checking(2, cancelled), pytest.raises(RuntimeError, match="the flag failed"):
+        coverage.ahead(cases.answer, lambda: [(index,) for index in range(4)])
+    # No further call was handed out, both answers were read, then the pool was left.
+    assert pool.unanswered == [0, 1] and pool.left == [RuntimeError] and pool.waiting == [0]
+
+
+def test_a_call_that_raised_in_its_process_is_not_passed_by_agreeing_later(monkeypatch):
+    _scripted(monkeypatch, ["answer", "failed", "answer"])
+    calls = [(index,) for index in range(3)]
+    with coverage.checking(3):
+        check = coverage.ahead(cases.answer, lambda: calls)
+    assert check(0) == (AHEAD, 0)
+    # Made again here the call raises nothing: what it read has changed since its process
+    # read it, and the error raised there stands.
+    with pytest.raises(ValueError, match="^failed there$"):
+        check(1)
 
 
 def test_a_call_out_of_the_order_made_ahead_is_made_by_the_caller(tmp_path):
@@ -826,6 +891,42 @@ def test_a_job_cancelled_between_two_answers_hands_out_no_more_calls(tmp_path):
     assert _made(made) == [0, 1] and _made(made, ended=True) == [0, 1]
 
 
+def test_a_cancelled_job_stops_its_checks_and_its_audit_holds_what_they_read(tmp_path, monkeypatch):
+    made, never = _notes(tmp_path), _marker(tmp_path, "never")
+    evidence = tmp_path / "evidence.txt"
+    evidence.write_text("read by a check\n")
+    # Two checks read a file and then wait for a marker nobody notes.
+    calls = [(str(evidence), never, str(made), index) for index in range(2)]
+    mkdir, noted = os.mkdir, []
+    with fakes.session(tmp_path) as active:
+
+        def note(path, *arguments, **named):
+            # The directory a check process waits for before it makes a check: when the
+            # build makes it, the session's audit holds the process, as not fully
+            # reported, and the process has not started a check.
+            name = os.path.basename(str(path))
+            if name.isdigit() and "kintsugi-checks-" in str(path):
+                child = active.children.get(int(name), {})
+                started = (Path(f"{made}.pids") / name).exists()
+                noted.append((child.get("complete"), child.get("events_checked"), started))
+            return mkdir(path, *arguments, **named)
+
+        monkeypatch.setattr(os, "mkdir", note)
+        # Cancelled once both are being made: they are told to stop, and do.
+        with coverage.checking(2, lambda: len(_made(made)) == 2), pytest.raises(Cancelled):
+            _checked(None, cases.read_then_wait, calls)
+        written = tmp_path / "session-audit.json"
+        active.write(written)
+    assert noted == [(False, 0, False)] * 2
+    # The session's audit, as it is written: both processes fully reported, with the file
+    # each had read before it was stopped, and nothing refused.
+    audit = json.loads(written.read_text())
+    assert [child["complete"] for child in audit["child_processes"]] == [True, True]
+    assert all(child["events_checked"] for child in audit["child_processes"])
+    assert str(evidence) in audit["paths"] and active.accessed[str(evidence)] == 2
+    assert audit["library_free"] is True and audit["violations"] == []
+
+
 def test_a_cancelled_job_makes_no_check_in_its_own_process_either(tmp_path):
     made, cancel = _notes(tmp_path), threading.Event()
     calls = [(0, None, None, str(made)), (1, "raise", None, str(made)), (2, None, None, str(made))]
@@ -847,14 +948,16 @@ def test_a_read_a_process_is_refused_is_answered_as_in_the_callers_process(tmp_p
     # No guard in the caller: nothing is refused there, whatever a process's guard says.
     assert _checked(None, cases.read, calls) == ["plain\n", "a library\n", "plain\n"]
     assert _checked(3, cases.read, calls) == ["plain\n", "a library\n", "plain\n"]
-    # Under a guard the read is refused in either, in the caller's own words; the session
-    # counts the attempt of the process and the caller's own.
-    refusals = []
-    for workers, attempts in ((None, 1), (3, 2)):
+    # Under a guard the read is refused, in the caller's own words, and counted once: a
+    # check process leaves a read the rules deny to its caller, which attempts it as one
+    # process would. The session's audit is the same with and without check processes.
+    refusals, audits = [], []
+    for workers in (None, 3):
         with fakes.session(tmp_path) as active, pytest.raises(PermissionError) as refused:
             _checked(workers, cases.read, calls)
         refusals.append(str(refused.value))
-        assert [found["path"] for found in active.violations] == [str(kernels)] * attempts
+        audits.append([(found["event"], found["path"]) for found in active.violations])
+    assert audits[0] == audits[1] == [("open", str(kernels))]
     assert refusals[0] == refusals[1] and "a built kernel library file" in refusals[0]
 
 
@@ -929,6 +1032,47 @@ def test_a_freeze_of_base_and_mx_libraries_is_the_same_bytes_in_processes(tmp_pa
     frozen = json.loads(states[0][1][freeze.RECORD])
     assert len(frozen["published"]) == 4 and len(frozen["mx_published"]) == 2
     assert [item["mx"] for item in frozen["mx_published"]] == [plan["case"] for plan in plans]
+
+
+def test_a_row_refused_in_its_process_stays_refused_when_the_files_change(tmp_path, monkeypatch):
+    root, _ = _job(tmp_path, monkeypatch)
+    _thaw(root)
+    first, second = (
+        Path(_row(root, "a", layout)["logic_file"]).parent / f"record_{layout}.json"
+        for layout in ("NN", "NT")
+    )
+    good, bad = tmp_path / "good.json", tmp_path / "bad.json"
+    good.write_bytes(first.read_bytes())
+    bad.write_text("no record\n")
+    first.write_bytes(bad.read_bytes())  # the first row's record cannot be read
+    monkeypatch.setattr(freeze, "_reconcile", cases.reconcile)
+    cases.steer(monkeypatch, {})
+    serial = _refusal(root, None)
+    assert serial.startswith("a NN: unreadable record, audit or logic file: ")
+    # With check processes: once they have read both rows, and before this process
+    # reconciles the first row again, that record is put right and the second row's is
+    # spoiled. No process reading the rows in order could find the first right and the
+    # second as its check process read it: the first row is refused as it was read.
+    edits = [[str(good), str(first)], [str(bad), str(second)]]
+    cases.steer(monkeypatch, {"edits": {"a NN": edits}})
+    assert _refusal(root, 3) == serial
+    assert first.read_bytes() == good.read_bytes() and second.read_bytes() == bad.read_bytes()
+
+
+def test_a_file_changed_after_its_row_was_reconciled_ahead_is_not_sealed(tmp_path, monkeypatch):
+    root, _ = _job(tmp_path, monkeypatch)
+    record = Path(_row(root, "a", "NT")["logic_file"]).parent / "record_NT.json"
+    listed = freeze._logic_files
+
+    def edited(directory):  # the freeze lists the logic files once its rows are reconciled
+        record.write_bytes(record.read_bytes() + b"\n")
+        return listed(directory)
+
+    monkeypatch.setattr(freeze, "_logic_files", edited)
+    # Hashed again at the seal, the record is not the bytes its check process hashed:
+    # the freeze is refused, where it would seal a digest of bytes that are gone.
+    name = record.relative_to(root).as_posix()
+    assert _refusal(root, 3) == f"{name}: not the bytes that were reconciled"
 
 
 def test_a_callers_freeze_runs_in_its_own_process(tmp_path, monkeypatch, grants):
@@ -1118,9 +1262,26 @@ def test_a_build_records_the_refusal_of_a_check_process(tmp_path, monkeypatch, m
     root = Path(pooled["out_dir"])
     assert not any((root / name).exists() for name in FILES)
     assert fakes.load(root / freeze.JOB)["freeze"] == pooled["freeze"]
+    # The job as it is saved is the one of a build without check processes (what differs
+    # between two runs of one request is masked, as the harness does).
+    saved = [
+        harness._masked(
+            fakes.load(Path(job["out_dir"]) / freeze.JOB),
+            str(job["out_dir"]),
+            (freeze.JOB,),
+            harness.VOLATILE,
+        )
+        for job in (pooled, serial)
+    ]
+    assert saved[0] == saved[1]
 
 
 # --- the gate ----------------------------------------------------------------------------------
+
+
+def _saved(value):
+    """``value`` as a job record holds it: what two gates must agree on to the letter."""
+    return json.dumps(value, sort_keys=True, default=str)
 
 
 def _case(layout, store="column"):
@@ -1201,11 +1362,13 @@ def test_the_mx_gate_is_the_same_in_any_number_of_processes(tmp_path, monkeypatc
                 _marker(tmp_path)
                 # The first library is checked only when the last one's answer has arrived.
                 _note_when_answered(monkeypatch, 3, marker)
-                assert mx.section(ARCH, found, libraries, None, root, settled) == expected
+                section = mx.section(ARCH, found, libraries, None, root, settled)
+                assert section == expected and _saved(section) == _saved(expected)
                 assert ran_where(workers)
             _marker(tmp_path)
             _note_when_answered(monkeypatch, 3, marker)
-            assert coverage.report(ARCH, [], libraries, out_dir=root, mx_rows=found) == report
+            whole = coverage.report(ARCH, [], libraries, out_dir=root, mx_rows=found)
+            assert whole == report and _saved(whole) == _saved(report)
             assert ran_where(workers)
     # A check process that dies fails the gate, naming the file it left unchecked.
     cases.steer(monkeypatch, {names[0]: "die"})

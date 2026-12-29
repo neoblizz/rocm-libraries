@@ -1566,7 +1566,10 @@ def artifact_problem(arch, label, layout, path, out_dir, attached=None, requeste
 # Bytes of logic files below which a job's per-library checks stay in the caller's process:
 # worker processes take longer to start than that much parsing takes.
 POOLED_BYTES = 8 << 20
+NOTED_S = 60.0  # the most a check process waits to be noted in the session's audit
 _CHECKING = threading.local()  # what this thread's checks are told when their caller names none
+_BUSY = False  # in a check process: a check is being made
+_TOLD = False  # in a check process: its caller wants no more checks
 
 
 class CheckDied(ProbeDied):
@@ -1578,6 +1581,11 @@ class CheckDied(ProbeDied):
         self.position = position
         self.why = why or "a check process died or could not start"
         super().__init__(f"{path or 'a file'} was not checked: {self.why}")
+
+
+class _Left(BaseException):
+    """In a check process: this check is left to its caller, which makes it in the calls'
+    order. Not an ``Exception``: no check takes it for a problem of the file it reads."""
 
 
 @contextlib.contextmanager
@@ -1603,22 +1611,28 @@ def ahead(function, calls, file=None, trusted=None):
     calls the loop is about to make (``calls()``: their argument tuples, in the loop's order,
     not changed until the loop is over) are made ahead in worker processes
     (``discovery.Probes``: spawned, one CPU each, under the rules of the guard active here,
-    their audits counted in it and each process noted there when it starts), each call whole
-    in one process and never more of them handed out than there are processes, and
-    ``check(*arguments)`` hands the loop the answer of its next call. The loop stays what it
-    is: ``check`` makes a call itself, in this process, when it was not made ahead with these
-    arguments, when it raised in its process (the error, and its words, are then this
-    process's own), when ``trusted(answer)`` is given and false, and when a process's guard
-    refused it a read that no guard refuses here. A check process opens regular files only:
-    a call that would read a pipe or a device in a file's place fails there before the open,
-    and is this process's to make. Once this process has seen a call raise in its process no
-    further call is handed out; the ones being made are waited for.
+    their audits counted in it), each call whole in one process and never more of them handed
+    out than there are processes, and ``check(*arguments)`` hands the loop the answer of its
+    next call. The loop stays what it is: ``check`` makes a call itself, in this process,
+    when it was not made ahead with these arguments, when ``trusted(answer)`` is given and
+    false, and when its process left it to this one. A check process leaves a call to its
+    caller rather than read what the guard's rules deny (so a denied read is attempted, and
+    counted, once, here and in the calls' order) or open what is not a regular file (a pipe
+    or a device in a file's place is neither waited for nor emptied there).
+
+    A call that raised in its process is made again here, so that the error and its words
+    are this process's own; if it does not raise here, the files are no longer what the
+    check process read, and the error it raised there is raised. Once this process has seen
+    a call raise in its process no further call is handed out; the ones being made are
+    waited for.
 
     A process that dies, or cannot start, ends the others, and ``check`` raises ``CheckDied``
     for the first call, in order, that this left without an answer; the answers before it
-    are still handed out. A job that is cancelled hands out no further call, waits for the
-    ones being made and raises ``jobs.Cancelled``, also from a ``check`` about to make a call
-    itself.
+    are still handed out. A job that is cancelled hands out no further call, tells its
+    processes to stop the checks they are making, counts their audits and raises
+    ``jobs.Cancelled``, also from a ``check`` about to make a call itself. A check process
+    is in the session's audit, as not fully reported, before it makes its first check and
+    until its pool has closed.
 
     ``file(call)``: the logic file a call reads. A budget's claim is asked for as many slots
     as there are calls, held only while the processes run, and not asked at all when the
@@ -1652,7 +1666,7 @@ def _ahead(workers, cancelled, function, calls, files, trusted=None):
         except Cancelled:
             raise
         except RuntimeError as error:  # a budget that can grant no slot any more
-            return _check(function, calls, files, trusted, cancelled, {}, 0, str(error))
+            return _check(function, calls, files, trusted, cancelled, ({}, {}, 0), str(error))
         return _handed(count, cancelled, function, calls, files, trusted)
 
 
@@ -1671,16 +1685,20 @@ def _handed(count, cancelled, function, calls, files, trusted):
     """``ahead``'s ``check`` for ``calls`` made in ``count`` processes."""
     if not count or count < 2 or len(calls) < 2:
         return function
-    found, dead = _answers(count, cancelled, function, calls)
-    return _check(function, calls, files, trusted, cancelled, found, dead)
+    answers = _answers(count, cancelled, function, calls)
+    return _check(function, calls, files, trusted, cancelled, answers)
 
 
-def _check(function, calls, files, trusted, cancelled, found, dead, why=None):
-    """``ahead``'s ``check``: hands out ``found[position]`` for the loop's next call, raises
-    ``CheckDied`` (because of ``why``) at ``dead``, the first call left without an answer,
-    and makes every other call itself."""
+def _check(function, calls, files, trusted, cancelled, answers, why=None):
+    """``ahead``'s ``check`` for ``answers``, ``(found, raised, dead)``: hands out
+    ``found[position]`` for the loop's next call, raises ``CheckDied`` (because of ``why``)
+    at ``dead``, the first call left without an answer, and makes every other call itself;
+    the error of ``raised[position]`` is raised if the call does not raise here."""
+    import pickle
+
     from ..jobs import Cancelled
 
+    found, raised, dead = answers
     state = {"next": 0}
 
     def check(*arguments):
@@ -1696,7 +1714,10 @@ def _check(function, calls, files, trusted, cancelled, found, dead, why=None):
             return found[index]
         if cancelled is not None and cancelled():
             raise Cancelled("the job was cancelled")
-        return function(*arguments)
+        value = function(*arguments)
+        if index in raised:  # it raised in its process, on what the files held then
+            raise pickle.loads(raised[index])  # nosec B301 - made by this build's process
+        return value
 
     return check
 
@@ -1709,29 +1730,104 @@ def _same(arguments, call):
 
 
 def _answer(function, call):
-    """In a check process: ``(True, bytes)``, the pickled value of one call, or
-    ``(False, None)`` if it raised or its value cannot be pickled: the caller makes that
-    call itself. Pickled here, once, so that the process's audit of the call arrives."""
+    """In a check process, one call: ``(True, bytes)``, its pickled value; ``(False,
+    bytes)``, the pickled error it raised; or ``(False, None)`` when the call is left to the
+    caller: the process was told to stop, the call would read what a check process does not
+    open, or its value or error cannot be pickled. Pickled here, once, so that the
+    process's audit of the call arrives with it."""
     import pickle
 
+    global _BUSY
     try:
-        return True, pickle.dumps(function(*call))
-    except (Exception, SystemExit):  # noqa: BLE001 - raised again where the caller makes it
+        if _TOLD:
+            return False, None
+        _BUSY = True
+        try:
+            return True, pickle.dumps(function(*call))
+        finally:
+            _BUSY = False
+    except _Left:
         return False, None
+    except (Exception, SystemExit) as error:  # noqa: BLE001 - kept for the caller
+        try:
+            data = pickle.dumps(error)
+            rebuilt = pickle.loads(data)  # nosec B301 - bytes made on the line above
+            same = type(rebuilt) is type(error) and str(rebuilt) == str(error)
+        except Exception:  # noqa: BLE001 - an error that cannot cross is the caller's to raise
+            same = False
+        return False, data if same else None
 
 
-def _check_process():
-    """Set-up of a check process: one CPU, and it opens regular files only. A pipe, a socket
-    or a device in a file's place is refused before the open, so a check that would read
-    one fails in its process without having waited for it or taken what it holds, and its
-    caller makes that check, as one process would."""
+def _told(*_):
+    """In a check process: its caller wants no more checks (the job is cancelled). The check
+    being made, if any, is left where it is; the first time only, so that nothing outside a
+    check is ever interrupted."""
+    global _TOLD
+    first, _TOLD = not _TOLD, True
+    if first and _BUSY:
+        raise _Left("the job was cancelled")
+
+
+def _regular(path, flags):
+    """``os.open`` for a check process: without waiting and without following a link, and
+    only a regular file or a directory, as the descriptor itself says. ``_Left`` for
+    anything else."""
     import stat
 
-    from . import budget
+    wanted = flags | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        descriptor = os.open(path, wanted)
+    except OSError as error:
+        if os.path.islink(path):
+            raise _Left(f"a check process follows no link: {path}") from error
+        raise
+    mode = os.fstat(descriptor).st_mode
+    if not (stat.S_ISREG(mode) or stat.S_ISDIR(mode)):
+        os.close(descriptor)
+        raise _Left(f"a check process opens regular files only: {path}")
+    return descriptor
+
+
+def _check_process(noted=None):
+    """Set-up of a check process. It has one CPU. It waits until its caller has noted it in
+    the session's audit (the directory ``noted`` holds its pid then), so that nothing it
+    reads precedes that. It stops the check it is making when its caller says so (``_told``).
+    And it leaves to its caller, before the open, every file the guard's rules deny (the
+    read is then attempted, and counted, once, where one process would attempt it) and
+    everything that is not a regular file, opened without waiting and without following a
+    link (``_regular``)."""
+    import builtins
+    import io
+    import signal
+    import stat
+    import time
+
+    from . import budget, guard
 
     budget.limit_threads()  # also where the pool's own first call does not
+    if noted is not None:
+        mine, deadline = os.path.join(noted, str(os.getpid())), time.monotonic() + NOTED_S
+        while not os.path.exists(mine):
+            if time.monotonic() > deadline:
+                raise RuntimeError("the build did not note this check process in its audit")
+            time.sleep(0.005)
+    if hasattr(signal, "SIGURG"):
+        signal.signal(signal.SIGURG, _told)
+    plain = io.open
 
-    def refuse(event, arguments):
+    def opened(file, *arguments, **named):
+        if isinstance(file, int) or len(arguments) > 6 or named.get("opener") is not None:
+            return plain(file, *arguments, **named)
+        active = guard.active()
+        if active is not None and active.reason(os.fspath(file)):
+            raise _Left(f"a read the guard denies is its caller's to attempt: {file}")
+        if os.fspath(file) == os.devnull:
+            return plain(file, *arguments, **named)
+        return plain(file, *arguments, opener=_regular, **named)
+
+    io.open = builtins.open = opened
+
+    def refuse(event, arguments):  # opens that do not go through ``open``
         if event != "open" or not arguments or isinstance(arguments[0], int):
             return
         try:
@@ -1740,7 +1836,7 @@ def _check_process():
             return  # nothing to wait for: the open itself says what is wrong
         if stat.S_ISREG(mode) or stat.S_ISDIR(mode) or arguments[0] == os.devnull:
             return
-        raise PermissionError(f"a check process opens regular files only: {arguments[0]}")
+        raise _Left(f"a check process opens regular files only: {arguments[0]}")
 
     sys.addaudithook(refuse)
 
@@ -1749,98 +1845,142 @@ def _done(future):
     return future.done()
 
 
-def _note(pool, noted):
-    """Note each process ``pool`` has started in the session's audit, where it counts as not
-    fully reported until the pool closes: a session that ends while its answer is awaited
-    does not take the audit for whole."""
-    if pool.guard is None:
-        return
+def _processes(pool):
+    """The pids of the processes the executor of ``pool`` has started."""
     try:
-        started = set(getattr(getattr(pool, "pool", None), "_processes", None) or ())
-    except RuntimeError:  # the executor changed the table meanwhile: the next call notes them
-        return
-    for pid in sorted(started - noted):
-        noted.add(pid)
-        pool.guard.absorb(pid, 0, [], [])
+        return set(getattr(getattr(pool, "pool", None), "_processes", None) or ())
+    except RuntimeError:  # the executor changed its table meanwhile: the next look sees them
+        return set()
+
+
+def _note(pool, noted, seen):
+    """Note each process ``pool`` has started since the last look: first in the session's
+    audit, where it counts as not fully reported until the pool closes, then in the
+    directory ``noted``, which the process waits for before it makes a check."""
+    for pid in sorted(_processes(pool) - seen):
+        seen.add(pid)
+        if pool.guard is not None:
+            pool.guard.absorb(pid, 0, [], [], complete=False)
+        if noted is not None:
+            os.mkdir(os.path.join(noted, str(pid)))
+
+
+def _tell(pool):
+    """Tell the processes of ``pool`` to stop the checks they are making (``_told``). A
+    process that has not set up yet ignores it, and is told again."""
+    import signal
+
+    if hasattr(signal, "SIGURG"):
+        for pid in _processes(pool):
+            with contextlib.suppress(OSError):
+                os.kill(pid, signal.SIGURG)
 
 
 def _answers(count, cancelled, function, calls):
-    """``(found, dead)`` of ``calls`` made in ``count`` check processes: ``found[position]``
-    is the answer of a call that returned one a caller under this process's guard would have
-    been given; ``dead`` is the first call, in order, that a process which died, or could
-    not start, left without an answer (None: no such call).
+    """``(found, raised, dead)`` of ``calls`` made in ``count`` check processes:
+    ``found[position]`` is the answer of a call that returned one; ``raised[position]`` the
+    pickled error of a call that raised under the rules of this process's guard; ``dead``
+    is the first call, in order, that a process which died, or could not start, left
+    without an answer (None: no such call).
 
     One call is handed out at a time, in order, never more than there are processes, and
-    none once this process has seen that a call raised in its process, or could not be sent
-    to one, or that ``cancelled()`` is true (read before each); a process is noted in the
-    session's audit as it starts. The calls being made are waited for: no process is ended
-    while it answers, and then ``jobs.Cancelled`` is raised for a cancelled job. After a
-    death or a failed start the pool is left as on an error: what is left of its processes
-    is ended and their audits count as not complete."""
+    none once this process has seen that a call raised in its process, was left to it or
+    could not be sent, or that ``cancelled()`` is true (read before each); each process is
+    noted in the session's audit before it makes a check (``_note``). The calls being made
+    are waited for: no process is ended while it may be answering, also when something
+    fails in this process, whose error is raised once they have answered. A cancelled job
+    tells its processes to stop (``_tell``), counts what they had opened and raises
+    ``jobs.Cancelled``. After a death, a failed start or an error of this process the pool
+    is left as on an error: what is left of its processes is ended and their audits count
+    as not complete."""
     import pickle
+    import shutil
+    import tempfile
     from concurrent.futures import FIRST_COMPLETED, wait
     from concurrent.futures.process import BrokenProcessPool
 
     from ..jobs import Cancelled
-    from . import discovery
+    from . import discovery, guard
 
     def over():
         return cancelled is not None and bool(cancelled())
 
     if over():
         raise Cancelled("the job was cancelled")
-    size = min(count, len(calls))
+    size, noted, pool = min(count, len(calls)), None, None
     try:
-        pool = discovery.Probes(size, _check_process)
+        if guard.active() is not None:
+            noted = tempfile.mkdtemp(prefix="kintsugi-checks-")
+        pool = discovery.Probes(size, _check_process, (noted,))
     except Exception:  # noqa: BLE001 - the host cannot give what a pool needs
-        return {}, 0
-    found, dead, enough, given_up, leaving = {}, None, False, False, False
-    outstanding, position = {}, 0  # future -> the position of its call; the next call
-    noted = set()  # the processes already in the session's audit
+        shutil.rmtree(noted or "", ignore_errors=True)
+        return {}, {}, 0
+    found, raised, dead, enough, given_up = {}, {}, None, False, False
+    failure, leaving = None, False  # an error of this process, raised once the pool is left
+    outstanding, position, seen = {}, 0, set()  # future -> its call's position; the next call
     try:
         with pool:
             while True:
-                given_up = given_up or over()
-                wanted = not (enough or given_up) and dead is None and position < len(calls)
+                if failure is None and not given_up:
+                    try:
+                        given_up = over()
+                    except Exception as error:  # noqa: BLE001 - raised after the pool
+                        failure = error
+                wanted = failure is None and not (enough or given_up) and dead is None
+                wanted = wanted and position < len(calls) and len(outstanding) < size
                 # One call at a time, and none before the answers that have arrived are read.
-                if wanted and len(outstanding) < size and not any(map(_done, outstanding)):
+                if wanted and not any(map(_done, outstanding)):
                     try:
                         future = pool.submit(_answer, function, calls[position])
                     except Exception:  # noqa: BLE001 - no process could start, or one died
                         dead = position
-                        continue
-                    finally:
-                        _note(pool, noted)
-                    outstanding[future] = position
-                    position += 1
+                    else:
+                        outstanding[future] = position
+                        position += 1
+                    try:
+                        _note(pool, noted, seen)
+                    except Exception as error:  # noqa: BLE001 - raised after the pool
+                        failure = failure or error
                     continue
                 if not outstanding:
                     break
+                if given_up:
+                    _tell(pool)
                 done = wait(outstanding, 0.5 if cancelled else None, FIRST_COMPLETED).done
                 for future in done:
                     at, error = outstanding.pop(future), future.exception()
                     if isinstance(error, BrokenProcessPool):
                         dead = at if dead is None else min(dead, at)
-                    elif error is not None:  # the call could not be sent to a process
+                        continue
+                    if error is not None:  # the call could not be sent to a process
                         enough = True
-                    else:
+                        continue
+                    try:
                         answer, error, refused = pool._count(future)
-                        if error is not None or not answer[0]:
-                            enough = True  # it raised: the caller makes it, and words it
-                        elif not refused or pool.guard is not None:
-                            try:  # bytes this build's own check process made
-                                found[at] = pickle.loads(answer[1])  # nosec B301
-                            except Exception:  # noqa: BLE001 - not a value here: as if raised
-                                enough = True
-            if dead is not None:
+                    except Exception as error:  # noqa: BLE001 - raised after the pool
+                        failure, enough = failure or error, True
+                        continue
+                    made, data = (False, None) if error is not None else answer
+                    if not refused or pool.guard is not None:  # as under this guard's rules
+                        if made:
+                            with contextlib.suppress(Exception):  # no value here: as if left
+                                found[at] = pickle.loads(data)  # nosec B301 - as in _check
+                        elif data is not None:
+                            raised[at] = data
+                    enough = enough or at not in found
+            if dead is not None or failure is not None:
                 leaving = True
-                raise CheckDied(dead)  # leaves the pool as on an error
+                raise failure or CheckDied(dead)  # leaves the pool as on an error
     except Exception:  # noqa: BLE001 - what closing a pool that failed raises is no news
         if not leaving:
             raise
+    finally:
+        shutil.rmtree(noted or "", ignore_errors=True)
+    if failure is not None:
+        raise failure
     if given_up or over():
         raise Cancelled("the job was cancelled")
-    return found, dead
+    return found, raised, dead
 
 
 # --- the report ----------------------------------------------------------------------------

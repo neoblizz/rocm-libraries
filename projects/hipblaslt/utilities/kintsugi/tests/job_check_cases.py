@@ -17,13 +17,16 @@ A spawned process imports this module by name. A check is told ``how`` to behave
   value that cannot be sent.
 
 The freeze's and the gate's checks take theirs from ``STEER`` (JSON, ``{name: how}`` with
-``marker``, with ``notes`` to list the processes that ran a check, and with ``sign`` to have a
-refusal name the process that words it), which the processes inherit.
+``marker``, with ``notes`` to list the processes that ran a check, with ``sign`` to have a
+refusal name the process that words it, and with ``edits``, ``{name: [[from, to], ...]}``:
+files the caller's own process copies over others before it makes the check ``name``),
+which the processes inherit.
 """
 
 import json
 import multiprocessing
 import os
+import shutil
 import time
 from pathlib import Path
 
@@ -116,6 +119,18 @@ def read_by(path, marker=None):
     return Path(path).read_text(), os.getpid()
 
 
+def read_then_wait(path, marker, made, position):
+    """A check that reads a file, notes ``position`` in the directory ``made`` (and its
+    process in the directory beside it, ``<made>.pids``), and then goes on only once
+    ``marker`` is noted."""
+    text = Path(path).read_text()
+    os.makedirs(f"{made}.pids", exist_ok=True)
+    _note(f"{made}.pids", os.getpid())
+    _note(made, position)
+    _wait(marker)
+    return text, os.getpid()
+
+
 def _steered(name):
     """``(how, marker, sign)`` of the check ``name`` from ``STEER``, its process noted."""
     found = json.loads(os.environ.get(STEER) or "{}")
@@ -129,6 +144,10 @@ def reconcile(root, row):
     (named as the freeze names it)."""
     how, marker, sign = _steered(freeze._name(row))
     _before(how, marker)
+    if not _in_worker():
+        edits = json.loads(os.environ.get(STEER) or "{}").get("edits") or {}
+        for source, target in edits.get(freeze._name(row)) or ():
+            shutil.copyfile(source, target)
     try:
         return REAL_RECONCILE(root, row)
     except freeze.FreezeError as error:

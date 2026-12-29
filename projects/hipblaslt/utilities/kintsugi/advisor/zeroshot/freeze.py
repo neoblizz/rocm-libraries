@@ -173,8 +173,10 @@ def _reconciling(root, result):
     parsed whole by one process, so its entry still describes the bytes its hashes are of
     (the audits of its helpers are checked there and, as ever, hashed by the freeze after
     the rows), and a row that does not agree is reconciled again here, which raises the
-    refusal. FreezeError for the first row left unreconciled by a process that died or
-    could not start, or by a budget without a slot to give."""
+    refusal; a row that agrees here after it did not there is refused as it was there. The
+    freeze then seals no file of such a row that is not, hashed again, the bytes its
+    process hashed (``_unchanged``). FreezeError for the first row left unreconciled by a
+    process that died or could not start, or by a budget without a slot to give."""
     coverage = sys.modules.get(f"{__package__}.coverage")
     if getattr(coverage, "ahead", None) is None:  # not imported: nothing can be stated
         return _reconcile
@@ -199,6 +201,25 @@ def _reconciling(root, result):
             raise FreezeError(f"{_name(row)}: not checked: {died.why}") from None
 
     return reconcile
+
+
+def _unchanged(root, records, every):
+    """FreezeError unless each file of the rows ``every``, reconciled ahead of the loop in
+    check processes, is still, hashed now, the bytes it was hashed as then: what is sealed
+    was not read at another time than the freeze reads it. ``records``: the worker records
+    and audits as just hashed."""
+    for item in every:
+        for name, digest in (
+            (item["file"], item["sha256"]),
+            (item["record"], item["record_sha256"]),
+            (item["audit"], item["audit_sha256"]),
+        ):
+            try:
+                now = records[name] if name in records else _sha(root / name)
+            except OSError as error:
+                raise FreezeError(f"{name}: unreadable after it was reconciled: {error}") from None
+            if now != digest:
+                raise FreezeError(f"{name}: not the bytes that were reconciled")
 
 
 def _as_written(written, sealing):
@@ -258,6 +279,8 @@ def freeze(out_dir, result, job_sha256=None):
         records = {name: _sha(root / name) for name in _record_names(root)}
     except ValueError as error:
         raise FreezeError(str(error)) from None
+    if reconcile is not _reconcile:
+        _unchanged(root, records, every)
     for item in every:  # as hashed from the bytes that were parsed
         records[item["record"]] = item["record_sha256"]
         records[item["audit"]] = item["audit_sha256"]
