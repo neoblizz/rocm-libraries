@@ -83,7 +83,7 @@ python3 -m kintsugi.advisor.zeroshot.coverage --arch ARCH --variants --output pr
 ```
 
 Exit 0 means complete, 1 incomplete, 2 no verdict (cannot enumerate, broken toolchain). Resolve every
-gap, inconclusive and error by fixing the scorer profile, widening the search or fixing TensileLite.
+type that is not buildable, undetermined or a check error by fixing the scorer profile, widening the search or fixing TensileLite.
 **Never exclude a type by hand.**
 
 ---

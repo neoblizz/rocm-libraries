@@ -34,7 +34,7 @@ The documents and the tools use these names. Each is defined again where it is f
 | zero-shot build | A CPU-only library build without GPU tuning. TensileLite generates candidate kernels. Kintsugi uses Origami latency for MI kernels and the advisor's roofline model for MAC kernels. The build runs no GPU kernel and reads no existing logic file or built library |
 | file-read audit | A record of the file accesses visible to the Python read guard, including the reads it refused. The server, driver CLI and workers keep these records. Native accesses and some descriptor-relative opens require separate trace review (§6) |
 | problem type | A GEMM problem type as TensileLite defines it. A library is built per data types, written input->output/compute as in `f16->f16/f32` (the records' `type`), and per transposes of A and B, written `NN`, `NT`, `TN`, `TT`, with `C` for a conjugate transpose (the records' `layout`) |
-| supported | A problem type and layout for which the applicable CPU probes in §3.1 pass. For an MX case, every CPU stage must pass, including scoring, loading and the artifact check. The recorded verdicts are `served` (supported), `gap`, `inconclusive`, `excluded` and `error` |
+| supported | A problem type and layout for which the applicable CPU probes in §3.1 pass. For an MX case, every CPU stage must pass, including scoring, loading and the artifact check. The recorded verdicts, and the words this document uses for them, are `served` (supported), `gap` (not buildable: a kernel assembles, but no library can be built from it), `inconclusive` (undetermined: no kernel assembled and nothing explains why), `excluded` (not supported: TensileLite refuses the problem type, or TensileLite or the target has no instruction for it) and `error` (check error: a tool failed) |
 | MI kernel, MAC kernel | An MI kernel uses the architecture's matrix instructions. A MAC kernel uses vector multiply-accumulate instructions |
 | searched parameters | The TensileLite solution parameters the search varies (a tuning YAML calls them fork parameters). The values one kernel has for them are its parameter set |
 | starting kernels | The kernels the search starts from, enumerated from TensileLite's parameter registry |
@@ -46,7 +46,7 @@ The documents and the tools use these names. Each is defined again where it is f
 | worst-case search | A heuristic search for sizes with high dispatched throughput loss. If another round runs, it receives failing sizes from the search, including sizes above the limit, sizes no shortlisted kernel admits and sizes for which no admitted kernel has a finite model score |
 | selection check | A per-library check based on model forecasts. The loop must stop on a passing round, covering training, unseen sizes and the worst-case search, and the final test must pass. Missing coverage or scores, unresolved launches, loader withdrawals and failures of the size-domain floor checks can also cause failure (§§3.3–3.4 and 3.10) |
 | required settings | Settings supplied by the server or requested for a build. Required kernel parameters are pinned during synthesis. Required epilogue features are attached after selection (§6.1) |
-| problem-type coverage check | Checks that the built libraries cover the required problem types, layouts, forms and MX cases in scope and that their files match the required problem types. Gaps, inconclusive results and probe errors in scope also fail the check (§3.1) |
+| problem-type coverage check | Checks that the built libraries cover the required problem types, layouts, forms and MX cases in scope and that their files match the required problem types. A problem type in scope that is not buildable or undetermined, or whose probe ended in an error, also fails the check (§3.1) |
 | build checks, verdict | The job record reports whether the build checks passed, a check failed after libraries were written, or the job failed. The checks cover the batch outcome, library loading and selection, search settings, scoped coverage, file-read audits, session read guard, required settings and build record. The final job verdict additionally requires the freeze to verify under the issued digest (§1.4) |
 | build record | What built a job: the commit, the source and tool hashes and the settings (`provenance` in the job record) |
 | freeze | The final build step records the SHA-256 digests of the build artifacts listed in §3.11, writes the digest of `freeze.json` to `FROZEN` and makes the sealed files and library directories read-only |
@@ -235,22 +235,23 @@ hand.
 2. **fp8 encoding.** The ROCm compiler preprocesses `<hip/hip_fp8.h>` for `--offload-arch`, and the probe
    reads `HIP_FP8_TYPE_OCP/FNUZ`. gfx1201 and gfx950 are OCP; gfx942 is FNUZ.
 3. **Instruction family.** fp6, bf6 and fp4 need asmCaps `HasMFMA_f8f6f4` or `HasWMMA_f8f6f4`.
-4. **TensileLite `ProblemType` refusal** (`oracle.ProblemRefused`): excluded, with TensileLite's words.
+4. **TensileLite `ProblemType` refusal** (`oracle.ProblemRefused`): not supported (`excluded`), with TensileLite's words.
 5. **Legal-kernel search.** For each matrix instruction TensileLite lists for the types (`mi_shapes`), the
    search tries a 6-point grid: wave tile 1/2/4 × DepthU `max(32, K)` or twice that, wave group 2×2,
    PGR 2. Legal points are **assembled**. f32, f64 and complex also try up to 96 MAC starting kernels.
 6. **If a kernel assembles:**
-   - `served` if `choose_mode` finds an instruction Origami models (Origami-scoreable);
-   - `served` if a MAC kernel assembles (MAC, not Origami-scoreable);
-   - otherwise `gap`.
+   - supported (`served`) if `choose_mode` finds an instruction Origami models (Origami-scoreable);
+   - supported (`served`) if a MAC kernel assembles (MAC, not Origami-scoreable);
+   - otherwise not buildable (`gap`).
 7. **If nothing assembles:** each refusal is classed as `tensilelite` (its MI table refuses), `isa` (the
    assembler rejects the instruction) or `inconclusive`.
-   - An inconclusive instruction is re-tested by assembling TensileLite's **bare mnemonic**. "too few
+   - An instruction whose refusal is `inconclusive` is re-tested by assembling TensileLite's **bare mnemonic**. "too few
      operands" means the ISA has it; "invalid instruction" means it does not.
-   - The type is `excluded` only if **every** refusal is a capability fact. Otherwise it is `inconclusive`.
+   - The type is not supported (`excluded`) only if **every** refusal is a capability fact. Otherwise it is
+     undetermined (`inconclusive`).
 8. **Tool failures are never verdicts.**
    - `Oracle.assembles` raises `ToolError` when the assembler fails without a clang diagnostic. The probe
-     reports `error`.
+     reports a check error (`error`).
    - `preflight` first derives **and assembles** an fp32 MAC kernel. A broken assembler stops the run with
      `CoverageError` (CLI exit 2). Before this, a `/bin/false` launcher produced "132 excluded … PASS".
 
@@ -450,7 +451,7 @@ set. A search that ends on anything else, or at the derivation limit, stays open
 *Plain 4- and 6-bit inputs.* hipBLASLt accepts them: no validator ties a 4- or 6-bit input to a block
 scale mode (the type map names the types, the scale-mode switch leaves the MX block 0, and the only use
 of the narrow-type predicate checks batch offsets; a test pins this). So these labels are probed like any
-other and get a root cause instead of "inconclusive". On gfx950 a plain fp8×fp4 kernel assembles; a plain
+other and get a root cause instead of "undetermined". On gfx950 a plain fp8×fp4 kernel assembles; a plain
 fp4×fp4 one assembles through the subtile path (the regular path writes `v_mfma_f32_16x16x128_f4`, which
 the assembler rejects); a plain 6-bit one has no local read in the kernel writer. `coverage.probe` takes
 these verdicts from `mx.base_probe`.
@@ -458,7 +459,7 @@ these verdicts from `mx.base_probe`.
 *Scoring evidence.* A latency alone does not show that the scorer scored the MX kernel. An MX case
 passes scoring only when the scorer build reports the case's block sizes among the inputs it hands the
 model (`scoring.capability(arch, problem_type)["mx"]["ranking_inputs"]`). A build without that report, or
-one whose inputs carry other blocks, leaves the case a gap, and the stage keeps the latency `rank_latency`
+one whose inputs carry other blocks, leaves the case not buildable, and the stage keeps the latency `rank_latency`
 returns with and without the blocks. The report's `read_by_the_score` (whether the latency changes with
 each block) and `not_modelled` entries are kept in the stage evidence: a block the ranking is given
 and the model does not cost is reported there, not hidden. The verdict changes by itself when the
@@ -509,13 +510,13 @@ python3 -m kintsugi.advisor.zeroshot.mx --api-tables HIPBLASLT_DIR
 `--case` prints one case's full verdict, attempts included. `--api-tables` prints the content of
 `mx_api.json` from a hipBLASLt source tree. The matrix is cached per label under the coverage cache; more
 than two unprobed labels are probed in spawned processes (`KINTSUGI_MX_WORKERS`, else a third of the
-CPUs). Exit codes: 0 no failing case, 1 a gap, inconclusive or error, 2 the probe cannot run or an
+CPUs). Exit codes: 0 no failing case, 1 a case that is not buildable, undetermined or a check error, 2 the probe cannot run or an
 argument names no type or case.
 
 *Results* (CPU; counts are cases). "Before": a scorer build without `scoring.capability`, 4- and
 6-bit operand types or a gfx1250 profile. "After": the scorer of this tree.
 
-| Arch | Refused by the API | Excluded with evidence | Served before → after | Gap before → after | Inconclusive | Probe time on 8 processes |
+| Arch | Refused by the API | Not supported, with evidence | Supported before → after | Not buildable before → after | Undetermined | Probe time on 8 processes |
 |---|---:|---:|---:|---:|---:|---|
 | gfx950 | 158,880 | 19,464 | 0 → 207 | 207 → 0 | 9 | about 1 min |
 | gfx1250 | 158,880 | 16,018 | 0 → 2,016 | 3,626 → 1,610 | 36 | about 8 min |
@@ -523,14 +524,14 @@ argument names no type or case.
 
 - **API.** Of the 158,880 refused requests, 44,800 carry scales of two different modes, 78,120 swizzle
   an operand whose operation does not allow it, and 35,960 break the 6-bit tile and 128×4 coupling.
-- **gfx950.** Every case whose kernel assembles is served: all 207 were gaps at the scoring stage.
+- **gfx950.** Every case whose kernel assembles is supported: all 207 were not buildable at the scoring stage.
   - 80 are the 20 pure 8-bit types in TN with pre-swizzled E8/32 scales on both operands, in column or
     swizzled storage per operand. The old build ranked them but did not show that it took the blocks;
     the scorer now reports the block sizes among its ranking inputs.
   - 127 are 4-bit cases: 56 with pre-swizzled E8/32 scales (fp4×fp4 in every layout, fp8×fp4 pairs in
     TN) and 71 unscaled, swizzled storage included (through the subtile writer). The old binding
     refused to rank them; the scorer now has the 4-bit operand type.
-  - 9 cases are inconclusive: unscaled fp8×fp6 and fp8×fp4 with a swizzled A, where the main writer's
+  - 9 cases are undetermined: unscaled fp8×fp6 and fp8×fp4 with a swizzled A, where the main writer's
     own width requirement leads to "LocalReadVectorWidth results in attempting to read LDS larger than
     b192".
   - The exclusions: 10,816 by a generator rule (packed scale modes, layouts other than TN for 8-bit
@@ -539,18 +540,18 @@ argument names no type or case.
     128×4 format (custom kernels only).
 - **gfx1250.** The generator derives packed-scale kernels (`InMemorySwizzle`, loaded with the TDM) for
   every scale type and block the validator allows, a scale on one operand included, and unscaled 4- and
-  6-bit kernels. Before, all 3,626 were gaps because the scorer build had no profile of the
+  6-bit kernels. Before, all 3,626 were not buildable because the scorer build had no profile of the
   architecture.
-  - 2,016 are served: 1,200 with a scale on one operand, 664 with scales on both and 152 unscaled, for
+  - 2,016 are supported: 1,200 with a scale on one operand, 664 with scales on both and 152 unscaled, for
     the 8-bit OCP pairs, fp4 with itself and with an 8-bit type, fp6×fp6 and fp6×bf6.
-  - 800 are gaps at the scoring stage: Origami's table of the architecture lists no matrix instruction
+  - 800 are not buildable at the scoring stage: Origami's table of the architecture lists no matrix instruction
     for a bf6 operand A (bf6, bf6×fp6, bf6×fp8, bf6×bf8, bf6×fp4) or for the mixed FNUZ pairs
     (`rank_latency` answers `mi_known: false`).
-  - 1,080 are gaps at the loader stage, 270 of them among the 800 above: for every pair of a 6-bit
+  - 1,080 are not buildable at the loader stage, 270 of them among the 800 above: for every pair of a 6-bit
     input with a 4- or 8-bit one TensileLite's loader invalidates the kernel its generator derived. A
     defect of TensileLite; Kintsugi reports both verdicts and builds nothing from them.
-  - Pre-swizzled modes are excluded ("HostPreSwizzle is only implemented on the gfx950 host
-    pipeline"). 36 cases are inconclusive: 30 FNUZ fp8 cases with packed scales in TN (the TDM writer
+  - Pre-swizzled modes are not supported ("HostPreSwizzle is only implemented on the gfx950 host
+    pipeline"). 36 cases are undetermined: 30 FNUZ fp8 cases with packed scales in TN (the TDM writer
     lacks a component, and the subtile writer ends on "Number of SGPRS ... overflowed max SGPRS") and 6
     unscaled fp4×6-bit cases with a swizzled A ("requires LocalReadVectorWidthA/B to read the same
     bytes").
@@ -597,7 +598,7 @@ argument names no type or case.
 - `build_all` writes `all_types` and `types` to `scope.json` before synthesis and refuses an empty
   scope. For MCP jobs the scope also records `constraints`, and `mx_cases` when the request restricts the
   MX cases (§8.2). The job record includes the scope.
-- `required` = the served (type, layout) pairs in scope.
+- `required` = the supported (type, layout) pairs in scope.
 - A library counts as covered only if `artifact_problem` accepts its logic file. The file must:
   - exist under `out_dir` and not be shared with another library;
   - have a header with `ArchitectureName` = arch;
@@ -610,7 +611,7 @@ argument names no type or case.
   the same header check under the case's label (`mx.form_label`: the type with the case's MX and
   swizzle fields), and every solution's `MXScaleFormat` (see below).
 - `passes` is false on any of:
-  - a gap, inconclusive or error in scope, MX cases included, except the cases `scope.mx_cases`
+  - a (type, layout) in scope that is not buildable, undetermined or a check error, MX cases included, except the cases `scope.mx_cases`
     excludes;
   - a recorded `scope.mx_cases` that does not fit the matrix it was checked with (`mx.scope_cases`): an id
     that is no MX case of the scope, an id in both lists, or a supported case in neither;
@@ -650,11 +651,11 @@ solutions, check file digests or look at throughput loss.
 
 **Completeness.** `passes` judges the job's own scope. `architecture_complete` is true only if
 
-- no (type, layout) of the whole matrix is a gap, inconclusive or an error;
-- no MX case is a gap, inconclusive or an error (`mx`);
+- no (type, layout) of the whole matrix is not buildable, undetermined or a check error;
+- no MX case is not buildable, undetermined or a check error (`mx`);
 - the job's scope does not restrict its MX cases (`scope.mx_cases`);
 - the forms were probed (without `variants` the report says `forms not probed`);
-- the rows hold a verdict, with a reason, for every expected form (`axes.forms` of each served
+- the rows hold a verdict, with a reason, for every expected form (`axes.forms` of each supported
   layout): `variants.missing` and `variants.unreasoned` list what they lack;
 - no form is `unresolved` (`variants.unresolved`); and
 - every `scoped` form has an accepted library, of its type and layout, that admits it under its keys'
@@ -719,29 +720,29 @@ Exit codes: 0 complete, 1 incomplete, 2 cannot enumerate or malformed job. The e
 
 **Coverage at `0600323`** (CPU, generator plus assembler). Counts are per **label** (132 labels, 538
 (label, layout) pairs). A label's aggregate status is its most severe layout, while `served` means at
-least one layout is served:
+least one layout is supported:
 
-| Arch | Served | Gap | Inconclusive | Excluded | Error | Required (type, layout) | Probe |
+| Arch | Supported | Not buildable | Undetermined | Not supported | Check error | Required (type, layout) | Probe |
 |---|---:|---:|---:|---:|---:|---:|---|
 | gfx1201 | 32 | 0 | 0 | 100 | 0 | 138 = 30 × 4 + 2 complex × 9 | PASS |
-| gfx942 | 36 | 1 | 0 | 95 | 0 | 154 | FAIL (gap: `f32->f32/xf32`) |
-| gfx950 | 37 | 3 | 41 | 51 | 0 | 158 | FAIL (fp4×f8 gaps; 41 fp6/bf6 mixes inconclusive: the MFMA exists but TensileLite `LocalRead` codegen fails). At pair level: 21 gap pairs across 6 labels, 155 inconclusive pairs |
+| gfx942 | 36 | 1 | 0 | 95 | 0 | 154 | FAIL (not buildable: `f32->f32/xf32`) |
+| gfx950 | 37 | 3 | 41 | 51 | 0 | 158 | FAIL (fp4×f8 not buildable; 41 fp6/bf6 mixes undetermined: the MFMA exists but TensileLite `LocalRead` codegen fails). At pair level: 21 pairs not buildable across 6 labels, 155 pairs undetermined |
 
 **Recomputed after the architecture-profile change** (CPU, same probe):
 
-| Arch | Served | Gap | Inconclusive | Excluded | Required | Probe | Cause of what still fails |
+| Arch | Supported | Not buildable | Undetermined | Not supported | Required | Probe | Cause of what still fails |
 |---|---:|---:|---:|---:|---:|---|---|
-| gfx942 | 37 | 0 | 0 | 95 | 158 | PASS | The TF32 gap was Origami's hardware table: it keyed `v_mfma_f32_16x16x8_xf32` as 16×16×32, a shape no kernel has, so `choose_mode` took a shape that does not assemble. With the key corrected TF32 is served (16×16×8) |
-| gfx950 | 37 | 3 | 41 | 51 | 158 | FAIL | Not a profile or policy cause. The 21 gap pairs (fp4×f8 and f8×fp4, 6 labels) need 4-bit scorer inputs (the MX scorer change). The 155 inconclusive pairs (every label with a 6-bit input, and fp4×f8 in NT) fail in TensileLite itself: `MatrixInstN 16 % GlobalReadVectorWidthB 32 must be 0` (70), `LocalRead` codegen finds no memory instruction for a 6-bit width (82), the assembler rejects `v_perm_b32` (3) |
+| gfx942 | 37 | 0 | 0 | 95 | 158 | PASS | TF32 was not buildable because of Origami's hardware table: it keyed `v_mfma_f32_16x16x8_xf32` as 16×16×32, a shape no kernel has, so `choose_mode` took a shape that does not assemble. With the key corrected TF32 is supported (16×16×8) |
+| gfx950 | 37 | 3 | 41 | 51 | 158 | FAIL | Not a profile or policy cause. The 21 pairs that are not buildable (fp4×f8 and f8×fp4, 6 labels) need 4-bit scorer inputs (the MX scorer change). The 155 undetermined pairs (every label with a 6-bit input, and fp4×f8 in NT) fail in TensileLite itself: `MatrixInstN 16 % GlobalReadVectorWidthB 32 must be 0` (70), `LocalRead` codegen finds no memory instruction for a 6-bit width (82), the assembler rejects `v_perm_b32` (3) |
 
-A gap now names its cause: the shape `choose_mode` took, or what Origami's profile answered for each
+A type that is not buildable now names its cause: the shape `choose_mode` took, or what Origami's profile answered for each
 shape TensileLite derives.
 
-**With the MX scorer inputs and the staged MX verdicts** (gfx950): 47 served, 0 gaps, 0 inconclusive,
-85 excluded, 195 required pairs. The probe still fails, on the 9 inconclusive MX cases above. The 72
+**With the MX scorer inputs and the staged MX verdicts** (gfx950): 47 supported, 0 not buildable, 0 undetermined,
+85 not supported, 195 required pairs. The probe still fails, on the 9 undetermined MX cases above. The 72
 labels with a 4- or 6-bit input take their verdicts from `mx.base_probe`, so each has a root cause:
-10 are served (fp4×fp4, fp4×fp8 and fp8×fp4: 16×16×128, scored with the 4-bit or 8-bit instruction
-type of operand A; plain fp4×fp4 through the subtile writer) and 62 are excluded (38 by a
+10 are supported (fp4×fp4, fp4×fp8 and fp8×fp4: 16×16×128, scored with the 4-bit or 8-bit instruction
+type of operand A; plain fp4×fp4 through the subtile writer) and 62 are not supported (38 by a
 kernel-writer limit for 6-bit operands, 24 because the MFMA tables list no instruction for the input
 pair). hipBLASLt accepts a plain 4- or 6-bit GEMM ("Plain 4- and 6-bit inputs" above). gfx1201 and
 gfx942 are unchanged.
@@ -751,7 +752,7 @@ gfx942 are unchanged.
 writes the counts per status and class (`variants.counts`, `variants.classes`). Findings on gfx1201,
 gfx942, gfx950 and, for single forms, gfx1250:
 
-- `OutputAmaxD` and grouped GEMM assemble for every served (type, layout) on the first three.
+- `OutputAmaxD` and grouped GEMM assemble for every supported (type, layout) on the first three.
 - Swizzled inputs assemble on gfx942 and gfx950 for fp32, fp16, bf16 and others in TN and TT; on
   gfx1201 only a swizzled A in TT does, and TN stops in TensileLite's kernel writer. On gfx1250 a
   pair of swizzled fp8 operands assembles in TN with `TDMInst=3`, not with `DirectToVgpr`.
@@ -765,7 +766,7 @@ gfx942, gfx950 and, for single forms, gfx1250:
   a math domain error): generator defects, recorded in its words.
 
 The coverage probe needs a working scorer: with an unavailable scorer, even legal MAC candidates
-become gaps, and the chosen MI probe must assemble.
+become not buildable, and the chosen MI probe must assemble.
 
 gfx1201 exclusions:
 
@@ -2558,11 +2559,11 @@ agree in the stages, their order, their facts and their counters, and differ in 
 6. **Encode model blind spots as runtime predicates** (read width, MAC size predicates).
 7. **Unseen and routing sizes never enter the kernel-choice objective.** They still influence the run:
    the routing sample picks the MAC route, and the unseen sizes decide stopping (§3.4).
-8. **Capability rule for inconclusive searches.** "Exhausted search = excluded" was rejected as a false
+8. **Capability rule for undetermined searches.** "Exhausted search = not supported" was rejected as a false
    exclusion, and "exhausted = fail" as too strict. Assembling the bare mnemonic separates "instruction
    missing" from "search failed".
 9. **MAC fallback after an unusable MFMA.** On gfx942, f64 and complex have a legal MFMA that Origami does
-   not model, so they are served by MAC instead of being reported as gaps.
+   not model, so they are supported through MAC kernels instead of being reported as not buildable.
 10. **A request's MX fields restrict the MX cases and never replace the base libraries.** `mx` means
     “has an MX block”. The restriction is recorded in the scope because the coverage check is replayed from the
     job record. A job that states no MX field keeps every MX case in its coverage check, and a restricted job
@@ -2664,7 +2665,7 @@ and `UseScaleCD`; `"shipped"` means all of them.
   attached header only if the job requested the pattern and the target's evidence sets exactly that
   value for the library's types.
 
-**Evidence so far (CPU only).** `StreamK=3` is legal for every served gfx1201 type tried. The gfx1201
+**Evidence so far (CPU only).** `StreamK=3` is legal for every supported gfx1201 type tried. The gfx1201
 Origami evidence turns on activation, bias [S,H] and the alpha vector for HHS; activation, bias [S,B] and
 the alpha vector for BBS; every pattern for the 8-bit float types; activation and the alpha vector, but no
 bias, for I8. No GPU build or verify has used these settings, and the 50-library fp16 regression was not
@@ -2918,7 +2919,7 @@ target computes (`coverage.fp8_encodings`).
 | **Required settings** | The server merges `always_on` with `--always-on` (§6.1). Only a server that reads no existing logic accepts these settings. |
 | **Job control** | `wait_seconds` (0–600, default 50 on start and 0 when polling), `output_dir` and a progress token. |
 
-For example, `all_types=true, d_type=bf16, compute_type=fp32` selects every served label with
+For example, `all_types=true, d_type=bf16, compute_type=fp32` selects every supported label with
 BF16 output and an FP32 accumulator. The driver receives those labels explicitly, writes
 `scope.all_types=false` and checks the subset. `kintsugi_type_coverage` uses the same scope when
 given the job ID. Only an unrestricted all-types build uses the coverage check of the architecture.
@@ -3137,7 +3138,7 @@ synchronously, which takes minutes on gfx1201.
   free block extent and scale layout have no cost in Origami.
 - **MX libraries are generated and checked on the CPU only.** No MX library has been built into a device
   library or launched: every case's launch stage is `not_run` (§3.1).
-  - Scoring evidence is that the scorer is given the blocks, not that it costs them: every served MX
+  - Scoring evidence is that the scorer is given the blocks, not that it costs them: every supported MX
     case carries `read_by_the_score: false` for its blocks (the bullet above).
   - The libraries of §3.1 were synthesized with a reduced search. None has been built at the default
     settings. The reduced search leaves no sampled size uncovered and misses its throughput-loss limits.
@@ -3148,14 +3149,14 @@ synchronously, which takes minutes on gfx1201.
   - On gfx1250, 800 cases wait for an Origami instruction entry (bf6 as operand A, mixed FNUZ pairs),
     and TensileLite's loader invalidates 1,080 kernels its generator derived (pairs of a 6-bit input
     with an 8- or 4-bit one). Kintsugi reports both verdicts and builds nothing from them.
-  - 6-bit MX on gfx950 exists only as handwritten kernels (the 128×4 format): excluded, not generated.
+  - 6-bit MX on gfx950 exists only as handwritten kernels (the 128×4 format): not supported, not generated.
   - The post-freeze tools (evaluation sizes, evaluation plan, acceptance check) index `libraries` by
     (type, layout) and do not cover `mx_libraries` yet; the freeze does seal them.
   - The sampled sizes of an MX library lie on its lattice (K in steps of the MX block), so its
     selection check says nothing about a K the kernels refuse.
   - The kernel search stops at the first kernel that assembles, even when the loader then refuses
     it, and is bounded (seven probe kernels and 24 derivations each, per instruction, scale format
-    and kernel writer): 9 gfx950 and 36 gfx1250 cases stay inconclusive.
+    and kernel writer): 9 gfx950 and 36 gfx1250 cases stay undetermined.
 - **No existing logic** is enforced by a Python audit hook. Native code is checked only by an external strace
   (reviewed by `attest`, which the operator must run), and there is no sandbox. `chmod a-w` is not
   tamper-proof: the owner can undo it, and the hashes are what verify.
@@ -3216,7 +3217,7 @@ synchronously, which takes minutes on gfx1201.
   - The search is bounded (6 points per instruction, 96 MAC starting kernels).
   - gfx950 fails the probe today (narrow-input types, §3.1); gfx942 passes.
 - **Baselines.** The full GPU evaluation against shipped hipBLASLt used the old base tree `2ddf46d`. The product-set evaluation compared against
-  develop `67fd6617fcc` only for FP32/FP16/BF16, with an inferred method. No evaluation covers all served
+  develop `67fd6617fcc` only for FP32/FP16/BF16, with an inferred method. No evaluation covers all supported
   types against a current baseline.
 - **Acceptance check verdict: not yet.** The blockers are:
   - fp32 performance;

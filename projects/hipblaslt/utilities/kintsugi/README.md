@@ -587,7 +587,8 @@ and no other.
 The problem types are enumerated, not chosen: every entry of TensileLite's typed-GEMM table is
 probed on the architecture with every transpose of A and B (the records' `layout`: `NN`, `NT`,
 `TN`, `TT`, and `C` for a conjugate transpose). Each pair of data types and layout gets a status:
-`served` (supported: the CPU probes pass), `gap`, `inconclusive`, `excluded` or `error`. A library is built for every supported one.
+`served` (supported: the CPU probes pass), `gap` (not buildable), `inconclusive` (undetermined),
+`excluded` (not supported) or `error` (check error). A library is built for every supported one.
 With `variants`, a build also makes the forms it is asked for: what a request can carry on top of
 the data types, such as scaled or converted inputs. The build checks what it built against that
 table, gives a verdict (`checks_passed`, `checks_failed` or `failed`, which the job state follows)
