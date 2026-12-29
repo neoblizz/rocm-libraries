@@ -179,7 +179,7 @@ def test_chromium_choosing_a_move_bends_the_lit_path(pages):
         accepted = next(i for i, move in enumerate(moves) if move["style"] == "accepted")
         call(page, f"chooseMove({accepted})")
         bend = call(page, "bend()")
-        assert bend["mode"] == "fixed" and bend["result"] == "8e805e21f2d0c925c4821d4e43113b6d"
+        assert bend["mode"] == "fixed" and bend["result"] == "daacd5c4cc151c3836dbf94a3081f491"
         # No kernel of the file binds NumLoadsCoalescedA = 2: the lit cell is marked instead.
         assert bend["cells"] == [
             {
@@ -192,7 +192,7 @@ def test_chromium_choosing_a_move_bends_the_lit_path(pages):
         ]
         witness = page.locator("#witness").inner_text()
         assert (
-            "NumLoadsCoalescedA 1 → 2" in witness and "8e805e21f2d0c925c4821d4e43113b6d" in witness
+            "NumLoadsCoalescedA 1 → 2" in witness and "daacd5c4cc151c3836dbf94a3081f491" in witness
         )
         # A released move draws its companions too, from the oracle's own closure.
         released = next(
@@ -361,7 +361,7 @@ def test_chromium_explains_a_refusal_by_its_recorded_call_site(pages):
         why = page.locator("#rules").inner_text()
         assert why.startswith("Why refused: PrefetchGlobalRead = 3")
         assert "recorded reject() call site" in why and "a hint" not in why
-        assert "SolutionStructs/Solution.py:8799 depthUIteration" in why
+        assert "SolutionStructs/Solution.py:8804 depthUIteration" in why
         # No rule recorded and none invented.
         empty = next(i for i, move in enumerate(moves) if move["style"] == "indeterminate")
         call(page, f"chooseMove({empty})")
