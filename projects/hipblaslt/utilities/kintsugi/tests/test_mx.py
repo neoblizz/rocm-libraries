@@ -470,6 +470,7 @@ def test_gfx950_preswizzled_e8_32_fp8_is_served_only_with_scoring_evidence(
     found, stage = stages("gfx950", wanted)
     assert found["status"] == "served" and found["stage"] is None, found["reason"]
     assert all(stage[name]["status"] == "pass" for name in mx.STAGES[:-1])
+    assert stage["generation"]["kernel"] == kernel  # probed anew: the same kernel
     assert stage["scoring"]["capability"]["mx"]["ranking_inputs"]["b_mx_block_size"] == 32
     assert mx.plan("gfx950", wanted)["case"] == mx.case_id(wanted)
     # The served verdict itself holds the launch stage of its case, not run on the CPU.
@@ -623,26 +624,25 @@ FORMS = [
     ("gfx1250", case(FP4, "TN", "VEC32_UE4M3_EXT", "VEC32_UE4M3_EXT")),
     ("gfx1250", case(F8, "TN", PACKED, None)),
 ]
-FORMS_TEST = "test_every_form_the_generator_supports_loads_and_passes_the_gate"
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="session")
 def form_libraries(request, tmp_path_factory):
     """``build(arch, wanted)``: the verdict of a form, its plan, and the directory and pending
     synthesis of its library (None without a plan).
 
     One reduced synthesis takes minutes, so the forms of an architecture that this run
     selected are probed and their libraries built side by side on first use, each library
-    in a process of its own. The verdict is the form's first one: a probe that failed is
-    not probed again behind the test's back.
+    in a process of its own. The verdict is the form's first one of the session: a probe
+    that failed is not probed again behind the test's back.
     """
     from kintsugi.advisor.zeroshot import synth
 
     selected = dict.fromkeys(
         (item.callspec.params["arch"], item.callspec.params["wanted"])
         for item in request.session.items
-        if getattr(item, "module", None) is request.module
-        and getattr(item, "originalname", None) == FORMS_TEST
+        if getattr(item, "function", None)
+        is test_every_form_the_generator_supports_loads_and_passes_the_gate
     )
     pools, built = [], {}
 
@@ -706,6 +706,7 @@ def test_every_form_the_generator_supports_loads_and_passes_the_gate(
         assert found["status"] == "gap" and found["stage"] == "scoring", found["reason"]
         # The scorer build's limit, not the synthesis path's: that one starts from every form.
         assert "synthesis" not in stage["scoring"]["reason"], found["reason"]
+        assert mx.plan(arch, wanted) is None
         return
     assert found["status"] == "served" and plan["case"] == mx.case_id(wanted)
     assert plan == mx.plan(arch, wanted)
