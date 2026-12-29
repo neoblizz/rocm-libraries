@@ -466,6 +466,10 @@ class Host:
                 f"with the files of {self.files.job}: {error}"
             )
         self.files = _Files(plan["job"])
+        try:
+            self._capacity()
+        except ValueError as error:  # an exact helper count this host's budget cannot hold
+            return str(error)
         if self.local:
             return None
         mixed = bool(plan.get("mixed_cpus") or self.mixed_cpus)
@@ -540,9 +544,11 @@ class Host:
         return self.files.closed.exists()
 
     def _capacity(self):
-        """Libraries this host runs at once: one slot each, with its exact helpers if any."""
-        helpers = self._plan.get("helpers")
-        each = 1 + (helpers if type(helpers) is int else 0)
+        """Libraries this host starts at once: each on the slots ``driver.helper_slots``
+        gives it (its own, and those of an exact helper count)."""
+        from . import driver
+
+        each = driver.helper_slots(self._plan.get("helpers") or 0, self.budget, self.limit)
         return max(1, self.budget.workers(1 << 30, self.limit) // each)
 
     def _pool(self):
@@ -1042,8 +1048,13 @@ class Coordinator:
         once the build was cancelled, and ShardError if the queue failed."""
         from ..jobs import Cancelled
 
+        def submit(arch, label, layout, out_dir, deny, options):
+            return self._submit(arch, label, layout, out_dir, deny, options)
+
+        # A pool's owner says when it has no more to submit; here each host says so to its own.
+        submit.lend = lambda on=True: None
         try:
-            yield self._submit
+            yield submit
         except BaseException:
             self.close("failed")
             raise

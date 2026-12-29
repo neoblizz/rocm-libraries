@@ -22,8 +22,10 @@ import pytest
 from kintsugi.advisor.jobs import Cancelled
 from kintsugi.advisor.zeroshot import attest, budget, coverage, driver, freeze, provenance, shards
 
+from . import budget_wiring_cases as wiring
 from . import parallel_harness as harness
 from . import shard_cases as cases
+from .test_budget_wiring import without_helpers
 
 LABELS = cases.LABELS  # 12 libraries; every "refused" one fails
 LAYOUTS = ("NN", "NT", "TN", "TT")
@@ -819,6 +821,53 @@ def test_the_status_command_says_what_the_shard_files_hold(tmp_path, monkeypatch
     ]
     assert shards.main(["status", "--job", str(tmp_path / "nothing")]) == 1
     assert "shards:" in capsys.readouterr().err
+
+
+# --- helpers on every host ---------------------------------------------------------------------
+
+
+def test_a_host_lends_the_slots_it_has_no_library_for_to_its_libraries(
+    tmp_path, monkeypatch, hosts
+):
+    cases.install(monkeypatch, ("b",))
+    single = harness.build(tmp_path / "single" / "job", 4)
+    reference, none = without_helpers(cases.comparable(single))
+    assert none == {}
+    meet = tmp_path / "meet"
+    meet.mkdir()
+    # Every library waits until eight processes are alive: four libraries, four helpers.
+    monkeypatch.setenv(wiring.STUB, json.dumps({"meet": [str(meet), 8]}))
+    job = tmp_path / "shards" / "job"
+    worker = hosts(job, cpus=8)
+    result = cases.build(job, helpers=driver.SPARE, local=False)
+    assert worker.wait(timeout=120) == 0
+    assert json.loads((job / "shards" / "plan.json").read_text())["helpers"] == driver.SPARE
+    found, rows = without_helpers(cases.comparable(result))
+    assert found == reference
+    # The host took four libraries on eight slots and lent each the slot nothing waited for.
+    assert len(os.listdir(meet)) >= 8 and len(rows) == 4
+    for expected, listed, failed in rows.values():
+        assert 1 <= expected == len(listed) <= driver.SPARE_MOST and failed is None
+        assert [row["exit"] for row in listed] == [0] * expected
+    # The helpers' audits came into the job with their libraries, and are sealed.
+    helpers = sorted(path.name for path in (job / "audit").glob("*.helper-*.json"))
+    assert len(helpers) >= 4 and helpers[0] == "b_NN.helper-1.json"
+    assert all(f"audit/{name}" in result["written"] for name in helpers)
+    assert freeze.verify(job)["status"] == "verified"
+
+
+def test_a_host_too_small_for_the_helpers_of_the_plan_refuses(tmp_path, monkeypatch, hosts):
+    cases.install(monkeypatch, ("b",))
+    monkeypatch.setattr(budget, "_available", lambda: 8)
+    monkeypatch.delenv(budget.LIMIT_VARIABLE, raising=False)
+    monkeypatch.delenv("SLURM_JOB_ID", raising=False)
+    job = tmp_path / "shards" / "job"
+    small = hosts(job, cpus=2)
+    result = cases.build(job, workers=None, helpers=3)  # four slots a library
+    assert small.wait(timeout=120) == 3
+    assert "need 4 slots, and the budget grants 2" in (tmp_path / "host-0.log").read_text()
+    assert result["verdict"]["status"] == "complete"
+    assert [host["local"] for host in result["shards"]["hosts"]] == [True]
 
 
 # --- the build around the queue -----------------------------------------------------------------

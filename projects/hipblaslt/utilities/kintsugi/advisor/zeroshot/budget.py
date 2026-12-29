@@ -8,13 +8,19 @@ is spawned until after it has exited; a build starts a library only when a slot 
 several builds in one server share the CPUs and the memory instead of each sizing a pool of
 its own. The budget changes when work runs, never what it computes: a library's record does
 not depend on the number of slots.
+
+Slots nothing waits for can be lent to running calls (``Gate.submit``'s ``most``, switched on
+with ``Gate.lend``): a library's worker reads how many it holds (``lent``) and runs that many
+helper processes. The accounting stays here: a lent slot is a held slot until its call ends.
 """
 
 from __future__ import annotations
 
 import collections
 import contextlib
+import functools
 import os
+import struct
 import tempfile
 import threading
 from concurrent.futures import CancelledError, Future
@@ -47,7 +53,7 @@ THREAD_VARIABLES = (
     "NUMEXPR_NUM_THREADS",
 )
 
-_WORKER = {"build_checks": None}
+_WORKER = {"build_checks": None, "lent": None}
 
 
 def _positive(value, name):
@@ -124,6 +130,25 @@ def _files():
     if soft == resource.RLIM_INFINITY:
         return None
     return max(1, (soft - RESERVED_FILES) // WORKER_FILES)
+
+
+def raise_file_limit():
+    """Raise this process's soft limit on open descriptors to what a worker on every CPU
+    needs (``_files``), its hard limit at most: under the usual soft limit of 1024 the
+    descriptors cap the budget at 112 slots. For an entry point to call once at start, before
+    the budget is detected; its workers and tools inherit the limit."""
+    if resource is None:
+        return
+    soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+    wanted = RESERVED_FILES + WORKER_FILES * _available()
+    if hard != resource.RLIM_INFINITY:
+        wanted = min(wanted, hard)
+    if soft == resource.RLIM_INFINITY or soft >= wanted:
+        return
+    try:
+        resource.setrlimit(resource.RLIMIT_NOFILE, (wanted, hard))
+    except (OSError, ValueError):  # not allowed here: the descriptors keep capping the budget
+        pass
 
 
 def settings(limit=None, *, environ=None):
@@ -246,10 +271,50 @@ class _BuildChecks:
             fcntl.lockf(descriptor, fcntl.LOCK_UN, 1, held)
 
 
-def start_worker(build_checks=None):
+class _Lent:
+    """The slots a budget lends its running calls, one integer per call, in an unnamed file
+    their worker processes inherit (no guard rule can deny it). The budget's process writes
+    a cell, the call's worker reads it."""
+
+    CELL = struct.calcsize("i")
+
+    def __init__(self, inherited=None):
+        if inherited is not None:
+            self._file = os.fdopen(inherited.detach(), "r+b", buffering=0)
+        elif hasattr(os, "memfd_create"):
+            self._file = os.fdopen(os.memfd_create("kintsugi-lent-slots"), "r+b", buffering=0)
+        else:
+            self._file = tempfile.TemporaryFile(buffering=0)
+
+    def __reduce__(self):
+        from multiprocessing import reduction
+
+        return _Lent, (reduction.DupFd(self._file.fileno()),)
+
+    def write(self, cell, slots):
+        os.pwrite(self._file.fileno(), struct.pack("i", slots), cell * self.CELL)
+
+    def read(self, cell):
+        data = os.pread(self._file.fileno(), self.CELL, cell * self.CELL)
+        return struct.unpack("i", data)[0] if len(data) == self.CELL else 0  # never written
+
+
+def start_worker(build_checks=None, lent=None):
     """Initializer of a budget's worker process (``Budget.pool_options``)."""
     limit_threads()
     _WORKER["build_checks"] = build_checks
+    _WORKER["lent"] = lent
+
+
+def lent():
+    """The slots the budget lends this worker's call now, on top of those it started with:
+    the processes it may run beside its own. 0 in a process no budget started, for a call
+    that takes none (``Gate.submit``) and once the budget is gone."""
+    read = _WORKER["lent"]
+    try:
+        return max(0, read()) if read is not None else 0
+    except (OSError, ValueError):
+        return 0
 
 
 @contextlib.contextmanager
@@ -271,7 +336,19 @@ class _Claim:
         self.limit = limit
         self.held = 0
         self.served = 0  # the budget's grant count when this claim last got slots
-        self.waiting = collections.deque()  # (slots, start, future)
+        self.waiting = collections.deque()  # (slots, start, future, grant)
+        self.spare = 0  # free slots a ``slots`` block takes with its first
+        self.lending = False  # whether its running calls may be lent slots (``Gate.lend``)
+
+
+class _Grant:
+    """The slots of one call of a gate, from the moment it holds them until it frees them."""
+
+    def __init__(self, claim, slots, most):
+        self.claim, self.slots, self.most = claim, slots, most
+        self.lent = 0  # slots lent on top of ``slots``
+        self.cell = None  # where its worker reads ``lent``, while it may be lent any
+        self.held = False
 
 
 class Budget:
@@ -293,6 +370,9 @@ class Budget:
         self._claims = []  # claims with a waiting request
         self._changed = threading.Condition(self._lock)
         self._starter = None  # the thread that starts requests, while any waits
+        self._lent = None  # what the running calls are lent, for their workers to read
+        self._cells = []  # free cells of ``_lent``
+        self._borrowers = []  # grants that may be lent slots, in the order they started
 
     @property
     def record(self):
@@ -312,14 +392,16 @@ class Budget:
         """The most of ``count`` one-slot tasks that run at once, ``limit`` at most."""
         return max(1, min(count, self.cpus, limit or count))
 
-    def pool_options(self):
+    def pool_options(self, lent=None):
         """``ProcessPoolExecutor`` arguments for every pool of this budget's workers: each
-        worker limits its threads and takes the budget's build-check slots."""
+        worker limits its threads and takes the budget's build-check slots. ``lent``: what a
+        gate hands the executor of a call it may lend slots, for the worker's ``lent``."""
         allowed = self.record["build_checks"]
         with self._lock:
             if self._build_checks is None and fcntl is not None:
                 self._build_checks = _BuildChecks(allowed)
-            return {"initializer": start_worker, "initargs": (self._build_checks,)}
+            extra = () if lent is None else (lent,)
+            return {"initializer": start_worker, "initargs": (self._build_checks, *extra)}
 
     def gate(self, pool, limit=None):
         """Calls behind this budget (``Gate``); ``limit`` is the most slots they may hold."""
@@ -333,15 +415,10 @@ class Budget:
         unless another build is waiting.
         """
         claim, granted = _Claim(), threading.Event()
-        total = self.cpus
+        claim.spare = (wanted or self.cpus) - 1  # taken with the first slot, before any is lent
         try:
             self._request(claim, 1, granted.set)
             granted.wait()
-            with self._lock:
-                spare = min((wanted or total) - 1, total - self._used)
-                spare = 0 if self._ready() else max(0, spare)
-                claim.held += spare
-                self._used += spare
             yield claim.held
         finally:
             self._withdraw(claim)
@@ -351,11 +428,12 @@ class Budget:
         """``slots`` cut to what the budget, and the claim's limit, can ever grant."""
         return max(1, min(slots, self.cpus, claim.limit or slots))
 
-    def _request(self, claim, slots, start, future=None):
-        """Call ``start()`` once ``slots`` slots are held for ``claim``."""
+    def _request(self, claim, slots, start, future=None, grant=None):
+        """Call ``start()`` once ``slots`` slots are held for ``claim``; ``grant`` is the
+        record of a gate's call, which frees them with ``_free``."""
         slots = self._fit(claim, slots)
         with self._lock:
-            claim.waiting.append((slots, start, future))
+            claim.waiting.append((slots, start, future, grant))
             if claim not in self._claims:
                 self._claims.append(claim)
         self._grant()
@@ -364,17 +442,65 @@ class Budget:
         with self._lock:
             claim.held -= slots
             self._used -= slots
+            self._lend()
         self._grant()
+
+    def _free(self, grant):
+        """Free every slot ``grant`` holds, its own and the lent ones; once, whoever asks."""
+        with self._lock:
+            if not grant.held:
+                return
+            grant.held = False
+            if grant.cell is not None:
+                self._lent.write(grant.cell, 0)
+                self._cells.append(grant.cell)
+                self._borrowers.remove(grant)
+                grant.cell = None
+            slots, grant.lent = grant.slots + grant.lent, 0
+        self._release(grant.claim, slots)
 
     def _withdraw(self, claim):
         """Drop the requests of ``claim`` that have not started; return their futures."""
         with self._lock:
-            dropped = [future for _, _, future in claim.waiting if future is not None]
+            dropped = [request[2] for request in claim.waiting if request[2] is not None]
             claim.waiting.clear()
             if claim in self._claims:
                 self._claims.remove(claim)
+            self._lend()
         self._grant()
         return dropped
+
+    def _lending(self, claim, on):
+        with self._lock:
+            claim.lending = bool(on)
+            self._lend()
+
+    def _lend(self):
+        """Under the lock: lend each free slot to the running call that holds the fewest
+        (the earliest started of equals), up to its ``most`` and its gate's limit.
+
+        Only calls of a gate that lends and has nothing waiting are lent any, and no slot is
+        lent while a request could take it: queued work comes first. A lent slot comes back
+        when its call ends, so a request that arrives later waits for a call to end.
+        """
+        if not self._borrowers or self._ready():
+            return
+        while self._used < self._record["cpus"]:
+            open_ = [
+                grant
+                for grant in self._borrowers
+                if grant.claim.lending
+                and not grant.claim.waiting
+                and grant.lent < grant.most
+                and (grant.claim.limit is None or grant.claim.held < grant.claim.limit)
+            ]
+            if not open_:
+                return
+            grant = min(open_, key=lambda found: found.slots + found.lent)
+            grant.lent += 1
+            grant.claim.held += 1
+            self._used += 1
+            self._lent.write(grant.cell, grant.lent)
 
     def _idle(self, claim):
         """Wait until ``claim`` holds no slot."""
@@ -398,7 +524,7 @@ class Budget:
         if not ready:
             return None
         claim = min(ready, key=lambda found: (found.held, found.served))
-        slots, start, _ = claim.waiting[0]
+        slots, start, _, grant = claim.waiting[0]
         if self._used + slots > self._record["cpus"]:
             return None
         claim.waiting.popleft()
@@ -408,7 +534,25 @@ class Budget:
         claim.served = self._grants
         claim.held += slots
         self._used += slots
+        if claim.spare and not self._ready():
+            spare = max(0, min(claim.spare, self._record["cpus"] - self._used))
+            claim.held += spare
+            self._used += spare
+        if grant is not None:
+            grant.held = True
+            if grant.most and fcntl is not None:
+                self._borrow(grant)
         return start
+
+    def _borrow(self, grant):
+        """Under the lock: give ``grant`` a cell its worker reads what it is lent from."""
+        if self._lent is None:
+            self._lent = _Lent()
+            self._cells = list(range(self._record["cpus"]))[::-1]  # a live call holds a slot
+        if self._cells:
+            grant.cell = self._cells.pop()
+            self._lent.write(grant.cell, 0)
+            self._borrowers.append(grant)
 
     def _grant(self):
         """Have the starter thread, and whoever waits for a claim, look again."""
@@ -430,6 +574,7 @@ class Budget:
             with self._lock:
                 start = self._next()
                 while start is None:
+                    self._lend()  # nothing can start: the free slots are spare
                     if not self._claims:
                         self._starter = None
                         return
@@ -450,6 +595,9 @@ class Gate:
     when its slots are free and frees them when the call has ended. Leaving the block cancels
     the calls that have not started and, if the gate makes the executors, waits for the
     running ones.
+
+    A call submitted with ``most`` may be lent free slots while it runs, once ``lend`` has
+    said so; they are freed with its own, after its executor has closed.
     """
 
     def __init__(self, budget, pool, limit=None):
@@ -469,10 +617,26 @@ class Gate:
             self._budget._idle(self._claim)
         return False
 
-    def submit(self, function, *args, slots=1):
-        """Run ``function(*args)`` while holding ``slots`` slots."""
+    def lend(self, on=True):
+        """Let the budget lend the running calls of this gate the slots nothing waits for
+        (``submit``'s ``most``), or with ``on`` false stop it lending them more. Turn it on
+        when everything is submitted: a lent slot is not taken back before its call ends, so
+        a call submitted later waits for one to end."""
+        self._budget._lending(self._claim, on)
+
+    def submit(self, function, *args, slots=1, most=0):
+        """Run ``function(*args)`` while holding ``slots`` slots.
+
+        ``most``: the most slots the budget may lend the call on top while it runs (``lend``).
+        The gate must make the executors: that of such a call is made by ``pool(lent)``, and
+        its worker, started with ``Budget.pool_options(lent)``, reads what the call is lent
+        with ``lent()``.
+        """
         budget, claim, future = self._budget, self._claim, Future()
+        if most and not self._own:
+            raise ValueError("only a gate that makes an executor for each call lends it slots")
         slots = budget._fit(claim, slots)
+        grant = _Grant(claim, slots, most)
 
         def report(pool, done):
             try:
@@ -489,7 +653,7 @@ class Gate:
                     else:
                         future.set_exception(error)
                 finally:
-                    budget._release(claim, slots)
+                    budget._free(grant)
 
         def finish(pool, done):
             if self._own:  # an executor cannot be closed from its own callback
@@ -499,11 +663,17 @@ class Gate:
 
         def start():
             if not future.set_running_or_notify_cancel():
-                budget._release(claim, slots)
+                budget._free(grant)
                 return
             pool = None
             try:
-                pool = self._pool().__enter__() if self._own else self._pool
+                if not self._own:
+                    pool = self._pool
+                elif grant.cell is None:
+                    pool = self._pool().__enter__()
+                else:
+                    lent = functools.partial(budget._lent.read, grant.cell)
+                    pool = self._pool(lent).__enter__()
                 inner = pool.submit(function, *args)
             except BaseException as error:  # a broken or closed pool: the caller reads it
                 try:
@@ -511,9 +681,9 @@ class Gate:
                         pool.__exit__(None, None, None)
                 finally:
                     future.set_exception(error)
-                    budget._release(claim, slots)
+                    budget._free(grant)
                 return
             inner.add_done_callback(lambda done: finish(pool, done))
 
-        budget._request(claim, slots, start, future)
+        budget._request(claim, slots, start, future, grant)
         return future

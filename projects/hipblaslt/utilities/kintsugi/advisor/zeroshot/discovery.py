@@ -4,8 +4,9 @@
 """Share one discovery result between simultaneous callers, and probe in worker processes.
 
 ``once`` gives callers that ask for the same result at the same time one computation: the first
-computes, the others wait. ``held`` settles the worker count once probes have to run, and
-``unrefused`` discards an enumeration during which the guard refused a read.
+computes, the others wait. ``held`` settles the worker count once probes have to run
+(``stated`` gives it to the enumerations whose caller names none), and ``unrefused`` discards
+an enumeration during which the guard refused a read.
 ``Probes`` runs ``coverage``'s probes in spawned processes, each probe whole in one process,
 under a library-free guard with the caller's rules. ``matrix_rows`` and ``each`` place results
 by position, never by completion order, so the rows are those of a serial enumeration for any
@@ -89,11 +90,30 @@ def once(kind, memo, key, compute, progress=None, shared=()):
             raise type(flight.error)(*flight.error.args)
 
 
+_STATED = threading.local()  # the worker count of this thread's enumerations that name none
+
+
+@contextlib.contextmanager
+def stated(workers):
+    """Within the block, on this thread: the worker count of every enumeration whose caller
+    names none (``held(None)``). A server states its budget's ``slots`` around a tool call, so
+    that whatever the call has to enumerate draws on the budget."""
+    before = getattr(_STATED, "workers", None)
+    _STATED.workers = workers
+    try:
+        yield
+    finally:
+        _STATED.workers = before
+
+
 @contextlib.contextmanager
 def held(workers):
     """The worker count of one enumeration: ``workers`` itself or, if it is callable, what the
     context manager it returns yields. A budget passes its slot claim this way, so that CPU
-    slots are held only while probes run: a memoized or cached result takes none."""
+    slots are held only while probes run: a memoized or cached result takes none. None is the
+    count ``stated`` around the call, if any."""
+    if workers is None:
+        workers = getattr(_STATED, "workers", None)
     if callable(workers):
         with workers() as count:
             yield count
@@ -140,6 +160,9 @@ class _Refusals(list):
 def _start(rules, journals, setup, args):
     """A probe process's first call: CPU only, the leader of its own process group, guarded
     until it exits with its refusals journalled under ``journals``, then ``setup``."""
+    from . import budget
+
+    budget.limit_threads()  # a probe is one CPU: before any math library is loaded
     os.environ.setdefault("HIP_VISIBLE_DEVICES", "-1")
     if hasattr(os, "setpgid"):
         os.setpgid(0, 0)  # whatever a probe starts joins the group, and is stopped with it

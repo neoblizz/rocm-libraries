@@ -129,7 +129,7 @@ full-architecture claim still needs `scope.all_types=true` and `coverage.scope="
 | `select.py` | `saturate`, `refine`, `minimum_cover`, `online_bound`/`certificate`, `stats`, `meets`, `certificate_verdict` |
 | `mx.py` | MX block scaling and 4-/6-bit inputs: the catalog of cases, one verdict per stage, the kernel rules, the plan a library is built from, the MX artifact gate and a CLI (§3.1) |
 | `driver.py` | Served types, the process pool, guard per worker, audit-gated withdrawal, the coverage gate, the job record |
-| `budget.py` | The CPU slots builds share: detection, start order, thread limits, build-check turns |
+| `budget.py` | The CPU slots builds share: detection, start order, thread limits, build-check turns, and the lending of spare slots to running libraries |
 | `guard.py` | `LibraryFree` PEP 578 audit hook; `audit_trace` for an external strace log |
 | `always_on.py` | Always-on settings: parsing, in-process pins, attachment after selection, and the survey of shipped epilogue patterns (§6.1) |
 | `provenance.py` | What built a job: commit, source, scorer and toolchain hashes, the fixed targets and the search settings |
@@ -237,9 +237,16 @@ hand.
   guard with the session's rules; what its guard checked is counted in the session's audit
   (`child_processes`), and a refused read or a dead process fails the enumeration. Rows are placed by
   table and layout position, so the matrix, the variants and their cache records are the same for any
-  count. The default is 1: every probe in the calling process. The count may be a function that returns
-  a context manager yielding it (`discovery.held`), which is how a CPU budget lends its slots: it is
-  called only when probes have to run, so a memoized or cached matrix claims nothing.
+  count. Without a count every probe runs in the calling process. The count may be a function that
+  returns a context manager yielding it (`discovery.held`), which is how a CPU budget lends its slots: it
+  is called only when probes have to run, so a memoized or cached matrix claims nothing.
+- A build probes on its CPU budget (§3.11): `build_all` passes the budget's `slots`, within its own cap
+  `workers`, for the types, the forms and the MX cases. A `discovery_workers` the caller states is that
+  many processes of the caller's own, as before; the driver CLI states none. The MCP server states
+  its budget's `slots` around every tool call (`discovery.stated`), which every enumeration of that call
+  that names no count then uses, so a call that has to enumerate waits for a slot and probes on the free
+  ones, and a call whose answer is known takes none. Probe and helper processes set one thread for the
+  math libraries before they load them.
 - Failures leave nothing behind, whatever the count. A probe turns a read the library-free guard
   refuses into a verdict, so an enumeration during which the guard refused a read ends in
   `CoverageError` and is neither kept nor cached. A probe process journals each refusal as it happens:
@@ -467,7 +474,8 @@ python3 -m kintsugi.advisor.zeroshot.mx --api-tables HIPBLASLT_DIR
 `--case` prints one case's full verdict, attempts included. `--api-tables` prints the content of
 `mx_api.json` from a hipBLASLt source tree. The matrix is cached per label under the coverage cache; more
 than two unprobed labels are probed in spawned processes (`KINTSUGI_MX_WORKERS`, else a third of the
-CPUs). Exit codes: 0 no failing case, 1 a gap, inconclusive or error, 2 the probe cannot run or an
+CPUs; a build and the MCP server give the count their CPU budget grants, and simultaneous callers share
+one enumeration). Exit codes: 0 no failing case, 1 a gap, inconclusive or error, 2 the probe cannot run or an
 argument names no type or case.
 
 *Results* (CPU; counts are cases). "Before": a scorer build without `scoring.capability`, 4- and
@@ -726,9 +734,25 @@ then runs `processKernelSource` with `KernelWriterAssembly` for each kernel, in 
   derivations (`tests/test_derivation_independence.py`, real generator; skipped without it).
 - `printExit` (`SystemExit`) inside codegen is caught: it once killed an fp64 worker with exit 255.
 
-**Helper processes (optional).** `build_all(helpers=N)` and the driver's `--helpers N` give each library
-N helper processes (`helpers.HelperPool`) that derive candidates and score beside the library's own
-process, so a library runs on N + 1 processes. The default, 0, does everything in the library's process.
+**Helper processes.** A library's worker can run helper processes (`helpers.HelperPool`) that derive
+candidates and score beside it. `build_all(helpers=N)` and the driver's `--helpers N` give each library
+exactly N: it runs on N + 1 processes and holds as many slots of the CPU budget from its start, and a
+count the budget can never grant is refused before anything is written. `build_all`'s default, 0, does
+everything in the library's process. The driver CLI and the MCP build default to `helpers="spare"`
+(`--helpers spare`), which lends instead:
+
+- A library starts on one slot with a pool that has no helper. Once the whole batch is submitted, the
+  budget lends the running libraries the slots that no library waits for, the one that holds the fewest
+  first, eleven each at most (`driver.SPARE_MOST`: twelve processes share a generation's 48 candidates
+  four each, and its scoring in four blocks each). Queued work always comes first.
+- The worker reads what it is lent from an integer it shares with the budget (`budget.lent`). The pool
+  grows to it before a derivation batch is shared and before a scoring request is cut into blocks
+  (`HelperPool.grow`), and a helper that starts late is given the latest installation of each function.
+  It never shrinks: a lent slot comes back when its library ends, with the library's own, after its
+  worker process has exited. A request that arrives while slots are lent therefore waits for a library
+  to end.
+- A library that was lent no helper has the record and the audit of a library without helpers; one that
+  was lists the helpers that started. A helper that cannot start fails its library.
 
 - The pool starts once per library, when the epilogue probe and `choose_mode` have settled its oracle
   (`Oracle.use_helpers`). Those probes and always-on attachment (§6.1) use oracles of their own and stay
@@ -1875,7 +1899,9 @@ as much as round 0.
 
 **Workers.** One spawn-context process per library, at most one per CPU slot of the budget (`budget.py`).
 Each one imports fresh, installs its own guard and exits when its library is done, so live workers never
-outnumber the slots and a worker that dies fails its own library only.
+outnumber the slots and a worker that dies fails its own library only. A slot is one live process of
+any kind: a library's worker, a helper it runs (a helper of an exact count, or one on a lent slot) or a
+discovery probe (§3.1).
 
 - **Budget.** The CPUs the process may use (affinity mask, cgroup quota), capped by the Slurm allocation
   of its task (`SLURM_CPUS_PER_TASK`, else `SLURM_CPUS_ON_NODE`), by the operator (`--cpu-budget` on the
@@ -1883,7 +1909,9 @@ outnumber the slots and a worker that dies fails its own library only.
   (`KINTSUGI_WORKER_MEMORY_MB`; a library's process peaked at 318 to 390 MB in single-library builds).
   Memory is the smallest of the machine's, the cgroup's limit (a container, a Slurm step) and Slurm's
   `SLURM_MEM_PER_NODE` / `SLURM_MEM_PER_CPU`. The parent keeps 8 descriptors open per live worker, so
-  the open-file limit caps the budget too (112 workers at `ulimit -n 1024`).
+  the open-file limit caps the budget too (112 workers at `ulimit -n 1024`); the server and the driver
+  CLI therefore raise their soft limit at start to what a worker on every CPU needs, the hard limit at
+  most. `--workers` and `workers` cap the slots a build holds, helpers included.
 - **Order.** Libraries start longest first as slots come free: matrix-instruction libraries before the
   others (recorded medians: 937 s against 468 s per library), each group in planned order. The job lists
   them in planned order. Builds running at once in one server share the slots: a free slot goes to the
@@ -2754,7 +2782,7 @@ synchronously, which takes minutes on gfx1201.
   - `oracle.py`: `problem_type`, `Oracle`, `assembles`, `instruction`, `logic`, `logic_check`, `EPILOGUE`;
   - `genes.py`: `classify`, `model_coverage`, `Space` (`probe`, `mutate`, `seeds`, `feature_seeds`,
     `record`), `audit_pins`, `BLIND_RULE`, CLI `main`;
-  - `helpers.py`: `HelperPool` (`install`, `map`, `close`), `fold`;
+  - `helpers.py`: `HelperPool` (`install`, `grow`, `map`, `close`), `fold`;
   - `score_helpers.py`: `split`, `utility`, `Trials`, `SPLIT_PAIRS`;
   - `synth.py`: `DEFAULT_TARGETS`, `choose_mode`, `open_space`, `settle`, `make_sizes`, `map_elites`,
     `choose`, `choose_fallback`, `choose_bands`, `hunt`, `synthesize`;

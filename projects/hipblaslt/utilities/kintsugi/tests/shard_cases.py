@@ -25,6 +25,7 @@ import pytest
 
 from kintsugi.advisor.zeroshot import driver, shards
 
+from . import budget_wiring_cases as wiring
 from . import parallel_harness as harness
 
 # JSON, see ``worker`` and ``main``: {"runs": directory, "hang": [...], "slow": {...},
@@ -101,7 +102,9 @@ def worker(arch, label, layout, out_dir, deny, options):
             time.sleep(0.02)
         return {"type": label, "layout": layout, "outcome": "failed", "error": "cancelled"}
     time.sleep(steer.get("slow", {}).get(name, 0))
-    record = harness.worker(arch, label, layout, out_dir, deny, options)
+    # With helpers, the stub that derives on the pool its worker gives it.
+    stub = wiring.worker if options.get("helpers") else harness.worker
+    record = stub(arch, label, layout, out_dir, deny, options)
     how = steer.get("cheat_once", {}).get(name)
     if how and _first(steer, f"cheated-{label}-{layout}"):
         record = _cheated(record, how, label, options)
@@ -133,7 +136,7 @@ def steer(monkeypatch, **settings):
     monkeypatch.setenv(STEER, json.dumps(settings))
 
 
-def build(directory, workers=2, completions=None, cancelled=None, **settings):
+def build(directory, workers=2, completions=None, cancelled=None, helpers=0, **settings):
     """One sharded job coordinated by this process; ``settings`` of ``shards.Coordinator``."""
 
     def progress(message):
@@ -144,6 +147,7 @@ def build(directory, workers=2, completions=None, cancelled=None, **settings):
         harness.ARCH,
         directory,
         workers=workers,
+        helpers=helpers,
         progress=progress,
         cancelled=cancelled,
         attestation=lambda: {"status": "guarded", "violations": 0},
