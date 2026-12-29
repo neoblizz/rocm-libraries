@@ -48,6 +48,7 @@ from .SolutionStructs.Solution import Solution
 from .Common.TypeValidationErrors import ConfigTypeError
 from .SolutionStructs.Validators.MatrixInstruction import matrixInstructionToMIParameters, \
                                                                  validateMIParameters
+from .SolutionStructs.Validators.WorkGroup import rejectUnlistedWorkGroup
 from .SolutionStructs.Naming import RegisterAllocationMerges, getSolutionNameMin, \
     getKernelNameMin
 
@@ -345,6 +346,11 @@ def _build_and_validate_solution(solution, assembler, debugConfig, isaInfoMap, s
                 assembler,
                 isaInfoMap,
             )
+            # A 9-item MatrixInstruction replaced the requested WorkGroup above with the one
+            # its wave group gives, so the registry checked the request only.
+            if solutionObject["Valid"]:
+                rejectUnlistedWorkGroup(solution["WorkGroup"], solutionObject,
+                                        debugConfig.printSolutionRejectionReason)
             if solutionObject["Valid"]:
                 return solutionObject
             if outcome is not None:

@@ -24,9 +24,30 @@
 
 from ...Common.Utilities import elineno
 from ...Common.ValidParameters import makeValidWorkGroups
+from ..Utilities import reject
 
 def validateWorkGroup(solution: dict):
     assert "WorkGroup" in solution, elineno()
     validWorkGroups = makeValidWorkGroups()
     assert solution["WorkGroup"] in validWorkGroups, elineno()
     return True
+
+def rejectUnlistedWorkGroup(workGroup: list, solution, printSolutionRejectionReason: bool = True) -> bool:
+    """
+    Reject a derived solution if the registry does not list the WorkGroup it was derived with.
+
+    The registry checks a requested WorkGroup. A 9-item MatrixInstruction replaces the request
+    with the one its wave group gives, which the registry has not seen.
+
+    Args:
+        workGroup: The WorkGroup the solution was derived with.
+        solution: The derived Solution.
+        printSolutionRejectionReason: If True, print the rejection reason.
+
+    Returns:
+        True if the solution was rejected, False otherwise.
+    """
+    if workGroup in makeValidWorkGroups():
+        return False
+    return reject(solution.getAttributes(), printSolutionRejectionReason,
+                  "WorkGroup %s (%u threads) is not a valid WorkGroup" % (workGroup, solution["NumThreads"]))
