@@ -29,6 +29,7 @@ import sys
 from pathlib import Path
 
 from . import helpers
+from . import names as names_module
 from .provenance import sha256_file as _sha
 
 SCHEMA = "kintsugi.zero-shot-freeze/1"
@@ -291,7 +292,7 @@ def verified(out_dir):
         record_bytes = (root / RECORD).read_bytes() if (root / RECORD).is_file() else None
         if record_bytes is None or _digest(record_bytes) != digest:
             return mismatch(f"{RECORD} does not match {MARK}")
-        document = json.loads(record_bytes)
+        document = names_module.current("freeze", json.loads(record_bytes))
         if document.get("schema") != SCHEMA:
             return mismatch(f"unknown freeze schema {document.get('schema')!r}")
         list_bytes = (root / LIST).read_bytes()
