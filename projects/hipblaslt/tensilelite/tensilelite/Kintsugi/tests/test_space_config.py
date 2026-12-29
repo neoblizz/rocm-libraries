@@ -549,6 +549,8 @@ def test_bad_indexes_are_errors_not_states():
         activate_config(GFX942, arch="gfx942", permutations=[16])
     with pytest.raises(ValueError, match="chosen once"):
         activate_config(GFX942, arch="gfx942", permutations=[1, 1])
+    with pytest.raises(ValueError, match="integer ordinal"):
+        activate_config(GFX942, arch="gfx942", permutations=[True])
     with pytest.raises(ValueError, match="does not support"):
         activate_config(GFX942, arch="gfx000")
 
@@ -559,6 +561,7 @@ def test_bad_indexes_are_errors_not_states():
         ({}, "BenchmarkProblems list"),
         ({"BenchmarkProblems": [[]]}, "has no problem type"),
         ({"BenchmarkProblems": [[{}, []]]}, "is not a mapping"),
+        ({"BenchmarkProblems": [[{}, {}]], "GlobalParameters": [1]}, "GlobalParameters must be"),
     ],
 )
 def test_malformed_json_config_identifies_the_bad_section(tmp_path, config, message):

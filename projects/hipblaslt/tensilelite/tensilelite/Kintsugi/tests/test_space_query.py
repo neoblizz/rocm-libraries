@@ -234,6 +234,8 @@ def test_why_counts_the_stored_witnesses_that_bind_the_request(oracle):
 def test_a_request_names_stored_inputs_only(oracle):
     with pytest.raises(ValueError, match="pins at least one"):
         oracle.request({})
+    with pytest.raises(ValueError, match="unknown patch operation 'unset'"):
+        oracle.apply([{"op": "unset", "key": "DepthU"}])
     for name in ("problem/DataType", "NoSuchKey", "derived/LdsNumBytes", "mi/DepthU"):
         with pytest.raises(ValueError):
             oracle.request({name: 1})
