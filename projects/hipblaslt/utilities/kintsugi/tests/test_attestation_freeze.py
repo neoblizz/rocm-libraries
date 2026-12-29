@@ -242,6 +242,11 @@ def test_a_clean_audit_with_a_relative_open_loads_from_any_directory(tmp_path, m
     monkeypatch.chdir(out)  # the record holds the absolute path
     assert stored["initial_cwd"] == str(tmp_path) and attest.load(out, digest) == stored
     assert _gate(out) == {"status": "pass", "detail": "clean"}
+    # The directory alone, edited: not the one the frozen job records.
+    _store(out, dict(stored, initial_cwd=str(tmp_path / "denied")))
+    found = attest.load(out, digest)
+    assert found["status"] == "refused" and ": initial_cwd: not what" in found["reason"]
+    assert _gate(out)["status"] == "fail"
 
 
 def test_a_job_without_a_starting_directory_leaves_relative_paths_unresolved(tmp_path, monkeypatch):

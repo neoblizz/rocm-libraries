@@ -670,6 +670,16 @@ OTHER = {**JOB, "job_id": "library-2", "state": "succeeded"}
         (
             {
                 "kintsugi_freeze_check": [
+                    {"reply": {"id": "same", "error": {"code": -32602, "message": "bad property"}}}
+                ]
+            },
+            0,
+            "result: COMPLETE",
+            'tools/call: {"code": -32602, "message": "bad property"}',
+        ),
+        (
+            {
+                "kintsugi_freeze_check": [
                     {
                         "reply": {
                             "jsonrpc": "2.0",  # the envelope the real server sends

@@ -106,7 +106,10 @@ def test_the_plan_times_every_planned_condition(tmp_path, monkeypatch):
         # The two sides of a case differ in the library directory of their side only.
         # One --lib option, in its place; only its path is set aside for the comparison.
         library = f"--lib libs/{entry['side']} "
-        assert entry["options"].count("--lib") == 1 and library in entry["options"]
+        words = entry["options"].split()
+        assert [word for word in words if "lib" in word] == ["--lib", f"libs/{entry['side']}"]
+        assert words[words.index("--lib") + 1] == f"libs/{entry['side']}"
+        assert entry["options"].count(library) == 1
         by_case.setdefault(entry["case"], {})[entry["side"]] = entry["options"].replace(
             library, "--lib LIBRARY "
         )
@@ -648,6 +651,7 @@ def test_a_batched_case_the_replay_cannot_decide_keeps_its_batch(tmp_path, monke
     assert parity["status"] == "unavailable" and not parity["mismatches"]
     assert parity["agree"] == parity["cases"] - len(at_batch)
     assert len(parity["undecided"]) == len(at_batch) > 0
+    assert f"{len(at_batch)} cases have no replay: automatic split unresolved" in parity["reason"]
     assert all(item["batch"] == batch for item in parity["undecided"])
     assert any(item["stride_a"] > item["m"] * item["k"] for item in parity["undecided"])
 
@@ -929,22 +933,33 @@ def test_a_box_with_a_batch_axis_is_used_as_recorded(tmp_path, monkeypatch):
         "certificate": {"domain": dict(recorded["certificate"]["domain"], box=box)},
     }
     rows = (
-        ROWS.splitlines(keepends=True)[0]
-        + "f8->b8/f32\tNN\t{m}\t{n}\t{k}\t{batch}\tSENTINEL-A\n"  # a planned case
-        + "f8->b8/f32\tNT\t40000\t8\t8\t1\tSENTINEL-C\n"  # M above the box
-        + "f8->b8/f32\tTN\t64\t64\t64\t8\tSENTINEL-D\n"  # a batch inside its interval
-        + "f8->b8/f32\tTN\t64\t64\t64\t32\tSENTINEL-G\n"  # a batch above it
+        "type\ttranspose\tm\tn\tk\tbatch\tnote\n"
+        "f8->b8/f32\tNN\t{m}\t{n}\t{k}\t{batch}\tSENTINEL-A\n"  # a planned case
+        "f8->b8/f32\tNN\t96\t224\t240\t1\tSENTINEL-B\n"  # in the box, not planned
+        "f8->b8/f32\tNT\t40000\t8\t8\t1\tSENTINEL-C\n"  # M above the box
+        "f8->b8/f32\tTN\t64\t64\t64\t8\tSENTINEL-D\n"  # a batch inside its interval
+        "f64->f64/f64\tNN\t64\t64\t64\t1\tSENTINEL-E\n"  # a type the job did not build
+        "f8->b8/f32\tNN\tmany\t64\t64\t1\tSENTINEL-F\n"  # no integer M
     )
+    above = "f8->b8/f32\tTN\t64\t64\t64\t32\tSENTINEL-G\n"  # a batch above its interval
     overrides = {(LABEL, layout): change for layout in fakes.LAYOUTS}
-    plan, _ = _with_dataset(tmp_path, monkeypatch, rows, overrides=overrides)
+    plan, _ = _with_dataset(tmp_path, monkeypatch, rows + above, overrides=overrides)
     found = plan["dataset"]["disclosure"]
-    assert found["rows"] == 4 and found["unparsed"] == 0
+    assert found["rows"] == 7 and found["unparsed"] == 1
     assert found["outside_domain"] == {
         "rows": 2,
         "reasons": {"m outside [1, 32768]": 1, "batch outside [1, 16]": 1},
         "domains": [dict(DOMAIN, box=box)],
         "domain_unknown": {"rows": 0, "libraries": []},
     }
+    # without the batch above the interval only M is outside: batch 8 is admitted
+    (tmp_path / "without").mkdir()
+    plan, _ = _with_dataset(tmp_path / "without", monkeypatch, rows, overrides=overrides)
+    found = plan["dataset"]["disclosure"]
+    assert found["rows"] == 6 and found["unparsed"] == 1
+    assert found["outside_domain"]["rows"] == 1
+    assert found["outside_domain"]["reasons"] == {"m outside [1, 32768]": 1}
+    assert found["outside_domain"]["domains"] == [dict(DOMAIN, box=box)]
 
 
 def test_a_library_without_a_recorded_domain_is_named_not_passed_over(tmp_path, monkeypatch):

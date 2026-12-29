@@ -1365,11 +1365,14 @@ def test_a_server_does_not_start_on_a_methodology_file_it_refuses(tmp_path):
     (files / "large.json").write_text(" " * (methodology.MAX_DOCUMENT_BYTES + 1) + "{}")
     (files / "directory.json").mkdir()
     environment = cpu_environment()
+    # The server starts in another directory: the import path is absolute.
+    inherited = filter(None, environment.get("PYTHONPATH", "").split(os.pathsep))
     environment["PYTHONPATH"] = os.pathsep.join(
-        [str(UTILITIES), *filter(None, environment.get("PYTHONPATH", "").split(os.pathsep))]
+        [str(UTILITIES), *(str(Path(entry).resolve()) for entry in inherited)]
     )
     for name in ("KINTSUGI_EVALUATION_OVERRIDES", "KINTSUGI_EVALUATION_METHODOLOGY"):
         environment.pop(name, None)
+    environment["KINTSUGI_LIBRARY_FREE"] = "0"  # not a library-free session, whatever is set
     ping = b'{"jsonrpc": "2.0", "id": 1, "method": "ping"}\n'
 
     def start(*extra):
