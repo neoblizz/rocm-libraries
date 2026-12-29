@@ -7,6 +7,8 @@ The job path of ``test_forms`` (the CPU fakes: a pool and a worker that writes e
 header), with the libraries of a job handed back in a stated order. CPU only.
 """
 
+from concurrent.futures import wait
+
 from kintsugi.advisor.zeroshot import axes, coverage, driver, oracle
 
 from . import zeroshot_fakes as fakes
@@ -22,12 +24,23 @@ ALONE = ("UseScaleAB=Scalar", "UseScaleAB=Vector", "UseScaleCD")
 TOGETHER = ("UseScaleAB=Vector+UseScaleCD", "UseScaleAB=Scalar+UseScaleCD")
 
 
-def build_reading(tmp_path, monkeypatch, name, order):
-    """Build the scale class of one type with the driver reading its libraries' records as
-    ``order`` says: ``order`` takes the place of the driver's ``as_completed`` and is given
-    the futures in the order they were submitted."""
-    monkeypatch.setattr(driver, "as_completed", lambda futures: order(list(futures)))
-    return build(tmp_path, name, variants=["scale"])
+def reading(order, read):
+    """A stand-in for the driver's ``as_completed``: once every library it is asked about is
+    done, their futures in ``order``, a list of the libraries' (type, layout). ``read`` gets
+    the (type, layout) of each future it gives, in that order."""
+
+    def pair(future):
+        record = future.result()
+        return record["type"], record["layout"]
+
+    def as_completed(futures, timeout=None):
+        done = list(futures)
+        wait(done)
+        for future in sorted(done, key=lambda future: order.index(pair(future))):
+            read.append(pair(future))
+            yield future
+
+    return as_completed
 
 
 def test_a_form_two_libraries_admit_is_left_to_the_first_in_task_order(tmp_path, monkeypatch):
@@ -38,19 +51,21 @@ def test_a_form_two_libraries_admit_is_left_to_the_first_in_task_order(tmp_path,
     rows = install(monkeypatch, [scoped(F16, name) for name in ALONE + TOGETHER])
     # Forms of equal reach are planned in the rows' order: the vector library first.
     rows.sort(key=lambda row: row["variant"] != TOGETHER[0])
-    jobs = [
-        build_reading(tmp_path, monkeypatch, "submitted", lambda futures: futures),
-        build_reading(tmp_path, monkeypatch, "reversed", lambda futures: futures[::-1]),
-    ]
     scalar, vector, both = (f"{F16}+{name}" for name in ALONE)
     first, second = (f"{F16}+{name}" for name in TOGETHER)
+    tasks = [(F16, "NN"), (F16, "TN"), (first, "TN"), (second, "TN")]
+    read, jobs = [], []
+    for name, order in (("planned", tasks), ("reversed", tasks[::-1])):
+        monkeypatch.setattr(driver, "as_completed", reading(order, read))
+        jobs.append(build(tmp_path, name, variants=["scale"]))
+    # The driver did read the libraries' records in the two orders.
+    assert read == tasks + tasks[::-1]
     for result in jobs:
         gate = result["coverage"]
         forms = gate["forms"]
         assert gate["passes"] and forms["required"] == forms["covered"] == 5
         # The plan: the two scaled libraries, in task order, and no late one.
-        planned = [lib["type"] for lib in result["libraries"] if lib["layout"] == "TN"]
-        assert planned == [F16, first, second]
+        assert [(lib["type"], lib["layout"]) for lib in result["libraries"]] == tasks
         served = {entry["type"]: entry["library"] for entry in forms["served_by"]}
         assert served == {scalar: second, vector: first, both: first}
         # The gate reads the libraries in task order too: the record names one library per form.
