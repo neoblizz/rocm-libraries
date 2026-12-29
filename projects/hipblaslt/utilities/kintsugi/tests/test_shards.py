@@ -657,6 +657,62 @@ def test_a_claim_or_an_offer_the_filesystem_failed_on_is_written_again(
     assert cases.ran(runs) == {name.replace(" ", "-"): 1 + (name == "a TN") for name in NAMES}
 
 
+def test_a_library_whose_outcome_is_never_written_is_given_up_and_built_again(
+    tmp_path, monkeypatch, plain
+):
+    cases.install(monkeypatch, LABELS)
+    outcome, stuck = shards.Host._outcome, []
+
+    def unwritten(self, key, **fields):
+        if not stuck:
+            stuck.append(key)
+        if key == stuck[0]:
+            return None  # as where the filesystem refuses this file for good
+        return outcome(self, key, **fields)
+
+    monkeypatch.setattr(shards.Host, "_outcome", unwritten)
+    result = cases.build(tmp_path / "shards" / "job", lease_s=4.0)
+    assert cases.comparable(result) == plain
+    rows = {task["task"]: task["attempts"] for task in result["shards"]["tasks"]}
+    # Its host stopped listing it after the lease, and the coordinator gave it up.
+    first, second = rows.pop(stuck[0][0])
+    assert (first["outcome"], second["outcome"]) == ("dead", "published")
+    assert "does not run it and published no outcome" in first["reason"]
+    assert all(_outcomes(entries) == ["published"] for entries in rows.values())
+
+
+def test_a_job_is_not_resumed_while_its_coordinator_writes_the_job_record(tmp_path, monkeypatch):
+    """Synthesis ended and the job closed for the hosts, but its coordinator is at work."""
+    cases.install(monkeypatch, LABELS)
+    job = tmp_path / "shards" / "job"
+    report, merging, release = coverage.report, threading.Event(), threading.Event()
+
+    def held(*arguments, **options):
+        merging.set()
+        assert release.wait(120)
+        return report(*arguments, **options)
+
+    monkeypatch.setattr(coverage, "report", held)
+
+    def resume():
+        assert merging.wait(120)
+        try:
+            assert json.loads((job / "shards" / "closed").read_text())["reason"] == "built"
+            with pytest.raises(shards.ShardError, match="has a coordinator at work"):
+                cases.build(job, lease_s=4.0, resume=True)
+        finally:
+            release.set()
+
+    join = _meanwhile(resume)
+    cases.build(job, lease_s=4.0)
+    join()
+    assert freeze.verify(job)["status"] == "verified"
+    # Its heartbeat ended with the job record, which no resume gets past.
+    assert "kintsugi-shard-coordinator" not in {thread.name for thread in threading.enumerate()}
+    with pytest.raises(shards.ShardError, match="holds a job record"):
+        cases.build(job, lease_s=4.0, resume=True)
+
+
 def test_a_file_is_placed_by_a_move_where_links_stay_in_one_directory(tmp_path, monkeypatch):
     (tmp_path / "stage").mkdir()
     (tmp_path / "job").mkdir()
@@ -968,6 +1024,20 @@ def test_a_refused_resume_leaves_the_session_audit_of_the_stopped_build(
     assert stopped.value.code == 2 and "attempts differ" in capsys.readouterr().err
     assert (out / "library-free-audit.json").read_bytes() == audit
     assert (out / "scope.json").read_bytes() == scope
+    # Nor does a resume that cannot read the stored plan: it took nothing over.
+    read = shards._read
+
+    def unread(path, *limit):
+        if os.path.basename(path) == "plan.json":
+            raise OSError(errno.EIO, "the server does not answer", str(path))
+        return read(path, *limit)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(shards, "_read", unread)
+        with pytest.raises(SystemExit) as stopped:
+            driver.main([*arguments, "--resume"])
+    assert stopped.value.code == 2 and "cannot be used" in capsys.readouterr().err
+    assert (out / "library-free-audit.json").read_bytes() == audit
     assert driver.main([*arguments, "--resume"]) == 0
     assert (out / "library-free-audit.json").read_bytes() != audit  # the session that built it
     assert freeze.verify(out)["status"] == "verified"

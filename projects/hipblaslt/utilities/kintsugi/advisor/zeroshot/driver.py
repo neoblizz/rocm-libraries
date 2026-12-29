@@ -981,6 +981,8 @@ def build_all(
     record = out_dir / "zero-shot-job.json"
     data = (json.dumps(result, indent=1, default=str) + "\n").encode()
     record.write_bytes(data)
+    if queue is not None:
+        queue.finish()  # until its record was written the job had a coordinator at work
     stages.lap("freeze")
     if any(row["logic_file"] for row in built):
         # The last step, so it cannot be skipped: the freeze seals the sha256 of these bytes.
