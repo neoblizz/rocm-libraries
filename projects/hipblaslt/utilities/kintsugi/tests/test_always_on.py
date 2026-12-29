@@ -539,13 +539,25 @@ def test_always_on_needs_a_library_free_server(tmp_path, monkeypatch):
             {"description": "fp16 NN on gfx1201", "always_on": {"in_process": {"StreamK": 3}}},
         )
     with pytest.raises(SystemExit):
-        server_module.arguments(["--always-on", '{"in_process": {"StreamK": 3}}'])
+        server_module.arguments(["--required-settings", '{"kernel_parameters": {"StreamK": 3}}'])
     with pytest.raises(SystemExit):
-        server_module.arguments(["--library-free", "--always-on", '{"in_process": {"X": 1}}'])
+        server_module.arguments(
+            ["--no-existing-logic", "--required-settings", '{"kernel_parameters": {"X": 1}}']
+        )
     options = server_module.arguments(
+        ["--no-existing-logic", "--required-settings", '{"kernel_parameters": {"StreamK": 3}}']
+    )
+    assert options.required_settings.in_process == {"StreamK": 3}
+    # The options' former names and the settings' former names are still taken.
+    former = server_module.arguments(
         ["--library-free", "--always-on", '{"in_process": {"StreamK": 3}}']
     )
-    assert options.always_on.in_process == {"StreamK": 3}
+    assert former.no_existing_logic and former.required_settings == options.required_settings
+    with pytest.raises(SystemExit):
+        server_module.arguments(["--always-on", '{"in_process": {"StreamK": 3}}'])
+    with pytest.raises(SystemExit):  # one setting under both of its names
+        both = '{"kernel_parameters": {"StreamK": 3}, "in_process": {"StreamK": 3}}'
+        server_module.arguments(["--no-existing-logic", "--required-settings", both])
 
 
 # The live case skips only without the executable: a scorer that is there and fails is a failure.
@@ -711,7 +723,7 @@ def test_a_job_passes_settings_to_workers_and_reports_unmet_patterns(tmp_path, m
 
 
 def test_a_server_default_needs_library_free(tmp_path):
-    with pytest.raises(ValueError, match="library_free"):
+    with pytest.raises(ValueError, match="--no-existing-logic"):
         Server(tmp_path, always_on={"in_process": {"StreamK": 3}})
 
 
@@ -725,7 +737,7 @@ def test_mcp_guidance_separates_scaled_variants_from_attached_scaling(tmp_path):
     shipped = Server(
         tmp_path / "b", library_free=True, always_on={"post_selection": "shipped"}
     ).handlers._epilogue_note()
-    assert "UseScaleAB" in shipped and "post_selection" in shipped
+    assert "UseScaleAB" in shipped and "required_settings epilogue" in shipped
 
 
 def test_the_installed_package_carries_the_pattern_table(tmp_path):
