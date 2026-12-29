@@ -588,6 +588,38 @@ def _record_sources(conversion, loader):
     return sources, constant
 
 
+def _first_body(source, name):
+    """The body after the first signature of ``name`` that takes a solution, as the scan of this
+    test found it before it was narrowed (bf3d5a89b2d): by text, whatever stands around it."""
+    start = source.index(f" {name}(const nb::dict& solution")
+    depth, at = 0, source.index("{", start)
+    for end in range(at, len(source)):
+        depth += {"{": 1, "}": -1}.get(source[end], 0)
+        if depth == 0:
+            return source[at:end]
+    raise AssertionError(name)
+
+
+def _earlier_fields(binding, replay, policy):
+    """The scan of this test before bf3d5a89b2d, kept as it was: every name quoted in the bodies
+    of the three binding functions, but those read of the type and the shape, and what
+    ``scoring.runtime_fields`` and the execution policy read. The runtime config takes the
+    loader record now; wherever a signature of it takes a solution again, that body is read
+    as before."""
+    found = set()
+    for name in ("make_config", "make_runtime_config", "check_compute_units"):
+        if name == "make_runtime_config" and f" {name}(const nb::dict& solution" not in binding:
+            continue
+        body = _first_body(binding, name)
+        literals = set(re.findall(r'"(\w+)"', body))
+        other = set(re.findall(r'(?:field\(type, |type\[|shape\[)"(\w+)"', body))
+        found |= literals - other
+    found |= set(re.findall(r'fields(?:\.get\(|\[)"(\w+)"', replay))
+    found |= set(re.findall(r'state\.get\("(\w+)"', policy))
+    found |= set(re.findall(r'"(\w+)" (?:not )?in state', policy))
+    return found
+
+
 def _direct_fields(binding, replay, policy):
     """The solution fields read directly, without the loader record: any access to a dict whose
     name says solution in the binding, the hint helper's argument, and what
@@ -614,6 +646,9 @@ def _model_fields(binding, replay, policy, conversion, loader):
         if all(_of_record(parameters) for parameters, _ in _bodies(binding, name)):
             raise AssertionError(f"the binding defines no function {name} that takes a solution")
     found = _quoted(binding, SOLUTION_READERS + ("make_runtime_config",))[0]
+    # the two earlier scans as they were: what either saw is seen, whatever the scans below make
+    # of the same source
+    found |= _earlier_fields(binding, replay, policy) | _direct_fields(binding, replay, policy)
     _placed(binding)
     found |= _solution_reads(binding)
     found |= set(re.findall(r'hint\(\s*"(\w+)"', binding))
@@ -680,6 +715,18 @@ def test_every_field_the_cost_model_reads_is_a_gene_or_pinned(genes):
             genes.model_coverage(more)
     with pytest.raises(genes.Unclassified, match="FieldTheModelStartedReading"):
         genes.model_coverage(direct | {"FieldTheModelStartedReading"})
+    # and the scan before that, of the bodies of the three binding functions
+    earlier = _earlier_fields(binding, replay, policy)
+    assert {"MacroTile0", "UseSubtileImpl", "LocalSplitU", "TileProcessingStrategy"} <= earlier
+    before = genes.model_coverage(earlier)
+    assert set(before) == earlier <= fields
+    with pytest.raises(genes.Unclassified, match="FieldTheModelStartedReading"):
+        genes.model_coverage(earlier | {"FieldTheModelStartedReading"})
+    for name in ("make_config", "check_compute_units"):
+        with pytest.raises(ValueError):
+            _earlier_fields(
+                binding.replace(f" {name}(const nb::dict& solution", " x("), replay, policy
+            )
     # the runtime ranks the record a library loader holds: each key the binding reads of it is
     # one the loader writes, and stands for the solution fields TensileLite makes it from
     keys = _record_keys(binding)
@@ -743,6 +790,20 @@ def test_every_field_the_cost_model_reads_is_a_gene_or_pinned(genes):
                 "int make_runtime_config(const nb::dict& solution, int) {"
                 + '\n  const char* key = "grvwA";\n  return field(solution, key);\n}\n'
                 + binding,
+                *rest,
+            ),
+        ),
+        (  # a signature in a comment before an overload that takes a solution
+            "grvwA",
+            (
+                _grown(
+                    binding,
+                    "config_t make_runtime_config(const nb::dict& record) {",
+                    "// See make_runtime_config(const nb::dict& record)"
+                    + "\nint make_runtime_config(const nb::dict& solution, bool) {"
+                    + '\n  const char* key = "grvwA";\n  return field(solution, key);\n}\n'
+                    + "config_t make_runtime_config(const nb::dict& record) {",
+                ),
                 *rest,
             ),
         ),
@@ -1001,7 +1062,7 @@ def test_every_field_the_cost_model_reads_is_a_gene_or_pinned(genes):
     assert set(covered) == fields
     # a derived field is a field the catalog derives, and its sources are classified inputs
     names = {field["name"]: field["namespace"] for field in genes.catalog()["fields"]}
-    for roles in (plain, covered):
+    for roles in (before, plain, covered):
         for name, role in roles.items():
             if role["role"] == "derived":
                 assert names.get(name, "derived") in ("derived", "artifact", "mi"), name
