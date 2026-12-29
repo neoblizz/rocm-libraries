@@ -1,10 +1,10 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""The MCP server's ``--coverage-cache``: every server keeps the matrix of kintsugi_type_coverage
-there, library-free or not. The tool and the option are also given by their current names,
-kintsugi_problem_type_support and ``--no-existing-logic``. Server processes over fake probes;
-CPU only."""
+"""The MCP server's ``--coverage-cache``: every server keeps the matrix of
+kintsugi_problem_type_support there, whether or not it reads existing logic. The tool and the
+option are also given by their former names, kintsugi_type_coverage and ``--library-free``.
+Server processes over fake probes; CPU only."""
 
 import json
 import os
@@ -19,13 +19,12 @@ from .advisor_cases import cpu_environment
 
 UTILITIES = Path(__file__).resolve().parents[2]
 ARCH = "gfx0000"  # no such architecture: its probes and digests are the fake ones
-# Each kind of server: its option, and the name its client calls the tool by. The first two
-# use the former names, which the server still takes; the third is the second by the current
-# names.
+# Each kind of server: its option, and the name its client calls the tool by. The third is
+# the second by the former names, which the server still takes.
 MODES = {
-    "normal": ([], "kintsugi_type_coverage"),
-    "library-free": (["--library-free"], "kintsugi_type_coverage"),
+    "normal": ([], "kintsugi_problem_type_support"),
     "no-existing-logic": (["--no-existing-logic"], "kintsugi_problem_type_support"),
+    "library-free": (["--library-free"], "kintsugi_type_coverage"),
 }
 MARK = "coverage-cache-report "
 WAIT = 300
