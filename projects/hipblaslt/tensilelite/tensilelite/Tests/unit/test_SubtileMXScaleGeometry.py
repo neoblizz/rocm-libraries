@@ -175,6 +175,16 @@ def test_noreject_past_an_earlier_refusal_does_not_make_the_request_valid(capsys
     assert _assert_refused("H", kernel, capsys, TransposeA=False) == []
 
 
+def test_noreject_past_a_refusal_that_ends_the_derivation_does_not_make_the_request_valid(capsys):
+    """An odd MIWaveTile: its rule ends the derivation before the scale tensors, silenced."""
+    kernel = {
+        "MatrixInstruction": [16, 16, 16, 1, 1, 1, 2, 4, 1],
+        "LocalReadVectorWidth": 8,
+        "NoReject": True,
+    }
+    assert _assert_refused("H", kernel, capsys) == []
+
+
 def test_the_scales_of_each_tensor_are_asked():
     """The first tensor whose scales the geometry does not implement gives the reason."""
     from tensilelite.Common.DataType import DataType

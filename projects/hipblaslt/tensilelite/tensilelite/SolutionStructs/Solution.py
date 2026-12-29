@@ -1168,9 +1168,9 @@ def _refuseSubtileMXScalesWithoutGeometry(state, printRejectionReason):
     """Refuse UseSubtileImpl MX scales the subtile scale geometry does not implement; True when it did.
 
     No kernel exists for such scales, so the solution is invalid even where NoReject silences
-    the rejection.
+    the rejection. A kernel without a matrix instruction is not asked.
     """
-    if not state["UseSubtileImpl"]:
+    if not state["UseSubtileImpl"] or "MatrixInstK" not in state:
         return False
     reason = subtileMXScaleGeometryReason(state)
     if reason is None:
@@ -1392,6 +1392,11 @@ class Solution(collections.abc.Mapping):
         isaInfoMap,
         assembler.rocm_version
       )
+      # The derivation refuses these scales where it derives the scale tensors. It does not get
+      # there for a solution that arrives already derived, or past an earlier refusal that
+      # NoReject silenced.
+      if self["Valid"]:
+        _refuseSubtileMXScalesWithoutGeometry(self._state, printSolutionRejectionReason)
       if savedCustomKernel:
         self._state["CustomKernel"] = savedCustomKernel
       self._name = None
@@ -3106,8 +3111,6 @@ class Solution(collections.abc.Mapping):
         # of the derivation is (correctly) skipped for already-derived solutions.
         Solution.assignPostLoopStoreInNll(state)
         Solution.assignStreamKDynamicSupportParams(state, isaInfoMap)
-        # The derivation that refuses these scales did not run for it.
-        _refuseSubtileMXScalesWithoutGeometry(state, printRejectionReason)
         return
     state["AssignedDerivedParameters"] = False
     state["_WaveTileContiguousA"] = False
