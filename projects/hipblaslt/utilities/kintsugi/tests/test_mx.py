@@ -434,11 +434,18 @@ def searched(attempts):
     scale format, its pinned parameters and the repairs that led to it. Any other attempt is
     an instruction probe made before the search: the assembler asked for a scaled
     instruction, or the instruction tables refusing a shape."""
+    from kintsugi.advisor.zeroshot import synth
+
     fields = {"format", "pins", "rules"}
     probes = next((at for at, a in enumerate(attempts) if fields & set(a)), len(attempts))
     for attempt in attempts[:probes]:
         scaled = attempt["kernel"].startswith("the scaled instruction of an MX block of")
-        listed = any(coverage._TABLE_REFUSAL.search(why) for why in attempt["refusals"])
+        listed = (
+            attempt["at"] == "generator"
+            and attempt["kernel"] == mx._describe(synth.mi_probe_genome(attempt["instruction"]))
+            and len(attempt["refusals"]) == 1
+            and coverage._TABLE_REFUSAL.search(attempt["refusals"][0])
+        )
         assert scaled or listed, attempt
     # From the first attempt of the search on, every attempt is one of the search.
     assert all(fields <= set(a) for a in attempts[probes:]), attempts[probes:]
