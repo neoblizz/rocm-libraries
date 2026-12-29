@@ -509,12 +509,37 @@ def device_names(arch):
     return ["Device 0000"]
 
 
+# Where the checker says what it rejects: a validator's "Error: ..." names the file or a
+# solution by its index, and "reject: ..." is the generator's reason. The "ValueError: ..." of
+# a traceback is neither.
+_REJECTION = re.compile(r"(?<![\w.])(?:Error|reject): ")
+REJECTIONS_KEPT = 32  # lines
+REJECTION_LENGTH = 400  # characters of one line
+
+
+def rejection_lines(text, path):
+    """``(lines, omitted)``: what a logic check's output ``text`` says it rejects, in the
+    checker's words and order. A line starts at the checker's own marker, so progress output
+    before it on the same line is left out; ``FILE`` stands for ``path``, the checked file.
+    The first ``REJECTIONS_KEPT`` lines are kept, each cut at ``REJECTION_LENGTH``;
+    ``omitted`` counts the rest."""
+    said = [
+        line[found.start() :].rstrip().replace(str(path), "FILE")[:REJECTION_LENGTH]
+        for line in text.splitlines()
+        if (found := _REJECTION.search(line))
+    ]
+    return said[:REJECTIONS_KEPT], max(0, len(said) - REJECTIONS_KEPT)
+
+
 def logic_check(path, arch):
     """TensileLite's build-time logic check (``tensilelite logic --check-all``) of one file.
 
     The hipBLASLt build runs this on every logic file before it generates kernels; it adds the
     header's chip-ID validation and the per-solution validators to what the loader checks.
-    Returns ``{"status", "keep", "reject", "chip_id_failures", "exit", "tail"}``.
+    Returns ``{"status", "keep", "reject", "chip_id_failures", "exit", "tail", "rejections",
+    "rejections_omitted"}``: ``tail`` is the end of the output; ``rejections`` are the lines in
+    which the checker names what it rejects, and ``rejections_omitted`` how many more of them
+    it printed (``rejection_lines``).
     """
     import re
     import subprocess  # nosec B404: runs TensileLite's own checker on a file we wrote
@@ -552,6 +577,7 @@ def logic_check(path, arch):
         "chip_id_failures": count(r"Chip-ID failures\s+(\d+) files") or 0,
         "tail": text.strip().splitlines()[-6:],
     }
+    result["rejections"], result["rejections_omitted"] = rejection_lines(text, path)
     result["status"] = (
         "accepted"
         if done.returncode == 0
