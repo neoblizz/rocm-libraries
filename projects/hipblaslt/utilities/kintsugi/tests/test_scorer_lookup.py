@@ -268,8 +268,9 @@ def test_the_capabilities_say_what_promotion_needs_of_each_profile(
     monkeypatch.setattr(scoring, "probe_native", fakes.probe(True))
     report = fakes.server(tmp_path).handlers.call("kintsugi_capabilities", {})
     needs = report["modes"]["library"]["needs"]
-    assert "promotion always needs a passing parity replay" in needs
-    assert "blocks promotion" not in needs
+    said = "The acceptance check after a GPU evaluation always needs a passing CPU replay"
+    assert said in needs
+    assert "blocks promotion" not in needs and "blocks acceptance" not in needs
     # Each status is named on the side of the profile gate the check puts it on.
     assert needs.count("without one") == 1
     alone, held = needs.split("without one")

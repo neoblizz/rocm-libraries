@@ -72,7 +72,7 @@ from . import attest
 from . import challenge as challenge_module
 from . import freeze as freeze_module
 from . import methodology as methodology_module
-from . import records
+from . import names, records
 from .methodology import EvaluationError
 
 METHODOLOGY = methodology_module.SCHEMA
@@ -276,7 +276,7 @@ def _build(root, check, job, layers, *, help_text, acknowledge, gates, dataset):
         check_bar(gates)
     verdict = check.get("verdict") or {}
     label = "promotion"
-    if verdict.get("status") != "complete":
+    if verdict.get("status") != "checks_passed":
         if acknowledge != verdict.get("reasons"):
             raise EvaluationError(
                 f"the freeze is {verdict.get('status')}: acknowledge must equal its verdict "
@@ -519,7 +519,7 @@ def _planned_conditions(
                 None
                 if pair in covered
                 else "the library is frozen but outside the coverage gate's covered set "
-                f"(outcome {row.get('outcome')}, loader {row.get('validation')})"
+                f"(outcome {row.get('outcome')}, loader check {row.get('loader_check')})"
             )
             libraries[pair] = (*_library(root / item["file"]), reason)
     except EvaluationError as error:  # a frozen library without a readable header
@@ -802,7 +802,8 @@ def _domains(root, pairs):
     domains = _Recorded()
     for label, layout in pairs:
         try:
-            record = json.loads((root / slug(label) / f"record_{layout}.json").read_text())
+            text = (root / slug(label) / f"record_{layout}.json").read_text()
+            record = names.current("library", json.loads(text))
             domain = record["sizes"]
             shapes.outside_reason(dict.fromkeys(shapes.AXES, 1), domain)
         except (OSError, ValueError, KeyError, TypeError):
@@ -977,6 +978,11 @@ def _disclosure(dataset, root, published, timing):
     }
 
 
+def _job(root):
+    """The job record of ``root``, under today's names."""
+    return names.current("job", json.loads((root / freeze_module.JOB).read_text()))
+
+
 def _verified(job_dir, freeze_digest=None):
     """``(root, check)`` of a job whose freeze verifies and, with ``freeze_digest``, is the
     freeze issued under that digest; EvaluationError otherwise."""
@@ -1012,7 +1018,7 @@ def plan(
     layers = methodology_module.select(methodology, overrides, server)
     root, check = _verified(job_dir, freeze_digest)
     _unplanned(root)
-    job = json.loads((root / freeze_module.JOB).read_text())
+    job = _job(root)
     document = _build(
         root,
         check,
@@ -1102,7 +1108,7 @@ def check_plan(root, check, plan_sha256=None):
         planned = decode(data)
         if planned["freeze_digest"] != check["digest"]:
             raise EvaluationError("the plan belongs to another freeze")
-        job = json.loads((root / freeze_module.JOB).read_text())
+        job = _job(root)
         rebuilt = _build(
             root,
             check,
@@ -1486,7 +1492,7 @@ def _derive(root, check, plan_sha256, ingest_sha256, replay, identity):
     if not ingests:
         raise EvaluationError("no recorded results (kintsugi_record_evaluation)")
     _latest(ingests, ingest_sha256)
-    job = json.loads((root / freeze_module.JOB).read_text())
+    job = _job(root)
     replayed = {}  # the replay depends on the plan alone: one run serves every ingest
     evaluated = [
         _assess(

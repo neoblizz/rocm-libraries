@@ -144,7 +144,7 @@ def test_a_plan_is_refused_for_a_covered_pair_without_a_frozen_library(tmp_path,
     # The TT library is accepted by its worker and covered by the gate, and was never written.
     unwritten = {(LABEL, "TT"): {"logic_file": None}}
     server, job, out = _frozen_job(tmp_path, monkeypatch, labels=(LABEL,), overrides=unwritten)
-    assert job["result"]["verdict"]["status"] == "complete"
+    assert job["result"]["verdict"]["status"] == "checks_passed"
     assert [LABEL, "TT"] in job["result"]["coverage"]["covered"]
     _challenge(server, job)
     refusal = "covered without a frozen library: [('f8->b8/f32', 'TT')]"
