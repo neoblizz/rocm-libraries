@@ -132,9 +132,10 @@ _TYPE_WORDS = [
     ("f64_c", "Z"),
 ]
 _TYPE_BY_WORD = dict(_TYPE_WORDS)
-# The complex types as a zero-shot job's labels spell them: values of a type field, and words
-# of a zero-shot sentence only.
-_LABEL_WORDS = {"f32c": "C", "f64c": "Z"}
+# The complex types and the FNUZ 8-bit floats as a zero-shot job's labels spell them: values of
+# a type field (the FNUZ ones as their type characters already), and words of a zero-shot
+# sentence only.
+_LABEL_WORDS = {"f32c": "C", "f64c": "Z", "f8n": "F8N", "b8n": "B8N"}
 # One type word with the suffixes of hipBLASLt's type names ("f8_fnuz_r"), longest word first.
 _TYPE_PATTERN = (
     "(?:"
@@ -627,6 +628,8 @@ def _type_roles(low, questions=None):
 # An arrow and the two words it joins: how a zero-shot job writes a problem type,
 # A[xB]->D/compute ("f8xb8->f16/f32").
 _ARROW = re.compile(r"([\w/]*)(\s*)->(\s*)([\w/]*)")
+# The same with the arrow as one character (U+2192), as a client may write it.
+_ARROW_SIGN = re.compile(r"([\w/]*)(\s*)\u2192(\s*)([\w/]*)")
 
 
 def _label(low, questions):
@@ -634,11 +637,11 @@ def _label(low, questions):
     its arrows join.
 
     A label is a candidate of TensileLite's typed-GEMM table as ``coverage.candidates`` writes
-    it, with or without blanks around its arrow. Any other word that touches an arrow names
-    no type, and neither do two labels: both are asked about, and the words an arrow joins
-    are not read as types of their own. An arrow that stands between blanks and joins no
-    label is left to the sentence."""
-    if "->" not in low:
+    it, with or without blanks around its arrow; the arrow is ``->`` or the one character
+    U+2192. Any other word that touches an arrow names no type, and neither do two labels:
+    both are asked about, and the words an arrow joins are not read as types of their own. An
+    arrow that stands between blanks and joins no label is left to the sentence."""
+    if "->" not in low and "\u2192" not in low:
         return low, None
     try:
         from .zeroshot import coverage
@@ -659,6 +662,7 @@ def _label(low, questions):
         return " " * len(found[0])
 
     low = _ARROW.sub(blank, low)
+    low = _ARROW_SIGN.sub(blank, low)
     if unread:
         questions.append(
             f"Kintsugi cannot read {', '.join(dict.fromkeys(unread))} as a problem type of "

@@ -2755,7 +2755,8 @@ A type is one whole word in both passes and as a field: `f32_c` is the complex t
 target computes (`coverage.fp8_encodings`).
 
 A description may also name a problem type by its label, as a job writes it
-(`f8xb8->f16/f32`), with or without blanks around the arrow. A label of the typed-GEMM table
+(`f8xb8->f16/f32`), with or without blanks around the arrow, which may also be the one
+character `→` (U+2192). A label of the typed-GEMM table
 states all four types with the 8-bit encodings it names, selects the libraries of that type
 and of no other type through a form, and the words it joins are not read as types of their
 own. Any other word that touches an arrow gets a question, as do two labels and a type the
@@ -2763,7 +2764,8 @@ rest of the text gives another value; a bare `fp8` beside a label is the label's
 it, and TF32 math restates the label that computes in TF32 but is no output type. An arrow
 between blanks that joins no label is left to the sentence. The words of a label are accepted
 as values of the type fields, and `f32c` and `f64c` read as `f32_c` and `f64_c` do there and
-in a zero-shot sentence.
+in a zero-shot sentence, where `f8n` and `b8n` read as `f8_fnuz` and `bf8_fnuz` do. The word
+`b8` is a value of a type field only: a sentence says `bf8`.
 
 | Effect | Fields |
 |---|---|
