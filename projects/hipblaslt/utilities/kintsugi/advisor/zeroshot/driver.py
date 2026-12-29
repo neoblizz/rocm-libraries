@@ -235,7 +235,10 @@ def _worker(arch, label, layout, out_dir, deny, options):
     if stage:
         record = _renamed(record, str(root), str(out_dir))
     data = (json.dumps(record, indent=1, default=str) + "\n").encode()
-    record_path.write_bytes(data)
+    if stage:  # a share's directory is its own: never in place of anything, or through a link
+        shares_module.create(record_path, data)
+    else:
+        record_path.write_bytes(data)
     # For the parent only, not in the file: the sha256 of each file as this process wrote it.
     files = {record_path: hashlib.sha256(data).hexdigest(), audit_path: guard.log_sha256}
     if record.get("logic_file"):

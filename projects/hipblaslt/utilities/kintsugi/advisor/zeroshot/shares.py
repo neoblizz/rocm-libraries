@@ -202,6 +202,54 @@ def _yaml():
     return {"version": yaml.__version__, "libyaml": bool(yaml.__with_libyaml__)}
 
 
+def staged(allowed, denied):
+    """What a guard that allows the roots ``allowed`` and denies ``denied`` is in a share:
+    ``(job, tree)`` if it allows the tree of an attempt of the job it denies (the guard of
+    a library, or of a helper of one), ``(job, None)`` if it allows that attempt's whole
+    directory (the guard of the share's session); None if it is no guard of a share."""
+    for root in allowed:
+        parts = Path(root).parts
+        for depth, tree in ((3, None), (5, root)):
+            if len(parts) <= depth:
+                continue
+            attempt, share, held = parts[-depth + 2], parts[-depth + 1], parts[-depth]
+            job = str(Path(*parts[:-depth], held[: -len(SUFFIX)]))
+            if (
+                held.endswith(SUFFIX)
+                and re.fullmatch(r"[0-9]+-of-[0-9]+", share)
+                and ATTEMPT.fullmatch(attempt)
+                and (tree is None or parts[-2:] == (TREE, Path(job).name))
+                and job in denied
+            ):
+                return job, tree
+    return None
+
+
+def final(value, tree, job):
+    """``value`` with every path in the tree ``tree`` of a share named as it is in the job,
+    as the record of a library of a share names its files."""
+    if isinstance(value, str):
+        inside = value == tree or value.startswith(tree + os.sep)
+        return job + value[len(tree) :] if inside else value
+    if isinstance(value, dict):
+        return {key: final(item, tree, job) for key, item in value.items()}
+    if isinstance(value, list):
+        return [final(item, tree, job) for item in value]
+    return value
+
+
+def create(path, data):
+    """Write ``data`` to the new file ``path``: never in place of anything there (a file, a
+    pipe), and never through a link. OSError otherwise."""
+    descriptor = os.open(path, _NEW, 0o666)
+    try:
+        view = memoryview(data)
+        while view:
+            view = view[os.write(descriptor, view) :]
+    finally:
+        os.close(descriptor)
+
+
 def _scanned():
     """The directories a host reads whole to say what it is: the installed package, the
     generator and the rocisa module. One that cannot be found is left out: a host without
@@ -1160,8 +1208,9 @@ class Merge(_Plan):
                 raise ShareError(f"{name} is not the bytes its outcome states")
             if name == AUDIT or name.startswith((f"{RECORDS}/", f"{inside}audit/")):
                 kept[name] = content
-        # What the guards of this share had to allow and to deny, by the merge's own plan.
-        tree, denied, stems = str(root / TREE / self.job.name), [str(self.job), *self._deny], []
+        # What the guards of this share had to deny, by the merge's own plan; the tree of
+        # a share its libraries' guards allowed, and their audits name as the job.
+        denied, stems = [str(self.job), *self._deny], []
         for number in self.dealt(share):
             (label, layout), spec = self.tasks[number], self._specs[number]
             plan = spec.get("mx")
@@ -1201,14 +1250,14 @@ class Merge(_Plan):
                     if unplanned:
                         raise ShareError(f"its record {unplanned}")
                 # Its audits: of guards that allowed the share's tree and denied the job
-                # and what the plan denies, and what the record says of them is theirs.
+                # (``staged``) and what the plan denies; what the record says is theirs.
                 documents = {
                     name: _audit(kept[inside + name], inside + name)
                     for name in written
                     if name.startswith("audit/")
                 }
                 for name, document in sorted(documents.items()):
-                    if not _guarded(document, tree, denied):
+                    if not _guarded(document, str(self.job), denied):
                         raise ShareError(f"{inside}{name} is of no guard of this share's libraries")
                 said = record["library_free_audit"]
                 helpers = {

@@ -187,8 +187,11 @@ def _staged(fake):
             record["mx"] = {key: plan.get(key) for key in ("case", "problem", "pins", "lattice")}
         stem = f"{driver.slug(label)}_{driver._tag(layout, plan)}"
         audit = json.loads(Path(stage, "audit", f"{stem}.json").read_text())
+        # As the guard of a library of a share writes it: it denied the job, and names
+        # the tree it allowed as the job.
         audit["schema"] = shares.GUARD_AUDIT
         audit["denied_roots"] = sorted({*audit["denied_roots"], str(out_dir)})
+        audit["allowed_roots"] = [str(out_dir)]
         files = {
             f"audit/{stem}.json": json.dumps(audit).encode(),
             f"{driver.slug(label)}/record_{driver._tag(layout, plan)}.json": (
@@ -267,6 +270,19 @@ def test_shares_and_their_merge_make_the_job_of_one_host(tmp_path, stub, count, 
     sealed = json.dumps(json.loads((job / "zero-shot-job.json").read_text())["shards"])
     assert str(tmp_path) not in sealed and "host" not in set(said["parts"][0]) - {"host_sha256"}
     assert (not host or host not in sealed) and HOST["cpu"] not in sealed
+    # The audits of the merged job read as those of the job of one host: they name the
+    # job's own paths, and no path of a share's attempt.
+    for audit in sorted((job / "audit").glob("*.json")):
+        text = audit.read_text()
+        document = json.loads(text)
+        other = json.loads((Path(single["out_dir"]) / "audit" / audit.name).read_text())
+        assert set(document) == set(other)
+        assert document["allowed_roots"] == sorted(
+            root.replace(single["out_dir"], str(job)) for root in other["allowed_roots"]
+        )
+        assert not any(str(part.root) in text for part, _ in parts)
+        assert not any(path.startswith(str(shares.home(job))) for path in document["paths"])
+        assert any(path.startswith(str(job) + os.sep) for path in document["paths"])
     # Nothing of the shares is in the job, and the shares are as they were.
     assert not (job / "shards").exists() and not list(job.glob("*.shares"))
     assert all((part.root / shares.OUTCOME).is_file() for part, _ in parts)
@@ -1077,6 +1093,48 @@ def test_two_values_are_one_by_type_and_by_value():
         (None, 0),
     ):
         assert not shares._same(first, second) and not shares._same(second, first)
+
+
+def test_a_share_writes_no_file_through_what_is_in_its_place(tmp_path, stub):
+    """What someone puts into a share's directory while it is built (a link where a record
+    or an audit is to be written) is not written through. That library ends as one whose
+    worker died, the file the link names is as it was, and the share is not finished."""
+    job = tmp_path / "job"
+    part = shares.Share(job, 1, 1)
+    part.reserve()
+    victim = tmp_path / "victim"
+    victim.write_text("as it was\n")
+    layouts = list(coverage._MATRIX[harness.ARCH][0]["layouts"])
+    (part.tree / "a").mkdir(parents=True)
+    (part.tree / "audit").mkdir()
+    (part.tree / "a" / f"record_{layouts[0]}.json").symlink_to(victim)
+    (part.tree / "audit" / f"a_{layouts[1]}.json").symlink_to(victim)
+    driver.build_all(harness.ARCH, job, workers=2, progress=lambda _: None, shares=part)
+    died = [
+        (record["type"], record["layout"])
+        for _, record in part.records
+        if str(record.get("error")).startswith("worker: ")
+    ]
+    assert sorted(died) == sorted(("a", layout) for layout in layouts[:2])
+    assert victim.read_text() == "as it was\n"
+    with pytest.raises(shares.ShareError, match="cannot be read"):
+        part.finish(_session(part))
+    assert not (part.root / shares.OUTCOME).exists()
+    # The session's audit is a new file too: it is not written over what is there.
+    with pytest.raises(FileExistsError):
+        _session(part)
+    # What a guard of a share is, by the roots it allows and denies.
+    tree = str(part.tree)
+    assert shares.staged([tree, "/a/table"], [str(job)]) == (str(job), tree)
+    assert shares.staged([str(part.root)], ["/elsewhere", str(job)]) == (str(job), None)
+    for allowed, denied in (
+        ([tree], []),  # the job is not denied
+        ([str(job)], [str(job)]),
+        ([str(part.root.parent)], [str(job)]),
+        ([str(part.root / "tree")], [str(job)]),
+        ([str(part.root / "tree" / "another")], [str(job)]),
+    ):
+        assert shares.staged(allowed, denied) is None
 
 
 def test_a_share_is_named_k_of_n(tmp_path):
