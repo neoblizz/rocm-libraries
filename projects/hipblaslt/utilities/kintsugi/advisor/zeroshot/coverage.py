@@ -43,7 +43,6 @@ import functools
 import hashlib
 import json
 import os
-import pickle  # nosec B403 - only checks that an error can cross to the caller
 import re
 import sys
 import threading
@@ -1568,6 +1567,7 @@ def artifact_problem(arch, label, layout, path, out_dir, attached=None, requeste
 # worker processes take longer to start than that much parsing takes.
 POOLED_BYTES = 8 << 20
 _CHECKING = threading.local()  # what this thread's checks are told when their caller names none
+_STOP = None  # in a check process: set by its caller once no more calls are wanted
 
 
 class CheckDied(ProbeDied):
@@ -1581,10 +1581,12 @@ class CheckDied(ProbeDied):
 
 @contextlib.contextmanager
 def checking(workers, cancelled=None):
-    """Within the block, on this thread: the ``workers`` of every ``checked`` whose caller
-    names none, and a callable those checks read twice a second while they wait for their
-    processes (``jobs.Cancelled`` once it is true). A build states its budget's slots around
-    its gate and its freeze, whose own arguments stay what they are."""
+    """Within the block, on this thread: where the per-library checks of a job's gate and
+    freeze are made (``ahead``), and a callable they read while they wait (``jobs.Cancelled``
+    once it is true). ``workers``: a count of worker processes, or a budget's ``slots`` (any
+    ``claim(most, cancelled)`` that returns such a claim): processes on the slots it grants.
+    A build states its budget's slots around its gate and its freeze; nothing stated, every
+    check is made by its caller, in its process."""
     before = getattr(_CHECKING, "stated", (None, None))
     _CHECKING.stated = (workers, cancelled)
     try:
@@ -1593,112 +1595,184 @@ def checking(workers, cancelled=None):
         _CHECKING.stated = before
 
 
-def checked(workers, function, calls, files=()):
-    """``[function(*call) for call in calls]``, or the error of the first call in that order
-    that raises: the per-library checks of a job's gate and freeze, each call whole in one
-    process.
+def ahead(function, calls, file=None, trusted=None):
+    """``check``, to call in place of ``function`` in a loop over a job's libraries.
 
-    ``workers`` None: what ``checking`` states around the call, else this process, as for 1.
-    A count above 1: in that many worker processes (``discovery.Probes``: spawned, one CPU
-    each, under the rules of the guard active here, their audits counted in it). A budget's
-    ``slots``, or any function of the most processes the checks can use that returns such a
-    claim: in processes on the slots it grants, held only while the checks run, and only if
-    ``files`` (the logic file of each call) hold ``POOLED_BYTES`` in all. Answers are read
-    in call order, never by completion, so the result is the same for any ``workers``; after
-    an error the calls not started are dropped and the running ones waited for.
-    ``CheckDied`` if a process ended, or none could start, before every call was answered.
+    With nothing stated around the call (``checking``) it is ``function`` itself. Else the
+    calls the loop is about to make (``calls()``: their argument tuples, in the loop's order)
+    are made ahead in worker processes (``discovery.Probes``: spawned, one CPU each, under the
+    rules of the guard active here, their audits counted in it), each call whole in one
+    process, and ``check(*arguments)`` hands the loop the answer of its next call. The loop
+    stays what it is: ``check`` makes a call itself, in this process, when it was not made
+    ahead with these arguments, when it raised in its process (the error, and its words, are
+    then this process's own), when ``trusted(answer)`` is given and false, and when a
+    process's guard refused it a read that no guard refuses here. After the first call that
+    raised the processes make no more calls. ``check`` raises ``CheckDied`` for the first
+    call a process that died, or could not start, left unanswered.
+
+    ``file(call)``: the logic file a call reads. A budget's claim is asked for as many slots
+    as there are calls, held only while the processes run, and not asked at all when the
+    files hold less than ``POOLED_BYTES``.
     """
-    calls, files, cancelled = list(calls), list(files), None
+    workers, cancelled = getattr(_CHECKING, "stated", (None, None))
     if workers is None:
-        workers, cancelled = getattr(_CHECKING, "stated", (None, None))
+        return function
+    try:
+        calls = list(calls())
+        files = [file(call) for call in calls] if file is not None else []
+    except Exception:  # noqa: BLE001 - the loop meets it where it always did
+        return function
+    return _ahead(workers, cancelled, function, calls, files, trusted)
+
+
+def checked(workers, function, calls, files=()):
+    """``[function(*call) for call in calls]``, the calls made ahead as ``ahead`` makes them:
+    in ``workers`` processes, or where ``checking`` states for None."""
+    calls, stated = list(calls), (workers, None)
+    if workers is None:
+        stated = getattr(_CHECKING, "stated", (None, None))
+    check = function
+    if stated[0] is not None:
+        check = _ahead(*stated, function, calls, list(files))
+    return [check(*call) for call in calls]
+
+
+def _ahead(workers, cancelled, function, calls, files, trusted=None):
     if not callable(workers):
-        return _checked(workers, function, calls, files, cancelled)
+        return _handed(workers, cancelled, function, calls, files, trusted)
     if len(calls) < 2 or _bytes(files) < POOLED_BYTES:
-        return _checked(None, function, calls, files, cancelled)
-    with workers(len(calls)) as count:
-        return _checked(count, function, calls, files, cancelled)
+        return function
+    with workers(len(calls), cancelled) as count:
+        return _handed(count, cancelled, function, calls, files, trusted)
 
 
 def _bytes(files):
-    """The size of ``files`` in all; one that cannot be read counts nothing."""
+    """The size of ``files`` in all; one that cannot be sized counts nothing."""
     total = 0
     for path in files:
         try:
             total += os.path.getsize(path)
-        except (OSError, TypeError, ValueError):
+        except Exception:  # noqa: BLE001 - whatever it is, it is not a file to parse
             pass
     return total
 
 
-def _answer(function, call):
-    """In a check process: ``(value, error)`` of one call, or None if its error would not
-    reach the caller as it is. The caller then makes that call itself."""
-    try:
-        return function(*call), None
-    except Exception as error:  # noqa: BLE001 - raised again by the caller, in call order
-        try:
-            pickle.loads(pickle.dumps(error))  # nosec B301 - bytes made on this line
-        except Exception:  # noqa: BLE001 - whatever keeps it from crossing
-            return None
-        return None, error
-
-
-def _checked(count, function, calls, files, cancelled=None):
+def _handed(count, cancelled, function, calls, files, trusted):
+    """``ahead``'s ``check`` for ``calls`` made in ``count`` processes."""
     if not count or count < 2 or len(calls) < 2:
-        return [function(*call) for call in calls]
+        return function
+    found, died = _answers(count, cancelled, function, calls)
+    state = {"next": 0}
+
+    def check(*arguments):
+        index = state["next"]
+        state["next"] = len(calls)  # out of the calls' order: nothing more is handed out
+        if index < len(calls) and _same(arguments, calls[index]):
+            state["next"] = index + 1
+            if index < len(found):
+                made, answer = found[index]
+                if made and (trusted is None or trusted(answer)):
+                    return answer
+            elif died:
+                raise CheckDied(index, files[index] if index < len(files) else None)
+        return function(*arguments)
+
+    return check
+
+
+def _same(arguments, call):
+    try:
+        return bool(arguments == call)
+    except Exception:  # noqa: BLE001 - values that cannot be compared are not the same
+        return False
+
+
+def _stopping(stop):
+    """Set-up of a check process: the event that tells it to make no more calls."""
+    global _STOP
+    _STOP = stop
+
+
+def _answer(function, call):
+    """In a check process: ``(True, value)`` of one call, or ``(False, None)`` if it raised
+    or its caller wants no more calls: the caller makes that call itself."""
+    if _STOP is not None and _STOP.is_set():
+        return False, None
+    try:
+        return True, function(*call)
+    except Exception:  # noqa: BLE001 - raised again where the caller makes the call
+        return False, None
+
+
+def _answers(count, cancelled, function, calls):
+    """``(found, died)``: ``(made, answer)`` of ``calls``, made in ``count`` check processes
+    and read in call order, up to the first that raised; ``died`` if a process ended, or
+    none could start, before the call after them answered. Once ``cancelled()`` is true the
+    processes make no more calls, the running ones are waited for and ``jobs.Cancelled`` is
+    raised."""
+    import multiprocessing
     from concurrent.futures import wait
     from concurrent.futures.process import BrokenProcessPool
 
     from ..jobs import Cancelled
     from . import discovery
 
-    found = []  # per call, in order: (value, error), or None for a call this process makes
-    stopped = given_up = False
+    def over():
+        return cancelled is not None and bool(cancelled())
+
+    if over():
+        raise Cancelled("the job was cancelled")
+    found, died, broken, given_up, draining = [], False, False, False, False
+    stop = multiprocessing.get_context("spawn").Event()
     try:
-        with discovery.Probes(min(count, len(calls))) as pool:
-            futures = [pool.submit(_answer, function, call) for call in calls]
+        with discovery.Probes(min(count, len(calls)), _stopping, (stop,)) as pool:
+            futures, failure = [], None
+            try:
+                for call in calls:
+                    futures.append(pool.submit(_answer, function, call))
+            except Exception as error:  # noqa: BLE001 - no process could start, or one died
+                died, failure = True, error
             for future in futures:
-                while not stopped and cancelled is not None and not wait([future], 0.5).done:
-                    if cancelled():
-                        stopped = given_up = True
-                        for other in futures:
-                            other.cancel()
-                if stopped:
-                    # After the first error, or once the job is cancelled, nothing more is
-                    # used. The calls not started were dropped; a running one is waited
-                    # for, so that no process is ended while it answers.
-                    if not future.cancelled():
+                if not draining:
+                    while not given_up and not wait([future], 0.5 if cancelled else None).done:
+                        given_up = over()
+                    given_up = given_up or over()
+                    if not given_up:
                         try:
-                            pool._count(future)
+                            answer, error, refused = pool._count(future)
                         except BrokenProcessPool:
+                            died = broken = True
                             raise
-                        except Exception:  # noqa: BLE001 - only its audit was wanted
-                            pass
-                    continue
-                answer, error, refused = pool._count(future)
-                if error is not None:  # what ``_answer`` does not catch (SystemExit)
-                    answer = (None, error)
-                if refused and pool.guard is None:
-                    answer = None  # no guard here refuses a read
-                found.append(answer)
-                if answer is not None and answer[1] is not None:
-                    stopped = True
+                        made = error is None and answer[0]
+                        here = made and bool(refused) and pool.guard is None
+                        found.append((made and not here, answer[1] if made and not here else None))
+                        if made:
+                            continue
+                    # Cancelled, or the first call that raised: no more calls are wanted. The
+                    # running ones are waited for, so that no process is ended while it answers.
+                    draining = True
+                    stop.set()
                     for other in futures:
                         other.cancel()
-    except (ProbeDied, OSError):
-        pass  # a process died or could not start: what is left unanswered is said below
+                    if not given_up:
+                        continue
+                if not future.cancelled():
+                    try:
+                        pool._count(future)
+                    except BrokenProcessPool:
+                        broken = True
+                        raise
+                    except Exception:  # noqa: BLE001 - only its audit was wanted
+                        pass
+            if isinstance(failure, BrokenProcessPool):
+                broken = True
+                raise failure  # the answers before it are read: close as after a death
+    except ProbeDied:
+        if not broken:
+            raise
     if given_up:
         raise Cancelled("the job was cancelled")
-    answers = []
-    for call, answer in zip(calls, found):  # in call order, the processes gone
-        value, error = (function(*call), None) if answer is None else answer
-        if error is not None:
-            raise error
-        answers.append(value)
-    if len(answers) < len(calls):
-        position = len(answers)
-        raise CheckDied(position, files[position] if position < len(files) else None)
-    return answers
+    return found, died
 
 
 # --- the report ----------------------------------------------------------------------------

@@ -18,7 +18,8 @@ starts the next, ``close()`` ends the last one, ``record()`` returns the list. E
 - ``native_processes_started``: always None. Processes that native code starts (rocisa's
   assembler runs) cannot be counted from inside the process; their CPU is in
   ``children_cpu_s`` once they are waited for;
-- ``workers``: the processes the stage may run at once (1 for a serial stage);
+- ``workers``: the library or probe processes the stage may run at once (1 for a serial
+  stage, and for a job's ``gate`` and ``freeze``, whose check processes are not counted);
 - the change in each counter ``counting`` registered (synthesis: generator derivations and
   scorer calls).
 

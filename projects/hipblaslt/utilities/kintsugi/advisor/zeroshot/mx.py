@@ -2078,23 +2078,27 @@ def section(arch, found, libraries=None, types=None, out_dir=None, always_on=Non
     if libraries is not None:
         by_case = {row["case"]: row for row in in_scope}
         accepted, problems = {}, {}
-        # Each library is checked once, in worker processes where ``coverage.checking``
-        # says so; the loop below takes the answers in its own order.
-        calls = [
-            (
-                arch,
-                parse_id(lib["mx"]),
-                lib.get("logic_file"),
-                out_dir,
-                (lib.get("always_on") or {}).get("fields"),
-                (always_on or {}).get("post_selection") or (),
-            )
-            for lib in libraries
-            if lib.get("mx") and lib.get("outcome") == "accepted"
-            if lib["mx"] in by_case and out_dir is not None
-        ]
-        files = [call[2] for call in calls]
-        checks = iter(coverage.checked(None, artifact_problem, calls, files))
+        # Where ``coverage.checking`` states worker processes (a build does), the checks of
+        # the loop below are made ahead in them; a library with a problem is checked again
+        # here, so the problem is worded by this process.
+        check = coverage.ahead(
+            artifact_problem,
+            lambda: [
+                (
+                    arch,
+                    parse_id(lib["mx"]),
+                    lib.get("logic_file"),
+                    out_dir,
+                    (lib.get("always_on") or {}).get("fields"),
+                    (always_on or {}).get("post_selection") or (),
+                )
+                for lib in (libraries if isinstance(libraries, (list, tuple)) else ())
+                if lib.get("mx") and lib.get("outcome") == "accepted"
+                if lib["mx"] in by_case and out_dir is not None
+            ],
+            file=lambda call: call[2],
+            trusted=lambda why: why is None,
+        )
         for lib in libraries:
             name = lib.get("mx")
             if not name or lib.get("outcome") != "accepted":
@@ -2104,7 +2108,14 @@ def section(arch, found, libraries=None, types=None, out_dir=None, always_on=Non
             elif out_dir is None:
                 problems[name] = "no job directory to check the logic file in"
             else:
-                why = next(checks)
+                why = check(
+                    arch,
+                    parse_id(name),
+                    lib.get("logic_file"),
+                    out_dir,
+                    (lib.get("always_on") or {}).get("fields"),
+                    (always_on or {}).get("post_selection") or (),
+                )
                 if why is None and lib.get("logic_file") in accepted.values():
                     why = f"logic file shared with another library: {lib.get('logic_file')}"
                 if why is None:

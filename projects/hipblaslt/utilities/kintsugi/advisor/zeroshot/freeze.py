@@ -166,19 +166,34 @@ def _name(row):
     return row.get("mx") or f"{row.get('type')} {row.get('layout')}"
 
 
-def _reconciled(root, rows):
-    """``_reconcile`` of each row, in order: in this process, or in the worker processes
-    ``coverage.checking`` states around the freeze. A row is read, hashed and parsed whole by
-    one process, so its entry still describes the bytes its hashes are of. FreezeError names
-    the first row, in order, that does not agree, or that a process that died left unanswered."""
+def _reconciling(root, result):
+    """``_reconcile`` for the loop over the job's published rows. Where ``coverage.checking``
+    states worker processes around the freeze, the rows are reconciled ahead in them
+    (``coverage.ahead``): a row is read, hashed and parsed whole by one process, so its entry
+    still describes the bytes its hashes are of, and a row that does not agree is reconciled
+    again here, which raises the refusal. FreezeError for the first row a process that died
+    left unanswered."""
     from . import coverage
 
-    calls, files = [(root, row) for row in rows], [row["logic_file"] for row in rows]
-    try:
-        return coverage.checked(None, _reconcile, calls, files)
-    except coverage.CheckDied as died:
-        name = _name(rows[died.position])
-        raise FreezeError(f"{name}: the process checking it died before it answered") from None
+    def rows():
+        found = []
+        for name in ("libraries", "mx_libraries"):
+            listed = result.get(name) or []
+            if not isinstance(listed, (list, tuple)):
+                raise TypeError("rows that can be read once are left to the loop")
+            found += [(root, row) for row in listed if row.get("logic_file")]
+        return found
+
+    check = coverage.ahead(_reconcile, rows, file=lambda call: call[1]["logic_file"])
+
+    def reconcile(root, row):
+        try:
+            return check(root, row)
+        except coverage.CheckDied:
+            reason = f"{_name(row)}: the process checking it died before it answered"
+            raise FreezeError(reason) from None
+
+    return reconcile
 
 
 def _as_written(written, sealing):
@@ -207,8 +222,8 @@ def freeze(out_dir, result, job_sha256=None):
     """Freeze the job in ``out_dir``; return ``{status, digest, list_digest, ...}``.
     ``job_sha256``: the sha256 of the job record as the build serialized it; it is what is
     sealed, so ``verify`` fails on a record that is not those bytes. The published libraries
-    are reconciled in this process, or in the worker processes ``coverage.checking`` states
-    around the call (``_reconciled``); the freeze is the same either way.
+    are reconciled in this process, or ahead in the worker processes ``coverage.checking``
+    states around the call (``_reconciling``); the freeze is the same either way.
 
     Raises FreezeError, freezing nothing, if the job is already frozen, has no job record or
     not the one the build wrote, a published file is outside the job, missing or not what its
@@ -222,18 +237,12 @@ def freeze(out_dir, result, job_sha256=None):
         raise FreezeError(f"{root} is already frozen")
     if not (root / JOB).is_file():
         raise FreezeError(f"{root} has no {JOB}")
-    base, scaled, malformed = [], [], None
-    try:
-        for rows, name in ((base, "libraries"), (scaled, "mx_libraries")):
-            for row in result.get(name) or []:
-                if row.get("logic_file"):
-                    rows.append(row)
-    except (AttributeError, TypeError) as error:
-        malformed = error  # a row that is no record: raised once the rows before it agree
-    every = _reconciled(root, base + scaled)
-    if malformed is not None:
-        raise malformed
-    libraries, mx_libraries = every[: len(base)], every[len(base) :]
+    reconcile = _reconciling(root, result)
+    libraries, mx_libraries = (
+        [reconcile(root, row) for row in result.get(name) or [] if row.get("logic_file")]
+        for name in ("libraries", "mx_libraries")
+    )
+    every = libraries + mx_libraries
     published = {item["file"]: root / item["file"] for item in every}
     if len(published) != len(every):
         raise FreezeError("two libraries of the job publish the same logic file")

@@ -809,9 +809,9 @@ def build_all(
         rows, mx_rows = listed(False), listed(True)
     stages.lap("gate")
     # The gate and the freeze check the libraries' files on the build's slots, as its probes
-    # run: stated around the two calls, whose arguments stay what they were.
+    # run: as many as there are checks, within the build's cap, stated around the two calls.
     on_slots = coverage.checking(
-        lambda most: budget.slots(min(most, limit or most), cancelled), cancelled
+        lambda most, stopped: budget.slots(min(most, limit or most), stopped), cancelled
     )
     gate = on_slots(coverage.report)(
         arch,

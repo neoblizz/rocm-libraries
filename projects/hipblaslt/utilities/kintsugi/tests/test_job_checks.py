@@ -2,12 +2,14 @@
 # SPDX-License-Identifier: MIT
 
 """A job's gate and freeze check the libraries' files in any number of worker processes with
-the result of one: the freeze files byte for byte for the same job and time, every refusal
-with its text, and the first one in the libraries' order.
+the result of one: the freeze files byte for byte for the same job, record and time, every
+refusal with its text, and the first one in the libraries' order.
 
 Real spawned check processes (``job_check_cases``) on jobs of the stub harness
-(``parallel_harness``) and of the fake workers. Where the order in which checks answer
-matters, a marker file fixes it. No generator, scorer or GPU.
+(``parallel_harness``) and of the fake workers. Where the order of events matters the test
+fixes it from this process: a check waits for a marker that is noted when an answer has
+arrived here, when this process has read some, or when it has told the processes to stop.
+No generator, scorer or GPU.
 """
 
 import contextlib
@@ -15,18 +17,20 @@ import datetime
 import hashlib
 import json
 import multiprocessing
+import multiprocessing.synchronize
 import os
 import stat
 import tempfile
 import threading
 import types
+from concurrent.futures import Future
 from pathlib import Path
 
 import pytest
 import yaml
 from kintsugi.advisor.jobs import Cancelled
 from kintsugi.advisor.zeroshot import budget as budget_module
-from kintsugi.advisor.zeroshot import coverage, discovery, freeze, mx
+from kintsugi.advisor.zeroshot import coverage, discovery, driver, freeze, mx
 from kintsugi.advisor.zeroshot import stages as stages_module
 
 from . import job_check_cases as cases
@@ -39,7 +43,9 @@ LABELS = ("a", harness.REFUSE_ALL, "b")  # 12 libraries; every "refused" one fai
 LAYOUTS = ("NN", "NT", "TN", "TT")
 DIED = "the process checking it died before it answered"
 MX_LABEL = "f8->bf16/f32"
+MX_MODE = "BLOCK"  # a block scale mode, to the stubbed catalog below
 WAIT = 60  # seconds a test waits for a thread before it fails
+SUBMIT = discovery.Probes.submit
 
 
 @pytest.fixture(autouse=True)
@@ -177,9 +183,9 @@ def _marker(tmp_path, name="marker"):
     return str(marker)
 
 
-def _answered(active, monkeypatch, count, marker):
+def _note_when_read(active, monkeypatch, count, marker):
     """Note ``marker`` once the session's guard has counted ``count`` answers of check
-    processes: the caller has read that many, in order."""
+    processes: this process has read that many, in order."""
     absorb, seen = active.absorb, []
 
     def absorbed(*arguments, **named):
@@ -191,34 +197,66 @@ def _answered(active, monkeypatch, count, marker):
     monkeypatch.setattr(active, "absorb", absorbed)
 
 
+def _note_when_answered(monkeypatch, position, marker):
+    """Note ``marker`` when the answer of the call at ``position`` of the next pool has
+    arrived in this process, read or not."""
+    seen = []
+
+    def submit(self, function, *arguments):
+        future = SUBMIT(self, function, *arguments)
+        seen.append(future)
+        if len(seen) == position + 1:
+            future.add_done_callback(lambda done: Path(marker).touch())
+        return future
+
+    monkeypatch.setattr(discovery.Probes, "submit", submit)
+
+
+def _note_when_stopped(monkeypatch, marker):
+    """Note ``marker`` once this process has told its check processes to make no more calls."""
+    stop = multiprocessing.synchronize.Event.set
+
+    def stopped(self):
+        stop(self)
+        Path(marker).touch()
+
+    monkeypatch.setattr(multiprocessing.synchronize.Event, "set", stopped)
+
+
+def _made(directory):
+    """The positions of the checks that were made in worker processes."""
+    return sorted(int(note.name) for note in directory.iterdir())
+
+
 # --- the checks: answers by position, in processes on a budget's slots ------------------------
 
 
-def test_answers_are_placed_by_position_not_by_completion(tmp_path):
+def test_answers_are_placed_by_position_not_by_completion(tmp_path, monkeypatch):
     here = [(index, os.getpid()) for index in range(8)]
+    plain = [(index,) for index in range(8)]
     started = stages_module.launched()
-    for workers in (None, 1, 2, 8, 20):
-        marker = _marker(tmp_path)
-        # The first check answers only after the last one has.
-        calls = [(0, "after", marker), *((index,) for index in range(1, 7)), (7, "mark", marker)]
-        found = coverage.checked(workers, cases.answer, calls)
-        if workers in (None, 1):
-            assert found == here and stages_module.launched() == started
-        else:
-            assert [position for position, _ in found] == list(range(8)), workers
-            assert os.getpid() not in {pid for _, pid in found}
-    # One call needs no process.
-    started = stages_module.launched()
-    assert coverage.checked(8, cases.answer, [(2,)]) == here[2:3]
+    for workers in (None, 1):
+        assert coverage.checked(workers, cases.answer, plain) == here
+    # One call needs no process either.
+    assert coverage.checked(8, cases.answer, plain[2:3]) == here[2:3]
     assert coverage.checked(8, cases.answer, []) == [] and stages_module.launched() == started
+    for workers in (2, 8, 20):
+        marker = _marker(tmp_path)
+        # The first check starts only when the answer of the last one has arrived here.
+        _note_when_answered(monkeypatch, 7, marker)
+        found = coverage.checked(workers, cases.answer, [(0, "after", marker), *plain[1:]])
+        assert [position for position, _ in found] == list(range(8)), workers
+        assert os.getpid() not in {pid for _, pid in found}
 
 
 @pytest.mark.parametrize("workers", [None, 1, 4])
-def test_the_error_raised_is_the_one_of_the_first_call_in_order(tmp_path, workers):
+def test_the_error_raised_is_the_one_of_the_first_call_in_order(tmp_path, monkeypatch, workers):
     marker = _marker(tmp_path)
-    # The first failure in order (2) happens after a later one (4) has failed.
-    calls = [(0,), (1,), (2, "after-raise", marker), (3,), (4, "mark-raise", marker), (5,)]
-    with pytest.raises(ValueError, match="^check 2 failed$"):
+    # The first failure in order (2) happens after a later one (4) has reached this process.
+    _note_when_answered(monkeypatch, 4, marker)
+    calls = [(0,), (1,), (2, "after-raise", marker), (3,), (4, "raise"), (5,)]
+    # It is raised by this process, which makes the failed call again: the words are its own.
+    with pytest.raises(ValueError, match=f"^check 2 failed in process {os.getpid()}$"):
         coverage.checked(workers, cases.answer, calls)
 
 
@@ -228,13 +266,26 @@ def test_an_error_that_cannot_cross_processes_is_raised_as_it_is(workers):
         coverage.checked(workers, cases.answer, [(0,), (1, "odd"), (2, "raise"), (3,)])
 
 
+def test_after_the_first_failure_the_processes_make_no_more_calls(tmp_path, monkeypatch):
+    made, marker = _notes(tmp_path), _marker(tmp_path)
+    # Two processes: the first call fails at once, the next two wait until this process has
+    # told the processes to stop; the five after them are still to be handed out then.
+    _note_when_stopped(monkeypatch, marker)
+    waiting = [(index, "after", marker, str(made)) for index in (1, 2)]
+    later = [(index, None, None, str(made)) for index in range(3, 8)]
+    with pytest.raises(ValueError, match="^check 0 failed"):
+        coverage.checked(2, cases.answer, [(0, "raise", None, str(made)), *waiting, *later])
+    # None of the five was made; the two that waited may have been, or were stopped first.
+    assert _made(made)[0] == 0 and set(_made(made)) <= {0, 1, 2}
+
+
 def test_a_check_process_that_dies_fails_the_checks_closed(tmp_path, monkeypatch):
     files = [tmp_path / f"{index}.yaml" for index in range(5)]
     marker = _marker(tmp_path)
-    # The third check's process ends once the caller has read the first two answers.
+    # The third check's process ends once this process has read the first two answers.
     calls = [(0,), (1,), (2, "die-after", marker), (3,), (4,)]
     with fakes.session(tmp_path) as active:
-        _answered(active, monkeypatch, 2, marker)
+        _note_when_read(active, monkeypatch, 2, marker)
         with pytest.raises(coverage.CheckDied) as died:
             coverage.checked(3, cases.answer, calls, files)
     assert died.value.position == 2 and isinstance(died.value, coverage.CoverageError)
@@ -244,12 +295,15 @@ def test_a_check_process_that_dies_fails_the_checks_closed(tmp_path, monkeypatch
     assert not any(child["complete"] for child in active.children.values())
 
 
-def test_processes_that_cannot_start_fail_the_checks_closed(tmp_path, monkeypatch):
-    class Unstartable:
+@pytest.mark.parametrize("started", [0, 2])
+def test_processes_that_cannot_start_fail_the_checks_closed(tmp_path, monkeypatch, started):
+    class Faltering:
+        """A pool that answers ``started`` calls and can start no process for the next."""
+
         guard = None
 
-        def __init__(self, workers):
-            pass
+        def __init__(self, workers, setup=None, args=()):
+            self.submitted = 0
 
         def __enter__(self):
             return self
@@ -258,13 +312,42 @@ def test_processes_that_cannot_start_fail_the_checks_closed(tmp_path, monkeypatc
             return False
 
         def submit(self, function, *arguments):
-            raise OSError("no process can be started")
+            if self.submitted == started:
+                raise OSError("no process can be started")
+            future = Future()
+            future.set_result(self.submitted)
+            self.submitted += 1
+            return future
 
-    monkeypatch.setattr(discovery, "Probes", Unstartable)
-    files = [tmp_path / "0.yaml", tmp_path / "1.yaml"]
+        def _count(self, future):
+            return (True, ("made ahead", future.result())), None, []
+
+    monkeypatch.setattr(discovery, "Probes", Faltering)
+    files = [tmp_path / f"{index}.yaml" for index in range(4)]
+    calls = [(index,) for index in range(4)]
+    with coverage.checking(3):
+        check = coverage.ahead(cases.answer, lambda: calls, file=lambda call: files[call[0]])
+    # The calls answered before it are handed out; the first one left is named.
+    assert [check(*call) for call in calls[:started]] == [
+        ("made ahead", index) for index in range(started)
+    ]
     with pytest.raises(coverage.CheckDied) as died:
-        coverage.checked(2, cases.answer, [(0,), (1,)], files)
-    assert died.value.position == 0 and str(files[0]) in str(died.value)
+        check(*calls[started])
+    assert died.value.position == started and str(files[started]) in str(died.value)
+
+
+def test_a_call_out_of_the_order_made_ahead_is_made_by_the_caller(tmp_path):
+    calls = [(index,) for index in range(4)]
+    here = [(index, os.getpid()) for index in range(4)]
+    with coverage.checking(3):
+        check = coverage.ahead(cases.answer, lambda: calls)
+        # A function that cannot say what the loop will call leaves the loop as it is.
+        assert coverage.ahead(cases.answer, lambda: 1 / 0) is cases.answer
+    assert coverage.ahead(cases.answer, lambda: calls) is cases.answer  # nothing stated
+    first = check(0)
+    assert first[0] == 0 and first[1] != os.getpid()
+    # Another call than the next one made ahead, and every call after it, are made here.
+    assert [check(2), check(1), check(2), check(3)] == [here[2], here[1], here[2], here[3]]
 
 
 def test_a_budget_lends_the_checks_its_slots_only_while_they_run(
@@ -277,8 +360,8 @@ def test_a_budget_lends_the_checks_its_slots_only_while_they_run(
     calls = [(index,) for index in range(6)]
     here = [(index, os.getpid()) for index in range(6)]
 
-    def claim(most):  # as a build claims: what the checks can use, within its own cap
-        return shared.slots(min(most, 4))
+    def claim(most, cancelled=None):  # as a build claims: within its own cap
+        return shared.slots(min(most, 4), cancelled)
 
     monkeypatch.setattr(coverage, "POOLED_BYTES", 60)
     with fakes.session(tmp_path) as active:
@@ -305,10 +388,10 @@ def test_a_budget_lends_the_checks_its_slots_only_while_they_run(
     started = stages_module.launched()
     assert coverage.checked(claim, cases.answer, calls, files) == here
     assert len(grants) == 4 and stages_module.launched() == started
-    # A claim that is granted one slot holds it while this process checks.
+    # A claim that is granted one slot starts no process: the checks run here.
     monkeypatch.setattr(coverage, "POOLED_BYTES", 0)
-    assert coverage.checked(lambda most: shared.slots(1), cases.answer, calls, files) == here
-    assert grants[4] == [1, 1, 1, 0]
+    assert coverage.checked(lambda most, _: shared.slots(1), cases.answer, calls, files) == here
+    assert grants[4] == [1, 1, 1, 0] and stages_module.launched() == started
     with shared.slots() as free:
         assert free == 6
 
@@ -316,26 +399,31 @@ def test_a_budget_lends_the_checks_its_slots_only_while_they_run(
 def test_checks_wait_for_a_slot_another_build_holds(tmp_path, monkeypatch, machine, grants):
     shared = budget_module.Budget(2)
     monkeypatch.setattr(coverage, "POOLED_BYTES", 0)
-    holding, release, found = threading.Event(), threading.Event(), {}
+    holding, release, waiting, found = threading.Event(), threading.Event(), threading.Event(), {}
 
     def another_build():
         with shared.slots():
             holding.set()
-            assert release.wait(WAIT)
+            release.wait(WAIT)
+
+    def claim(most, cancelled=None):
+        waiting.set()  # from here on the checks wait for a slot
+        return shared.slots(most, cancelled)
 
     def checks():
-        found["answers"] = coverage.checked(shared.slots, cases.answer, [(0,), (1,), (2,)])
+        found["answers"] = coverage.checked(claim, cases.answer, [(0,), (1,), (2,)])
 
     threads = [threading.Thread(target=another_build), threading.Thread(target=checks)]
-    threads[0].start()
-    assert holding.wait(WAIT)
-    threads[1].start()
-    while not shared._claims:  # until the checks' claim waits for a slot
-        assert threads[1].is_alive()
-    assert "answers" not in found
-    release.set()
-    for thread in threads:
-        thread.join(WAIT)
+    try:
+        threads[0].start()
+        assert holding.wait(WAIT)
+        threads[1].start()
+        assert waiting.wait(WAIT) and "answers" not in found
+    finally:
+        release.set()
+        for thread in threads:
+            thread.join(WAIT)
+    assert not any(thread.is_alive() for thread in threads)
     assert [position for position, _ in found["answers"]] == [0, 1, 2]
     # Asked for three, the checks were granted the two slots the other build gave back.
     assert grants[0][:3] == [None, 2, 2] and grants[1] == [3, 2, 2, 0]
@@ -359,6 +447,7 @@ def test_what_is_stated_around_a_check_is_its_worker_count_on_that_thread_only()
         thread = threading.Thread(target=elsewhere)
         thread.start()
         thread.join(WAIT)
+        assert not thread.is_alive()
     for answers in (pooled, again):
         assert [position for position, _ in answers] == list(range(4))
         assert os.getpid() not in {pid for _, pid in answers}
@@ -368,34 +457,43 @@ def test_what_is_stated_around_a_check_is_its_worker_count_on_that_thread_only()
     assert coverage.checked(None, cases.answer, calls) == here  # restored after an error too
 
 
-def test_a_claim_cancelled_while_it_waits_for_a_slot_runs_no_check(tmp_path, monkeypatch, machine):
-    shared = budget_module.Budget(2)
+def test_a_job_cancelled_while_its_checks_wait_for_a_slot_makes_none(
+    tmp_path, monkeypatch, machine
+):
+    shared, made = budget_module.Budget(2), _notes(tmp_path)
     monkeypatch.setattr(coverage, "POOLED_BYTES", 0)
-
-    def claim(most):  # of a job that is cancelled
-        return shared.slots(most, lambda: True)
-
+    calls = [(index, None, None, str(made)) for index in range(3)]
     with shared.slots() as held:  # another build holds every slot
         assert held == 2
-        with pytest.raises(Cancelled):
-            coverage.checked(claim, cases.answer, [(0,), (1,)])
+        # The job's own flag reaches the wait for a slot.
+        with coverage.checking(shared.slots, lambda: True), pytest.raises(Cancelled):
+            coverage.checked(None, cases.answer, calls)
     with shared.slots() as free:
         assert free == 2
+    # A job cancelled before its checks start makes none either.
+    with coverage.checking(3, lambda: True), pytest.raises(Cancelled):
+        coverage.checked(None, cases.answer, calls)
+    assert _made(made) == []
 
 
 def test_a_job_cancelled_while_its_checks_run_stops_them(tmp_path, monkeypatch, machine, grants):
     shared = budget_module.Budget(3)
     monkeypatch.setattr(coverage, "POOLED_BYTES", 0)
-    marker = _marker(tmp_path)
+    made, marker = _notes(tmp_path), _marker(tmp_path)
+    # Three processes: the first three checks wait until this process has told the
+    # processes to stop, which it does once the job is cancelled; three more are still to
+    # be handed out then.
+    _note_when_stopped(monkeypatch, marker)
+    calls = [(index, "after", marker, str(made)) for index in range(3)]
+    calls += [(index, None, None, str(made)) for index in (3, 4, 5)]
 
-    def cancelled():  # true from the first look, which lets the running checks finish
-        Path(marker).touch()
-        return True
+    def cancelled():  # once the three checks are being made
+        return len(_made(made)) == 3
 
-    calls = [(index, "after", marker) for index in range(3)] + [(index,) for index in (3, 4, 5)]
     with coverage.checking(shared.slots, cancelled), pytest.raises(Cancelled):
         coverage.checked(None, cases.answer, calls)
-    assert grants == [[6, 3, 3, 0]]  # the slots came back
+    assert _made(made) == [0, 1, 2]  # the running checks ended, no other was made
+    assert grants == [[6, 3, 3, 0]]  # and the slots came back
     with shared.slots() as free:
         assert free == 3
 
@@ -409,13 +507,14 @@ def test_a_read_a_process_is_refused_is_answered_as_in_the_callers_process(tmp_p
     # No guard in the caller: nothing is refused there, whatever a process's guard says.
     assert coverage.checked(None, cases.read, calls) == ["plain\n", "a library\n", "plain\n"]
     assert coverage.checked(3, cases.read, calls) == ["plain\n", "a library\n", "plain\n"]
-    # Under a guard the read is refused in either, with the same words, and counted once.
+    # Under a guard the read is refused in either, in the caller's own words; the session
+    # counts the attempt of the process and the caller's own.
     refusals = []
-    for workers in (None, 3):
+    for workers, attempts in ((None, 1), (3, 2)):
         with fakes.session(tmp_path) as active, pytest.raises(PermissionError) as refused:
             coverage.checked(workers, cases.read, calls)
         refusals.append(str(refused.value))
-        assert [found["path"] for found in active.violations] == [str(kernels)]
+        assert [found["path"] for found in active.violations] == [str(kernels)] * attempts
     assert refusals[0] == refusals[1] and "a built kernel library file" in refusals[0]
 
 
@@ -428,11 +527,11 @@ def test_a_freeze_is_the_same_bytes_in_any_number_of_processes(tmp_path, monkeyp
     assert built[0]["libraries"] == 7 and sorted(built[1]) == sorted(FILES)
     notes, marker = _notes(tmp_path), _marker(tmp_path)
     monkeypatch.setattr(freeze, "_reconcile", cases.reconcile)
-    # The first library answers only after the last one has.
-    steering = {"notes": str(notes), "marker": marker, "a NN": "after", "b TT": "mark"}
-    cases.steer(monkeypatch, steering)
+    cases.steer(monkeypatch, {"notes": str(notes), "marker": marker, "a NN": "after"})
     for workers in (None, 1, 2, 5):
         _marker(tmp_path)
+        # The first library is reconciled only when the answer of the last one has arrived.
+        _note_when_answered(monkeypatch, 6, marker)
         assert _refreeze(root, workers) == built, workers
         assert freeze.verify(root)["status"] == "verified"
         ran = _ran(notes)
@@ -440,11 +539,51 @@ def test_a_freeze_is_the_same_bytes_in_any_number_of_processes(tmp_path, monkeyp
             assert ran == {os.getpid()}
         else:
             assert ran and os.getpid() not in ran and len(ran) <= workers
+    # Rows that can be read once only are left to the loop, in this process.
+    _thaw(root)
+    record, sha256 = _sealed(root)
+    record["libraries"] = iter(record["libraries"])
+    with coverage.checking(5):
+        assert (freeze.freeze(root, record, sha256), *_state(root)) == built
+    assert _ran(notes) == {os.getpid()}
     # What a process sealed is what verification finds: an edited file is still caught.
     logic = Path(_row(root, "b", "TT")["logic_file"])
     logic.chmod(0o600)
     logic.write_bytes(logic.read_bytes() + b"# edited\n")
     assert freeze.verify(root)["detail"] == f"{logic.relative_to(root).as_posix()}: content changed"
+
+
+def test_a_freeze_of_base_and_mx_libraries_is_the_same_bytes_in_processes(tmp_path):
+    root = (tmp_path / "job").resolve()
+    work, label = fakes.worker(), "f8->b8/f32"
+    plans = [
+        {"case": f"{label} {layout} {MX_MODE}+{MX_MODE} column/column", "base": False}
+        for layout in ("TN", "TT")
+    ]
+    records = [work(ARCH, label, layout, root, [], {}) for layout in LAYOUTS]
+    records += [
+        work(ARCH, label, plan["case"].split(" ")[1], root, [], {"mx": plan}) for plan in plans
+    ]
+    rows = [driver._summary(record) for record in records]
+    result = {
+        "arch": ARCH,
+        "libraries": [row for row in rows if not row["mx"]],
+        "mx_libraries": [row for row in rows if row["mx"]],
+        "written": {name: sha for record in records for name, sha in record["written"].items()},
+        "coverage": {"passes": True, "reasons": []},
+    }
+    data = (json.dumps(result, indent=1) + "\n").encode()
+    (root / freeze.JOB).write_bytes(data)
+    sha256, states = hashlib.sha256(data).hexdigest(), []
+    for workers in (None, 2, 6):
+        with coverage.checking(workers):
+            states.append((freeze.freeze(root, result, sha256), *_state(root)))
+        assert freeze.verify(root)["status"] == "verified"
+        _thaw(root)
+    assert states[1] == states[0] and states[2] == states[0]
+    frozen = json.loads(states[0][1][freeze.RECORD])
+    assert len(frozen["published"]) == 4 and len(frozen["mx_published"]) == 2
+    assert [item["mx"] for item in frozen["mx_published"]] == [plan["case"] for plan in plans]
 
 
 def test_a_callers_freeze_runs_in_its_own_process(tmp_path, monkeypatch, grants):
@@ -499,12 +638,15 @@ def test_a_refused_freeze_names_the_first_library_in_any_number_of_processes(
         _damage(root, label, layout, kind)
     marker = _marker(tmp_path)
     monkeypatch.setattr(freeze, "_reconcile", cases.reconcile)
-    # The second library is refused only after the last one has been.
-    cases.steer(monkeypatch, {"marker": marker, "a NT": "after", "b TT": "mark"})
+    cases.steer(monkeypatch, {"marker": marker, "a NT": "after", "sign": True})
     serial = _refusal(root, None)
+    # The refusal is worded by this process, whichever process found it first.
     assert serial.startswith(f"a NT: {reason}")
+    assert serial.endswith(f"(worded by process {os.getpid()})")
     for workers in (1, 2, 8):
         _marker(tmp_path)
+        # The second library is reconciled only when the last one's refusal has arrived.
+        _note_when_answered(monkeypatch, 7, marker)
         assert _refusal(root, workers) == serial, workers
 
 
@@ -550,12 +692,12 @@ def test_a_check_process_that_dies_refuses_the_freeze(tmp_path, monkeypatch):
     monkeypatch.setattr(freeze, "_reconcile", cases.reconcile)
     cases.steer(monkeypatch, {"a NN": "die"})
     assert _refusal(root, 3) == f"a NN: {DIED}"
-    # The fifth library's process ends once the caller has read the first four answers:
+    # The fifth library's process ends once this process has read the first four answers:
     # the refusal names the first library, in order, that was left without one.
     marker = _marker(tmp_path)
     cases.steer(monkeypatch, {"b NN": "die-after", "marker": marker})
     with fakes.session(tmp_path) as active:
-        _answered(active, monkeypatch, 4, marker)
+        _note_when_read(active, monkeypatch, 4, marker)
         assert _refusal(root, 8) == f"b NN: {DIED}"
     assert active.children and not any(c["complete"] for c in active.children.values())
     assert not active.violations
@@ -636,8 +778,7 @@ def test_a_build_records_the_refusal_of_a_check_process(tmp_path, monkeypatch, m
 
 
 def _case(layout, store="column"):
-    scale = next(iter(mx.modes()))
-    return mx.Case(MX_LABEL, layout, scale, scale, store, "column")
+    return mx.Case(MX_LABEL, layout, MX_MODE, MX_MODE, store, "column")
 
 
 def _mx_row(case):
@@ -646,7 +787,9 @@ def _mx_row(case):
 
 
 def test_the_mx_gate_is_the_same_in_any_number_of_processes(tmp_path, monkeypatch):
+    # The catalog without the generator: one type and one block scale mode.
     monkeypatch.setattr(coverage, "candidates", lambda: {MX_LABEL: {"key": ["F8", "F8", "B", "S"]}})
+    monkeypatch.setattr(mx, "modes", lambda: {MX_MODE: {}})
     monkeypatch.setattr(mx, "artifact_problem", cases.artifact)
     root = (tmp_path / "job").resolve()
     root.mkdir()
@@ -669,19 +812,16 @@ def test_the_mx_gate_is_the_same_in_any_number_of_processes(tmp_path, monkeypatc
     ]
     names = [mx.case_id(case) for case in served]
     notes, marker = _notes(tmp_path), _marker(tmp_path)
-    # The first library answers only after the last one has.
-    steering = {"notes": str(notes), "marker": marker, names[0]: "after", names[4]: "mark"}
-    cases.steer(monkeypatch, steering)
+    cases.steer(monkeypatch, {"notes": str(notes), "marker": marker, names[0]: "after"})
     settings = {"in_process": {}, "post_selection": ["UseScaleAB"]}
+    started = stages_module.launched()
     serial = mx.section(ARCH, found, libraries, None, root, settings)
     assert _ran(notes) == {os.getpid()}
     assert serial["covered"] == [names[0], names[4]]
+    # A problem is worded by this process, whichever process found it.
+    refused = f"logic file nt.yaml is not {ARCH}: ArchitectureName: another (process {os.getpid()})"
     assert serial["uncovered"] == [
-        {
-            "case": names[1],
-            "outcome": "accepted",
-            "problem": f"logic file nt.yaml is not {ARCH}: ArchitectureName: another",
-        },
+        {"case": names[1], "outcome": "accepted", "problem": refused},
         {
             "case": names[2],
             "outcome": "accepted",
@@ -697,21 +837,23 @@ def test_the_mx_gate_is_the_same_in_any_number_of_processes(tmp_path, monkeypatc
     unrequested = mx.section(ARCH, found, libraries, None, root)
     assert unrequested["covered"] == [names[2], names[4]]
     assert "UseScaleAB attached but not requested" in unrequested["uncovered"][0]["problem"]
+    # The whole report, in this process: no process is started for it.
+    report = coverage.report(ARCH, [], libraries, out_dir=root, mx_rows=found)
+    assert report["mx"]["uncovered"] == unrequested["uncovered"]
+    assert _ran(notes) == {os.getpid()} and stages_module.launched() == started
     for workers in (1, 2, 6):
         with coverage.checking(workers):
+            for settled, expected in ((settings, serial), (None, unrequested)):
+                _marker(tmp_path)
+                # The first library is checked only when the last one's answer has arrived.
+                _note_when_answered(monkeypatch, 3, marker)
+                assert mx.section(ARCH, found, libraries, None, root, settled) == expected
             _marker(tmp_path)
-            assert mx.section(ARCH, found, libraries, None, root, settings) == serial, workers
-            _marker(tmp_path)
-            assert mx.section(ARCH, found, libraries, None, root) == unrequested
+            _note_when_answered(monkeypatch, 3, marker)
+            assert coverage.report(ARCH, [], libraries, out_dir=root, mx_rows=found) == report
         ran = _ran(notes)
-        assert (ran == {os.getpid()}) if workers == 1 else (ran and os.getpid() not in ran)
-    # The whole report is the same with its MX libraries checked in processes.
-    report = coverage.report(ARCH, [], libraries, out_dir=root, mx_rows=found)
-    assert report["mx"]["uncovered"] == unrequested["uncovered"] and _ran(notes) == {os.getpid()}
-    _marker(tmp_path)
-    with coverage.checking(3):
-        assert coverage.report(ARCH, [], libraries, out_dir=root, mx_rows=found) == report
-    assert os.getpid() not in _ran(notes)
+        # The libraries with a problem are checked again here; the others in processes only.
+        assert (ran == {os.getpid()}) if workers == 1 else (len(ran) > 1 and os.getpid() in ran)
     # A check process that dies fails the gate, naming the file it left unchecked.
     cases.steer(monkeypatch, {names[0]: "die"})
     with coverage.checking(3), pytest.raises(coverage.CheckDied, match="nn.yaml died before"):
