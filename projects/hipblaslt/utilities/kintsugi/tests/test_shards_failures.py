@@ -133,6 +133,14 @@ def _heartbeat(job):
     return found
 
 
+def _ended(*processes):
+    """Wait, for a bounded time, until nothing is left of the sessions of ``processes``."""
+    for process in processes:
+        failures.until(
+            lambda: not failures.members(process.pid), f"the session of {process.pid} to end", 30
+        )
+
+
 def _record(job, name):
     """The record file of a library in a job, or in the stage tree of an attempt."""
     label, layout = name.split()
@@ -300,11 +308,11 @@ def test_what_a_dead_host_was_building_is_built_again_by_another(
     for note in lost:
         tree = job / "shards" / "work" / note["attempt"] / "tree"
         left = json.loads(_record(tree, note["library"]).read_text())
-        built = json.loads(_record(job, note["library"]).read_text())
+        kept = json.loads(_record(job, note["library"]).read_text())
         assert left["library_free_audit"]["pid"] == note["pid"]
-        assert built["library_free_audit"]["pid"] != note["pid"]
+        assert kept["library_free_audit"]["pid"] != note["pid"]
         assert {kernel["solution_uid"] for kernel in left.get("kernels", [])}.isdisjoint(
-            kernel["solution_uid"] for kernel in built.get("kernels", [])
+            kernel["solution_uid"] for kernel in kept.get("kernels", [])
         )
         assert not published & {p.stat().st_ino for p in tree.rglob("*") if p.is_file()}
     _same(result, plain)
@@ -344,6 +352,48 @@ def test_a_host_that_is_told_to_stop_gives_its_libraries_back_at_once(
         assert first["host"] == token != second["host"], name
     assert all(_outcomes(entries) == ["published"] for entries in attempts.values())
     assert stopped.pid not in {note["session"] for note in started if note not in lost}
+    _same(result, plain)
+    assert freeze.verify(job)["status"] == "verified"
+
+
+def test_a_build_outlives_a_dead_library_a_dead_host_and_a_stopped_host_at_once(
+    tmp_path, run, notes, plain
+):
+    """One host is killed and one gets SIGTERM while each builds two libraries, and the
+    first process of another library dies: five attempts end dead, each is made again once,
+    and the job is the one of a build in which nothing failed."""
+    release = tmp_path / "release"
+    steer = {
+        "notes": str(notes),
+        "die_first": ["b TT"],  # the last task: none of the first eight a host takes
+        "hold": dict.fromkeys(NAMES, "before"),
+        "release": str(release),
+    }
+    after = dict(steer, hold=dict.fromkeys(NAMES, "after"), release=str(tmp_path / "never"))
+    job = tmp_path / "shards" / "job"
+    doomed, stopped = run.host(job, steer=after), run.host(job, steer=after)
+    other = run.host(job, steer=steer)
+    build = run.coordinate(job, steer=steer, shards={"lease_s": LEASE_S, "attempts": 3})
+    failures.until(
+        lambda: all(len(failures.held(notes, each.pid)) == 2 for each in (doomed, stopped)),
+        "two hosts to hold two libraries each",
+    )
+    lost = [*failures.held(notes, doomed.pid), *failures.held(notes, stopped.pid)]
+    failures.kill(doomed)
+    os.kill(stopped.pid, signal.SIGTERM)
+    assert stopped.wait(timeout=120) == 4, stopped.log.read_text()[-400:]
+    release.touch()
+    result = _built(run.finish(build))
+    assert other.wait(timeout=120) == 0
+    _started_once(job, notes, result)
+    attempts = _attempts(result)
+    again = {note["library"] for note in lost} | {"b TT"}
+    assert len(again) == 5
+    assert {name: _outcomes(entries) for name, entries in attempts.items()} == {
+        name: ["dead", "published"] if name in again else ["published"] for name in NAMES
+    }
+    assert failures.ran(notes) == {name: 1 + (name in again) for name in NAMES}
+    _ended(doomed, stopped, other, build)
     _same(result, plain)
     assert freeze.verify(job)["status"] == "verified"
 
@@ -612,9 +662,9 @@ def test_a_host_given_up_cannot_publish_what_its_libraries_finish_later(
         assert outcome["state"] == "dead"
         tree = job / "shards" / "work" / note["attempt"] / "tree"
         left = json.loads(_record(tree, note["library"]).read_text())
-        built = json.loads(_record(job, note["library"]).read_text())
+        kept = json.loads(_record(job, note["library"]).read_text())
         assert left["library_free_audit"]["pid"] == note["pid"]
-        assert built["library_free_audit"]["pid"] != note["pid"]
+        assert kept["library_free_audit"]["pid"] != note["pid"]
     assert all(_outcomes(entries) == ["published"] for entries in attempts.values())
     assert not [note for note in started if note["session"] == zombie.pid and note not in lost]
     # The job is exactly one build's files.
@@ -878,8 +928,8 @@ def test_cancelling_a_build_ends_every_host_and_library_and_raises_as_on_one_hos
         "the libraries to end",
         30,
     )
+    _ended(*everyone)
     assert [failures.members(group=note["group"]) for note in running] == [[]] * 6
-    assert [failures.members(each.pid) for each in everyone] == [[]] * 3
     assert failures.starts(notes) == running  # and nothing started after it
     assert not (job / "zero-shot-job.json").exists()
     assert json.loads((job / "shards" / "closed").read_text())["reason"] == "cancelled"
