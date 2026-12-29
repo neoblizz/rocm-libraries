@@ -17,6 +17,7 @@ from ..advisor.spec import Request, from_arguments, parse_text, problems_from, t
 from .advisor_cases import (
     A2A,
     BBS_TN,
+    FILES,
     HANDWRITTEN,
     HHS,
     SHIPPED,
@@ -249,7 +250,7 @@ def test_budgets_targets_and_backends():
 # --- corpus ---------------------------------------------------------------------------------
 
 
-def test_finds_the_exact_problem_type_and_its_pool(root):
+def test_finds_the_exact_problem_type_and_its_pool(root, monkeypatch):
     entries = corpus.scan(root)
     assert len(entries) == 3 and {entry.arch for entry in entries} == {"gfx942"}
     spec = parse_text("fp16 NN gfx942").spec.resolved("gfx942")
@@ -260,9 +261,102 @@ def test_finds_the_exact_problem_type_and_its_pool(root):
     kernels, _ = corpus.pool([item.entry for item in family])
     assert len({kernel.key for kernel in kernels}) == len(kernels) > 10
     assert any(kernel.exact_rows for kernel in kernels)
+    _pools_both_files(family, kernels)
     # A second scan reads the cache file instead of the headers.
     assert list(root.parent.joinpath("cache").rglob("logic-index-*.json"))
     assert corpus.scan(root) == entries
+    # ... also when this process no longer remembers the tree and no header can be read
+    monkeypatch.setattr(corpus, "_INDEX", {})
+    monkeypatch.setattr(corpus, "_header", lambda path: 1 / 0)
+    assert corpus.scan(root) == entries and corpus.scan_failures(root) == []
+
+
+def _pools_both_files(family, kernels):
+    """The pool of a family is the union of its files' pools, and holds kernels of each."""
+    alone = [corpus.pool([item.entry])[0] for item in family]
+    assert {kernel.key for kernel in kernels} == {k.key for pool in alone for k in pool}
+    assert {kernel.source for kernel in kernels} == {item.entry.path for item in family}
+
+
+def test_the_scan_the_exact_match_and_the_cache_need_no_generator(root, monkeypatch):
+    # What the test above checks before it asks the generator for the family: this part runs
+    # in a Python-only run, where that test is skipped.
+    entries = corpus.scan(root)
+    assert len(entries) == 3 and {entry.arch for entry in entries} == {"gfx942"}
+    spec = parse_text("fp16 NN gfx942").spec.resolved("gfx942")
+    matches = corpus.match(spec, "gfx942", root)
+    assert matches[0].exact and matches[0].entry.path == root / HHS
+    assert list(root.parent.joinpath("cache").rglob("logic-index-*.json"))
+    assert corpus.scan(root) == entries
+    monkeypatch.setattr(corpus, "_INDEX", {})
+    monkeypatch.setattr(corpus, "_header", lambda path: 1 / 0)
+    assert corpus.scan(root) == entries and corpus.scan_failures(root) == []
+
+
+def _stored_identity(monkeypatch, problem_type):
+    """``dispatch_identity`` as it answers where the generator cannot be imported."""
+    with monkeypatch.context() as patch:
+        patch.setitem(sys.modules, "tensilelite.LibraryIO", None)
+        return corpus.dispatch_identity(problem_type)
+
+
+def test_without_the_generator_a_family_is_compared_on_the_stored_fields(monkeypatch):
+    stored = {"OperationType": "GEMM", "DataType": 4, "UseBeta": True}
+    written = repr(sorted((key, repr(value)) for key, value in stored.items()))
+    assert _stored_identity(monkeypatch, stored) == written
+    assert _stored_identity(monkeypatch, dict(reversed(stored.items()))) == written
+    # any stored difference is another family: a changed value, and a field one header lacks
+    assert _stored_identity(monkeypatch, dict(stored, UseBeta=False)) != written
+    assert _stored_identity(monkeypatch, dict(stored, SupportUserArgs=False)) != written
+
+
+@needs_generator
+def test_the_stored_fields_never_join_files_the_generator_keeps_apart(tmp_path, monkeypatch):
+    # Every pair of shipped files the advisor can put in one family (one architecture, device
+    # directory and variant). Without the generator a family may be smaller than with it,
+    # never larger: two files of different problem types are not pooled.
+    inventory = {p for p in SHIPPED.rglob("*.yaml") if p.is_file() and not p.is_symlink()}
+    if not inventory:
+        pytest.skip("requires the shipped logic tree")
+    isolate_cache(monkeypatch, tmp_path)
+    entries = corpus.scan(SHIPPED)
+    # every shipped file was read: none is left out of the comparison below
+    assert corpus.scan_failures(SHIPPED) == [] and {entry.path for entry in entries} == inventory
+    groups = {}
+    for entry in entries:
+        groups.setdefault((entry.arch, entry.device, entry.variant), []).append(entry)
+    pairs, joined, kept, wrong = 0, 0, 0, []
+    assert groups
+    for members in groups.values():
+        stored = [_stored_identity(monkeypatch, entry.problem_type) for entry in members]
+        built = [corpus.dispatch_identity(entry.problem_type) for entry in members]
+        assert all(s != b for s, b in zip(stored, built))  # two different ways of telling
+        for i in range(len(members)):
+            for j in range(i + 1, len(members)):
+                pairs += 1
+                joined += built[i] == built[j]
+                kept += stored[i] == stored[j]
+                if stored[i] == stored[j] and built[i] != built[j]:
+                    wrong.append([str(members[k].path.relative_to(SHIPPED)) for k in (i, j)])
+    assert not wrong, wrong[:10]
+    assert kept <= joined <= pairs
+    # A control with both answers, where the tree holds the two files of the family test: a
+    # header is one family with its own copy, and the two files are one family for the
+    # generator and two as stored (the FreeSize header states fields the Equality one lacks).
+    found = {entry.path: entry for entry in entries}
+    if SHIPPED / FILES[0] in found and SHIPPED / FILES[1] in found:
+        equality, free = (found[SHIPPED / name] for name in FILES[:2])
+        assert (equality.arch, equality.device, equality.variant) == (
+            free.arch,
+            free.device,
+            free.variant,
+        )
+        copied = _stored_identity(monkeypatch, dict(equality.problem_type))
+        assert copied == _stored_identity(monkeypatch, equality.problem_type)
+        assert copied != _stored_identity(monkeypatch, free.problem_type)
+        same = corpus.dispatch_identity(equality.problem_type)
+        assert same == corpus.dispatch_identity(free.problem_type)
+        assert 1 <= joined - kept
 
 
 def test_a_missing_problem_type_names_the_nearest_files(root):
