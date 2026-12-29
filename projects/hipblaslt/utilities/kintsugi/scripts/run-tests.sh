@@ -2,58 +2,128 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 #
-# Usage: run-tests.sh [tensilelite] [utility] [-- PYTEST ARGUMENTS]
+# Usage: run-tests.sh [tensilelite] [utility] [--fast|--slow|--timing] [--coverage] [-- PYTEST ARGS]
 #
-# Run the Kintsugi suites on the CPU in the environment of test-env.sh: the TensileLite
-# half (tensilelite/Kintsugi/tests), then the utility (utilities/kintsugi/tests). Without
-# a suite name both run. Each suite prints its pytest summary line, the reasons tests
-# were skipped with counts, and every failure; the exit status is nonzero if a suite
-# failed or timed out. Needs GNU timeout.
-#
-#   KINTSUGI_TEST_TIMEOUT  seconds allowed per suite (default 1800)
+# With no selection, run each suite in three disjoint groups. A focused pytest invocation
+# after -- runs once, as given. Keep time and memory budgets out of xdist and coverage.
+# KINTSUGI_TEST_TIMEOUT bounds each suite in seconds. KINTSUGI_TEST_WORKERS=1 runs serially.
 
 set -u
 source "$(dirname "${BASH_SOURCE[0]}")/test-env.sh" || exit 2
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 
 suites=()
-while [ $# -gt 0 ]; do
+mode=full
+trace=0
+while (( $# )); do
     case "$1" in
         tensilelite | utility) suites+=("$1") ;;
+        --fast | --slow | --timing)
+            if [[ $mode != full ]]; then echo "choose one workload" >&2; exit 2; fi
+            mode=${1#--} ;;
+        --coverage) trace=1 ;;
         --) shift; break ;;
-        *) echo "usage: run-tests.sh [tensilelite] [utility] [-- PYTEST ARGUMENTS]" >&2; exit 2 ;;
+        *) sed -n '5p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
     esac
     shift
 done
-[ ${#suites[@]} -gt 0 ] || suites=(tensilelite utility)
+(( ${#suites[@]} )) || suites=(tensilelite utility)
+if [[ $mode == full && $trace == 0 ]] && (( $# )); then mode=custom; fi
+if (( trace )) && [[ $mode == timing ]]; then
+    echo "timing and resource checks run without coverage" >&2
+    exit 2
+fi
 
-log=$(mktemp) || exit 2
-trap 'rm -f "$log"' EXIT
+# Intersect -m with the workload. Pytest otherwise honors only the last -m.
+args=()
+markers=''
+while (( $# )); do
+    case "$1" in
+        -m) shift; markers=${1:?missing marker expression} ;;
+        -m?*) markers=${1#-m} ;;
+        *) args+=("$1") ;;
+    esac
+    shift
+done
+
+workers=${KINTSUGI_TEST_WORKERS:-}
+if [[ -z $workers ]]; then
+    workers=1
+    if python3 -c 'import xdist' 2>/dev/null; then
+        cpus=$(nproc)
+        if [[ ${SLURM_CPUS_PER_TASK:-} =~ ^[1-9][0-9]*$ ]] && (( SLURM_CPUS_PER_TASK < cpus )); then
+            cpus=$SLURM_CPUS_PER_TASK
+        fi
+        workers=$(( cpus > 16 ? 8 : cpus > 1 ? cpus / 2 : 1 ))
+    fi
+fi
+limit=${KINTSUGI_TEST_TIMEOUT:-1800}
+if [[ ! $workers =~ ^[1-9][0-9]*$ || ! $limit =~ ^[1-9][0-9]*$ ]]; then
+    echo "KINTSUGI_TEST_WORKERS and KINTSUGI_TEST_TIMEOUT must be positive integers" >&2
+    exit 2
+fi
+scratch=$(mktemp -d) || exit 2
+trap 'rm -rf -- "$scratch"' EXIT
+log=$scratch/pytest.log
+utility=$kintsugi_hipblaslt/utilities/kintsugi
+generator=$kintsugi_hipblaslt/tensilelite/tensilelite/Kintsugi
+if (( trace )); then
+    export COVERAGE_FILE=$scratch/.coverage
+    export KINTSUGI_TEST_NO_SKIP=${KINTSUGI_TEST_NO_SKIP:-1}
+fi
+
+run_group() {
+    local part=$1 selection=$markers remaining=$((deadline - SECONDS)) result summary
+    local options=(-q -rfEs --strict-markers --color=no -p no:cacheprovider)
+    case "$part" in
+        collect) options+=(--collect-only) ;;
+        timing) selection="(timing or resource)${markers:+ and ($markers)}" ;;
+        fast | slow)
+            selection="not (timing or resource) and ${part/fast/not slow}${markers:+ and ($markers)}"
+            if (( workers > 1 )); then options+=(-n "$workers" --dist=loadfile); fi
+            if (( trace )); then
+                options+=(--cov="$utility" --cov="$generator" --cov-branch --cov-append
+                          --cov-config="$utility/pyproject.toml" --cov-report=)
+            fi ;;
+    esac
+    if [[ -n $selection ]]; then options+=(-m "$selection"); fi
+    if (( remaining <= 0 )); then echo "$suite: timed out"; return 1; fi
+    (cd "$kintsugi_hipblaslt/$directory" &&
+        timeout --kill-after=30 "$remaining" python3 -m pytest "${options[@]}" "$tests" "${args[@]}") >"$log" 2>&1
+    result=$?
+    if (( result )); then
+        cat "$log"
+        if (( result == 124 || result == 137 )); then echo "$suite: timed out"; fi
+        echo "$suite ($part): pytest exited with $result"
+        return 1
+    fi
+    if [[ $part == collect ]]; then return 0; fi
+    summary=$(grep -E '^(=+ )?([0-9]+ (passed|failed|skipped|deselected|errors?)|no tests ran)' "$log" | tail -1)
+    echo "$suite ($part): ${summary:-no pytest summary}"
+    sed -nE 's/^SKIPPED \[([0-9]+)\] [^ ]+: (.*)$/\1 \2/p' "$log" |
+        sed -E 's/(requires the shipped logic file) .*/\1/' |
+        awk '{ n = $1; $1 = ""; count[$0] += n } END { for (r in count) print "  skipped " count[r] ":" r }' |
+        sort
+}
+
 status=0
 for suite in "${suites[@]}"; do
     case "$suite" in
         tensilelite) directory=tensilelite tests=tensilelite/Kintsugi/tests ;;
         utility) directory=utilities tests=kintsugi/tests ;;
     esac
-    (cd "$kintsugi_hipblaslt/$directory" &&
-        timeout --kill-after=30 "${KINTSUGI_TEST_TIMEOUT:-1800}" \
-            python3 -m pytest -q -rfEs --color=no -p no:cacheprovider "$tests" "$@") >"$log" 2>&1
-    result=$?
-    summary=$(grep -E '^(=+ )?([0-9]+ (passed|failed|skipped|deselected|errors?)|no tests ran)' "$log" | tail -1)
-    echo "$suite: ${summary:-no pytest summary}"
-    # One line per skip reason; the name of a missing shipped logic file is dropped.
-    sed -nE 's/^SKIPPED \[([0-9]+)\] [^ ]+: (.*)$/\1 \2/p' "$log" |
-        sed -E 's/(requires the shipped logic file) .*/\1/' |
-        awk '{ n = $1; $1 = ""; count[$0] += n } END { for (r in count) print "  skipped " count[r] ":" r }' |
-        sort
-    grep -E '^(FAILED|ERROR) ' "$log"
-    if [ $result -ne 0 ]; then
-        if [ $result -eq 124 ] || [ $result -eq 137 ]; then
-            echo "$suite: timed out"
-        elif ! grep -qE '^(FAILED|ERROR) ' "$log"; then
-            echo "$suite: pytest exited with $result:"
-            tail -n 15 "$log" | sed 's/^/  /'
-        fi
-        status=1
+    deadline=$((SECONDS + limit))
+    if [[ $mode == full ]]; then
+        # A required marker must survive the entire selection, not every partition.
+        if [[ -n ${KINTSUGI_TEST_REQUIRE:-} ]]; then run_group collect || status=1; fi
+        for part in timing slow fast; do
+            KINTSUGI_TEST_REQUIRE='' run_group "$part" || status=1
+        done
+    else
+        run_group "$mode" || status=1
     fi
 done
-exit $status
+if (( trace )); then
+    (cd "$kintsugi_hipblaslt" && python3 "$utility/tests/coverage_report.py" "$mode") || status=1
+fi
+exit "$status"
