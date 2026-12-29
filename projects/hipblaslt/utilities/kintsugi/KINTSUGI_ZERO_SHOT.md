@@ -145,6 +145,7 @@ full-architecture claim still needs `scope.all_types=true` and `coverage.scope="
 | `methodology.py` | The evaluation methodology a plan uses: the shipped default (`default_methodology.json`), the overrides and replacements merged into it, and the checks of its commands against the bench (§7) |
 | `records.py` | What an evaluation keeps under `evaluation/`: the plan's receipt, the chained ingests and the lock its calls take turns with |
 | `discovery.py` | One enumeration of an architecture's types shared by the callers that ask for it at the same time, with what it cost (§3.1) |
+| `support.py` | The support table of a job (`support_matrix` in its record): per data type and transpose, whether a library was built and whether its selection check passed, or it failed, was not requested or is not supported, with kernel counts and the MX cases; its text is the end summary of the client and of the driver's command line, and a CLI prints it for a job on disk |
 
 Other components:
 
@@ -2117,7 +2118,16 @@ as much as round 0.
    scope, `out_dir`, per-task outcomes, audit counts, violations, `all_library_free`, the session record
    (`library_free.session`), coverage, `provenance` (with `cwd`, the directory the session started
    in), `request_assumptions` (§3.10) and `verdict`, and `written`: the sha256 of each worker record,
-   audit and published logic file as its worker returned it to the build.
+   audit and published logic file as its worker returned it to the build. `support_matrix`
+   (`support.py`) is the summary of all of it for a person: one row per data type
+   (`input->output/compute`), also for the supported ones a narrower request left out, and one
+   cell per transpose. A cell says `passed` (a library was built, TensileLite's loader accepts
+   it and the certificate, the library's selection check, passed), `built` (the same, and no
+   passed check is recorded), `failed`, `not_requested`, `not_supported`, `not_buildable`, `undetermined` or
+   `check_error`, with the kernel count of a built library. MX cells count the libraries of a
+   transpose's MX cases, and `text` holds the same table as lines. It holds no path and no
+   time. `python -m kintsugi.advisor.zeroshot.support JOB` prints it, also for a record written
+   before the table existed (then without the data types a narrower request left out).
 5. **Freeze — code, the build's last step** (`freeze.py`). Every job that wrote a file is frozen.
    - **Reconcile first.** For each published row the freeze reads the worker's record and audit and the
      file itself: the bytes on disk must have the sha256 the worker validated and published, the

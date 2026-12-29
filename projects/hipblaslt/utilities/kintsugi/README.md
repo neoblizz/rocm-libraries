@@ -571,7 +571,12 @@ install them, and each lists its options with `--help`.
   the answers is the caller's. It polls `kintsugi_job` until the job ends, then calls the tools
   it was given for that job, such as `kintsugi_freeze_check`. It keeps every message of the
   session and each answer as a file, in a directory that holds no earlier session, stops at a
-  question, and exits 0 only when the job succeeded and every later tool answered.
+  question, and exits 0 only when the job succeeded and every later tool answered. When the
+  job ends it prints the support table of the job record (`result.support_matrix.text`): per
+  data type (`input->output/compute`) and transpose (NN NT TN TT, and NC CN TC CT CC of a
+  complex type), whether a library was built, with how many kernels and whether its selection
+  check passed, or it failed, was not requested, or is not supported, and per transpose how
+  many of the MX cases have a library. The line that says how the job ended follows it.
 
 [KINTSUGI_ZERO_SHOT_RUNBOOK.md](KINTSUGI_ZERO_SHOT_RUNBOOK.md) (steps 4 and 5) shows both in a run.
 
