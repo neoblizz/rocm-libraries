@@ -108,6 +108,21 @@ BENCH_HELP += """\
 --workspace <value>        Set fixed workspace memory size (bytes) instead of using hipblaslt managed memory
 """
 TIMING = methodology.default()["steps"]["timing"]["command"]
+# What the default's conditions add to the timing command, written out here by condition.
+DEFAULT_ARGUMENTS = {
+    "beta": " --beta 1 --c_equal_d",
+    "c_differs_from_d": " --beta 1",
+    "c_equals_d": " --c_equal_d",
+    "bias_f32_r": " --bias_vector --bias_type f32_r",
+    "bias_f16_r": " --bias_vector --bias_type f16_r",
+    "activation_gelu": " --activation_type gelu",
+    "activation_relu": " --activation_type relu",
+    "activation_silu": " --activation_type swish",
+    "activation_clamp": " --activation_type clamp",
+    "alpha_vector": " --scaleAlpha_vector",
+    "alpha_device_scalar": " --device_scalar_alpha",
+    "general_batched": " --batch_mode 1",
+}
 
 
 def _without(capture, option):
@@ -270,18 +285,8 @@ def test_what_kintsugi_knows_of_the_bench_is_what_its_sources_say():
     for kind, table in names.items():
         assert all(name in bench.types[kind][char] for char, name in table.items())
     assert all(char in TYPE_BYTES for table in bench.types.values() for char in table)
-    if CLIENT is None or TYPE_STRINGS is None or INITIALIZATIONS is None or HOST is None:
+    if CLIENT is None or TYPE_STRINGS is None or INITIALIZATIONS is None:
         pytest.skip("the bench sources are not checked out")
-
-    def bound(host):  # the library reads the variable and loads from the directory it names
-        return re.search(
-            r"const char\* (\w+) = \w*getenv\w*\(\"%s\", \w+\); if\(\1\) \{ "
-            r"(?:if\([^{}]*\) \{[^{}]*\} )?path = \1; \}" % bench.library,
-            " ".join(host.split()),
-        )
-
-    assert bound(HOST) and not bound(HOST.replace("path = env;", ""))
-    assert not bound(HOST.replace("rocblaslt_secure_getenv_impl(", "strchr("))  # no lookup
     options, _ = _options(CLIENT)
     long = {f"-{letter}": name for name, letter in re.findall(r'\("(\w+),(\w)"', CLIENT)}
     for option, placeholder in bench.options.items():
@@ -308,6 +313,23 @@ def test_what_kintsugi_knows_of_the_bench_is_what_its_sources_say():
         assert f'getenv("{variable}")' in CLIENT
     # No argument is read as anything but an exact option name.
     assert "is not defined" in _source("clients/bench/include/program_options.hpp")
+
+
+def test_the_library_loads_from_the_directory_the_bench_variable_names():
+    bench = methodology.RUNNERS["hipblaslt-bench"]
+    if HOST is None:
+        pytest.skip("the library sources are not checked out")
+
+    def bound(host):  # the library reads the variable and loads from the directory it names
+        return re.search(
+            r"const char\* (\w+) = \w*getenv\w*\(\"%s\", \w+\); if\(\1\) \{ "
+            r"(?:if\([^{}]*\) \{[^{}]*\} )?path = \1; \}" % bench.library,
+            " ".join(host.split()),
+        )
+
+    assert f'getenv_impl("{bench.library}"' in HOST  # the lookup is the environment getter's
+    assert bound(HOST) and not bound(HOST.replace("path = env;", ""))
+    assert not bound(HOST.replace("rocblaslt_secure_getenv_impl(", "strchr("))  # no lookup
 
 
 def test_the_default_type_names_are_the_launchers_and_the_bench_parsers():
@@ -954,9 +976,9 @@ def test_a_plan_without_a_methodology_uses_the_default(tmp_path, monkeypatch):
         assert entry["library_dir"] == f"evaluation/libraries/{entry['side']}"
         # A case under a run-time condition is the same command with the condition's
         # arguments after it.
-        base, _, arguments = entry["options"].partition(" --print_kernel_info")
-        assert bool(arguments) == (entry["sample"] == "condition")
-        assert base + " --print_kernel_info" == (
+        stated = DEFAULT_ARGUMENTS[entry["condition"]] if entry.get("condition") else ""
+        assert bool(stated) == (entry["sample"] == "condition")
+        assert entry["options"] == (
             "env -u HIPBLASLT_TUNING_FILE -u TENSILE_SOLUTION_SELECTION_METHOD "
             "-u TENSILE_PREDICTION_LIB "
             f"HIPBLASLT_TENSILE_LIBPATH=evaluation/libraries/{entry['side']} hipblaslt-bench "
@@ -964,7 +986,7 @@ def test_a_plan_without_a_methodology_uses_the_default(tmp_path, monkeypatch):
             "--a_type f8_r --b_type f8_r --c_type bf8_r --d_type bf8_r --compute_type f32_r "
             "--alpha 1 --beta 0 --initialization trig_float --algo_method heuristic "
             f"--requested_solution 1 --rotating 512 --cold_iters {count} --iters {count} "
-            "--print_kernel_info"
+            "--print_kernel_info" + stated
         )
     proof = document["steps"]["library_load_proof"]
     # The command checks the frozen logic files; what shows the load is recorded on each side.
@@ -1323,6 +1345,72 @@ def test_a_server_refuses_to_start_with_a_methodology_it_would_refuse(tmp_path):
     assert methodology.parse(b'{"settings": {"gpu_timer": null}}') == {
         "settings": {"gpu_timer": None}
     }
+
+
+def test_a_server_does_not_start_on_a_methodology_file_it_refuses(tmp_path):
+    """The start-up path of a server that is not library-free: each refused file ends it with
+    the diagnostic, before it answers anything."""
+    files = tmp_path / "files"
+    files.mkdir()
+    (files / "good.json").write_text(json.dumps(FLUSH_ON))
+    (files / "bad.json").write_text(json.dumps({"settings": {"flush": {"value": 1}}}))
+    (files / "broken.json").write_text("{")
+    (files / "null.json").write_text("null")
+    (files / "list.json").write_text("[]")
+    (files / "twice.json").write_text(
+        '{"settings": {"icache_flush": {"value": true}},'
+        ' "settings": {"rotating_buffer": {"value": 128}}}'
+    )
+    (files / "endless.json").write_text('{"settings": {"rotating_buffer": {"value": Infinity}}}')
+    (files / "large.json").write_text(" " * (methodology.MAX_DOCUMENT_BYTES + 1) + "{}")
+    (files / "directory.json").mkdir()
+    environment = cpu_environment()
+    environment["PYTHONPATH"] = os.pathsep.join(
+        [str(UTILITIES), *filter(None, environment.get("PYTHONPATH", "").split(os.pathsep))]
+    )
+    for name in ("KINTSUGI_EVALUATION_OVERRIDES", "KINTSUGI_EVALUATION_METHODOLOGY"):
+        environment.pop(name, None)
+    ping = b'{"jsonrpc": "2.0", "id": 1, "method": "ping"}\n'
+
+    def start(*extra):
+        command = [sys.executable, "-B", "-m", "kintsugi", "mcp", "--work-dir", tmp_path / "work"]
+        return subprocess.run(
+            [*map(str, command), *map(str, extra)],
+            input=ping,
+            capture_output=True,
+            cwd=tmp_path,
+            env=environment,
+            timeout=120,
+        )
+
+    refused = [
+        ("--evaluation-overrides", name, f"--evaluation-overrides{words}")
+        for name, words in (
+            ("broken", " is not JSON"),
+            ("null", " must be a JSON object, not NoneType"),
+            ("list", " must be a JSON object, not list"),
+            ("twice", ": duplicate JSON field 'settings'"),
+            ("endless", ": non-finite number"),
+            ("large", " is larger than"),
+            ("directory", " is not a regular file"),
+            ("absent", " cannot be read: FileNotFoundError"),
+        )
+    ]
+    refused.append(("--evaluation-overrides", "bad", "unknown setting 'flush'"))
+    refused += [
+        ("--evaluation-methodology", "null", "--evaluation-methodology must be a JSON object"),
+        ("--evaluation-methodology", "list", "--evaluation-methodology must be a JSON object"),
+        ("--evaluation-methodology", "twice", "--evaluation-methodology: duplicate JSON field"),
+    ]
+    for option, name, words in refused:
+        process = start(option, files / f"{name}.json")
+        assert process.returncode != 0 and process.stdout == b"", (option, name)
+        said = process.stderr.decode()
+        assert "hipblaslt-kintsugi mcp: " in said and words in said, (option, name, said[-400:])
+    # The same server with a file it accepts answers.
+    process = start("--evaluation-overrides", files / "good.json")
+    assert process.returncode == 0, process.stderr.decode()[-400:]
+    assert json.loads(process.stdout) == {"jsonrpc": "2.0", "id": 1, "result": {}}
 
 
 def test_the_environment_names_the_servers_methodology_files(tmp_path, monkeypatch):

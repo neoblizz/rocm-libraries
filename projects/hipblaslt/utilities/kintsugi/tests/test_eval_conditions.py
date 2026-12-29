@@ -104,9 +104,12 @@ def test_the_plan_times_every_planned_condition(tmp_path, monkeypatch):
     by_case = {}
     for entry in timing:
         # The two sides of a case differ in the library directory of their side only.
+        # One --lib option, in its place; only its path is set aside for the comparison.
         library = f"--lib libs/{entry['side']} "
-        assert library in entry["options"]
-        by_case.setdefault(entry["case"], {})[entry["side"]] = entry["options"].replace(library, "")
+        assert entry["options"].count("--lib") == 1 and library in entry["options"]
+        by_case.setdefault(entry["case"], {})[entry["side"]] = entry["options"].replace(
+            library, "--lib LIBRARY "
+        )
     assert all(set(sides) == {"zero-shot", "baseline"} for sides in by_case.values())
     assert all(sides["zero-shot"] == sides["baseline"] for sides in by_case.values())
     beta = next(e for e in timing if e["condition"] == "beta")
@@ -286,6 +289,27 @@ def test_a_base_command_may_state_the_client_defaults(tmp_path, monkeypatch):
         tmp_path / "early", monkeypatch, changes={"steps__timing__command": early}
     )
     assert "methodology: beta: beta is 0.0: it must be nonzero" in plan["diagnostic_reasons"]
+
+
+def test_a_batched_condition_may_state_the_strided_mode(tmp_path, monkeypatch):
+    # the timing command binds the batch count; the condition states the client's default
+    # batch mode beside its strides
+    changes = {
+        "steps__timing__command": TIMING.replace("{condition}", "--beta 0 --alpha 1 {condition}"),
+        "conditions__padded_batch_strides__arguments": f"{STRIDES} --batch_mode 0",
+    }
+    _, _, out, plan = _plan(tmp_path, monkeypatch, changes=changes)
+    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    timing = _document(out)["steps"]["timing"]
+    strided = [e for e in timing if e.get("condition") == "padded_batch_strides"]
+    assert strided
+    for entry in strided:
+        size = evaluation._case_fields(entry)[2]
+        assert size["batch"] > 1 and f"--batch_count {size['batch']} " in entry["options"]
+        assert entry["options"].endswith(" --batch_mode 0")
+        # mode 0 is the base request's: only the strides are the condition
+        assert set(entry["request"]) == {f"stride_{o}" for o in "abcd"}
+        assert entry["request"]["stride_a"] > size["m"] * size["k"]
 
 
 @pytest.mark.parametrize(
@@ -563,11 +587,12 @@ def test_a_missing_baseline_uid_is_counted_and_never_agreed(tmp_path, monkeypatc
 
 def test_parity_replays_the_request_each_command_states(tmp_path, monkeypatch):
     server, job, out, plan = _plan(tmp_path, monkeypatch)
-    seen = []
+    seen, calls = [], {}
 
     def replay(arch, logic_file, shapes):
         seen.extend(shapes)
         layout = Path(logic_file).stem.split("_")[-1]
+        calls.setdefault(layout, []).append([shape["batch"] for shape in shapes])
         # another kernel for any request that reads C
         return [fakes.uid(LABEL, layout, 1 if shape["beta"] else 0) for shape in shapes]
 
@@ -579,11 +604,52 @@ def test_parity_replays_the_request_each_command_states(tmp_path, monkeypatch):
     assert {shape["c_equals_d"] for shape in stated} == {True, False}  # beta, and C apart from D
     planned = {evaluation._case_fields(e)[2]["batch"] for e in _document(out)["steps"]["timing"]}
     assert {shape["batch"] for shape in seen} == planned and max(planned) > 1  # each case's own
+    # case by case, conditions included: the batch count each zero-shot command states
+    stated_batches, batched_conditions = {}, set()
+    for entry in _document(out)["steps"]["timing"]:
+        if entry["side"] != "zero-shot":
+            continue
+        batch = int(re.search(r" --batch_count (\d+) ", entry["options"])[1])
+        stated_batches.setdefault(entry["layout"], []).append(batch)
+        if entry.get("condition") and batch > 1:
+            batched_conditions.add(entry["condition"])
+    assert set(calls) == set(stated_batches) == set(fakes.LAYOUTS)
+    for layout, batches in stated_batches.items():
+        assert calls[layout] and all(found == batches for found in calls[layout]), layout
+    assert "padded_batch_strides" in batched_conditions
     padded = [shape for shape in seen if shape["lda"] not in (shape["m"], shape["k"])]
     assert padded and all(shape["ldd"] == shape["m"] + 3 for shape in padded)
     parity = recorded["parity"]
     assert parity["status"] == "mismatch" and len(parity["mismatches"]) == len(stated)
     assert all(item["beta"] == 0.5 for item in parity["mismatches"])
+
+
+def test_a_batched_case_the_replay_cannot_decide_keeps_its_batch(tmp_path, monkeypatch):
+    server, job, out, plan = _plan(tmp_path, monkeypatch)
+    timing = [e for e in _document(out)["steps"]["timing"] if e["side"] == "zero-shot"]
+    strided = next(e for e in timing if e.get("condition") == "padded_batch_strides")
+    batch = int(re.search(r" --batch_count (\d+) ", strided["options"])[1])
+    assert batch > 1  # a batch the challenge set sampled
+    at_batch = [e for e in timing if f" --batch_count {batch} " in e["options"]]
+
+    def replay(arch, logic_file, shapes):
+        layout = Path(logic_file).stem.split("_")[-1]
+        return [
+            (
+                {"unavailable": "automatic split unresolved"}
+                if shape["batch"] == batch
+                else fakes.uid(LABEL, layout, 0)
+            )
+            for shape in shapes
+        ]
+
+    monkeypatch.setattr(evaluation, "predict", replay)
+    parity = _recorded(server, job, out, plan)["parity"]
+    assert parity["status"] == "unavailable" and not parity["mismatches"]
+    assert parity["agree"] == parity["cases"] - len(at_batch)
+    assert len(parity["undecided"]) == len(at_batch) > 0
+    assert all(item["batch"] == batch for item in parity["undecided"])
+    assert any(item["stride_a"] > item["m"] * item["k"] for item in parity["undecided"])
 
 
 def test_a_case_the_replay_cannot_decide_is_unavailable_not_agreed(tmp_path, monkeypatch):
@@ -850,6 +916,35 @@ def test_a_recorded_domain_is_used_with_its_joint_limits(tmp_path, monkeypatch):
     found = plan["dataset"]["disclosure"]["outside_domain"]
     assert found["reasons"] == {"exceeds the max_mnk cap": 1}  # 8 * 64**3 is above the cap
     assert found["domains"][0]["box"]["m"] == [1, 1 << 20]
+
+
+def test_a_box_with_a_batch_axis_is_used_as_recorded(tmp_path, monkeypatch):
+    from .test_mechanized import ARCH
+
+    # what every library's record and certificate state: a box of their own, batch 1 to 16
+    box = {"m": [1, 32768], "n": [1, 32768], "k": [1, 65536], "batch": [1, 16]}
+    recorded = fakes.shape_record(ARCH)
+    change = {
+        "sizes": dict(recorded["sizes"], box=box),
+        "certificate": {"domain": dict(recorded["certificate"]["domain"], box=box)},
+    }
+    rows = (
+        ROWS.splitlines(keepends=True)[0]
+        + "f8->b8/f32\tNN\t{m}\t{n}\t{k}\t{batch}\tSENTINEL-A\n"  # a planned case
+        + "f8->b8/f32\tNT\t40000\t8\t8\t1\tSENTINEL-C\n"  # M above the box
+        + "f8->b8/f32\tTN\t64\t64\t64\t8\tSENTINEL-D\n"  # a batch inside its interval
+        + "f8->b8/f32\tTN\t64\t64\t64\t32\tSENTINEL-G\n"  # a batch above it
+    )
+    overrides = {(LABEL, layout): change for layout in fakes.LAYOUTS}
+    plan, _ = _with_dataset(tmp_path, monkeypatch, rows, overrides=overrides)
+    found = plan["dataset"]["disclosure"]
+    assert found["rows"] == 4 and found["unparsed"] == 0
+    assert found["outside_domain"] == {
+        "rows": 2,
+        "reasons": {"m outside [1, 32768]": 1, "batch outside [1, 16]": 1},
+        "domains": [dict(DOMAIN, box=box)],
+        "domain_unknown": {"rows": 0, "libraries": []},
+    }
 
 
 def test_a_library_without_a_recorded_domain_is_named_not_passed_over(tmp_path, monkeypatch):

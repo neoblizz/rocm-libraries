@@ -162,6 +162,7 @@ def test_a_forged_audit_of_an_untraced_job_does_not_load(tmp_path, monkeypatch):
         ("violations", lambda stored: [{"call": "openat", "path": "/denied/library.yaml"}]),
         ("initial_cwd", lambda stored: "/elsewhere"),
         ("reviewer", lambda stored: None),
+        ("reviewer", lambda stored: "anyone"),
     ],
 )
 def test_an_audit_edited_after_the_review_is_refused(tmp_path, monkeypatch, field, edit):
@@ -170,6 +171,18 @@ def test_an_audit_edited_after_the_review_is_refused(tmp_path, monkeypatch, fiel
     _store(out, dict(stored, **{field: edit(stored)}))
     found = attest.load(out, digest)
     assert found["status"] == "refused" and f": {field}: not what" in found["reason"]
+    assert _gate(out)["status"] == "fail"
+
+
+def test_an_audit_that_names_another_trace_digest_is_refused(tmp_path, monkeypatch):
+    # the kept trace is untouched: only the digest the record names is edited
+    digest, out, trace = _attested(tmp_path, monkeypatch)
+    stored = _stored(out)
+    _store(out, dict(stored, trace_sha256="0" * 64))
+    assert gzip.decompress((out / attest.TRACE).read_bytes()) == trace.read_bytes()
+    found = attest.load(out, digest)
+    assert found["status"] == "refused"
+    assert found["reason"].endswith("the kept trace is not the one the record names")
     assert _gate(out)["status"] == "fail"
 
 
@@ -219,6 +232,16 @@ def test_the_starting_directory_comes_from_the_frozen_job(tmp_path, monkeypatch)
     for start in (7, "."):
         _store(out, dict(stored, initial_cwd=start))
         assert "malformed" in attest.load(out, digest)["reason"]
+
+
+def test_a_clean_audit_with_a_relative_open_loads_from_any_directory(tmp_path, monkeypatch):
+    relative = 'open("a.yaml", O_RDONLY) = 3'
+    digest, out, _ = _attested(tmp_path, monkeypatch, extra=[relative], cwd=str(tmp_path))
+    stored = _stored(out)
+    assert stored["status"] == "clean"
+    monkeypatch.chdir(out)  # the record holds the absolute path
+    assert stored["initial_cwd"] == str(tmp_path) and attest.load(out, digest) == stored
+    assert _gate(out) == {"status": "pass", "detail": "clean"}
 
 
 def test_a_job_without_a_starting_directory_leaves_relative_paths_unresolved(tmp_path, monkeypatch):

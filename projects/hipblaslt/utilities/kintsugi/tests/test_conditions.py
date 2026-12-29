@@ -454,12 +454,24 @@ def test_only_a_condition_restates_an_option_of_the_timing_command():
     assert conditions.request_of("bench --alpha 1 --alpha 1", SIZE, "NN")[1] == [
         "--alpha is stated twice"
     ]
+    # a restatement is a problem, and the request read is still the client's: the later value
+    request, problems = conditions.request_of("bench --beta 0 --beta 1 --beta 0.5", SIZE, "NN")
+    assert request["beta"] == 0.5 and problems == ["--beta is stated 3 times"]
+    again, problems = conditions.request_of("bench --c_equal_d --c_equal_d", SIZE, "NN")
+    assert again["c_equals_d"] is True  # a switch stays set
+    assert problems == ["--c_equal_d is stated twice"]
     # placed before the command's own statement, the condition's value is not the later one
     early = _check("beta", "--beta 1 --c_equal_d", command="bench {c} --alpha 1 --beta 0")
-    assert early[0] == (
+    assert early == [
         "--beta is stated again after the condition's arguments: the client reads the later "
-        "value"
+        "value",
+        "beta is 0.0: it must be nonzero",
+    ]
+    # a batch stated again is read as the later one: no batch problem beside the restatement
+    later = _check(
+        None, "--batch_count 4", size=dict(SIZE, batch=4), command="bench --batch_count 1 {c}"
     )
+    assert later == ["--batch_count is stated twice"]
     # the batch is the case's, and the timing command's to state
     strides = "--stride_a 305 --stride_b 605 --stride_c 205 --stride_d 205"
     batched = _check(
@@ -469,6 +481,16 @@ def test_only_a_condition_restates_an_option_of_the_timing_command():
         command="bench --batch_count 2 {c}",
     )
     assert len(batched) == 1 and batched[0].startswith(
+        "--batch_count is stated by the timing command: the arguments of this condition may"
+    )
+    replaced = _check(
+        "padded_batch_strides",
+        f"{strides} --batch_count 2",
+        size=dict(SIZE, batch=2),
+        command="bench --batch_count 1 {c}",
+    )
+    # the later 2 is the batch read: the case planned at 2 has no other problem
+    assert len(replaced) == 1 and replaced[0].startswith(
         "--batch_count is stated by the timing command: the arguments of this condition may"
     )
     # a list option holds every value it is given: the request would not be the one derived
@@ -518,7 +540,10 @@ def test_the_clients_own_arguments_are_read_word_for_word():
         ("hipblaslt-bench --unexpected", "--unexpected is not an option of the client"),
         ("hipblaslt-bench -z", "-z is not an option of the client"),
         ("hipblaslt-bench stray", "stray is not an option of the client"),
-        ("hipblaslt-bench --beta=1", "the client reads the value of an option as the next word"),
+        (
+            "hipblaslt-bench --beta=1",
+            "--beta=1: the client reads the value of an option as the next word",
+        ),
         ("hipblaslt-bench --beta", "--beta has no value"),
         # the value of an option is the next word, whatever it looks like
         ("hipblaslt-bench --beta --c_equal_d", "--beta --c_equal_d is not a value of the option"),

@@ -576,6 +576,14 @@ def test_a_job_that_ends_within_the_build_call_is_not_polled(tmp_path):
             "the request is not ready",
             START[:2],
         ),
+        # A sparse answer: neither a mode nor a next tool is needed to ask.
+        (
+            "kintsugi_parse_request",
+            {"ready": False, "questions": ["Which architecture?", "Which type?"]},
+            "Which architecture?",
+            START[:2],
+        ),
+        ("kintsugi_parse_request", {"ready": False}, "the request is not ready", START[:2]),
         # Ready only when the server says so.
         (
             "kintsugi_parse_request",
@@ -662,7 +670,13 @@ OTHER = {**JOB, "job_id": "library-2", "state": "succeeded"}
         (
             {
                 "kintsugi_freeze_check": [
-                    {"reply": {"id": "same", "error": {"code": -32602, "message": "bad property"}}}
+                    {
+                        "reply": {
+                            "jsonrpc": "2.0",  # the envelope the real server sends
+                            "id": "same",
+                            "error": {"code": -32602, "message": "bad property"},
+                        }
+                    }
                 ]
             },
             0,
@@ -886,8 +900,8 @@ def test_later_tool_arguments_can_come_from_a_file(tmp_path):
 
 
 def real(tmp_path, *arguments):
-    """Run the client through the launcher against the real server, on the CPU."""
-    pytest.importorskip("numpy", reason="a library-free server needs NumPy")
+    """Run the client through the launcher against the real server, on the CPU. The server
+    needs NumPy, a declared test dependency: without it these tests fail."""
     directory = tmp_path / "bin"
     directory.mkdir()
     executable(directory / "python3", f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
