@@ -575,7 +575,8 @@ def test_an_api_name_is_refused_with_its_reason_or_read_as_its_fields(
     assert set(result["scope"]["constraints"]) == {"description", "arch", "mode", "a_type"}
     server.jobs.jobs.clear()
     name = "HIPBLASLT_FUTURE_NAME"
-    assert "no selector" in refused(server, name, description=f"fp16 with {name}")[0]
+    question = refused(server, name, description=f"fp16 with {name}")[0]
+    assert "cannot select by this field" in question
 
 
 def test_a_bench_option_is_refused_with_its_reason_or_read_as_its_field(server):
@@ -680,7 +681,7 @@ def test_a_field_the_oracle_sets_is_met_by_every_library_or_refused(server, key,
     parsed, job = submit(server, **arguments)
     if key.startswith("Transpose"):
         # Each type serves the four layouts: the driver cannot build half of them.
-        assert "every served layout" in refused(server, name, **arguments)[0]
+        assert "every supported transA/transB" in refused(server, name, **arguments)[0]
     elif "needs_input" in job:
         assert _oracle_switches()[key] is not value
         refused(server, name, **arguments)
@@ -793,15 +794,15 @@ def test_batch_outside_the_advertised_range_is_refused(server, monkeypatch):
 def test_a_sampler_without_a_batch_axis_serves_the_default_count_only(server, monkeypatch):
     only = f"(batch count {spec.DEFAULT_BATCH})"  # the count the sampler does draw
     question = refused(server, "batch", a_type="fp16", batch=2)[0]
-    assert "no batch axis" in question and only in question
+    assert "samples no batch count" in question and only in question
     built(server, [FP16, HALF], a_type="fp16", batch=spec.DEFAULT_BATCH)
     server.jobs.jobs.clear()
     with monkeypatch.context() as patch:  # a sampler that describes no domain at all
         patch.delattr(shapes, "domain")
         question = refused(server, "batch", a_type="fp16", batch=2)[0]
-        assert "no batch axis" in question and only in question
+        assert "samples no batch count" in question and only in question
         question = refused(server, "batch", a_type="fp16", batch=32)[0]
-        assert "no batch axis" in question and only in question
+        assert "samples no batch count" in question and only in question
         arguments = {"description": "fp16 library", "arch": ARCH, "batch": spec.DEFAULT_BATCH}
         assert server.handlers.call("kintsugi_parse_request", arguments)["ready"]
 
@@ -1039,7 +1040,7 @@ def test_a_new_argument_without_a_consumer_cannot_start_a_job(server, monkeypatc
     ):
         monkeypatch.setitem(schema, "future_option", {"type": "boolean"})
     questions = refused(server, "future_option", a_type="fp16", future_option=False)
-    assert "no selector" in questions[0]
+    assert "cannot select by this field" in questions[0]
 
 
 def test_a_stated_name_without_a_field_cannot_start_a_job(server, monkeypatch):
@@ -1051,7 +1052,7 @@ def test_a_stated_name_without_a_field_cannot_start_a_job(server, monkeypatch):
 
     monkeypatch.setattr(spec, "_read", reader)
     questions = refused(server, "future_marker", description="fp16 library")
-    assert "no selector" in questions[0]
+    assert "cannot select by this field" in questions[0]
 
 
 # --- forms: the interface of a driver that builds variants --------------------------------------
@@ -1656,13 +1657,14 @@ def test_an_mx_case_that_contradicts_a_stated_layout_is_refused(server):
     mx_cases(swizzled)
     rows = {row["type"]: row for row in coverage.matrix(ARCH)}
     rows[FP4]["layouts"] = {"NN": {"status": "served"}}
-    question = refused(server, "every served layout", a_type="fp4", mx=False, trans_a=False)
+    said = "every supported transA/transB"
+    question = refused(server, said, a_type="fp4", mx=False, trans_a=False)
     assert swizzled["case"] in question[0]
     result = built(server, [FP4], a_type="fp4", mx=False)
     assert [row["mx"] for row in result["mx_libraries"]] == [swizzled["case"]]
     server.jobs.jobs.clear()
     # The case holds trans_a=true; the base library the job builds beside it does not.
-    question = refused(server, "every served layout", a_type="fp4", mx=False, trans_a=True)
+    question = refused(server, said, a_type="fp4", mx=False, trans_a=True)
     assert f"{FP4} NN" in question[0] and swizzled["case"] not in question[0]
 
 

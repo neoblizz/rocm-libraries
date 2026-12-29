@@ -1277,10 +1277,9 @@ class Handlers:
                     "source": "zero-shot",
                     "needs": "TensileLite's generator and origami-score's ranking module for "
                     "the architecture (origami_ranking). The acceptance check after a GPU "
-                    "evaluation always needs every case to have launched the kernel that a CPU "
-                    "replay of hipBLASLt's kernel selection picks; a device profile "
-                    "(runtime_profile) with status 'reported' passes its check by itself, "
-                    "'nominal' and 'unknown' only once that replay passed",
+                    "evaluation always needs a passing CPU replay of hipBLASLt's kernel "
+                    "selection, and only a device profile (runtime_profile) with status "
+                    "'reported' passes its own check without one ('nominal' and 'unknown' do not)",
                     "writes": "Origami (Prediction) logic YAML: one base library per supported "
                     "transA/transB of each data type, and one per variant and MX case the "
                     "request needs; each with the record of its selection check and a file-read "

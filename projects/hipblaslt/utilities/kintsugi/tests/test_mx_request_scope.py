@@ -759,7 +759,7 @@ def _refusals():
         (
             "mx",
             {"description": "fp6 library without swizzle", "mx": True},
-            f"no MX case with mx=True, swizzle=False is served. {stage}",
+            f"no MX case with mx=True, swizzle=False is supported. {stage}",
         ),
         # The scaled cases are TN; the base libraries built beside them are not all op(A) = T.
         (
