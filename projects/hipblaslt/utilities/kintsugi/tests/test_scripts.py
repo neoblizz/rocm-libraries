@@ -20,6 +20,7 @@ from pathlib import Path
 import pytest
 
 from ..advisor.zeroshot import provenance
+from . import conftest
 
 PACKAGE = Path(__file__).resolve().parents[1]
 UTILITIES = PACKAGE.parent
@@ -929,11 +930,15 @@ def real(tmp_path, *arguments):
 
 
 def library_mode(tmp_path):
-    """Whether the real server could build a library: it needs the generator and the scorer."""
+    """Whether the real server could build a library: it needs the generator and the scorer.
+    What it reports must be what this run has of them (``conftest.absent``), so a server that
+    loses library mode with both present fails here."""
     capabilities = json.loads((tmp_path / "out" / "capabilities.json").read_text())
     assert capabilities["library_free"] is True
     assert capabilities["modes"]["analytical"]["available"] is False
-    return capabilities["modes"]["library"]["available"]
+    library = capabilities["modes"]["library"]
+    assert library["available"] is (not conftest.absent()), (conftest.absent(), library)
+    return library["available"]
 
 
 def test_client_drives_the_real_server_through_the_launcher(tmp_path):
@@ -957,7 +962,8 @@ def test_a_request_for_another_mode_is_not_ready_to_build(tmp_path):
     process = real(tmp_path, "--parse-only", "--request", "fp16 NN gfx942 64x64x64 cpu only")
     assert process.returncode == 1, process.stderr
     if not library_mode(tmp_path):
-        pytest.skip("requires library mode on the real server: the generator and origami-score")
+        missing = "; ".join(conftest.absent().values())
+        pytest.skip(f"requires the TensileLite rocisa module and origami-score: {missing}")
     assert "mode analytical, next tool kintsugi_optimize_gemm" in process.stdout
     parsed = json.loads((tmp_path / "out" / "parsed-request.json").read_text())
     assert parsed["ready"] is True  # ready, but for a tool this client does not call
@@ -968,6 +974,7 @@ def test_client_ends_when_the_real_server_refuses_a_request_it_cannot_read(tmp_p
     process = real(tmp_path, "--parse-only", "--request-file", "request.txt")
     assert process.returncode == 1
     if not library_mode(tmp_path):
-        pytest.skip("requires library mode on the real server: the generator and origami-score")
+        missing = "; ".join(conftest.absent().values())
+        pytest.skip(f"requires the TensileLite rocisa module and origami-score: {missing}")
     assert "request too large" in process.stderr
     assert "server exit: 0" not in process.stdout  # the session ended on the error
