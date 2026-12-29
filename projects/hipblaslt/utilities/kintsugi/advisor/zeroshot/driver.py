@@ -16,6 +16,7 @@ import os
 import re
 import signal
 import sys
+import tempfile
 import threading
 import time
 from concurrent.futures import ProcessPoolExecutor
@@ -1322,29 +1323,34 @@ def main(argv=None):
         help="read the problem types, the forms and the MX cases of the architecture from this "
         "directory where it holds them, and keep there what had to be probed (default: "
         f"{coverage.CACHE_ENV}, else no cache). An entry is used only under its key: the "
-        "architecture, toolchain, generator, sources, scorer and device profile",
+        "architecture, toolchain, generator, sources, scorer and device profile. The "
+        "directory is this command's: the process has its own cache settings back afterwards",
     )
     parser.add_argument(
         "--read-only-cache",
         action="store_true",
-        help="read the coverage cache and never write it: what it does not hold is probed and "
-        "not kept, and the directory stays byte for byte as it was",
+        help="plan from a prepared coverage cache or stop: an entry is taken only as --prepare "
+        "published it, nothing is probed and nothing is written, and the directory stays "
+        "byte for byte as it was. Without an entry for this toolchain and these sources the "
+        "command names what is missing and makes nothing",
     )
     parser.add_argument(
         "--prepare",
         action="store_true",
         help="probe the architecture into the coverage cache and exit: the problem types, the "
         "forms and the MX cases that every build of it plans from. It builds nothing and "
-        "takes no --out; exit 0 once every entry reads back as it was probed",
+        "takes no --out; exit 0 once every entry reads back as it was probed. Run it once, "
+        "in a process of its own, with the toolchain and the sources of the builds",
     )
     args = parser.parse_args(argv)
     if args.prepare:
         return _prepare(parser, args)
     if not args.out:
         parser.error("the following arguments are required: --out")
+    cache = None  # the coverage cache this command names or reads only, else the process's
     if args.coverage_cache is not None or args.read_only_cache:
         job = Path(args.out).resolve()
-        _use_cache(parser, args, _guard(job, _logic_roots(), None), job)
+        cache = _use_cache(parser, args, _guard(job, _logic_roots(), None), job)
     budget_module.limit_threads()  # this process and every worker and tool it starts
     budget_module.raise_file_limit()  # before the budget is detected
     out = Path(args.out)
@@ -1374,7 +1380,7 @@ def main(argv=None):
     audit = out / "library-free-audit.json"
     guard = _guard(out, deny, audit)
     # An interrupt cancels the build like any caller's flag, and is raised once it has ended.
-    with guard, _interrupts() as interrupted:
+    with _cache(cache, args.read_only_cache), guard, _interrupts() as interrupted:
         result = build_all(
             args.arch,
             out,
@@ -1421,20 +1427,39 @@ def _logic_roots():
     return [root for root in [os.environ.get("KINTSUGI_LOGIC_ROOT")] if root]
 
 
+@contextlib.contextmanager
+def _cache(directory, read_only=False):
+    """The coverage cache of a command while it runs: ``directory`` in the mode it asked for,
+    or (None) whatever the process has set. Afterwards the process has the settings it had:
+    no command leaves its cache, or its mode, to the next one."""
+    with coverage.cache_settings():
+        if directory is not None:
+            coverage.set_cache_dir(directory, read_only=read_only)
+        yield
+
+
 def _use_cache(parser, args, rules, job=None):
-    """Use the coverage cache the command names, else the one the environment names, for a
-    command that names it, reads it only or prepares it.
+    """The directory of the coverage cache that the command names, else the one the process
+    has set or the environment names, resolved, for a command that names it, reads it only
+    or prepares it. Nothing is set here (``_cache``).
 
     A usage error without one; if ``rules``, the guard of the command's session, would
     refuse to read it as it is written or where its links lead (each read would be a
-    violation and a miss); if it and the job directory ``job`` lie inside one another; or
-    if it is to be read only and is no directory."""
+    violation and a miss); if the process has set it to be read only and this command would
+    write it; if it and the job directory ``job`` lie inside one another; if ``job``, as
+    resolved, exists and is not an empty directory; and, for a cache that is only read: if
+    it is no directory, if a temporary directory of the process or its environment lies
+    inside it (the build's temporary files would be written there), or if it has no entry
+    for this toolchain and these sources (``coverage.lacking``, asked under ``rules``)."""
     named = args.coverage_cache is not None
-    given = Path(args.coverage_cache) if named else coverage._cache_dir()
+    held = coverage._cache_dir()
+    given = Path(args.coverage_cache) if named else held
     if given is None:
         option = "--prepare" if args.prepare else "--read-only-cache"
         parser.error(f"{option} needs --coverage-cache or {coverage.CACHE_ENV}")
     source = "--coverage-cache" if named else coverage.CACHE_ENV
+    if not named and coverage.CACHE_DIR is not None:
+        source = "the cache directory of this process,"  # set there, not by the environment
     why = rules.reason(str(given)) or rules.reason(str(given.resolve()))
     if why:
         parser.error(
@@ -1443,14 +1468,48 @@ def _use_cache(parser, args, rules, job=None):
             "keep the cache elsewhere"
         )
     cache = given.resolve()
+    if coverage.CACHE_READ_ONLY and not args.read_only_cache and held.resolve() == cache:
+        parser.error(
+            f"{source} {given} is set to be read only in this process: this command would "
+            "write it"
+        )
     if job is not None and (job == cache or job in cache.parents or cache in job.parents):
         parser.error(
             f"{source} {given} and the job {job} lie inside one another: a job holds what "
             "its build wrote, and the cache what was probed"
         )
-    if args.read_only_cache and not cache.is_dir():
+    if job is not None and job.exists() and (not job.is_dir() or any(job.iterdir())):
+        # As resolved: the path as written can pass for a new one (missing/../old).
+        parser.error(f"--out {args.out} is {job}, which exists and is not an empty directory")
+    if not args.read_only_cache:
+        return cache
+    if not cache.is_dir():
         parser.error(f"--read-only-cache: {given} is no directory, so nothing was prepared there")
-    coverage.set_cache_dir(cache, read_only=args.read_only_cache)
+    # Where ``tempfile`` puts a file: what the process has chosen, else these variables.
+    scratch = [("the temporary directory of this process", tempfile.tempdir)]
+    scratch += [(name, os.environ.get(name)) for name in ("TMPDIR", "TEMP", "TMP")]
+    for name, value in scratch:
+        place = Path(os.fsdecode(value)).resolve() if value else None
+        if place is not None and (place == cache or cache in place.parents):
+            parser.error(
+                f"--read-only-cache: {name} ({place}) lies inside the cache {cache}: the "
+                "build's temporary files would be written there"
+            )
+    try:
+        # Under the session's rules: what the key is computed from is read as the build reads it.
+        with _cache(cache, True), rules:
+            lacking = coverage.lacking(args.arch)
+    except coverage.CoverageError as error:
+        parser.error(f"--read-only-cache: {error}")
+    if lacking:
+        more = f" and {len(lacking) - 3} more entries" if len(lacking) > 3 else ""
+        parser.error(
+            f"--read-only-cache: {cache} lacks {', '.join(lacking[:3])}{more} of {args.arch} "
+            "for this toolchain and these sources (an entry is kept under the architecture, "
+            "toolchain, generator, Kintsugi sources, scorer and device profile). Nothing is "
+            "probed and nothing was made: prepare the cache again here (--prepare), then build"
+        )
+    return cache
 
 
 def _prepare(parser, args):
@@ -1483,10 +1542,12 @@ def _prepare(parser, args):
     guard = guard_module.LibraryFree(
         denied_roots=_logic_roots(), allowed_roots=[table, os.path.realpath(table)]
     )
-    _use_cache(parser, args, guard)
+    cache = _use_cache(parser, args, guard)
     try:
-        with guard:
-            found = coverage.prepare(args.arch, workers, print)
+        # The MX cases are probed in the processes a build would start for them: as many as
+        # --workers says, else its default within the CPUs this process may use.
+        with _cache(cache), guard:
+            found = coverage.prepare(args.arch, workers, print, mx_workers=args.workers or None)
     except coverage.CoverageError as error:
         print(f"NOT PREPARED: {error}", file=sys.stderr)
         return 1
@@ -1503,10 +1564,11 @@ def _prepare(parser, args):
         what = what or f"MX cases of {name.partition(' ')[2]}"
         print(f"  {entry['state']:8} {entry['file']}: {entry['rows']} {what}")
     if not found["complete"]:
-        print("  a build that reads this cache probes what it does not hold", file=sys.stderr)
-    for entry in entries:
-        if entry["state"] in ("failed", "orphan"):  # nothing a build should read
-            print(f"  remove {entry['file']} and prepare again", file=sys.stderr)
+        print(
+            "  a build that only reads this cache stops at what it does not hold: prepare "
+            "again, in a new process",
+            file=sys.stderr,
+        )
     return 0 if found["complete"] else 1
 
 
