@@ -2021,10 +2021,16 @@ def report(
     return result
 
 
+def some(number, noun, plural=None):
+    """``1 library``, ``2 libraries``: a count with its noun in the number that fits."""
+    return f"{number} {noun if number == 1 else plural or noun + 's'}"
+
+
 def headline(arch, result):
-    """The first line the command prints of a report: what was checked, the data types by
-    status, the libraries (and variants) the scope requires with how many are built, and
-    whether the check passed. Every count of the report is in it: one without words here is
+    """The first line the command prints of a report: what was checked; the data types of the
+    architecture by status; for the scope, the libraries it requires with how many are built
+    and missing, and the same for the variants it names, counted per transpose; whether the
+    check passed. Every count of the report is in the line: one without words here is
     printed by its name, and one the report lacks is left out."""
     counts = dict(result["counts"])
     if result["kind"] == "probe":
@@ -2038,24 +2044,43 @@ def headline(arch, result):
         )
 
     statuses = said(STATUS_WORDS)
-    libraries = said(
-        {"required_libraries": "libraries required", "covered": "built", "uncovered": "missing"}
-    )
-    variants = said(
-        {
-            "required_forms": "variants required",
-            "covered_forms": "covered",
-            "uncovered_forms": "missing",
-        }
-    )
-    rest = ", ".join(f"{name} {count}" for name, count in counts.items())
-    parts = "; ".join(filter(None, [libraries, variants, rest]))
+    parts = []
+    if "required_libraries" in counts:
+        required = counts.pop("required_libraries")
+        text = f"{some(required, 'library', 'libraries')} required in scope"
+        built = said({"covered": "built", "uncovered": "missing"})
+        # A library that only serves a variant of the scope is counted as built too.
+        note = " (with the libraries of variants)" if "required_forms" in counts else ""
+        parts.append(text + (f", {built}{note}" if built else ""))
+    if "required_forms" in counts:
+        required = counts.pop("required_forms")
+        text = f"{some(required, 'variant and transpose pair')} required in scope"
+        covered = said({"covered_forms": "covered", "uncovered_forms": "missing"})
+        parts.append(text + (f", {covered}" if covered else ""))
+    parts += [f"{name} {count}" for name, count in counts.items()]
     return (
-        f"{arch} {what}: {result['candidates']} data types"
+        f"{arch} {what}: {some(result['candidates'], 'data type')} of the architecture"
         + (f" ({statuses})" if statuses else "")
-        + (f"; {parts}" if parts else "")
+        + "".join(f"; {part}" for part in parts)
         + f": {'PASS' if result['passes'] else 'FAIL'}"
     )
+
+
+# The label a reason or an incomplete item of a report starts with, as a printed line says it.
+LABEL_WORDS = {
+    **{status: STATUS_WORDS[status] for status in FAILING},
+    "uncovered": "no built library",
+    "uncovered form": "no built library for the variant",
+    "requested but not served": "requested but not supported",
+    "forms not probed": "variants not checked",
+}
+
+
+def said(text):
+    """A reason or an incomplete item of a report as a line says it: its leading label in the
+    printed word. The report keeps its own text."""
+    label, colon, rest = text.partition(": ")
+    return f"{LABEL_WORDS[label]}: {rest}" if colon and label in LABEL_WORDS else text
 
 
 def main(argv=None):
@@ -2064,8 +2089,8 @@ def main(argv=None):
         description="List an architecture's GEMM problem types with what TensileLite supports "
         "(the support check), and with a job, check that the job built a library for each one "
         "in its scope (the problem-type coverage check). Exit 0 when the check passes, 1 when "
-        "a problem type has no library, is not buildable, is undetermined or could not be "
-        "checked, 2 when the support check cannot run or the job is malformed.",
+        "it fails (the lines after the first say why), 2 when the support check cannot run or "
+        "the job is malformed.",
     )
     parser.add_argument("--arch", required=True)
     parser.add_argument("--job", help="zero-shot-job.json or build-result.json of a job to check")
@@ -2123,7 +2148,7 @@ def main(argv=None):
             handle.write(text + "\n")
     print(headline(args.arch, result))
     if "mx" in result:
-        print("  MX cases: " + mx_module().counted(result["mx"]["counts"]))
+        print("  " + mx_module().summary(result["mx"]))
     for note in result["notes"]:
         print(f"  note: {note}")
     if args.verbose:
@@ -2135,9 +2160,9 @@ def main(argv=None):
             for layout, (status, reason) in variant_pairs(v).items():
                 print(f"  variant {status:11} {v['type']}+{v['variant']} {layout}: {reason}"[:300])
     for item in result["incomplete"]:
-        print(f"  architecture incomplete: {item}")
+        print(f"  architecture incomplete: {said(item)}")
     for reason in result["reasons"]:
-        print(f"  {reason}")
+        print(f"  {said(reason)}")
     return 0 if result["passes"] else 1
 
 

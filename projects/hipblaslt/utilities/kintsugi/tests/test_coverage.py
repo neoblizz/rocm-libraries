@@ -322,7 +322,7 @@ def test_the_cli_prints_the_report_it_writes_and_with_v_every_verdict(
         "inconclusive": "{} undetermined, ",
         "excluded": "{} not supported, ",
         "error": "{} check error); ",
-        "required_libraries": "{} libraries required, ",
+        "required_libraries": "{} libraries required in scope, ",
         "covered": "{} built, ",
         "uncovered": "{} missing: FAIL",
     }
@@ -330,26 +330,45 @@ def test_the_cli_prints_the_report_it_writes_and_with_v_every_verdict(
     counts = "".join(said[name].format(count) for name, count in gate["counts"].items())
     head = [
         f"gfxX problem-type coverage check of the job ({gate['scope']}): "
-        f"{gate['candidates']} data types ({counts}"
+        f"{gate['candidates']} data types of the architecture ({counts}"
     ]
-    cases = {
-        "served": "{} supported",
-        "gap": "{} not buildable",
-        "inconclusive": "{} undetermined",
-        "excluded": "{} not supported",
-        "error": "{} check error",
-        "api_refused": "{} refused by the hipBLASLt API",
-        "conditional": "{} accepted by the API under a condition",
-        "custom_kernel": "{} left to a hand-written kernel",
-    }
-    assert set(gate["mx"]["counts"]) == set(cases)
+    # The MX line holds every count of the MX report too, each in its place.
+    cases = gate["mx"]["counts"]
+    assert list(cases) == [
+        "api_refused",
+        "served",
+        "gap",
+        "inconclusive",
+        "error",
+        "excluded",
+        "conditional",
+        "custom_kernel",
+    ]
     head.append(
-        "  MX cases: "
-        + ", ".join(text.format(gate["mx"]["counts"][name]) for name, text in cases.items())
+        f"  MX cases of the architecture: {cases['served']} supported, {cases['gap']} not "
+        f"buildable, {cases['inconclusive']} undetermined, {cases['excluded']} not supported "
+        f"({cases['custom_kernel']} of them left to a hand-written kernel), {cases['error']} "
+        f"check error, {cases['api_refused']} refused by the hipBLASLt API; "
+        f"{cases['conditional']} accepted by the API only under a condition; "
+        f"{len(gate['mx']['required'])} MX libraries required in scope, "
+        f"{len(gate['mx']['uncovered'])} missing"
     )
     head += [f"  note: {note}" for note in gate["notes"]]
-    tail = [f"  architecture incomplete: {item}" for item in gate["incomplete"]]
-    tail += [f"  {reason}" for reason in gate["reasons"]]
+    # A line gives the label a reason of the report starts with in the printed word.
+    labels = {"gap": "not buildable", "uncovered": "no built library"}
+    labels["forms not probed"] = "variants not checked"
+
+    def printed(text):
+        label, _, rest = text.partition(": ")
+        return f"{labels[label]}: {rest}" if label in labels else text
+
+    assert {reason.partition(": ")[0] for reason in gate["reasons"]} == {"gap", "uncovered"}
+    assert "forms not probed: ask for the variants" in gate["incomplete"]
+    tail = [f"  architecture incomplete: {printed(item)}" for item in gate["incomplete"]]
+    tail += [f"  {printed(reason)}" for reason in gate["reasons"]]
+    assert "  not buildable: g NN: Origami does not model it" in tail
+    assert "  no built library: a NN" in tail
+    assert "  architecture incomplete: variants not checked: ask for the variants" in tail
     assert gate["reasons"] and capsys.readouterr().out.splitlines() == head + tail
     # Without --output nothing is written, and -v lists each verdict between the two parts.
     assert coverage.main([*command, "-v"]) == 1
@@ -373,8 +392,8 @@ STATUSES = "47 supported, 1 not buildable, 2 undetermined, 85 not supported, 3 c
         # Without a job: nothing is built or missing.
         (
             {"kind": "probe", "counts": {**STATUS_COUNTS, "required_libraries": 195}},
-            f"gfxX support check (no job): 138 data types ({STATUSES}); 195 libraries required: "
-            "PASS",
+            f"gfxX support check (no job): 138 data types of the architecture ({STATUSES}); "
+            "195 libraries required in scope: PASS",
         ),
         (
             {
@@ -391,25 +410,64 @@ STATUSES = "47 supported, 1 not buildable, 2 undetermined, 85 not supported, 3 c
                     "uncovered_forms": 2,
                 },
             },
-            f"gfxX problem-type coverage check of the job (subset): 138 data types ({STATUSES}); "
-            "195 libraries required, 173 built, 22 missing; 9 variants required, 7 covered, "
-            "2 missing: FAIL",
+            "gfxX problem-type coverage check of the job (subset): 138 data types of the "
+            f"architecture ({STATUSES}); 195 libraries required in scope, 173 built, 22 missing "
+            "(with the libraries of variants); 9 variant and transpose pairs required in scope, "
+            "7 covered, 2 missing: FAIL",
         ),
         # A count the line has no words for is printed by its name; one that is absent is left out.
         (
             {"kind": "gate", "scope": "architecture", "counts": {"served": 1, "later": 4}},
-            "gfxX problem-type coverage check of the job (architecture): 138 data types "
-            "(1 supported); later 4: PASS",
+            "gfxX problem-type coverage check of the job (architecture): 138 data types of the "
+            "architecture (1 supported); later 4: PASS",
         ),
         (
             {"kind": "gate", "scope": "architecture", "counts": {}},
-            "gfxX problem-type coverage check of the job (architecture): 138 data types: PASS",
+            "gfxX problem-type coverage check of the job (architecture): 138 data types of the "
+            "architecture: PASS",
+        ),
+        # One of each: the nouns are singular.
+        (
+            {
+                "kind": "gate",
+                "scope": "subset",
+                "candidates": 1,
+                "counts": {
+                    "required_libraries": 1,
+                    "covered": 1,
+                    "uncovered": 0,
+                    "required_forms": 1,
+                },
+            },
+            "gfxX problem-type coverage check of the job (subset): 1 data type of the "
+            "architecture; 1 library required in scope, 1 built, 0 missing (with the libraries "
+            "of variants); 1 variant and transpose pair required in scope: PASS",
         ),
     ],
 )
 def test_the_first_line_says_every_count_of_a_report_in_words(report, line):
     assert coverage.headline("gfxX", {"candidates": 138, "passes": True, **report}) == line
     assert list(coverage.STATUS_WORDS) == list(STATUS_COUNTS)  # one word per status, in order
+
+
+@pytest.mark.parametrize(
+    "text, line",
+    [
+        ("gap: g NN: Origami does not model it", "not buildable: g NN: Origami does not model it"),
+        ("inconclusive: g NT", "undetermined: g NT"),
+        ("error: g TT: toolchain: x", "check error: g TT: toolchain: x"),
+        ("uncovered: a NN", "no built library: a NN"),
+        ("uncovered form: a+B=1 NN: failed", "no built library for the variant: a+B=1 NN: failed"),
+        ("requested but not served: a: r", "requested but not supported: a: r"),
+        ("forms not probed: ask for the variants", "variants not checked: ask for the variants"),
+        # Any other text is printed as the report holds it.
+        ("the job's scope requires no library: nothing was gated",) * 2,
+        ("served: a NN",) * 2,
+        ("gap",) * 2,
+    ],
+)
+def test_a_printed_reason_starts_with_the_word_a_person_reads(text, line):
+    assert coverage.said(text) == line
 
 
 @needs_generator
@@ -519,8 +577,8 @@ def test_build_gate_job_mcp_and_cli_agree(tmp_path, monkeypatch, capsys):
     assert probe["kind"] == "probe" and probe["variants"]["rows"] == [form]
     assert code == 1 and not probe["passes"]  # one type is a gap
     lines = capsys.readouterr().out.splitlines()
-    head = "gfxX support check (no job): 2 data types (1 supported, 1 not buildable, "
-    assert lines[0].startswith(head)
+    head = "gfxX support check (no job): 2 data types of the architecture (1 supported, "
+    assert lines[0].startswith(head + "1 not buildable, ")
     at = lines.index(f"  variant {'refused':11} {F16}+OutputAmaxD NN: TensileLite refuses it")
     assert lines[at + 1] == f"  variant {'scoped':11} {F16}+OutputAmaxD TN: legal on gfxX"
     last = coverage.LAYOUTS[-1]

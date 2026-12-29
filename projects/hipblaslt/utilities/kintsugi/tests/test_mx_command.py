@@ -141,8 +141,9 @@ def test_the_command_prints_the_counts_and_failures_of_the_report_it_writes(
     assert mx.main(["--arch", ARCH, "--type", F8, "--output", str(out)]) == 0
     assert capsys.readouterr().out.splitlines() == [
         f"gfxX MX support check: {cases} cases of 1 data type: 1 supported, 0 not buildable, "
-        f"0 undetermined, 3 not supported, 0 check error, {cases - 4} refused by the hipBLASLt "
-        "API, 0 accepted by the API under a condition, 1 left to a hand-written kernel",
+        "0 undetermined, 3 not supported (1 of them left to a hand-written kernel), 0 check "
+        f"error, {cases - 4} refused by the hipBLASLt API; 0 accepted by the API only under a "
+        "condition",
         *groups,
     ]
     report = json.loads(out.read_text())
@@ -183,8 +184,9 @@ def test_the_command_prints_the_counts_and_failures_of_the_report_it_writes(
     lines = capsys.readouterr().out.splitlines()
     assert lines[:5] == [
         f"gfxY MX support check: {cases} cases of 1 data type: 1 supported, 1 not buildable, "
-        f"1 undetermined, 3 not supported, 1 check error, {cases - 7} refused by the hipBLASLt "
-        "API, 1 accepted by the API under a condition, 1 left to a hand-written kernel",
+        "1 undetermined, 3 not supported (1 of them left to a hand-written kernel), 1 check "
+        f"error, {cases - 7} refused by the hipBLASLt API; 1 accepted by the API only under a "
+        "condition",
         *groups,
         f"  not buildable: f8->bf16/f32 NN {scaled}: scoring: the scorer ranks no MX block",
         f"  undetermined: f8->bf16/f32 NT {scaled}: generation: no kernel and no refusal",
@@ -239,12 +241,10 @@ def test_verdicts_are_probed_once_and_read_back_equal_from_the_cache(
     assert capsys.readouterr().out == first and probes.probed == [gap, served, plain]
     assert (tmp_path / "second.json").read_text() == (tmp_path / "first.json").read_text()
     head = first.splitlines()[0]
-    assert (
-        ": 2 supported, 1 not buildable, 0 undetermined, 0 not supported, 0 check error, " in head
-    )
+    statuses = ": 2 supported, 1 not buildable, 0 undetermined, 0 not supported (0 of them left "
+    assert statuses + "to a hand-written kernel), 0 check error, " in head
     assert head.endswith(
-        " refused by the hipBLASLt API, 0 accepted by the API under a condition, 0 left to a "
-        "hand-written kernel"
+        " refused by the hipBLASLt API; 0 accepted by the API only under a condition"
     )
     # The rows that were read back are the rows that were probed, case by case.
     said = []

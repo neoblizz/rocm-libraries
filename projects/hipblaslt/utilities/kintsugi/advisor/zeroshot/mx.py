@@ -2117,27 +2117,39 @@ def section(arch, found, libraries=None, types=None, out_dir=None, always_on=Non
     return result
 
 
-# How a printed line says the counts of ``section`` that are no problem-type status.
-COUNT_WORDS = {
-    "api_refused": "refused by the hipBLASLt API",
-    "conditional": "accepted by the API under a condition",
-    "custom_kernel": "left to a hand-written kernel",
-}
-
-
-def _some(number, noun):
-    return f"{number} {noun}{'' if number == 1 else 's'}"
-
-
 def counted(counts):
-    """The counts of ``section`` as a line says them: the cases by status in the words of
-    ``coverage.STATUS_WORDS``, then the other counts in those of ``COUNT_WORDS``."""
-    words = {**coverage.STATUS_WORDS, **COUNT_WORDS}
-    ordered = [*coverage.STATUS_WORDS, *(name for name in counts if name not in words)]
-    ordered += [name for name in COUNT_WORDS if name in counts]
-    return ", ".join(
-        f"{counts[name]} {words.get(name, name)}" for name in ordered if name in counts
-    )
+    """The counts of ``section`` as a line says them: the cases the API accepts by status, in
+    the words of ``coverage.STATUS_WORDS``, with how many of the unsupported ones only a
+    hand-written kernel reads; the cases the API refuses; and, apart, how many of all of
+    them the API accepts only under a condition. A count without words here is printed by
+    its name; one the counts lack is left out."""
+    left = dict(counts)
+    said = []
+    for status, word in coverage.STATUS_WORDS.items():
+        if status not in left:
+            continue
+        text = f"{left.pop(status)} {word}"
+        if status == "excluded" and "custom_kernel" in left:
+            text += f" ({left.pop('custom_kernel')} of them left to a hand-written kernel)"
+        said.append(text)
+    if "api_refused" in left:
+        said.append(f"{left.pop('api_refused')} refused by the hipBLASLt API")
+    conditional = left.pop("conditional", None)
+    said += [f"{name} {count}" for name, count in left.items()]
+    line = ", ".join(said)
+    if conditional is not None:
+        line += f"; {conditional} accepted by the API only under a condition"
+    return line
+
+
+def summary(found):
+    """The line a command prints of ``section``: the MX cases of the architecture by status,
+    and for a job the MX libraries its scope requires with how many are missing."""
+    line = "MX cases of the architecture: " + counted(found["counts"])
+    if "uncovered" in found:
+        required = coverage.some(len(found["required"]), "MX library", "MX libraries")
+        line += f"; {required} required in scope, {len(found['uncovered'])} missing"
+    return line
 
 
 def plans(found, types=None, excluded=()):
@@ -2194,8 +2206,9 @@ def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="python -m kintsugi.advisor.zeroshot.mx",
         description="The support check of an architecture's MX and 4-/6-bit cases, stage by "
-        "stage. Exit 0 when no case is not buildable, undetermined or a check error, 1 "
-        "otherwise, 2 when the check cannot run or an argument names no data type or case.",
+        "stage. Exit 0 when no listed case is not buildable, undetermined or a check error, 1 "
+        "otherwise, 2 when the check cannot run or an argument names no data type or case. "
+        "With a single case to print, exit 0 whatever its status.",
     )
     parser.add_argument("--arch")
     parser.add_argument(
@@ -2234,14 +2247,15 @@ def main(argv=None):
     result["axes"] = axes()
     if args.output:
         Path(args.output).write_text(json.dumps(result, indent=1, default=str) + "\n")
+    some = coverage.some
     print(
-        f"{args.arch} MX support check: {_some(result['cases'], 'case')} of "
-        f"{_some(result['labels'], 'data type')}: {counted(result['counts'])}"
+        f"{args.arch} MX support check: {some(result['cases'], 'case')} of "
+        f"{some(result['labels'], 'data type')}: {counted(result['counts'])}"
     )
     words = coverage.STATUS_WORDS
     for group in result["excluded"][:12]:
         print(
-            f"  {words['excluded']} ({_some(group['cases'], 'case')}, at {group['stage']}): "
+            f"  {words['excluded']} ({some(group['cases'], 'case')}, at {group['stage']}): "
             f"{group['reason']}"[:240]
         )
     for name, status in (("gaps", "gap"), ("inconclusive", "inconclusive"), ("errors", "error")):
