@@ -38,6 +38,7 @@ EPILOGUE = dict(UseBias=1, Activation=True, ActivationType="hipblaslt_all", UseS
 # nothing the failure that left none could break.
 ASSEMBLE = "assemble"
 UNANSWERED = ("unanswered",)
+_NOT_GIVEN = object()  # in a batch of kernels: one no helper was given
 
 
 class ToolError(RuntimeError):
@@ -389,23 +390,32 @@ class Oracle:
         verdict on its kernel as ``assembles`` gives it (None, or its words), or
         ``UNANSWERED`` where there is none (``answered`` tells them apart).
 
-        The helpers the pool may run now assemble the kernels side by side, each kernel once
+        The helpers that may run now assemble the kernels side by side, each kernel once
         however often it is listed. A helper derives the genome again to have its Solution,
         which no counter counts. This only fills verdicts ahead of a loop that assembles
         (``Space.probe``'s, ``Synthesis.add``'s): it raises nothing of the tool or the
         generator, changes no counter and no cache, and a helper's failure of any kind is no
-        verdict. This process assembles nothing here: where there is no verdict, the loop
-        makes the library's own attempt at its own point, as without helpers.
+        verdict. This process assembles nothing here, and waits for no helper that has no
+        CPU slot: where there is no verdict, the loop makes the library's own attempt at its
+        own point, as without helpers.
         """
         certificates = list(certificates)
         keys = [genome_key(certificate.genome) for certificate in certificates]
         unique = dict(zip(keys, certificates))
-        found = [UNANSWERED] * len(unique)
-        # The pool grows before the batch is shared, as before a batch of derivations.
-        if self._helpers is not None and unique and self._helpers.grow():
-            requests = [(ASSEMBLE, certificate.genome) for certificate in unique.values()]
-            found = self._helpers.map("derive", requests)
-        verdicts = dict(zip(unique, found))
+        verdicts = dict.fromkeys(unique, UNANSWERED)
+        waiting = list(unique)  # the kernels no helper was given yet
+        # The pool is asked, before each batch, how many helpers the batch has.
+        while waiting and self._helpers is not None and self._helpers.grow():
+            # A pool computes with its owner what its helpers do not take. This owner answers
+            # such a call with nothing: it is one more than there are kernels (its last, which
+            # no helper is given), and the calls a helper hands back for want of a CPU slot.
+            requests = [(ASSEMBLE, unique[key].genome) for key in waiting] + [(ASSEMBLE, None)]
+            found = self._helpers.map("derive", requests, local=lambda _request: _NOT_GIVEN)
+            given = {key: said for key, said in zip(waiting, found) if said is not _NOT_GIVEN}
+            if not given:  # no helper took a kernel: the rest is the loops'
+                break
+            verdicts.update(given)
+            waiting = [key for key in waiting if key not in given]
         return [verdicts[key] for key in keys]
 
     def in_order(self, start, genomes):

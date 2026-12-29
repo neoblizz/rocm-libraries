@@ -18,8 +18,10 @@ from kintsugi.advisor.zeroshot import coverage, freeze, guard, helpers
 from kintsugi.advisor.zeroshot import oracle as oracle_module
 
 from . import probe_cases as cases
+from . import spare_slot_cases as slot_cases
 from .advisor_cases import needs_generator
 from .parallel_harness import stage_facts
+from .test_budget_wiring import brought_up
 from .test_zeroshot import needs_scorer
 
 pytestmark = needs_generator  # a gene space reads TensileLite's parameter catalog
@@ -122,9 +124,19 @@ def mapped(monkeypatch):
 
 
 def assembled(maps):
-    """The batches of kernels the helpers were given to assemble."""
+    """The kernels the helpers were asked for, round by round: each round ends with one
+    request more, of no kernel, which the pool leaves to its owner."""
     return [
         arguments for name, arguments in maps if name == "derive" and type(arguments[0]) is tuple
+    ]
+
+
+def derived(maps):
+    """The batches of genomes the helpers were given to derive."""
+    return [
+        arguments
+        for name, arguments in maps
+        if name == "derive" and type(arguments[0]) is not tuple
     ]
 
 
@@ -273,7 +285,7 @@ def test_a_batched_probe_leaves_what_the_serial_probe_leaves(mode, cached, count
         report = pool.close() if pool else None
     same(found, expected)
     # the requests went out as batches: far fewer of them than requests one at a time
-    batches = [arguments for name, arguments in maps if name == "derive"]
+    batches = derived(maps)
     if not count:
         assert not maps
         return
@@ -288,46 +300,73 @@ def test_a_batched_probe_leaves_what_the_serial_probe_leaves(mode, cached, count
     assert len(search.oracle.assembled) < sum(map(len, wanted))
 
 
-def lent(*steps, then):
-    """What a pool that grows may run (``HelperPool(allowed=...)``): ``steps`` in turn at each
-    batch it is asked to grow for, ``then`` from there on."""
-    left = iter(steps)
-    return lambda: next(left, then)
-
-
-# The spare mode of a build: the library's pool starts no helper and is lent some before a
-# batch, or never. Lent none; two after its third batch; one, then three.
-@pytest.mark.parametrize("steps, then", [((), 0), ((0, 0, 0), 2), ((0, 1, 1), 3)])
-def test_a_pool_that_grows_answers_the_probe_as_a_library_alone_does(steps, then, monkeypatch):
+# The spare mode of a build: the library's pool starts its helpers for work, as many as it is
+# lent. Lent none; two that are up before the spread is derived; three that come up after it.
+@pytest.mark.parametrize("before, after", [(0, 0), (2, 2), (0, 3)])
+def test_a_pool_that_starts_helpers_for_work_answers_the_probe_as_a_library_alone_does(
+    before, after, monkeypatch
+):
     space, oracle = space_of("mi"), cases.oracle()
     references, wider = pools(space)
     oracle.derive_many(wider)
     cases.serial_probe(space, references, oracle.derive_many, oracle.assembles, wider)
     expected, runs = outcome(space, oracle), list(oracle.assembled)
     maps, wanted = mapped(monkeypatch), assembling(monkeypatch)
-    pool = helpers.HelperPool(4, allowed=lent(*steps, then=then))
+    lent = {"now": before}
+    pool = helpers.HelperPool(4, allowed=lambda: lent["now"])
     try:
         search = search_of("mi", pool)
+        if before:
+            brought_up(pool, before)
         search._derive(wider)
-        assert pool.report()["helpers"] == []  # lent nothing yet: derived in this process
+        if not before:
+            assert pool.report()["helpers"] == []  # lent nothing yet: derived in this process
+        if after > before:
+            lent["now"] = after
+            brought_up(pool, after)
         search._probe_space(references, wider)
         found = outcome(search.space, search.oracle)
     finally:
         report = pool.close()
     same(found, expected)
-    assert report["clean"] and report["expected"] == len(report["helpers"]) == then
+    assert report["clean"] and len(report["helpers"]) == after
     assert report["failed"] is None and wanted and len(runs) > 20
-    if not then:  # nothing was ever shared, and no certificate lacks its Solution
+    if not after:  # nothing was ever shared, and no certificate lacks its Solution
         assert not maps and all(c.solution for c in search.oracle.cache.values() if c.legal)
         # no kernel had a verdict: the loops assembled each at its point, as the probe asked
         # one request at a time assembles them, in that order
         assert search.oracle.assembled == runs
         return
-    # the helpers that came late derived and assembled, in more batches than a pool without
-    # any is asked for: the third pass goes on ahead while its kernels have verdicts
+    # the helpers derived and assembled, in more batches than a pool without any is asked
+    # for: the third pass goes on ahead while its kernels have verdicts
     assert any(c.legal and c.solution is None for c in search.oracle.cache.values())
-    assert assembled(maps) and len(search.oracle.assembled) < sum(map(len, wanted))
-    assert len(wanted) > 4 and len(search.oracle.assembled) < len(runs)
+    assert assembled(maps) and len(search.oracle.assembled) < len(runs)
+    assert len(wanted) > 4 and not search.oracle.beside
+
+
+# Three helpers that are up; then each has a CPU slot for a call, or none, as its script says.
+@pytest.mark.parametrize("script", ["N", "YN", "NNY", "YYN"])
+def test_a_probe_is_the_same_whichever_calls_the_helpers_had_no_slot_for(tmp_path, script):
+    """A helper without a CPU slot hands its call back. A genome it hands back is derived by
+    the library's process; a kernel it hands back has no verdict, and the loop assembles it
+    at its point: nothing waits for a slot, and the probe leaves what it leaves alone."""
+    expected = serial("mi", True)
+    switch = tmp_path / "slots"
+    switch.touch()
+    pool = helpers.HelperPool(3, allowed=lambda: 3, slots=slot_cases.Scripted(script, str(switch)))
+    try:
+        search = search_of("mi", pool)
+        references, wider = pools(search.space)
+        brought_up(pool, 3)
+        switch.unlink()
+        search._derive(wider)
+        search._probe_space(references, wider)
+        found = outcome(search.space, search.oracle)
+    finally:
+        report = pool.close()
+    same(found, expected)
+    assert report["clean"] and report["failed"] is None and len(report["helpers"]) == 3
+    assert not search.oracle.beside
 
 
 # Domains no registry gives: a value twice, and values that are equal with another text (True
@@ -710,7 +749,7 @@ def test_only_the_rounds_of_the_third_pass_read_what_a_batch_said():
     assert len(asked) >= 3 and all(asked) and oracle.assembled == runs
 
 
-def test_a_batch_of_kernels_only_fills_verdicts():
+def test_a_batch_of_kernels_only_fills_verdicts(tmp_path):
     """``assemble_many`` asks the helpers and nothing else: a verdict for each kernel in the
     order asked, or none where a helper failed in any way; it raises nothing of the tool or
     the generator, counts and caches nothing, and this process assembles no kernel."""
@@ -745,6 +784,21 @@ def test_a_batch_of_kernels_only_fills_verdicts():
     alone = plain.assemble_many(plain.derive_many(genomes))
     assert len(alone) == len(genomes) and not any(map(oracle_module.answered, alone))
     assert plain.assemble_many([]) == []
+    # nor from helpers that have no CPU slot: they hand every kernel back, and nothing waits
+    switch = tmp_path / "slots"
+    switch.touch()
+    slots = slot_cases.Scripted("N", str(switch))
+    with helpers.HelperPool(2, allowed=lambda: 2, slots=slots) as pool:
+        shared = cases.oracle()
+        shared.use_helpers(pool)
+        certificates = shared.derive_many(genomes)
+        brought_up(pool, 2)
+        said = shared.assemble_many(certificates[:3])  # with a slot each: verdicts
+        assert said == [expected[index] for index in range(3)]
+        switch.unlink()
+        none = shared.assemble_many(certificates)
+        assert len(none) == len(genomes) and not any(map(oracle_module.answered, none))
+        assert not shared.assembled and pool.report()["failed"] is None
 
 
 def test_the_cache_takes_the_order_of_requests_made_one_at_a_time():
@@ -770,15 +824,17 @@ def test_the_cache_takes_the_order_of_requests_made_one_at_a_time():
     ]
 
 
-def added(search, calls=None):
+def added(search, calls=None, between=None):
     """What ``add`` leaves of two batches that hold fragile kernels, after the probe: rows,
     kernels, the refusals in their order, counters and cache; and the kernels each ``add``
     had this process assemble, each once, in their order. ``calls`` (``assembling``) is
-    emptied once the probe is done."""
+    emptied once the probe is done, and ``between`` is called then."""
     references, wider = pools(search.space)
     search._derive(wider)
     search._probe_space(references, wider)
     assert search.space.fragile
+    if between is not None:
+        between()
     base = wider[::5]
     batch = [dict(genome, swap=True) for genome in base]
     batch += [dict(genome, lsu=4) for genome in base[:3]] + base[:2]
@@ -803,9 +859,10 @@ def added(search, calls=None):
     }
 
 
-# A library alone, with two helpers, and with a pool that is lent two after its third batch.
-@pytest.mark.parametrize("count, grows", [(0, False), (2, False), (2, True)])
-def test_fragile_kernels_of_a_batch_are_assembled_side_by_side(count, grows, monkeypatch):
+# A library alone, with two helpers, and with a pool that starts its helpers for work and is
+# lent two once the probe is done.
+@pytest.mark.parametrize("count, late", [(0, False), (2, False), (2, True)])
+def test_fragile_kernels_of_a_batch_are_assembled_side_by_side(count, late, monkeypatch):
     expected = added(search_of("mac"))
     refusals = dict(expected["refusals"])
     assert sum(count for why, count in refusals.items() if why.startswith("assembler: ")) > 12
@@ -814,14 +871,19 @@ def test_fragile_kernels_of_a_batch_are_assembled_side_by_side(count, grows, mon
     kernels = expected.pop("assembled")
     assert len(kernels) == 2 and min(map(len, kernels)) > 6
     maps, calls = mapped(monkeypatch), assembling(monkeypatch)
-    pool = None
-    if grows:
-        pool = helpers.HelperPool(4, allowed=lent(0, 0, 0, then=count))
+    lent, pool = {"now": 0}, None
+
+    def lend():
+        lent["now"] = count
+        brought_up(pool, count)
+
+    if late:
+        pool = helpers.HelperPool(4, allowed=lambda: lent["now"])
     elif count:
         pool = helpers.HelperPool(count)
     try:
         search = search_of("mac", pool, batched=True)
-        found = added(search, calls)
+        found = added(search, calls, lend if late else None)
     finally:
         report = pool.close() if pool else None
     local = found.pop("assembled")
@@ -831,10 +893,9 @@ def test_fragile_kernels_of_a_batch_are_assembled_side_by_side(count, grows, mon
     if not count:
         assert local == kernels and not maps
         return
-    # and the helpers were given each batch whole, and answered it: this process assembled none
+    # and the helpers answered every kernel of both: this process assembled none
     assert report["clean"] and len(report["helpers"]) == count
-    assert [len(batch) for batch in assembled(maps)[-2:]] == [len(batch) for batch in kernels]
-    assert local == [[], []] and not search.oracle.beside
+    assert assembled(maps) and local == [[], []] and not search.oracle.beside
 
 
 TOOL, FILES, EXITS = (["assemble", "swap", True], ["files", "swap", True], ["exit", "swap", True])
@@ -884,8 +945,9 @@ def test_a_failure_in_a_helper_is_the_error_of_the_library_without_helpers(
         search._probe_space(references, wider)
         with pytest.raises(error, match="trapped") as shared:
             search.add(batch)
-    kernels = assembled(maps)[-1]
-    assert kernels[0][1] == batch[0] and kernels[-1][1] == batch[-1] and len(kernels) > 3
+    # the helpers were asked for the kernels of the batch, the first and the last among them
+    asked = next(round_ for round_ in assembled(maps) if round_[0][1] == batch[0])
+    assert asked[-2][1] == batch[-1] and asked[-1][1] is None and len(asked) > 4
     assert type(shared.value) is type(serial.value) is error
     assert str(shared.value) == str(serial.value)
     same(left_by_add(search), left_by_add(plain))
@@ -936,9 +998,9 @@ def test_the_librarys_process_assembles_nothing_while_a_helper_works(monkeypatch
         search._probe_space(references, wider)
         with pytest.raises(SystemExit, match="trapped") as shared:
             search.add(batch)
-        # the helpers were given both kernels; this process tried only the one they left
-        kernels = assembled(maps)[-1]
-        assert kernels[0][1] == batch[0] and kernels[-1][1] == batch[-1]
+        # the helpers were asked for both kernels; this process tried only the one they left
+        asked = next(round_ for round_ in assembled(maps) if round_[0][1] == batch[0])
+        assert asked[-2][1] == batch[-1] and asked[-1][1] is None
         assert oracle_module.genome_key(batch[0]) not in search.oracle.assembled
         assert search.oracle.assembled[-1] == oracle_module.genome_key(batch[-1])
         assert not search.oracle.beside
@@ -1043,7 +1105,7 @@ def test_a_gene_space_opens_the_same_with_helpers(
     # the assembler ran in the helpers too, and gave the census the same words
     kernels = assembled(maps)
     assert kernels and sum(map(len, kernels)) > 8
-    assert len([arguments for name, arguments in maps if name == "derive"]) < 200
+    assert len(derived(maps)) < 200
 
 
 def built(out, arch, label, layout, count):
@@ -1070,9 +1132,9 @@ def built(out, arch, label, layout, count):
         )
     assert not active.violations and record["outcome"] == "built", record.get("loader_check")
     if pool is not None:
-        summary = {"file": str(active.log_path), "violations": 0, "library_free": True}
+        summary = {"file": str(active.log_path), "violations": 0, "clean": True}
         audit = helpers.fold(summary, pool.report())
-        assert audit["library_free"] and len(audit["helpers"]) == count
+        assert audit["clean"] and len(audit["helpers"]) == count
         assert helpers.unaccounted(audit) is None
     uids = [kernel.pop("solution_uid") for kernel in record["kernels"]]
     assert freeze._solution_uids(record["logic_file"]) == uids and len(set(uids)) == len(uids)
