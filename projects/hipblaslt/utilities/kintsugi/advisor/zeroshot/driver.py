@@ -546,10 +546,14 @@ def build_all(
     options = {name: search[name] for name in SEARCH_OPTIONS}
     if settings:
         options["always_on"] = settings.as_dict()
+    mx_workers = workers
     if shares is not None:
-        # A share and a merge probe everything themselves, whatever a cache holds: within
-        # the CPU budget, as the libraries are built.
-        workers = min(workers or budget.cpus, budget.cpus)
+        # A share and a merge probe everything themselves, whatever a cache holds: with the
+        # processes a build probes with, and no more of them than the CPU budget has slots.
+        mx_workers = workers or int(
+            os.environ.get(mx_module.WORKERS_ENV) or (os.cpu_count() or 2) // 3
+        )
+        mx_workers = min(mx_workers, budget.cpus)
         if not callable(discovery_workers):
             discovery_workers = min(discovery_workers, budget.cpus)
     served, not_served = served_types(arch, progress, discovery_workers)
@@ -565,13 +569,15 @@ def build_all(
     if mx_cases is not None:
         # ValueError before scope.json is written, against the cases the job is about to plan.
         scope["mx_cases"] = mx_module.scope_cases(
-            coverage.mx_matrix(arch, progress, workers), mx_scope, mx_cases
+            coverage.mx_matrix(arch, progress, mx_workers), mx_scope, mx_cases
         )
     # The forms are probed with the job's worker count unless discovery was given its own,
     # and before any library is written: if they cannot be probed, nothing is left behind.
     form_workers = discovery_workers
     if not callable(form_workers) and form_workers <= 1:
         form_workers = workers or max(1, (os.cpu_count() or 2) // 3)
+    if shares is not None and not callable(form_workers):
+        form_workers = min(form_workers, budget.cpus)
     variant_list = coverage.variant_rows(arch, progress, form_workers)
     if shares is None:
         (out_dir / "scope.json").write_text(json.dumps(scope, indent=1) + "\n")
@@ -607,7 +613,7 @@ def build_all(
         for layout, v in verdict["layouts"].items()
         if v["status"] == "served"
     }
-    cases = coverage.mx_matrix(arch, progress, workers)
+    cases = coverage.mx_matrix(arch, progress, mx_workers)
     mx_tasks = [
         (plan["case"].split(" ")[0], plan["case"].split(" ")[1], plan)
         for plan in mx_module.plans(
