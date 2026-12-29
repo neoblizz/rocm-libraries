@@ -200,6 +200,8 @@ def _worker(arch, label, layout, out_dir, deny, options):
         # Resolved by the parent: this process has neither the probe rows nor the owners.
         axes.adopt(label, layout, axes.Form(**form))
     stage = options.pop("stage", None)
+    if stage:
+        shards_module.end_with_host()  # an attempt does not outlive the host that took it
     root = Path(stage or out_dir)
     directory = root / slug(label)
     directory.mkdir(parents=True, exist_ok=True)

@@ -89,6 +89,7 @@ STOP_WAIT_S = 30.0  # how long a closing coordinator waits for the workers it la
 MAX_FILE = 1 << 20  # bytes of a plan, claim, offer, outcome or heartbeat
 MAX_RECORD = 1 << 28  # bytes of a task, a batch or a returned record
 TEXT = 2000  # characters of a reason or an error text in a shard file
+HOST_POLL_S = 0.5  # how often a library looks whether the host that started it is there
 # No link is followed, and what is not a regular file (a pipe) is opened without waiting.
 _READ = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
 
@@ -475,6 +476,31 @@ def differences(mine, theirs, mixed_cpus=False):
 # --- a host ----------------------------------------------------------------------------------
 
 
+def end_with_host():
+    """Called in the process of an attempt (``driver._worker`` with a stage). Once the host
+    process that started it is gone, the attempt ends within ``HOST_POLL_S`` with the
+    helpers and tools of the process group it leads, whatever it is computing: a host that
+    takes the place of a dead one starts with a whole CPU budget, and nobody is left to
+    publish what the attempt would build."""
+    import multiprocessing
+
+    host = multiprocessing.parent_process()
+    if host is None or not hasattr(os, "getppid"):
+        return
+
+    def watch():
+        while os.getppid() == host.pid:
+            time.sleep(HOST_POLL_S)
+        with contextlib.suppress(OSError):
+            if hasattr(os, "killpg") and os.getpgrp() == os.getpid():
+                os.killpg(os.getpid(), signal.SIGKILL)  # its helpers and tools, and itself
+        os._exit(1)
+
+    if os.getppid() != host.pid:
+        os._exit(1)  # an orphan already
+    threading.Thread(target=watch, name="kintsugi-shard-host-gone", daemon=True).start()
+
+
 def _guard_summary():
     """What the guard checking this process has recorded so far."""
     from . import guard as guard_module
@@ -724,23 +750,23 @@ class Host:
                 self._serve(submit)
                 closing = not self._stop.is_set()  # the job closed under running libraries
                 with self._lock:
-                    # What ended before the stop is a result; the rest this host stops.
+                    # What ended before the stop is a result; the rest this host stops, and
+                    # lists as running no longer, whatever becomes of the pool: the
+                    # coordinator must not wait for an attempt that was given up.
                     kept = {key for key, future in self._live.items() if future.done()}
                     stopped = {key: False for key in self._live if key not in kept}
+                    for key in stopped:
+                        del self._live[key]
                 if not self._unreachable:
                     # Said first: whoever stops this host may not wait for its libraries.
                     self._give_up(stopped, closing)
                 if stopped:
-                    if not self.local:
-                        # A library deep in a derivation does not look at the event that
-                        # stops it. The coordinator's own host waits, as a build on one host.
-                        _end_libraries()
+                    # Leaving the block sets the event the libraries look at, and waits for
+                    # them, as a build on one host does: a library ends at its next look,
+                    # or with this process (``end_with_host``). None is killed here.
                     raise _Stop()
         except (_Stop, Cancelled):
             pass
-        except Exception:  # noqa: BLE001 - what a pool whose libraries were ended raises
-            if not stopped:
-                raise
         with self._lock:
             live, self._live = self._live, {}
         for key, future in live.items():
@@ -810,7 +836,7 @@ class Host:
                     return
                 free = 0  # what runs is finished, and its outcomes are published
             for task, attempt in self._open() if free > 0 else ():
-                if self._told() or self._stop.is_set() or self._closing.is_set():
+                if self._ending():
                     break  # told to stop meanwhile: nothing more is taken
                 key = (task, attempt)
                 with self._lock:
@@ -827,15 +853,17 @@ class Host:
                         self._lasting(f"claim {task}.{attempt}", why)
                         break  # the filesystem is late: looked at again
                     self._trouble.pop(f"claim {task}.{attempt}", None)
-                    if self._told() or self._stop.is_set() or self._closing.is_set():
-                        # Not started: told to stop, or the job closed, while it was taken.
-                        self._dead(key, f"stopped by its host: {self._why or 'the job closed'}")
-                        break
                     try:
                         stage = self.files.stage(task, attempt)
                         os.mkdir(stage, 0o700)  # of this claim alone: an existing one is refused
                         arguments = self._arguments(task)
                         options = dict(arguments[5], stage=str(stage / "tree"))
+                        # Asked once more, right before it starts: taking it and reading
+                        # its task took time, in which this host may have been stopped.
+                        ending = self._ending()
+                        if ending:
+                            self._dead(key, f"stopped by its host: {ending}")  # not started
+                            break
                         lend(False)
                         future = submit(*arguments[:5], options)
                     except Exception as error:  # noqa: BLE001 - this attempt only
@@ -859,6 +887,18 @@ class Host:
                 wait(running, timeout=poll_s, return_when=FIRST_COMPLETED)
             else:
                 self._quit.wait(poll_s)
+
+    def _ending(self):
+        """Why this host starts nothing more, or None: it was told to stop, lost its lease
+        or its guard's clean record, the job closed, or its coordinator went quiet. The one
+        place that says so: asked before an attempt is taken and before it is started."""
+        if self._told() or self._stop.is_set():
+            return self._why or "stopped"
+        if self._closing.is_set() or self._over():
+            return "the job closed"
+        if self._orphaned:
+            return "the coordinator went quiet"
+        return None
 
     def _open(self):
         """The attempts this host may try to claim: of the tasks of complete batches, the
@@ -1110,19 +1150,6 @@ class Host:
                 self._why = f"it renewed nothing for {quiet:.0f} s"
                 self._unreachable = True  # the libraries are stopped before anything is written
                 self._stop.set()
-
-
-def _end_libraries():
-    """Kill the process groups the library workers of this process lead
-    (``driver._start_worker``), with the helpers and tools in them."""
-    import multiprocessing
-
-    if not hasattr(os, "killpg"):
-        return
-    for child in multiprocessing.active_children():
-        with contextlib.suppress(OSError):
-            if os.getpgid(child.pid) == child.pid:
-                os.killpg(child.pid, signal.SIGKILL)
 
 
 def _poll_s(lease_s):

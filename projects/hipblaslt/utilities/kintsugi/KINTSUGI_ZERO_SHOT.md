@@ -2182,9 +2182,13 @@ text, number, boolean or null does not go: the attempt ends with the value named
   host published first stands. A host that renewed nothing for half the lease stops its libraries and
   exits; an attempt declared dead while its host lives is left to finish, its outcome loses, and what
   it wrote stays in its stage. A worker that is stopped (SIGTERM, as a scheduler sends before it kills)
-  takes nothing more, publishes its attempts dead first and then ends its libraries with their process
-  groups (the signal only sets a flag: the host acts on it at its next look, within a second), since a library deep in a derivation does not look at the event that stops it; the
-  coordinator's own host waits for its libraries, as a build on one host does. Trouble is bounded by
+  takes nothing more, starts nothing it had just taken, publishes its attempts dead at once and
+  lists them as running no longer (the signal only sets a flag: the host acts on it at its next
+  look, within a second). It kills nothing: its libraries end at their next look at the event that
+  stops them, as those of a build on one host do, so a library deep in a derivation can outlive the
+  stop by that step, and the worker's process with it. A library ends in any case once the host
+  process that started it is gone (it looks every half second), with its helpers and tools: a host
+  that takes the place of a dead one finds its CPUs free. Trouble is bounded by
   the lease, per attempt and per thing that fails: an outcome that cannot be written is given up by
   its host (it stops listing the attempt, and the coordinator offers the task again), a claim that
   cannot be read ends the build, a record that cannot be read is refused, a host

@@ -222,9 +222,11 @@ python3 -m kintsugi.advisor.zeroshot.shards status --job <out_dir>
   build leave when its heartbeat has gone quiet or it closed the job. What a worker host costs
   when it dies is only its own libraries (above).
 - Stop a worker with SIGTERM (what `scancel` sends first): it takes nothing more, reports a library
-  that had just finished, publishes the running ones dead at once, ends them and exits with 4, and
-  the others take them. A worker that is killed outright is noticed
-  after the lease, and `status` then shows it as lost.
+  that had just finished, publishes the running ones dead at once, and the other hosts take them.
+  It exits with 4 once its libraries have ended; it kills none, so a library deep in a derivation
+  keeps the worker's process until its next look at the stop, or until the scheduler's kill, which
+  ends the libraries with the worker. A worker that is killed outright is noticed after the lease,
+  and `status` then shows it as lost; its libraries end with it.
 - The layer handles faults (dead processes and hosts, stale views of the directory, interrupted
   writes), not an adversary running with the build's own uid, exactly as a build on one host.
 - Over a slow link to the job directory the transport sets the pace: a host takes a library every few

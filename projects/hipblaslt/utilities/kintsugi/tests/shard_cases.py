@@ -25,13 +25,14 @@ import time
 from pathlib import Path
 
 import pytest
-from kintsugi.advisor.zeroshot import driver, shards
+from kintsugi.advisor.zeroshot import driver, shards, synth
 
 from . import budget_wiring_cases as wiring
 from . import parallel_harness as harness
 
 # JSON, see ``worker`` and ``main``: {"runs": directory, "meet": [directory, hosts],
-# "hang": [...], "slow": {...}, "die_once": [...], "cheat_once": {...}, "violate": true,
+# "hang": [...], "busy": [...], "slow": {...}, "die_once": [...], "cheat_once": {...},
+# "violate": true,
 # "manifest": {part: value}}
 STEER = "SHARD_CASES"
 LEASE_S = 10.0  # long enough that a busy node expires no healthy host
@@ -101,7 +102,9 @@ def worker(arch, label, layout, out_dir, deny, options):
     what happens once. ``meet``: ``[directory, hosts]``; a library goes on only once
     libraries of that many hosts have started (or ``PATIENCE`` has passed), so every host
     builds one. ``hang``: libraries that wait until their pool stops them, or their host is
-    gone. ``slow``: seconds a library waits before it starts. ``die_once``: libraries whose
+    gone. ``busy``: libraries that compute inside the driver's own worker for ten minutes
+    and look at nothing, as one deep in a derivation; each leaves ``busy-<library>.<pid>`` in
+    ``runs``. ``slow``: seconds a library waits before it starts. ``die_once``: libraries whose
     process ends after writing every file, the first time one runs (over all hosts).
     ``cheat_once``: ``{library: how}``, a record that must be refused (``_cheated``), once.
     """
@@ -119,6 +122,14 @@ def worker(arch, label, layout, out_dir, deny, options):
         while not driver._stopped() and os.getppid() == parent:
             time.sleep(0.02)
         return {"type": label, "layout": layout, "outcome": "failed", "error": "cancelled"}
+    if name in steer.get("busy", ()):
+
+        def busy(*arguments, **settings):
+            Path(steer["runs"], f"busy-{label}-{layout}.{os.getpid()}").write_text("")
+            time.sleep(600)
+
+        synth.synthesize = busy
+        return harness.REAL_WORKER(arch, label, layout, out_dir, deny, options)
     time.sleep(steer.get("slow", {}).get(name, 0))
     # With helpers, the stub that derives on the pool its worker gives it.
     stub = wiring.worker if options.get("helpers") else harness.worker
@@ -135,7 +146,7 @@ def ran(runs):
     """``{"label-layout": library processes started}`` from the ``runs`` directory."""
     found = {}
     for path in Path(runs).iterdir():
-        if not path.name.startswith(("died-", "cheated-")):
+        if not path.name.startswith(("died-", "cheated-", "busy-")):
             name = path.name.rsplit(".", 1)[0]
             found[name] = found.get(name, 0) + 1
     return found
@@ -306,6 +317,16 @@ def stop(process):
                 os.kill(pid, signal.SIGKILL)
         time.sleep(0.02)
     process.wait(timeout=60)
+
+
+def running(pid):
+    """Whether the process ``pid`` runs: it is there and has not ended (one that only waits
+    to be collected has)."""
+    try:
+        state = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0]
+    except (OSError, IndexError):
+        return False
+    return state != "Z"
 
 
 def until(condition, what, timeout=120.0):

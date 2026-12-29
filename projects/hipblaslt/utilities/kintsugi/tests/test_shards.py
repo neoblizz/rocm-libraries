@@ -337,6 +337,84 @@ def test_the_libraries_of_a_host_that_dies_are_built_by_another(
     assert freeze.verify(job)["status"] == "verified"
 
 
+def test_a_stopped_host_kills_nothing_and_its_libraries_end_with_it(
+    tmp_path, monkeypatch, hosts, accepted
+):
+    """A host that is told to stop (SIGTERM) gives its attempts up at once and lists them
+    as running no longer; it kills no library, so one deep in a derivation goes on, and
+    the host's process with it. Then the host process alone is killed, as a scheduler ends
+    it: its libraries end by themselves, with nothing left to tell them."""
+    cases.install(monkeypatch, ACCEPTED)
+    runs = tmp_path / "runs"
+    runs.mkdir()
+    job = tmp_path / "shards" / "job"
+    doomed = hosts(job, steer={"busy": NAMES, "runs": str(runs)})
+    seen = {}
+
+    def stop_then_kill():
+        cases.until(lambda: len(list(runs.glob("busy-*"))) == 2, "two libraries to be busy")
+        seen["libraries"] = [int(path.name.rsplit(".", 1)[1]) for path in runs.glob("busy-*")]
+        mine = cases.claims(job, doomed.pid)
+        doomed.send_signal(signal.SIGTERM)
+        cases.until(
+            lambda: all((job / "shards" / "outcome" / f"{n}.{k}").exists() for n, k in mine),
+            "the stopped host to give its attempts up",
+            timeout=30,
+        )
+        seen["outcomes"] = [_outcome(job, key) for key in mine]
+        heartbeat = job / "shards" / "hosts" / f"{cases.tokens(job)[doomed.pid]}.json"
+        cases.until(lambda: shards._document(heartbeat)["live"] == [], "it to list none")
+        seen["alive"] = (doomed.poll(), [cases.running(pid) for pid in seen["libraries"]])
+        os.kill(doomed.pid, signal.SIGKILL)  # the host alone: no library is signalled
+        cases.until(
+            lambda: not any(cases.running(pid) for pid in seen["libraries"]),
+            "its libraries to end with it",
+            timeout=30,
+        )
+
+    join = _meanwhile(stop_then_kill)
+    result = cases.build(job, lease_s=6.0)
+    join()
+    assert doomed.wait(timeout=60) == -signal.SIGKILL
+    assert len(seen["outcomes"]) == 2
+    for outcome in seen["outcomes"]:
+        assert (outcome["by"], outcome["state"]) == ("host", "dead")
+        assert outcome["reason"] == "stopped by its host: terminated"
+    assert seen["alive"] == (None, [True, True])  # stopped, and nothing of it was killed
+    assert cases.comparable(result) == accepted
+    rows = {task["task"]: task["attempts"] for task in result["shards"]["tasks"]}
+    assert sorted(_outcomes(entries) for entries in rows.values()) == [
+        *[["dead", "published"]] * 2,
+        *[["published"]] * 6,
+    ]
+    assert freeze.verify(job)["status"] == "verified"
+
+
+def test_a_host_stopped_while_it_takes_an_attempt_starts_no_library(tmp_path, monkeypatch):
+    """Taking an attempt and reading its task take time: a host asks once more whether it
+    was stopped right before it starts the library."""
+    cases.install(monkeypatch, LABELS)
+    runs = tmp_path / "runs"
+    runs.mkdir()
+    cases.steer(monkeypatch, runs=str(runs))
+    job = tmp_path / "shards" / "job"
+    read, stopped = shards.Host._arguments, []
+
+    def late(self, task):
+        found = read(self, task)
+        if not stopped:
+            stopped.append(task)
+            self.terminate()  # as a signal that arrives now
+        return found
+
+    monkeypatch.setattr(shards.Host, "_arguments", late)
+    with pytest.raises(shards.ShardError, match="own host ended"):
+        cases.build(job)
+    outcome = _outcome(job, (stopped[0], 1))
+    assert (outcome["state"], outcome["reason"]) == ("dead", "stopped by its host: terminated")
+    assert not list(runs.iterdir())  # no library process was started
+
+
 def test_a_host_that_wakes_after_its_lease_ran_out_publishes_nothing(
     tmp_path, monkeypatch, hosts, accepted
 ):
