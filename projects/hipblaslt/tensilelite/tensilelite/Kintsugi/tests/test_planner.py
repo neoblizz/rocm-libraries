@@ -216,6 +216,8 @@ def test_receipts_do_not_change_generator_provenance(logic_file, tmp_path, monke
     git("add", ".")
     git("-c", "user.name=Kintsugi", "-c", "user.email=fixture", "commit", "-qm", "Add fixture")
     monkeypatch.setattr(planner, "__file__", str(module))
+    with pytest.raises(ValueError, match="inside the TensileLite Git checkout"):
+        plan_candidates(logic_file)
     original = _source(logic)
     assert not original["tensilelite_dirty"]
     assert original["logic_file"] == logic.relative_to(tmp_path).as_posix()
@@ -306,6 +308,13 @@ def test_malformed_file_is_an_input_error(tmp_path, content, reason):
     path.write_text(content)
     with pytest.raises(ValueError, match=reason):
         load_logic(path)
+
+
+def test_invalid_plan_inputs_are_refused_before_loading(logic_file):
+    with pytest.raises(ValueError, match="targets must map"):
+        plan_candidates(logic_file, targets=[("GlobalSplitU", 2)])
+    with pytest.raises(ValueError, match="YAML or JSON"):
+        load_logic(logic_file.with_suffix(".csv"))
 
 
 def test_duplicate_declared_index_preserves_exact_table_slot(logic_file, logic_data):
@@ -404,6 +413,7 @@ def test_code_object_grouping(logic_file, tmp_path):
     fingerprints = list(solution_fingerprints(logic_file, code_objects={0: binary, 1: binary}))
     expected = hashlib.sha256(binary.read_bytes()).hexdigest()
     assert {row.code_object_sha256 for row in fingerprints} == {expected}
+    assert all(row.code_object_reason is None for row in fingerprints)
     members = sorted(row.solution_id for row in fingerprints)
     assert {"level": "code_object", "members": members} in fingerprint_groups(fingerprints)
 
@@ -608,3 +618,9 @@ def test_new_parameter_reaches_planning_and_live_replay(tmp_path, logic_file, mo
     assert len(plan["unresolved"]) == 2
     for row in plan["unresolved"]:
         assert "problem_type.Batched" in row["reasons"]["StaggerU"]
+
+    document["parameters"][-1]["blocked_by"] = {"problem_type": ["Typo"]}
+    table = tmp_path / "unknown.json"
+    table.write_text(json.dumps(document))
+    with pytest.raises(ValueError, match="StaggerU: unknown problem_type flag Typo"):
+        plan_candidates(logic_file)
