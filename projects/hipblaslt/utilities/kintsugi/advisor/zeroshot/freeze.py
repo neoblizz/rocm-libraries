@@ -67,7 +67,9 @@ def _logic_under(root, skipped):
     for top in root.iterdir():
         if top.name in skipped or top.name.startswith(".staging-"):
             continue
-        for path in (top, *top.rglob("*")) if top.is_dir() else (top,):
+        # A link to a directory is not entered, as a recursive listing does not enter one.
+        entered = top.is_dir() and not top.is_symlink()
+        for path in (top, *top.rglob("*")) if entered else (top,):
             if path.suffix in LOGIC and path.is_file():
                 found.append(path.relative_to(root).as_posix())
     return sorted(found)

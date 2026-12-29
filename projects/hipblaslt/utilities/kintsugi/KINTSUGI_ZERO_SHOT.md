@@ -243,24 +243,9 @@ hand.
   guard with the session's rules; what its guard checked is counted in the session's audit
   (`child_processes`), and a refused read or a dead process fails the enumeration. Rows are placed by
   table and layout position, so the matrix, the variants and their cache records are the same for any
-  count. Without a count every probe runs in the calling process. The count may be a function that
-  returns a context manager yielding it (`discovery.held`), which is how a CPU budget lends its slots: it
-  is called only when probes have to run, so a memoized or cached matrix claims nothing.
-- A build probes on its CPU budget (§3.11): `build_all` passes the budget's `slots`, within its own cap
-  `workers`, for the types, the forms and the MX cases. The MCP server states its budget's `slots`
-  around every tool call (`discovery.stated`), which every enumeration of that call that names no
-  count then uses, so a call that has to enumerate waits for a slot and probes on the free ones, and a
-  call whose answer is known takes none. What is not on the budget:
-  - A `discovery_workers` the caller states is that many processes of the caller's own, as before,
-    and holds no slot; the driver CLI states none. With a stated count of 0 or 1 the types are probed
-    in the calling process and the forms in as many processes as the build's cap `workers`, else as
-    the budget has CPUs: the caller's own too.
-  - One or two unprobed MX labels are probed in the calling process, while the build holds the slots
-    it was granted for them; more are probed in spawned processes, one per slot granted.
-  - Type and form probe processes and helpers set one thread for the math libraries before they load
-    them. An MX probe process does not: it runs with what its parent's environment says, which the
-    driver CLI and a library-free server set at start (§3.11) and a Python caller of `build_all` or a
-    server started otherwise does not.
+  count. The default is 1: every probe in the calling process. The count may be a function that returns
+  a context manager yielding it (`discovery.held`), which is how a CPU budget lends its slots: it is
+  called only when probes have to run, so a memoized or cached matrix claims nothing.
 - Failures leave nothing behind, whatever the count. A probe turns a read the library-free guard
   refuses into a verdict, so an enumeration during which the guard refused a read ends in
   `CoverageError` and is neither kept nor cached. A probe process journals each refusal as it happens:
@@ -490,8 +475,7 @@ python3 -m kintsugi.advisor.zeroshot.mx --api-tables HIPBLASLT_DIR
 `--case` prints one case's full verdict, attempts included. `--api-tables` prints the content of
 `mx_api.json` from a hipBLASLt source tree. The matrix is cached per label under the coverage cache; more
 than two unprobed labels are probed in spawned processes (`KINTSUGI_MX_WORKERS`, else a third of the
-CPUs; a build and the MCP server give the count their CPU budget grants, and simultaneous callers share
-one enumeration); one or two are probed in the calling process. Exit codes: 0 no failing case, 1 a gap, inconclusive or error, 2 the probe cannot run or an
+CPUs). Exit codes: 0 no failing case, 1 a gap, inconclusive or error, 2 the probe cannot run or an
 argument names no type or case.
 
 *Results* (CPU; counts are cases). "Before": a scorer build without `scoring.capability`, 4- and
@@ -764,7 +748,7 @@ driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
   is submitted, the budget lends the running libraries the slots that no library waits for, the one
   that holds the fewest first, eleven each at most (`driver.SPARE_MOST`: twelve processes share a
   generation's 48 candidates four each, and its scoring in four blocks each). Queued work always comes
-  first, so a build never runs more processes than it holds slots.
+  first, so a build never runs more library workers and helpers than it holds slots.
 - The worker reads what it is lent from an integer it shares with the budget (`budget.lent`). The pool
   grows to it before a derivation batch is shared and before a scoring request is cut into blocks
   (`HelperPool.grow`), and a helper that starts late is given the latest installation of each function.
@@ -777,8 +761,9 @@ driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
 - A library that was lent no helper has the record and the audit of a library without helpers; one that
   was lists the helpers it set out to start. A helper that cannot start fails its library, and its audit
   says that one is missing.
-- `build_all(helpers=N)` and the driver's `--helpers N` give each library exactly N instead, from its
-  start. The library asks for N + 1 slots and holds them as far as the budget has them: a count the
+- `build_all(helpers=N)` and the driver's `--helpers N` give each library exactly N instead, started
+  when its oracle is settled (below). The library asks for N + 1 slots from its start and holds them as
+  far as the budget has them: a count the
   budget cannot hold still starts, and such a library runs alone, on more processes than slots.
 - A library's record does not say which process computed what. When a candidate, a block or a trial
   raises, in a helper or in the library's process, the library's process puts its counters back and
@@ -790,8 +775,9 @@ driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
   library like any error: `synthesize` raises a `RuntimeError` that names it, with the partial record.
 
 - The pool is handed to the oracle once per library, when the epilogue probe and `choose_mode` have
-  settled it (`Oracle.use_helpers`). An exact count starts its helpers then; a pool on lent slots
-  starts a helper when a batch is shared or a request is cut and a slot has been lent. Those probes and always-on attachment (§6.1) use oracles of their own and stay
+  settled it (`Oracle.use_helpers`). An exact count starts its helpers then, when the derivation is
+  installed; a pool on lent slots starts a helper when a batch is shared or a request is cut and a
+  slot has been lent. Those probes and always-on attachment (§6.1) use oracles of their own and stay
   in process. So does coverage, which needs the derived `Solution` to assemble it: a helper returns none,
   and `Oracle.assembles` refuses a certificate without one.
 - A helper is set up from the library's toolchain and ISA data, so it does not probe the assembler again.
@@ -830,16 +816,20 @@ driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
   freeze (§3.11).
 - A helper whose function raises fails its library, as the same error in the library's own process does,
   and the other libraries stand. The error is recorded apart from the guard's evidence, as
-  `helpers_failed`.
+  `helpers_failed`. A helper that leaves no clean audit (it died, or was killed because it had not
+  ended 60 s after its pool closed on an error) is another matter: it withdraws every library of the
+  job, as above.
 - `attest` binds helpers to the external trace: each one a published library's record lists must be
   created by that library's worker, be seen writing its audit and exit within the trace.
 - Cancellation: `build_all(cancelled=...)` reads the caller's flag twice a second (the MCP passes its
-  job's). Once it is set, a build that waits for a slot to probe on stops waiting, a library not yet
+  job's). Once it is set, a library not yet
   started is skipped, a running one stops at its next progress message or derivation batch, stops its
-  helpers and waits for them, and `build_all` raises. A worker closes its pool however it ends. The
+  helpers and waits for them, and `build_all` raises. The libraries a cancelled build has not started
+  are withdrawn at once, and none is taken after that. A worker closes its pool however it ends. The
   helpers of a worker that died end within half a second of it unless they are stopped or held in
-  native code, and a tool it had started ends by itself (a build check within 900 s): the library's
-  slots stay charged until all of them are gone (§3.11). Cancellation does not end them.
+  native code, and a tool it had started ends when it is done: nothing bounds it any more, since the
+  900 s limit of a build check was its worker's. The library's slots stay charged until all of
+  them are gone (§3.11). Cancellation does not end them.
 
 **Why codegen is in the oracle.** Run 2 libraries passed `_build_and_validate_solution` but failed the
 device build. The causes were VGPRs over 256, bias in a compute type the writer lacks, and MAC
@@ -1948,10 +1938,11 @@ as much as round 0.
 
 **Workers.** One spawn-context process per library, at most one per CPU slot of the budget (`budget.py`).
 Each one imports fresh, installs its own guard and exits when its library is done, so live workers never
-outnumber the slots and a worker that dies fails its own library only. A slot is one live process of
-any kind: a library's worker, a helper it runs (a helper of an exact count, or one on a lent slot) or a
-discovery probe (§3.1). The tools a worker runs and waits for (the assembler, a build check) hold no
-slot of their own: the worker waits meanwhile, and the build checks take turns (below).
+outnumber the slots and a worker that dies fails its own library (the job then publishes none of
+its libraries: the dead worker's audit is missing). A slot is one live process of a library: its
+worker or a helper it runs (a helper of an exact count, or one on a lent slot). Discovery probes run
+beside the budget, as before. The tools a worker runs and waits for (the assembler, a build check)
+hold no slot of their own: the worker waits meanwhile, and the build checks take turns (below).
 
 A worker leads a process group of its own, which it reports as it starts; one that cannot (not
 allowed, no process groups on the platform) fails there, before anything of its library has run. A
@@ -1959,13 +1950,16 @@ helper watches its worker: it ends within half a second of it, unless it is stop
 native code. When a worker has exited, its slots are free once that group is empty. If something is
 still in it after ten seconds (a tool the worker had started, a helper that could not end itself), the
 library's outcome is handed to the build and its slots stay charged to the budget, quarantined: no
-other library, helper or probe is started on them, the build does not wait for them, and they are
-free when the group is seen empty. Nothing in the group is signalled, since its number may be
-another's by then; a process that has the worker's number, or one in the group that is not the
-build's to ask about, shows that it is. After 1,000 s, longer than any tool a worker waits for,
-quarantined slots count as lost: they are not given out again in this process, and a request they
-leave no room for fails instead of waiting. A cancelled build withdraws the libraries it has not
-started, so it does not wait for such slots.
+other library or helper is started on them, the build does not wait for them, and they are
+free when the group is seen empty. They are watched from before the outcome is handed over, so
+nothing the outcome sets off can hold them. The group is the worker's own number, which the build
+knows from its handle of the worker. Nothing in it is signalled, since the number may be another's
+by then. Empty is what the kernel says is empty; or, where /proc lists the build's own processes, a
+group of which no process that has not ended is listed, or whose number a process now has, which
+happens only once the group is empty. A query that is refused confirms nothing. After 1,000 s
+quarantined slots count as lost, whether or not what holds them still runs: they are not given
+out again in this process, and a request they leave no room for fails instead of waiting. A
+cancelled build withdraws the libraries it has not started, so it does not wait for such slots.
 
 The executor's close confirms that a worker has exited. If the close fails, or a worker was spawned
 and never given its library (the executor's own thread could not start), the build ends that worker
@@ -1976,6 +1970,12 @@ library's executor, settles its slots and then hands its outcome to the build: a
 free, or quarantined, before its outcome is handed over, and the end of one library waits neither
 for a thread nor for another library.
 
+A pool whose block ends, and a build that is cancelled, cancel the libraries that have not started
+as `Executor.shutdown(cancel_futures=True)` of the standard library does: what a caller attached to
+a library's future with `add_done_callback` runs while that future is cancelled. Such a callback may
+ask the budget for slots; it must not wait for another library of the same pool, which is cancelled
+after it or beside it.
+
 - **Budget.** The CPUs the process may use (affinity mask, cgroup quota), capped by the Slurm allocation
   of its task (`SLURM_CPUS_PER_TASK`, else `SLURM_CPUS_ON_NODE`), by the operator (`--cpu-budget` on the
   server, `--workers` on the driver CLI, `KINTSUGI_CPU_BUDGET`) and by memory at 512 MB per worker
@@ -1984,10 +1984,10 @@ for a thread nor for another library.
   allocation with little memory per CPU).
   Memory is the smallest of the machine's, the cgroup's limit (a container, a Slurm step) and Slurm's
   `SLURM_MEM_PER_NODE` / `SLURM_MEM_PER_CPU`. The parent keeps 8 descriptors open per live worker, so
-  the open-file limit caps the budget too (112 workers at `ulimit -n 1024`); a library-free server and
-  the driver CLI therefore raise their soft limit at start to what a worker on every CPU needs, the hard
-  limit at most. `--workers` and `workers` cap the slots a build holds, for its probes, its libraries
-  and their helpers; 0 is no cap.
+  the open-file limit caps the budget too (112 workers at `ulimit -n 1024`); the driver CLI therefore
+  raises its soft limit at start to what a library worker on every CPU needs, the hard limit at most
+  (`budget.raise_file_limit`, for an entry point to call before the budget is detected). `--workers`
+  and `workers` cap the slots a build holds for its libraries and their helpers; 0 is no cap.
 - **Order.** Libraries start longest first as slots come free: matrix-instruction libraries before the
   others (recorded medians: 937 s against 468 s per library), each group in planned order. The job lists
   them in planned order. Builds running at once in one server share the slots: a free slot goes to the
@@ -2096,10 +2096,9 @@ text, number, boolean or null does not go: the attempt ends with the value named
 
 | File | Written by | Holds |
 |---|---|---|
-| `plan.json` | the coordinator, with the first library | Architecture, deny roots, lease, attempts, helper mode, the search settings, whether CPU models may differ, and the manifest every host must match |
-| `owner` | the coordinator that begins the build | Its name: of two builds that begin at once in one directory, one is refused |
-| `owner.<r>` | the coordinator of resume r, or the one before it | Who has the job after coordinator r - 1 (0 began it): the coordinator that resumes it for the r-th time, written when its first batch was found to be the stored one, or coordinator r - 1 itself, written before it writes the job record. Of two that want the job at once, one is refused |
-| `coordinator.json` | the coordinator | Its heartbeat and the name of its own host, until the build wrote its job record: a job has one coordinator at a time |
+| `plan.json` | the coordinator, with the first library | Architecture, deny roots, lease, attempts, helper mode, whether CPU models may differ, and the manifest every host must match |
+| `owner` | the coordinator | Its name, for the whole life of the job: of two builds that begin at once in one directory, one is refused |
+| `coordinator.json` | the coordinator | Its heartbeat and the name of its own host, until the build wrote its job record: hosts leave once it stands still |
 | `tasks/<n>.json` | the coordinator | The arguments of `driver._worker` for task n. Numbers follow the start order (longest first) and count on over the batches of a build (late form libraries are a second batch) |
 | `batches/<b>.json` | the coordinator, when a batch is complete | The build's scope and the sha256 of each task file of the batch, in order. A host takes tasks of complete batches only |
 | `offers/<n>.<k>` | the coordinator | Attempt k > 1 of task n is open, with what ended attempt k - 1 |
@@ -2143,12 +2142,10 @@ text, number, boolean or null does not go: the attempt ends with the value named
   filesystem), hashing what it copies, so that what enters the job is the bytes that were checked, in
   a file of the coordinator's making, whatever happens to the stage's file later. It notes the
   publication in the journal, links the copies into place (never in place of a file), removes the
-  copies and removes the stage's tree last, in one step. A coordinator that stopped anywhere in between
-  left a state the next one completes: an attempt with a journal and no tree is published if the job
-  holds every file the journal names with its sha256 (or `withdrawn-audit` holds its logic file with
-  that sha256: a job whose libraries a stopped coordinator had withdrawn stays withdrawn), one
-  with a tree is taken up where it was, and copies left beside their places are removed by the
-  coordinator that resumes the job. A record that fails a check, or that the merge could not read
+  copies and removes the stage's tree last, in one step. An error anywhere in between leaves a state
+  the next try completes: an attempt with a journal and no tree is published if the job holds every
+  file the journal names with its sha256, and one with a tree is taken up where it was. A record
+  that fails a check, or that the merge could not read
   (`driver._summary`), is `refused`; what its publication had put into the job is removed before its
   task is offered again, and a build that cannot remove it within the lease ends with an error.
   Reasons and error texts are cut to 2000 characters, so that an offer stays readable. At the merge,
@@ -2186,27 +2183,17 @@ text, number, boolean or null does not go: the attempt ends with the value named
   the build in its process, never by a file; if it ends for any other reason while the build goes on
   the build fails: no other host may ever come.
 - **One coordinator.** The coordinator that begins a build writes `owner`; a second one in the same
-  directory is refused. A coordinator renews its heartbeat until its build wrote the job record, so
-  through the merge as well, and is ended with the build that made it, however that ends. A resume is
-  refused while the coordinator it would continue still renews its heartbeat (it watches for half the
-  lease unless that coordinator said it stopped) and looks for the job record again after it watched.
-  Each resume makes the job its own by creating `owner.<r>` for the next r no coordinator has taken,
-  so of two resumes begun at once one is refused before it writes anything else. A coordinator takes
-  the right to write the job record with that same file, the one a resume would take the job over
-  with: one exclusive step decides between a coordinator that was stalled in its merge and a resume
-  that took it for stopped, and the one that loses writes no record. The record itself is written
-  whole and linked into place, never in place of another. Who has the job is read from the owner
-  files alone: they are made once and never change, whereas a heartbeat can be overwritten by a late
-  writer. A coordinator that finds the job passed on stops its host and writes nothing more: no
-  `closed`, no shard section, no job record. Every change of the job (the links of a publication, a
-  retraction, the claim to the record, the record) is made behind a fence: the coordinator's newest
-  heartbeat set out less than a quarter of the lease ago, or it asks the owner files and writes a
-  heartbeat first. A resume takes a job over only after it watched the heartbeat stand still for half
-  the lease, so a fenced change is over before a resume can begin; a `closed` file spares a resume
-  that watch only if it is of the coordinator the heartbeat names. A coordinator that was stalled
-  while it wrote the record asks once more and removes a record it wrote in vain. A worker whose
-  coordinator's heartbeat has not changed for the lease finishes what it runs, takes nothing new and
-  exits; its outcomes stay for a resume.
+  directory is refused, and a directory that holds the plan or the record of a sharded build is
+  never built in again: a job has one coordinator for its whole life. A coordinator renews its
+  heartbeat until its build wrote the job record, so through the merge as well, and is ended with
+  the build that made it, however that ends. The record itself is written whole and linked into
+  place, never in place of another. A worker whose coordinator's heartbeat has not changed for the
+  lease finishes what it runs, takes nothing new and exits.
+- **No resume.** A sharded build is not continued. A coordinator that stops (it is killed or
+  cancelled, or its node is lost) costs the build so far: it is started again in a new directory,
+  and the worker hosts of the stopped build leave by themselves. A dead library process or worker
+  host still costs only its own libraries a retry. Continuing a stopped build is left to a
+  follow-up change.
 - **Manifest.** `shards.manifest(arch)` states what a record depends on besides its task: the toolchain
   record of the provenance, the generator digest, the source digest, a digest of every file of the
   package (data files included), the scorer module and what its probe says of the architecture, the
@@ -2216,24 +2203,6 @@ text, number, boolean or null does not go: the attempt ends with the value named
   start if a part cannot be read or there is no scorer. A worker whose manifest differs refuses to work
   and names the parts, a variable by its name. `--mixed-cpus` on the coordinator leaves the CPU model
   out for every host; the job records it, and identical results across CPU models are not claimed.
-- **Resume.** `resume` (driver `--resume`) continues a build that stopped during synthesis: the job has
-  no `zero-shot-job.json` yet. Discovery runs again (the driver CLI keeps its cache in `shards/cache`
-  unless one is configured), and the plan, the scope and every batch must be the stored ones. The
-  scope is held to the job's `scope.json`, which must be there and is not written again, and to the
-  first batch, the offers to the attempts they are of; the search settings are part of the plan.
-  That is checked before the resuming coordinator writes anything: it compares the stored task and
-  batch files without writing, reads the stored offers, and only then takes the job, starts its
-  heartbeat, writes the task and batch files the stopped build had not written, and removes the
-  stopped build's `closed`. A stored later batch that the resumed build does not plan ends it with an error. A refused
-  resume changes no file of the job, and a resume that fails leaves the session audit of the stopped
-  build; what its discovery had to
-  probe anew is added to the cache, whose entries are facts of the toolchain and no part of the job.
-  Hosts take the tasks of every stored batch, a later one included, as they did while the stopped
-  coordinator was gone; a coordinator publishes only tasks of batches it computed itself and found
-  equal to the stored ones, and ends the build with an error if one differs. What a coordinator of the
-  job published before is kept, on the evidence its outcome holds; attempts still running on live
-  hosts are awaited; those of dead hosts expire. A library stopped because the earlier build closed is
-  offered again without counting as a death.
 - **Cancellation.** A cancelled build writes `closed`; every host stops its libraries as a build on one
   host does, and `jobs.Cancelled` is raised. The coordinator stops its own host in process.
 - **The job record** of such a build has one more section, `shards`, which the freeze seals with the
@@ -2244,18 +2213,16 @@ text, number, boolean or null does not go: the attempt ends with the value named
   as it leaves `evaluation` out; a job built on one host keeps its rule.
 - **The evidence of a host** is what each of its accepted outcomes states of its guard: a worker's
   record is refused unless it comes with a guard that had recorded no violation by then. Only the
-  session of the coordinator at work is exempt, since its audit is the job's session audit: the own
-  host of a coordinator that stopped is held to the rule like a worker (a library it published
-  without a guard, or under a violation, is removed from the job and built again), and to its last
-  audit in the verdict. A host only
+  coordinator's own host is exempt: it runs under the session's guard, whose audit is the job's
+  session audit. A host only
   schedules: each library ran in a process of its own, under a guard whose audit is sealed with it, so
   a violation of the host after a library was published cannot have reached that library, and one
   before it is in the count the outcome carries. What the guard recorded by the host's end is listed
-  when the host lived to say it, and a violation there is a reason in the verdict if a library of that
-  host is in the job. A host that ended without saying so (a killed node, the own host of a coordinator
-  that was stopped) is listed as `lost`, and is no reason: its libraries stand on their own audits. A
-  coordinator's own host (`local`) runs under the session's guard, which the job records for the
-  coordinator that finished the build.
+  when the host lived to say it (it tries to write its last heartbeat for the lease), and a
+  violation there is a reason in the verdict if a library of that
+  host is in the job. A host that ended without saying so (a killed node) is listed as `lost`, and
+  is no reason: its libraries stand on their own audits. The coordinator's own host (`local`) runs
+  under the session's guard, which the job records.
 - **Reading the state.** `python3 -m kintsugi.advisor.zeroshot.shards status --job DIR` prints the
   tasks, the running attempts with their hosts, the unclaimed ones, the ended attempts and the hosts'
   last heartbeats. A host is shown as lost when its last heartbeat is the one at which the coordinator
@@ -2266,7 +2233,7 @@ external trace review (`attest`) refuses a job with a `shards` section: one trac
 cannot show what other hosts read, so promotion through it is not available for such a job. A library
 that hangs keeps its lease while its host is healthy, as it would hang a build on one host. A
 coordinator that is killed leaves no `closed`: its workers finish what they run and leave when its
-heartbeat has been quiet for the lease, and the build waits to be resumed. A filesystem operation
+heartbeat has been quiet for the lease, and the build is lost (see "No resume"). A filesystem operation
 that never returns (a hard mount whose server is gone) stops whichever process waits for it, as it
 stops a build on one host; the ends of the coordinator's own threads are waited for with a limit, so
 the build then ends with an error. The coordinator resolves the job's path, as a build on one host
@@ -2274,18 +2241,9 @@ does, and the plan holds that string: start it where the path has no symbolic li
 resolve differently. The coordinator's own host follows the rule of one host for an exact helper
 count its allocation cannot hold (it runs, on more processes than slots); a worker host refuses. The
 manifest does not cover the path at which the scorer module is installed, which a record names: all
-hosts use one checkout at one path. A job whose libraries were withdrawn (an audit was missing) and
-that had planned form libraries may plan them differently when it is resumed, and is then refused.
+hosts use one checkout at one path.
 A generator that gives one layout the problem and file name of another is refused at the second
 publication, where a build on one host has both workers write one file and the freeze refuse it.
-The fence rests on time: a coordinator process stopped at one instruction, between its fence and
-the system call after it, for longer than half a lease (tens of seconds), while an operator resumes
-the job, is not excluded by any step a plain shared directory offers. It then takes its pending
-step in a job that is another coordinator's, and the freeze of that job fails: nothing two
-coordinators wrote is sealed, and no mixed job is published (`tests/test_shards.py` removes and
-changes a published file under a build and requires the refusal). A header that cannot be read when
-the forms are planned again (`coverage.accepted_headers` skips it, as on one host) plans a library
-that a resume will not plan; the resume is then refused, never merged differently.
 In the default helper mode a host takes as many libraries as it has slots, so where the hosts
 together have more slots than the build has libraries the first hosts are full and the last get
 none: give such a build an exact helper count, so that each host takes fewer libraries. A host does
