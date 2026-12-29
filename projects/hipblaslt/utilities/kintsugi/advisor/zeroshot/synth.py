@@ -243,6 +243,7 @@ class Synthesis:
     unranked = ()
     post_selection = ()  # the epilogue patterns attached to the kernels after selection
     _floor = False  # floor.derive of this library, or None; False until it is asked
+    _floor_oracle = None  # the oracle the floor was asked of: the published type's
 
     def __init__(
         self,
@@ -691,6 +692,7 @@ class Synthesis:
             return None
         if self._floor is False:
             self._floor, oracle = None, self.published_oracle()
+            self._floor_oracle = oracle
             self._floor = floor_module.derive(
                 self,
                 self.floor_families(),
@@ -699,8 +701,21 @@ class Synthesis:
                 assembles=lambda certificate: self._assembles(certificate, oracle),
                 final=final_refusal,
                 notes=self.notes,
+                # What that oracle derived before, for the mode and the gene space.
+                known=self.derived_kernels(oracle),
             )
         return self._floor
+
+    def derived_kernels(self, oracle=None):
+        """``(instruction shape, certificate)`` of every kernel ``oracle`` has derived, the
+        search's own without one: whoever asked for it and whether or not it was scored,
+        a vector kernel with no shape. An oracle keeps each answer it gave (its cache), so
+        no place that derives can be left out."""
+        return [
+            (list(certificate.genome.get("MatrixInstruction") or ())[:4], certificate)
+            for certificate in (oracle or self.oracle).cache.values()
+            if certificate.legal
+        ]
 
     def derives_without(self, name):
         """Whether TensileLite derives a kernel of this library that carries ``name``
@@ -760,12 +775,34 @@ class Synthesis:
         }
 
     def floor_breaches(self, written=()):
-        """What the kernels of this search assert below its floor (``floor.breaches``), and
-        the certificates ``written`` in their place: an attachment derives them again."""
+        """What the kernels derived for this library assert below its floor
+        (``floor.breaches``): every kernel its search's oracle and the floor's own derived,
+        scored or not (``derived_kernels``), and the certificates ``written`` in place of
+        the selected ones, which an attachment derives again. As when the floor was built,
+        the kernels of a shape that is no family are none, and a kernel below the floor that
+        the assembler does not take is none either: a note counts those."""
         floor = self._floor or None
         if floor is None:
             return []
+        discarded = floor["evidence"].get("discarded") or {}
         states = [certificate.state for certificate in (*self.kernels, *written)]
+        oracles, unbuilt = [self.oracle], {}
+        if self._floor_oracle is not None and self._floor_oracle is not self.oracle:
+            oracles.append(self._floor_oracle)
+        for oracle in oracles:
+            for _, certificate in floor_module.counted(discarded, self.derived_kernels(oracle)):
+                if floor_module.breaches(floor, [certificate.state]):
+                    why = self._assembles(certificate, oracle)
+                    if why is not None:
+                        unbuilt[why[:160]] = unbuilt.get(why[:160], 0) + 1
+                        continue
+                states.append(certificate.state)
+        if unbuilt:
+            why = max(sorted(unbuilt), key=unbuilt.get)
+            self.notes.append(
+                f"{sum(unbuilt.values())} derived kernels below the floor of the size domain "
+                f"are no kernels: the assembler does not take them ({why})"
+            )
         return floor_module.breaches(floor, states)
 
     def make_sizes(self):

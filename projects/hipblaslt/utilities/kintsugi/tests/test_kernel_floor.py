@@ -416,10 +416,16 @@ class Generator:
         self.rules.update(rules)
         self.extra = extra  # further rules: (request, macro tile) -> its refusal, or None
         self.asked = []
+        self.cache = {}  # every answer given, as an oracle keeps them
 
     def derive_many(self, requests):
         self.asked += requests
-        return [self._derive(request) for request in requests]
+        found = [self._derive(request) for request in requests]
+        self.cache.update(
+            (json.dumps(request, sort_keys=True), answer)
+            for request, answer in zip(requests, found)
+        )
+        return found
 
     @staticmethod
     def tile(request):
@@ -514,6 +520,14 @@ def _families(references, unsearched=None):
 def _derive(search, references, oracle=None, seeds=(), unsearched=None, **more):
     """``floor.derive`` for a search whose seeds are known: none, unless a test names them."""
     return floor.derive(search, _families(references, unsearched), oracle, seeds, **more)
+
+
+def _known(shape=(), **fields):
+    """A kernel an oracle derived before a floor was asked of it, ``KERNEL`` with ``fields``
+    set: ``(instruction shape, certificate)``, a vector kernel without a shape."""
+    state = dict(KERNEL, **fields)
+    asked = {"MatrixInstruction": [*shape, 1, 2, 2, 2, 2] if shape else []}
+    return list(shape), oracle.Certificate(asked, True, [], state, None, json.dumps(state))
 
 
 def _strict(value):
@@ -930,6 +944,119 @@ def test_a_buffer_the_generator_derives_off_bounds_nothing():
 
 
 @needs_generator
+def test_the_floor_is_the_least_of_everything_its_oracle_derived():
+    """One collection: a kernel the oracle derived before its floor was asked, for whoever
+    asked, counts like the answers to the floor's own requests. The floor comes down to it."""
+    own, other = [16, 16, 128, 1], [32, 32, 64, 1]
+    plain = _derive(_search(Generator()), [PROBE])
+    assert _strict(plain["kernels"]) == _strict([KERNEL])
+    assert plain["evidence"]["derived_before"] == {"kernels": 0, "vector": 0, "below": 0}
+    # A kernel at or above the floor changes nothing; one below it is a floor kernel.
+    above, shallow = _known(own, DepthU=256, MacroTile1=64), _known(own, DepthU=64)
+    found = _derive(_search(Generator()), [PROBE], known=[above, shallow])
+    assert _extents(found) == [[64, 16, 32]]
+    assert found["evidence"]["derived_before"] == {"kernels": 2, "vector": 0, "below": 1}
+    assert floor.breaches(found, [above[1].state, shallow[1].state]) == []
+    assert (
+        floor.breaches(plain, [above[1].state]) == [] != floor.breaches(plain, [shallow[1].state])
+    )
+    # The assembler is asked of a kernel below the floor of the others, and of no other one:
+    # what it does not take is no kernel, and its words are kept.
+    asked = []
+
+    def assembler(certificate):
+        asked.append(certificate)
+        return "error: unknown operand" if certificate is shallow[1] else None
+
+    found = _derive(_search(Generator()), [PROBE], known=[above, shallow], assembles=assembler)
+    assert _strict(found["kernels"]) == _strict([KERNEL])
+    assert found["evidence"]["derived_before"] == {
+        "kernels": 1,
+        "vector": 0,
+        "below": 0,
+        "not_assembled": {"error: unknown operand": 1},
+    }
+    assert shallow[1] in asked and above[1] not in asked
+    # A vector kernel TensileLite derived for the type of a matrix-instruction library is a
+    # kernel of the type: a family of its own, here one that reads one element of B.
+    vector = _known((), DepthU=8, MacroTile0=32, MacroTile1=32, **{B: 1})
+    found = _derive(_search(Generator()), [PROBE], known=[vector])
+    assert _extents(found) == [[128, 16, 32], [8, 32, 32]]
+    assert [kernel[B] for kernel in found["kernels"]] == [1, 1]
+    assert found["evidence"]["derived_before"] == {"kernels": 1, "vector": 1, "below": 1}
+    assert [family["instruction"] for family in found["evidence"]["families"]] == [own]
+    assert (
+        floor.breaches(found, [vector[1].state]) == [] != floor.breaches(plain, [vector[1].state])
+    )
+    size = {"m": 5, "n": 1, "k": 9, "batch": 153}
+    assert shapes.no_kernel_reason(size, plain) and shapes.no_kernel_reason(size, found) is None
+    # Without the seeds too: there only a buffer flag is claimed, and it is read from all.
+    flat = _known((), BufferLoad=False)
+    found = floor.derive(_search(Generator()), _families([PROBE]), known=[flat])
+    assert found["kernels"][0]["BufferLoad"] is False and found["kernels"][0]["BufferStore"] is True
+    assert found["evidence"]["derived_before"] == {"kernels": 1, "vector": 1, "below": 1}
+    # A kernel of a shape that is no family is none.
+    stray = _known(other, DepthU=64, MacroTile0=32, MacroTile1=32)
+    families = [
+        {"instruction": None, "kernels": [PROBE]},
+        {"instruction": other, "kernels": [dict(PROBE, du=64, mi=other)]},
+    ]
+    tables = Published(lambda request, tile: "Invalid MFMA configuration" * bool(request.get("mi")))
+    found = floor.derive(
+        _search(tables), families, None, (), None, synth.final_refusal, known=[stray]
+    )
+    assert found["evidence"]["discarded"] == {str(other): {"Invalid MFMA configuration": 1}}
+    assert _strict(found["kernels"]) == _strict([KERNEL])
+    assert found["evidence"]["derived_before"] == {"kernels": 0, "vector": 0, "below": 0}
+    # One of a shape nothing was asked of is a kernel of which no more is known: nothing is
+    # claimed of its tile and its depth, so nothing of any.
+    found = _derive(_search(Generator()), [PROBE], known=[stray])
+    assert _extents(found) == [[1, 1, 1]]
+    assert found["evidence"]["derived_before"] == {"kernels": 1, "vector": 0, "below": 1}
+
+
+@needs_generator
+def test_a_buffer_flag_is_read_from_everything_derived(monkeypatch):
+    """Neither buffer flag is decided while requests are still made. Here every request for
+    flat loads is refused, and the unsplit kernel asked for flat stores comes back without
+    either buffer: a kernel without buffer loads exists, whichever request derived it."""
+
+    def unsplit(request, tile):
+        if request.get("GlobalSplitU") == 1:
+            request["BufferLoad"] = False
+        elif request.get("BufferLoad") is False:
+            return NO_FLAT_LOADS
+
+    rules = dict(loads=None, stores=NO_FLAT_STORES)
+    for seeds in (None, ()):
+        generator = Generator(unsplit, **rules)
+        found = floor.derive(_search(generator), _families([PROBE]), None, seeds)
+        assert [kernel["BufferLoad"] for kernel in found["kernels"]] == [False]
+        assert [kernel["BufferStore"] for kernel in found["kernels"]] == [False]
+        loads, stores = (found["evidence"][name] for name in floor.BUFFERS)
+        # No request for flat loads derived a kernel; the store request that did is named.
+        assert "derived_off_with" not in loads
+        assert loads["refused"] == {NO_FLAT_LOADS: 3 * len(found["evidence"]["references"])}
+        assert stores["derived_off_with"] == {
+            "BufferLoad": False,
+            "BufferStore": False,
+            "GlobalSplitU": 1,
+        }
+        assert not any("OffsetLimit" in item["rule"] for item in found["no_kernel"])
+        assert floor.breaches(found, _derived(generator, unsplit, **rules)) == []
+    # A floor is held against everything it was built from before it is returned: one that
+    # is above a kernel of its own collection is an error, not a floor.
+    kernels = floor._kernels
+    wrong = lambda *args: [dict(kernel, BufferLoad=True) for kernel in kernels(*args)]  # noqa: E731
+    monkeypatch.setattr(floor, "_kernels", wrong)
+    for seeds in (None, ()):
+        with pytest.raises(
+            RuntimeError, match="above a kernel it was built from.*BufferLoad False"
+        ):
+            floor.derive(_search(Generator(unsplit, **rules)), _families([PROBE]), None, seeds)
+
+
+@needs_generator
 def test_the_whole_floor_is_asked_of_the_type_the_library_is_published_with():
     """A library published as another problem type than its search (patterns attached after
     selection) is served by kernels of that type: every request of the floor, the seeds
@@ -994,6 +1121,7 @@ def test_without_the_seeds_of_a_search_nothing_is_claimed_of_reads_tiles_and_dep
     search.notes = []
     search.floor_families = lambda: _families([PROBE])
     search.published_oracle = lambda: "the published oracle"
+    search.derived_kernels = lambda oracle=None: [("derived before by", oracle)]
     assert search.kernel_floor() is None
     search._floor, search.seeds = False, [PROBE, dict(PROBE, du=512)]
     search.kernel_floor()
@@ -1005,7 +1133,10 @@ def test_without_the_seeds_of_a_search_nothing_is_claimed_of_reads_tiles_and_dep
     # shape's first kernel is final. The assembler asked is the published type's; a refusal
     # is final by who gave it, the generator's tables or the assembler's instruction set.
     for _, more in asked:
-        assert set(more) == {"assembles", "final", "notes"} and more["notes"] is search.notes
+        assert set(more) == {"assembles", "final", "notes", "known"}
+        assert more["notes"] is search.notes
+        # What the published oracle derived before the floor was asked is part of it.
+        assert more["known"] == [("derived before by", "the published oracle")]
         search._assembles = lambda certificate, oracle=None: (certificate, oracle)
         assert more["assembles"]("a kernel") == ("a kernel", "the published oracle")
         tables = "Invalid MFMA configuration: no such instruction for the types"
@@ -1073,6 +1204,7 @@ def test_a_kernel_no_floor_kernel_bounds_is_a_breach():
 def _bare(found=False, mode="mi"):
     search = object.__new__(synth.Synthesis)
     search.types, search.mode, search._floor = _types(), mode, found
+    search.oracle = SimpleNamespace(cache={})  # an oracle that has derived nothing yet
     search.seed, search.kernels = 11, []
     search.domain = shapes.domain("test", search.types, profile=DEVICE)
     search._annotate = lambda found: found
@@ -1202,7 +1334,7 @@ def test_the_kernel_families_of_a_synthesis(monkeypatch):
 
         search._usable = verdict
         search.oracle = SimpleNamespace(
-            derive_many=derive_many, facts={"wave32": False}, problem_name="Cijk_fake"
+            derive_many=derive_many, facts={"wave32": False}, problem_name="Cijk_fake", cache={}
         )
         search.params = lambda genomes, shape, search=False: [
             dict(genome, mi=list(shape)) if shape else dict(genome) for genome in genomes
@@ -1879,6 +2011,59 @@ def test_a_library_published_as_another_type_fails_the_certificate():
     assert search.floor_breaches() == [] and search.floor_breaches([below]) == [breach]
     search.kernels = [below]
     assert search.floor_breaches() == [breach]
+
+
+def test_every_kernel_an_oracle_derived_is_held_against_the_floor():
+    """The certificate reads what the oracles kept: every kernel the search's oracle derived,
+    scored or not, and every kernel of the oracle the floor was asked of. A kernel the
+    toolchain cannot build is none."""
+    found = _floor()
+    search = _bare(found)
+    own = [16, 16, 128, 1]
+    (_, fine), (_, below) = _known(own), _known(own, DepthU=64)
+    (_, vector) = _known((), DepthU=8, MacroTile0=32, MacroTile1=32)
+    refused = oracle.Certificate({"MatrixInstruction": [*own, 1, 2, 2, 2, 2]}, False, ["refused"])
+    search.oracle.cache.update(a=fine, b=refused)
+    # Every legal answer the oracle kept, with the instruction shape it was asked for.
+    assert search.derived_kernels() == [(own, fine)]
+    assert search.floor_breaches() == [] and search.kernels == []
+    asked = []
+
+    def assembles(certificate, oracle=None):
+        asked.append((certificate, oracle))
+        return None
+
+    search._assembles, search.notes = assembles, []
+    shallow = (
+        "a derived kernel has DepthU 64 with macro tile 16 x 32: no floor kernel asserts as "
+        "little"
+    )
+    # A kernel no search scored: a probe of the gene space, a seed it refused for a pin.
+    search.oracle.cache["c"] = below
+    assert search.floor_breaches() == [shallow] and asked == [(below, search.oracle)]
+    # A vector kernel of the type counts like any other.
+    search.oracle.cache = {"a": fine, "d": vector}
+    assert search.derived_kernels() == [(own, fine), ([], vector)]
+    assert search.floor_breaches() == [
+        "a derived kernel has DepthU 8 with macro tile 32 x 32: no floor kernel asserts as little"
+    ]
+    # One below the floor that the assembler does not take is no kernel: a note counts them.
+    search._assembles = lambda certificate, oracle=None: "error: unknown operand"
+    assert search.floor_breaches() == [] and search.notes == [
+        "1 derived kernels below the floor of the size domain are no kernels: the assembler "
+        "does not take them (error: unknown operand)"
+    ]
+    search._assembles = assembles
+    # Nor is one of a shape the floor found no kernel of.
+    found["evidence"]["discarded"] = {"[32, 32, 8, 1]": {"invalid instruction: v_mfma": 1}}
+    search.oracle.cache = {"e": _known([32, 32, 8, 1], DepthU=8)[1]}
+    assert search.floor_breaches() == []
+    # The oracle the floor was asked of counts beside the search's own.
+    search._floor_oracle = SimpleNamespace(cache={"f": below})
+    del asked[:]
+    assert search.floor_breaches() == [shallow] and asked == [(below, search._floor_oracle)]
+    search._floor_oracle = search.oracle
+    assert search.floor_breaches() == []
 
 
 def test_a_challenge_needs_the_same_floor_in_the_certificate_and_the_sizes(tmp_path, monkeypatch):

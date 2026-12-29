@@ -41,14 +41,21 @@ E2. The requests, all of the oracle of the problem type the library is published
         of its own, ranked by the search or not: a shape is none only when the tables refuse
         it, the assembler has no such instruction, or every kernel of it the coverage probe
         tries is refused (``Synthesis.floor_families``).
-    The floor kernels are built from every kernel these requests derived, so none of those
-    is below the floor.
+    The kernels these requests derive land in one collection, with every kernel the oracle
+    had derived before for whoever asked (the mode probes and the gene-space probes of the
+    search). Nothing of the floor is decided while requests are still made: the floor
+    kernels are built once, from the whole collection, after the last one, and no floor is
+    returned that is above a kernel of it. Two kinds of earlier derivation are no kernel:
+    one of an instruction shape that is no family by (f), and one below the floor of all
+    the others that the assembler refuses, with the refusal kept.
 E3. An enumeration that runs out of its request budget claims nothing of its field (a 1 x 1
     tile, a read of one element), and a floor asked before the seeds are known claims
     nothing of reads, tiles and depth.
-E4. A kernel the search derives or the library publishes that asserts less than every floor
-    kernel fails the certificate (``breaches``), and the job then reports what the floor
-    leaves out as unverified. The domain is not widened after its sizes were drawn.
+E4. Every kernel the search's oracle derives afterwards, scored or not, and every kernel the
+    library publishes is held against the floor by the same rule (``Synthesis.floor_breaches``):
+    one that asserts less than every floor kernel fails the certificate, and the job then
+    reports what the floor leaves out as unverified. The domain is not widened after its
+    sizes were drawn.
 E5. A library published as another problem type than the floor was asked of fails the same
     way: nothing was asked of that type.
 
@@ -58,7 +65,10 @@ uses) is not excluded by evidence. E4 catches it if a search finds it.
 
 A vector library has the one family of its seeds. Where TensileLite derives a
 matrix-instruction shape for its type, the vector kernels do not bound those kernels, and no
-floor is claimed.
+floor is claimed. A matrix-instruction library whose type also has vector kernels: those the
+oracle derived are kernels of the type and count, as a family of their own, so the floor is
+at or below them. That family is not enumerated: no tile, depth or read of a vector kernel
+is asked beyond the ones derived.
 """
 
 from __future__ import annotations
@@ -96,6 +106,8 @@ OFFSETS = {
     "BufferLoad": ("the load of A or B", "BufferLoadOffsetLimitCheck"),
     "BufferStore": ("the store of D", "BufferStoreOffsetLimitCheck"),
 }
+# The family of the vector kernels TensileLite derived for a matrix-instruction library.
+VECTOR = ("vector",)
 UNCLAIMED = (
     "the seeds of the search were not given: nothing is claimed of the reads, the tiles and "
     "the depth"
@@ -140,8 +152,11 @@ def _once(genomes):
 
 
 class _Probe:
-    """Requests of one library's generator, and the state of every kernel it derived. Every
-    request goes to one oracle: that of the problem type the library is published with."""
+    """Requests of one library's generator, and the one collection of the kernels derived
+    for it: every legal answer to a request made here, and what the oracle had derived
+    before (``_join``). Every request goes to one oracle: that of the problem type the
+    library is published with. Nothing of a floor is read from the collection until the last
+    request is made; the passes look at it only to choose what to ask next."""
 
     def __init__(self, search, oracle=None):
         self.search = search
@@ -403,11 +418,11 @@ def _depth(probe, references, variants):
 
 
 def _buffer(probe, references, name):
-    """Whether the generator derives a kernel that carries ``name`` false: requested off
-    beside each value of what the generator ties to it, on every reference. ``(derives,
-    entry)``; a request that is legal and comes back with the buffer on is no such kernel.
-    Every request is made, also after one derived the buffer off: each kernel they derive
-    counts for the floor's other fields."""
+    """The requests for a kernel that carries ``name`` false: off beside each value of what
+    the generator ties to it, on every reference. A request that is legal and comes back
+    with the buffer on is no such kernel. Every request is made, also after one derived the
+    buffer off, and nothing is decided here: whether a kernel without the buffer exists is
+    read from everything derived, once all of it is (``_kernels``)."""
     if name == "BufferLoad":
         requests = [
             ([dict(genome, pgr=prefetch) for genome in references], {name: False})
@@ -427,7 +442,7 @@ def _buffer(probe, references, name):
         entry["kept_on"] += sum(1 for c in found if c.legal) - len(off)
         _merge(refused, _why(found))
     entry["refused"] = _top(refused)
-    return "derived_off_with" in entry, entry
+    return entry
 
 
 def _minimal(kernels):
@@ -468,6 +483,72 @@ def _family(probe, kernels, assembles, final):
     return reference, legal, refused
 
 
+def _kernels(probe, reads, families=None):
+    """The floor kernels of the whole collection: the least of everything derived, whoever
+    asked for it and in whichever pass. ``reads``: the least read of each operand whose
+    read bounds a size. ``families``: ``{family: whether every smaller tile of it was
+    asked}``. A family whose smaller tiles were not all asked claims nothing of its tile,
+    the kernels of a family that is not among them claim nothing of their depth either,
+    and without ``families`` nothing is claimed of reads, tiles and depth at all."""
+    derived = [state for _, state in probe.states]
+    shared = dict(reads)
+    for name in BUFFERS:
+        shared[name] = not any(state.get(name) is False for state in derived)
+    for name in MULTIPLES:
+        values = [state[name] for state in derived if type(state.get(name)) is int]
+        shared[name] = 1 if families is None else max(values, default=1)
+    kernels = []
+    for owner in dict.fromkeys(family for family, _ in probe.states):
+        states = [state for family, state in probe.states if family == owner]
+        depth, tiles = 1, [[1, 1]]
+        if owner in (families or {}):
+            depth = probe.least("DepthU", owner)
+        if (families or {}).get(owner):  # every tile the generator derived for the family
+            tiles = dict.fromkeys(tuple(state[name] for name in TILES) for state in states)
+        for tile in tiles:
+            kernel = dict(shared, DepthU=depth, **dict(zip(TILES, tile)))
+            kernels.append({name: kernel[name] for name in (*reads, *EXTENT, *BUFFERS, *MULTIPLES)})
+    return kernels
+
+
+def _join(probe, known, discarded, assembles, kernels):
+    """Count what the oracle derived before this floor was asked, for whoever asked it
+    (``known``: ``(instruction shape, certificate)`` of each kernel), once the floor's own
+    requests are made. ``kernels()``: the floor kernels of the collection as it stands.
+
+    The kernels of a shape that is no family are none (``counted``). A kernel below the
+    floor of everything else counts only if the assembler takes it (``assembles``): one the
+    toolchain cannot build is no kernel, and the refusal is kept. A vector kernel of a
+    matrix-instruction library is a kernel of its type like the others: it is of a family
+    of its own (``VECTOR``), of which nothing further is asked. Returns the evidence.
+    """
+    entry, refused, below = {"kernels": 0, "vector": 0, "below": 0}, {}, []
+    floor = {"kernels": _minimal(kernels())}
+    for shape, certificate in counted(discarded, known):
+        vector = not shape and probe.instruction is not None
+        family = VECTOR if vector else probe.family({"mi": shape})
+        if breaches(floor, [certificate.state]):
+            below.append((family, certificate))
+            continue
+        probe.states.append((family, certificate.state))
+        entry["kernels"] += 1
+        entry["vector"] += vector
+    for family, certificate in below:
+        why = None
+        if assembles and breaches({"kernels": _minimal(kernels())}, [certificate.state]):
+            why = assembles(certificate)
+        if why is not None:
+            refused[why[:300]] = refused.get(why[:300], 0) + 1
+            continue
+        probe.states.append((family, certificate.state))
+        entry["kernels"] += 1
+        entry["vector"] += family == VECTOR
+        entry["below"] += 1
+    if refused:
+        entry["not_assembled"] = _top(refused)
+    return entry
+
+
 def _floor(probe, kernels, problem_type, types, evidence, discarded):
     # The type every request was asked of, by name and by its resolved fields: a floor says
     # which one, so the published type can be told from it (``Synthesis.floor_published``).
@@ -486,11 +567,18 @@ def _floor(probe, kernels, problem_type, types, evidence, discarded):
         "source": SOURCE,
         "evidence": evidence,
     }
+    # The floor is the least of its collection. Should a kernel of it be below, the floor
+    # was built wrongly, and what it leaves out may have a kernel: no floor is returned.
+    below = breaches(floor, [state for _, state in probe.states])
+    if below:
+        raise RuntimeError(f"the kernel floor is above a kernel it was built from: {below}")
     floor["no_kernel"] = no_kernel(floor)
     return floor
 
 
-def derive(search, families, oracle=None, seeds=None, assembles=None, final=None, notes=None):
+def derive(
+    search, families, oracle=None, seeds=None, assembles=None, final=None, notes=None, known=()
+):
     """The floor of ``search`` (a ``Synthesis`` whose mode is chosen), JSON-ready, or None
     when nothing is claimed: no kernel of the search's own family derives, or the library is
     a vector one whose type has a matrix-instruction kernel. ``notes`` is told why.
@@ -514,6 +602,11 @@ def derive(search, families, oracle=None, seeds=None, assembles=None, final=None
     Without them (None) a floor would rest on a few kernels the search may undercut at its
     first step: nothing is then claimed of the reads, the tiles and the depth, and only the
     buffers are asked.
+
+    ``known``: ``(instruction shape, certificate)`` of the kernels the oracle derived
+    before, for whoever asked (``Synthesis.derived_kernels``). They count like those
+    derived here (``_join``). The floor is computed once, from all of it, after the last request, and is
+    checked against all of it before it is returned.
     """
     probe = _Probe(search, oracle)
     vector = probe.space.mode != "mi"
@@ -581,13 +674,11 @@ def derive(search, families, oracle=None, seeds=None, assembles=None, final=None
     if seeds is None:
         references = [family["reference"] for family in families]
         evidence = {"families": families, "references": references, "unclaimed": UNCLAIMED}
-        kernel = dict(dict.fromkeys(bounding, 1), **dict.fromkeys(EXTENT, 1))
         for name in BUFFERS:
-            off, evidence[name] = _buffer(probe, references, name)
-            carried = [state.get(name) for _, state in probe.states]
-            kernel[name] = not off and False not in carried
-        kernel.update(dict.fromkeys(MULTIPLES, 1))
-        return _floor(probe, [kernel], problem_type, types, evidence, discarded)
+            evidence[name] = _buffer(probe, references, name)
+        kernels = lambda: _kernels(probe, dict.fromkeys(bounding, 1))  # noqa: E731
+        evidence["derived_before"] = _join(probe, known, discarded, assembles, kernels)
+        return _floor(probe, kernels(), problem_type, types, evidence, discarded)
     # The smallest tile of each family as the generator reads it by default and the family's
     # own reference: the kernels its reads and the buffers are asked on.
     for family in families:
@@ -629,9 +720,8 @@ def derive(search, families, oracle=None, seeds=None, assembles=None, final=None
                 "DepthU": depth,
             }
         )
-    off = {}
     for name in BUFFERS:
-        off[name], evidence[name] = _buffer(probe, references, name)
+        evidence[name] = _buffer(probe, references, name)
 
     def held(owner=None):
         """The reads the kernels of one family hold at least (of all families without one),
@@ -643,6 +733,13 @@ def derive(search, families, oracle=None, seeds=None, assembles=None, final=None
             if type(width) is int:
                 found[name] = width
         return found
+
+    # What the oracle derived before joins the collection: a matrix-instruction library's
+    # vector kernels with every tile they have, at their least depth.
+    asked_all = {probe.family(family["reference"]): bool(family["steps"]) for family in families}
+    asked_all[VECTOR] = True
+    kernels = lambda: _kernels(probe, held(), asked_all)  # noqa: E731
+    evidence["derived_before"] = _join(probe, known, discarded, assembles, kernels)
 
     # The narrow-read seeds ask for the reads of their own family, as the search asks once
     # the floor is known: again, should a kernel they derive read less than they were told.
@@ -659,39 +756,23 @@ def derive(search, families, oracle=None, seeds=None, assembles=None, final=None
         "narrow_without_a_floor": {"asked": len(narrow), "derived": legal(unfloored)},
     }
 
-    # The floor is the least of everything derived above, whoever asked for it: no kernel
-    # among them is below it.
-    derived = [state for _, state in probe.states]
-    shared = held()
-    reads = tuple(shared)
+    # Every request is made: the floor is the least of everything derived, whoever asked
+    # for it, so no kernel among them is below it.
     for name in READS:
         evidence[name]["derived"] = probe.least(name)
-    for name in BUFFERS:
-        shared[name] = not off[name] and not any(state.get(name) is False for state in derived)
-    for name in MULTIPLES:
-        values = [state[name] for state in derived if type(state.get(name)) is int]
-        shared[name] = max(values, default=1)
-    asked_all = {probe.family(family["reference"]): bool(family["steps"]) for family in families}
-    kernels = []
-    for owner in dict.fromkeys(family for family, _ in probe.states):
-        states = [state for family, state in probe.states if family == owner]
-        # Every tile the generator derived for a family counts, with the family's least
-        # depth. A family whose smaller tiles were not all asked claims nothing of its tile,
-        # and kernels of a family nothing was asked of claim nothing at all.
-        depth, tiles = 1, [[1, 1]]
-        if owner in asked_all:
-            depth = probe.least("DepthU", owner)
-        if asked_all.get(owner):
-            tiles = dict.fromkeys(tuple(state[name] for name in TILES) for state in states)
-        for tile in tiles:
-            kernel = dict(shared, DepthU=depth, **dict(zip(TILES, tile)))
-            kernels.append({name: kernel[name] for name in (*reads, *EXTENT, *BUFFERS, *MULTIPLES)})
     for family, found in zip(families, evidence["families"]):
         owner = probe.family(family["reference"])
         found["DepthU"]["derived"] = probe.least("DepthU", owner)
         found["reads"] = held(owner)  # what a narrow-read seed of the family asks for
     evidence["references"] = references
-    return _floor(probe, kernels, problem_type, types, evidence, discarded)
+    return _floor(probe, kernels(), problem_type, types, evidence, discarded)
+
+
+def counted(discarded, pairs):
+    """``pairs`` (instruction shape, kernel) without the kernels of a shape that is no family
+    (``discarded``, as a floor's evidence keeps it): no kernel of such a shape was found
+    that the generator derives and the assembler takes."""
+    return [(shape, kernel) for shape, kernel in pairs if str(list(shape)) not in discarded]
 
 
 def family_reads(floor, shape=None):
