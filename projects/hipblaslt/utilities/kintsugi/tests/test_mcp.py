@@ -465,24 +465,16 @@ def test_arguments_are_checked_against_the_schema_before_anything_runs(
     assert started == [] and (not work.exists() or not any(work.iterdir()))
 
 
-@pytest.mark.parametrize(
-    "tool, result, extra, said",
-    [
-        (
-            "kintsugi_type_coverage",
-            {"source": "zero-shot", "arch": "gfx1201"},
-            {"arch": "gfx942"},
-            "job {} is for gfx1201",
-        ),
-    ],
-    ids=["another-architecture"],
-)
-def test_a_zero_shot_job_that_does_not_fit_the_call_is_refused(tmp_path, tool, result, extra, said):
+def test_a_zero_shot_job_that_does_not_fit_the_call_is_refused(tmp_path):
+    """A coverage report is for the architecture its job was built for."""
     server = ready(tmp_path)
-    job = server.jobs.start("library", lambda job: result, wait=30)
+    built = {"source": "zero-shot", "arch": "gfx1201"}
+    job = server.jobs.start("library", lambda job: built, wait=30)
     assert job.describe()["state"] == "succeeded"
-    reply = server.handle(call(1, tool, {"job_id": job.id, **extra}))
-    assert reply["error"] == {"code": INVALID_PARAMS, "message": said.format(job.id)}
+    asked = {"job_id": job.id, "arch": "gfx942"}
+    reply = server.handle(call(1, "kintsugi_type_coverage", asked))
+    refused = {"code": INVALID_PARAMS, "message": f"job {job.id} is for gfx1201"}
+    assert reply["error"] == refused
 
 
 @pytest.mark.parametrize(
@@ -796,10 +788,11 @@ def test_a_server_runs_four_jobs_at_once_and_remembers_sixty_four_finished(tmp_p
     def poll(identifier):
         return server.handle(call(1, "kintsugi_job", {"job_id": identifier, "wait_seconds": 60}))
 
-    # A finished job is known until 64 newer ones have ended; its record stays on disk.
+    # With 64 finished jobs the first can still be polled. The 65th pushes it out; its record
+    # stays on disk.
     finished = [
         server.jobs.start("analytical", lambda job: {"outcome": "accepted"}, wait=30)
-        for _ in range(jobs.MAX_FINISHED)
+        for _ in range(64)
     ]
     assert payload(poll(finished[0].id))["state"] == "succeeded"
     server.jobs.start("analytical", lambda job: {"outcome": "accepted"}, wait=30)
@@ -814,18 +807,19 @@ def test_a_server_runs_four_jobs_at_once_and_remembers_sixty_four_finished(tmp_p
         engine, "analytical", lambda *a, **k: release.wait(60) and {"outcome": "accepted"}
     )
     request = {"description": "fp16 NN gfx942 64x64x64 cpu only", "wait_seconds": 0}
-    running = [
-        payload(server.handle(call(2, "kintsugi_optimize_gemm", request)))
-        for _ in range(jobs.MAX_RUNNING)
-    ]
-    assert [job["state"] for job in running] == ["running"] * jobs.MAX_RUNNING
-    known = set(server.jobs.jobs)
-    refused = server.handle(call(3, "kintsugi_optimize_gemm", request))
-    assert refused["result"]["isError"] is True
-    busy = "RuntimeError: 4 jobs are already running; poll them with kintsugi_job and retry"
-    assert payload(refused) == {"error": busy}
-    assert set(server.jobs.jobs) == known
-    release.set()
+    try:
+        running = [
+            payload(server.handle(call(2, "kintsugi_optimize_gemm", request))) for _ in range(4)
+        ]
+        assert [job["state"] for job in running] == ["running"] * 4
+        known = set(server.jobs.jobs)
+        refused = server.handle(call(3, "kintsugi_optimize_gemm", request))
+        assert refused["result"]["isError"] is True
+        busy = "RuntimeError: 4 jobs are already running; poll them with kintsugi_job and retry"
+        assert payload(refused) == {"error": busy}
+        assert set(server.jobs.jobs) == known
+    finally:
+        release.set()  # a failed check leaves no job waiting to write into this directory
     assert [payload(poll(job["job_id"]))["state"] for job in running] == ["succeeded"] * 4
     again = payload(
         server.handle(call(4, "kintsugi_optimize_gemm", dict(request, wait_seconds=60)))
