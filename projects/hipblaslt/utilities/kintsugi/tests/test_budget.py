@@ -140,6 +140,20 @@ def test_memory_is_the_smallest_of_the_machine_the_cgroup_and_slurm(monkeypatch)
     assert budget_module._memory_mb(dict(job, SLURM_MEM_PER_NODE="2048")) == 1024
     assert budget_module._memory_mb(dict(job, SLURM_MEM_PER_NODE="512")) == 512
 
+    # A platform that cannot tell its memory: the limits that are known stand, and with none
+    # known memory does not bound the budget.
+    def unknown(name):
+        raise ValueError("unrecognized configuration name")
+
+    monkeypatch.setattr(budget_module.os, "sysconf", unknown)
+    monkeypatch.setattr(budget_module, "_available", lambda: 64)
+    monkeypatch.setattr(budget_module, "_files", lambda: None)
+    found = budget_module.detect(environ=dict(job, SLURM_MEM_PER_NODE="2048"))
+    assert (found["cpus"], found["bound_by"], found["limits"]["memory"]) == (2, "memory", 2)
+    monkeypatch.setattr(budget_module, "_cgroup_memory_mb", lambda: None)
+    found = budget_module.detect(environ={})
+    assert (found["cpus"], found["bound_by"], found["limits"]["memory"]) == (64, "available", None)
+
 
 def test_a_container_memory_limit_caps_the_budget(monkeypatch, tmp_path):
     """A 1 GiB cgroup limit, read by TensileLite's own reader, leaves room for two workers."""
@@ -162,6 +176,27 @@ def test_a_container_memory_limit_caps_the_budget(monkeypatch, tmp_path):
     assert (found["cpus"], found["bound_by"], found["limits"]["memory"]) == (2, "memory", 2)
 
 
+def test_without_the_generator_the_cpus_are_the_affinity_mask(monkeypatch):
+    """The CPU count and the cgroup reader are TensileLite's. Without it the budget is the
+    affinity mask, or the machine's CPUs where there is none, and no container limit is read:
+    the memory is the machine's."""
+    monkeypatch.setitem(sys.modules, "tensilelite.Common.Parallel", None)  # its import fails
+    monkeypatch.setattr(budget_module, "_files", lambda: None)
+    # 16 TiB of machine memory: a cgroup limit, if one were read, would be the smaller.
+    monkeypatch.setattr(budget_module.os, "sysconf", lambda name: 1 << 22)
+    monkeypatch.setattr(
+        budget_module.os, "sched_getaffinity", lambda pid: set(range(5)), raising=False
+    )
+    found = budget_module.detect(environ={})
+    assert (found["cpus"], found["bound_by"]) == (5, "available")
+    assert found["limits"]["memory"] == (1 << 24) // budget_module.WORKER_MEMORY_MB
+    monkeypatch.delattr(budget_module.os, "sched_getaffinity")
+    monkeypatch.setattr(budget_module.os, "cpu_count", lambda: 3)
+    assert budget_module.detect(environ={})["cpus"] == 3
+    monkeypatch.setattr(budget_module.os, "cpu_count", lambda: None)  # not known either
+    assert budget_module.detect(environ={})["cpus"] == 1
+
+
 def test_the_descriptor_limit_caps_the_budget(monkeypatch):
     resource, files = pytest.importorskip("resource"), budget_module._files
     monkeypatch.setattr(resource, "getrlimit", lambda _which: (1024, 4096))
@@ -173,6 +208,11 @@ def test_the_descriptor_limit_caps_the_budget(monkeypatch):
     assert files() is None
     monkeypatch.setattr(resource, "getrlimit", lambda _which: (64, 64))
     assert files() == 1
+    # Where there is no resource module (not POSIX) there is no limit to read: none is assumed.
+    monkeypatch.setattr(budget_module, "_files", files)
+    monkeypatch.setattr(budget_module, "resource", None)
+    found = budget_module.detect(environ={})
+    assert (found["cpus"], found["bound_by"], found["limits"]["files"]) == (256, "available", None)
 
 
 def test_the_real_machine_has_at_least_one_cpu():
@@ -818,11 +858,21 @@ def _most_at_once(intervals):
     return most
 
 
-@pytest.mark.parametrize("cpus_per_check, most", [(budget_module.BUILD_CHECK_CPUS, 1), (1, 4)])
+@pytest.mark.parametrize(
+    "cpus_per_check, most, memfd",
+    [
+        pytest.param(budget_module.BUILD_CHECK_CPUS, 1, True, id="24-1"),
+        pytest.param(1, 4, True, id="1-4"),
+        # Without memfd_create the slots are bytes of an unnamed temporary file.
+        pytest.param(budget_module.BUILD_CHECK_CPUS, 1, False, id="24-1-temporary-file"),
+    ],
+)
 def test_build_checks_wait_their_turn_and_all_run(
-    machine, monkeypatch, tmp_path, cpus_per_check, most
+    machine, monkeypatch, tmp_path, cpus_per_check, most, memfd
 ):
     monkeypatch.setattr(budget_module, "BUILD_CHECK_CPUS", cpus_per_check)
+    if not memfd:
+        monkeypatch.delattr(os, "memfd_create", raising=False)
     shared = budget_module.Budget(4)
     assert shared.record["build_checks"] == most
     with shared.gate(lambda: _pool(shared)) as pool:
@@ -1316,6 +1366,16 @@ def test_the_server_option_is_the_operators(monkeypatch, capsys, machine):
     with pytest.raises(SystemExit):
         server_module.arguments([])
     assert budget_module.WORKER_MEMORY_VARIABLE in capsys.readouterr().err
+    # Each refusal in its own words: the usage text names the option whatever was wrong.
+    monkeypatch.delenv(budget_module.WORKER_MEMORY_VARIABLE)
+    with pytest.raises(SystemExit):
+        server_module.arguments(["--cpu-budget", "0"])
+    assert "error: --cpu-budget must be a positive integer" in capsys.readouterr().err
+    monkeypatch.setenv(budget_module.LIMIT_VARIABLE, "many")
+    with pytest.raises(SystemExit):
+        server_module.arguments([])
+    refused = f"error: {budget_module.LIMIT_VARIABLE} must be a positive integer, not 'many'"
+    assert refused in capsys.readouterr().err
 
 
 def test_a_bad_setting_stops_a_build_before_anything_is_written(tmp_path, monkeypatch, machine):
