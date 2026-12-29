@@ -1606,6 +1606,74 @@ def test_a_job_is_not_resumed_while_its_coordinator_is_about_to_write_the_job_re
     assert freeze.verify(job)["status"] == "verified"
 
 
+@pytest.mark.parametrize(
+    "ended", [True, False], ids=["the-resume-ended", "the-resume-at-its-job-record"]
+)
+def test_a_coordinator_that_slept_through_its_lease_at_its_job_record_leaves_one_build(
+    tmp_path, run, notes, plain, ended
+):
+    """Synthesis is over and the coordinator, about to write the job record, is stopped as
+    a suspended job is, for longer than its lease. A resume may take the job over (it then
+    ends, or without ``ended`` is held where it writes its own job record) or be refused
+    all along. Then the first coordinator wakes. However the layer decides between them,
+    one of the two builds ends built, the job is that build's and is the job of a build
+    that was not disturbed; a build that had ended is not changed by the one that woke."""
+    go, late = tmp_path / "go", tmp_path / "late"
+    steer = {"notes": str(notes)}
+    job = tmp_path / "shards" / "job"
+    worker = run.host(job, steer=steer)
+    held = dict(steer, host={"pause": ["zero-shot-job.json", str(go)]})
+    first = run.coordinate(job, steer=held, shards={"lease_s": LEASE_S})
+    failures.until(
+        lambda: first.pid in failures.paused(notes), "the build to come to its job record"
+    )
+    assert worker.wait(timeout=120) == 0  # the job closed for it
+    os.kill(first.pid, signal.SIGSTOP)
+    failures.until(lambda: failures.stopped(first.pid), "the coordinator to stop")
+    go.touch()  # once it wakes it goes on to write its job record
+    waits = steer if ended else dict(steer, host={"pause": ["zero-shot-job.json", str(late)]})
+
+    def resumed():
+        """The resume and what it returned, None while it is held at its job record. It
+        is started again while it is refused for a coordinator at work, five leases long."""
+        deadline = time.monotonic() + 5 * LEASE_S
+        while True:
+            build = run.coordinate(job, steer=waits, shards={"lease_s": LEASE_S, "resume": True})
+            failures.until(
+                lambda: build.poll() is not None or build.pid in failures.paused(notes),
+                "the resume to end or to come to its job record",
+            )
+            if build.poll() is None:
+                return build, None
+            found = run.finish(build)
+            busy = build.returncode == failures.REFUSED and "coordinator" in found["raised"][1]
+            if not busy or time.monotonic() > deadline:
+                return build, found
+            time.sleep(0.5)
+
+    second, other = resumed()
+    before = failures.snapshot(job) if other is not None and "raised" not in other else None
+    os.kill(first.pid, signal.SIGCONT)
+    woken = run.finish(first)
+    if other is None:
+        late.touch()
+        other = run.finish(second)
+    built = [found for found in (woken, other) if "raised" not in found]
+    assert len(built) == 1, (woken.get("raised"), other.get("raised"))
+    if before is not None:  # the resume had ended: nothing of its job is written again
+        after = failures.snapshot(job)
+        assert {
+            name: (before.get(name), after.get(name))
+            for name in before.keys() | after.keys()
+            if before.get(name) != after.get(name) and name.split("/")[0] != "shards"
+        } == {}
+    (result,) = built
+    _started_once(job, notes, result)
+    assert failures.ran(notes) == dict.fromkeys(NAMES, 1)
+    _same(result, plain)
+    assert freeze.verify(job)["status"] == "verified"
+
+
 def test_two_builds_started_at_once_in_one_directory_are_one_build(tmp_path, run, notes, plain):
     """Both are held just before they write the plan, each having found the directory free,
     and go on together (a build that is refused before that simply ends)."""

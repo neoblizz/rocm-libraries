@@ -501,6 +501,12 @@ def members(session=None, group=None):
     return sorted(found)
 
 
+def stopped(pid):
+    """Whether the process ``pid`` is stopped, as a suspended job is."""
+    status = _stat(pid)
+    return bool(status) and status[0] in ("T", "t")
+
+
 def alive(pid):
     """Whether the process ``pid`` still runs (one that ended and waits to be reaped does
     not)."""
