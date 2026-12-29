@@ -8,11 +8,12 @@ the runbook gives command lines: both go stale silently. The runbook's commands 
 build are run here as written, on a fake frozen job.
 """
 
-import ast
 import importlib
 import json
 import re
 import shlex
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -23,6 +24,7 @@ from kintsugi.mcp.tools import TOOLS
 from . import zeroshot_fakes as fakes
 from .advisor_cases import needs_generator
 from .test_mechanized import HELP, LABEL, _replay, _rows, _trace, _traced_job, _write, methodology
+from .test_scripts import SERVER, calls, launch, stand_ins
 
 PACKAGE = Path(__file__).resolve().parents[1]
 DESIGN = PACKAGE / "KINTSUGI_ZERO_SHOT.md"
@@ -134,11 +136,8 @@ def test_the_design_names_every_tool_and_module():
 
 COMMAND = re.compile(r"python3 (?:-P )?-m (kintsugi[\w.]*)((?:\\\n|[^`\n])*)")
 SCRIPT = re.compile(r"kintsugi/scripts/([\w.-]+)((?:\\\n|[^`\n])*)")
-# The patterns of a wrapper's option loop: the arms of its ``case "$1"``, such as ``--a | --b)``.
-ARM = re.compile(r"^\s*(-[\w=*-]+(?:\s*\|\s*-[\w=*-]+)*)\)", re.MULTILINE)
-# The command a wrapper script ends in, which takes the options the wrapper does not parse.
-FORWARDS = {"mcp-server.sh": "kintsugi.mcp"}
-SCRIPTS = {"mcp-server.sh", "mcp_client.py"}
+# The scripts the runbook runs: the server wrapper and the client that starts it.
+WRAPPER, CLIENT = "mcp-server.sh", "mcp_client.py"
 OPTION = re.compile(r"(?<![\w-])--[a-z][a-z0-9-]*")
 MAINS = {"kintsugi.mcp": "kintsugi.mcp.server"}
 # Options of other programs the runbook names: the ROCm compiler and the bench.
@@ -182,56 +181,35 @@ def usage(module, arguments, capsys):
     return text
 
 
-def declared(script):
-    """The options a script parses itself. A shell wrapper: those of its option loop, which
-    are the ones its usage line gives. A Python script: those its parser is given, and
-    ``--help``. No other option-shaped word of the script counts."""
-    text = (PACKAGE / "scripts" / script).read_text(encoding="utf-8")
-    if script.endswith(".py"):
-        calls = [node for node in ast.walk(ast.parse(text)) if isinstance(node, ast.Call)]
-        names = [
-            argument.value
-            for call in calls
-            if isinstance(call.func, ast.Attribute) and call.func.attr == "add_argument"
-            for argument in call.args
-            if isinstance(argument, ast.Constant) and isinstance(argument.value, str)
-        ]
-        own = {name for name in names if OPTION.fullmatch(name)}
-        assert own and "argparse.ArgumentParser(" in text, script
-        return own | {"--help"}
-    loop = text[text.index('case "$1" in') :]
-    own = set(OPTION.findall(" ".join(ARM.findall(loop[: loop.index("esac")]))))
-    (line,) = re.findall(rf"^# Usage: {re.escape(script)} (.*)$", text, re.MULTILINE)
-    assert own - {"--help"} == set(OPTION.findall(line)) and own, (script, own)
-    # The command the wrapper builds (no comment line) ends in that module and "$@".
-    code = [line for line in text.splitlines() if not line.lstrip().startswith("#")]
-    assert any(f"-m {FORWARDS[script]} " in line and '"$@"' in line for line in code), script
-    return own
+def client_options():
+    """The options the client's own ``--help`` lists."""
+    command = [sys.executable, str(PACKAGE / "scripts" / CLIENT), "--help"]
+    process = subprocess.run(command, capture_output=True, text=True, timeout=120)
+    assert process.returncode == 0, process.stderr
+    listed = process.stdout[process.stdout.index("\noptions:\n") :]
+    return set(re.findall(r"^  (?:-\w, )?(--[a-z][a-z0-9-]*)", listed, re.MULTILINE))
 
 
-def test_a_script_declares_only_the_options_it_parses():
-    assert declared("mcp-server.sh") == {"--trace", "--hide-device", "--help"}
-    client = {"--out", "--request", "--request-file", "--parse-only", "--poll", "--then"}
-    assert declared("mcp_client.py") == client | {"--help"}
+def wrapped(tmp_path, arguments):
+    """``(own, forwarded)`` of a wrapper command line of the runbook, run with stand-ins for
+    the programs it starts: the options the wrapper took itself, and the options the server
+    it started received, which are the rest of the line, unchanged."""
+    given = shlex.split(arguments)
+    work = tmp_path / f"wrapper-{len(list(tmp_path.iterdir()))}"
+    work.mkdir()
+    directory, log = stand_ins(work)
+    process = launch(work, directory, *given)
+    assert process.returncode == 0, process.stderr
+    (server,) = calls(log, "python3")
+    argv = server["argv"][server["argv"].index("-m") :]
+    assert argv[: len(SERVER)] == SERVER, argv
+    forwarded = argv[len(SERVER) :]
+    assert forwarded and given[-len(forwarded) :] == forwarded, (given, forwarded)
+    own = given[: -len(forwarded)]
+    return set(OPTION.findall(" ".join(own))), set(OPTION.findall(" ".join(forwarded)))
 
 
-def script_options(script, arguments, by_module):
-    """``{script: options}`` a runbook line gives each script it runs: the script named
-    first and, after ``--``, the server command it starts. Each option is one the script
-    parses or one of the command it ends in."""
-    own, _, command = arguments.replace("\\\n", " ").partition(" -- ")
-    given = set(OPTION.findall(own))
-    allowed = declared(script) | by_module.get(FORWARDS.get(script), set())
-    assert given <= allowed, (script, arguments)
-    found = {script: given}
-    if command:
-        started = SCRIPT.fullmatch(command.strip())
-        assert started and started[1] not in found, arguments
-        found.update(script_options(started[1], started[2], by_module))
-    return found
-
-
-def test_the_runbook_uses_only_options_its_commands_define(capsys):
+def test_the_runbook_uses_only_options_its_commands_define(capsys, tmp_path):
     found = commands()
     assert {module.rpartition(".")[2] for module, _ in found} >= {
         "mcp",
@@ -248,16 +226,36 @@ def test_the_runbook_uses_only_options_its_commands_define(capsys):
         assert set(OPTION.findall(arguments)) <= options, (module, arguments)
         defined |= options
         by_module.setdefault(module, set()).update(options)
-    # A script adds the options it parses itself, and nothing else: an option the runbook
-    # gives it is one of those or one of the command it ends in.
+    # A script adds the options it takes itself, and nothing else. The client's are the
+    # ones its --help lists. The wrapper's are the ones it does not pass on: each wrapper
+    # line is run, and the server it starts must receive only options of the server.
+    server, client = by_module["kintsugi.mcp"], client_options()
+    assert client == {
+        "--help",
+        "--out",
+        "--request",
+        "--request-file",
+        "--parse-only",
+        "--poll",
+        "--then",
+    }
     given = {}
     for script, arguments in SCRIPT.findall(runbook()):
-        for name, options in script_options(script, arguments, by_module).items():
-            given.setdefault(name, set()).update(options)
-    assert set(given) == SCRIPTS and all(given.values()), given
-    assert set(FORWARDS.values()) <= set(by_module)
-    for script in SCRIPTS:
-        defined |= declared(script)
+        own, _, command = arguments.replace("\\\n", " ").partition(" -- ")
+        if script == CLIENT:
+            assert set(OPTION.findall(own)) <= client, arguments
+            given.setdefault(CLIENT, set()).update(OPTION.findall(own))
+            if not command:
+                continue  # the script is only named
+            started = SCRIPT.fullmatch(command.strip())
+            assert started, arguments
+            script, own = started[1], started[2]
+        assert script == WRAPPER, arguments
+        taken, forwarded = wrapped(tmp_path, own)
+        assert taken and forwarded and forwarded <= server and not taken & server, arguments
+        given.setdefault(WRAPPER, set()).update(taken)
+    assert set(given) == {WRAPPER, CLIENT} and all(given.values()), given
+    defined |= client | given[WRAPPER]
     assert set(OPTION.findall(runbook())) <= defined | EXTERNAL
 
 

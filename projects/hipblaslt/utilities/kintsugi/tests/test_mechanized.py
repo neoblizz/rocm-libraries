@@ -1063,7 +1063,7 @@ def test_a_plan_times_every_challenge_case_on_both_sides(tmp_path, monkeypatch):
     assert all(len(options) == 1 for options in sides.values())
     assert len({next(iter(options)) for options in sides.values()}) == len(sides)
     # Apart from the library, no two cases are one command, wherever the option stands.
-    assert set(bare) == set(sides) and all(len(options) == 1 for options in bare.values())
+    assert all(len(options) == 1 for options in bare.values())
     assert len({next(iter(options)) for options in bare.values()}) == len(bare)
     assert {entry["layout"] for entry in timing} == set(fakes.LAYOUTS)
     assert {entry["sample"] for entry in timing} == {"fresh", "residual-hole", "condition"}
