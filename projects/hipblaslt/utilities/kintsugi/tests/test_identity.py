@@ -37,7 +37,6 @@ FAILED = f"{harness.REFUSE_ALL}/record_NN.json"
 LOGIC = f"b/{harness.ARCH}_Stub_b_NT.yaml"  # the logic file of SECOND
 HELPER_KEYS = ("helpers", "helpers_expected", "helpers_failed")
 WHOLE = (identity.TAIL,)  # rules that rewrite a whole list
-GATE = "KINTSUGI_TEST_IDENTITY_GATE"  # JSON {"dir", "width"} for the processes of a build
 GATE_S = 120.0  # a library that waited this long in vain says so, and its build's test fails
 SHIPPED = "/opt/shipped/Logic"  # a root a session denies wherever its job is
 MX_CASE = "b TT e8 row"  # a made-up MX case: of the last accepted library
@@ -54,16 +53,17 @@ def helped_synthesize(*arguments, helpers=None, **options):
     return harness.synthesize(*arguments, **options)
 
 
-def gated(label, layout):
+def gated(out_dir, label, layout):
     """Hold a library until as many libraries as its build was asked to run at once have
     started. Each writes its marker before it waits and none goes on before that many
     markers are there, so at that moment that many libraries are in flight. A library that
-    waits in vain leaves another marker; nothing is concluded from how long anything took."""
-    gate = json.loads(os.environ[GATE])
-    directory = Path(gate["dir"])
+    waits in vain leaves another marker; nothing is concluded from how long anything took.
+    The markers are in the directory ``gate-<width>`` that the fixture made beside the job."""
+    (directory,) = Path(out_dir).parent.glob("gate-*")
+    width = int(directory.name.rpartition("-")[2])
     (directory / f"started {label} {layout}").write_text("")
     deadline = time.monotonic() + GATE_S
-    while len(list(directory.glob("started *"))) < gate["width"]:
+    while len(list(directory.glob("started *"))) < width:
         if time.monotonic() > deadline:
             (directory / f"alone {label} {layout}").write_text("")
             return
@@ -72,14 +72,14 @@ def gated(label, layout):
 
 def gated_worker(arch, label, layout, out_dir, deny, options):
     """The harness's worker behind the gate, in the process that runs it."""
-    gated(label, layout)
+    gated(out_dir, label, layout)
     return harness.worker(arch, label, layout, out_dir, deny, options)
 
 
 def helped_worker(arch, label, layout, out_dir, deny, options):
     """``driver._worker`` with ``helped_synthesize`` behind the gate, in the process that
     runs it."""
-    gated(label, layout)
+    gated(out_dir, label, layout)
     synth.synthesize = helped_synthesize
     return harness.REAL_WORKER(arch, label, layout, out_dir, deny, options)
 
@@ -109,11 +109,12 @@ def built(tmp_path_factory, monkeypatch):
             )
             capacity = budget.Budget(needed)
             assert capacity.cpus == needed  # declared before anything is started
-            gate = tmp_path_factory.mktemp("gate")
-            monkeypatch.setenv(GATE, json.dumps({"dir": str(gate), "width": workers}))
+            place = tmp_path_factory.mktemp("identity")
+            gate = place / f"gate-{workers}"
+            gate.mkdir()
             result = driver.build_all(
                 harness.ARCH,
-                tmp_path_factory.mktemp("identity") / "job",
+                place / "job",
                 workers=workers,
                 helpers=pool,
                 budget=capacity,
@@ -435,6 +436,17 @@ def test_a_changed_job_is_different_and_the_difference_names_library_and_path(
     assert _places(result) == wanted and result["difference_count"] == len(wanted)
     assert all(item.get("a", item) != item.get("b", item) for item in result["differences"])
     assert identity.compare(changed, reference)["digests"] == result["digests"][::-1]
+
+
+def test_two_valid_verdicts_are_a_difference(built, tmp_path):
+    def complete(root, job):
+        job["verdict"] = {"status": "complete", "reasons": []}
+
+    reference = built(1)
+    result = identity.compare(reference, _edited(reference, tmp_path / "complete", complete))
+    assert result["identical"] is False and result["verdicts"] == ["incomplete", "complete"]
+    places = _places(result)
+    assert (JOB, None, "verdict.status") in places and (FROZEN, None, "verdict.status") in places
 
 
 def test_a_logic_file_is_compared_as_text(built, tmp_path):

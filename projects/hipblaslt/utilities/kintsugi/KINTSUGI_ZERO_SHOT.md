@@ -135,7 +135,7 @@ full-architecture claim still needs `scope.all_types=true` and `coverage.scope="
 | `provenance.py` | What built a job: commit, source, scorer and toolchain hashes, the fixed targets and the search settings |
 | `freeze.py` | Reconciles each published file with its worker's record and audit, seals the job (`libraries.sha256`, `freeze.json`, `FROZEN`) and verifies a freeze |
 | `attest.py` | The session record of a job, and the review of an external `strace` log bound to the job's freeze |
-| `identity.py` | Whether two frozen jobs are the same build: the canonical view of a job (each Solution UID by its order of first appearance, only the listed run-dependent keys normalized), its digest, the comparison and a CLI (§3.4) |
+| `identity.py` | Whether two frozen jobs are the same build: the canonical view of a job (each Solution UID by its order of first appearance, only the listed run-dependent keys normalized), its digest, the comparison, the sessions' guard policies reported apart, and a CLI (§3.4) |
 | `challenge.py` | The challenge set drawn from the freeze |
 | `evaluation.py` | The evaluation plan from a methodology, the stored result ingests, their review and the CPU replay of the dispatch |
 | `promotion.py` | The advisory promotion check |
@@ -2806,7 +2806,7 @@ synchronously, which takes minutes on gfx1201.
   - `provenance.py`: `base`, `collect`, `missing`; `freeze.py`: `freeze`, `verify`; `attest.py`:
     `session`, `attest`, `load`; `challenge.py`: `draw`; `evaluation.py`: `plan`, `record`, `review`,
     `parity`; `promotion.py`: `check`;
-  - `identity.py`: `RUN_DEPENDENT`, `view`, `digest`, `compare`, `time_limited`, CLI `main`;
+  - `identity.py`: `RUN_DEPENDENT`, `view`, `digest`, `compare`, `guard_policy`, `time_limited`, CLI `main`;
   - `select.py`, `scoring.py`, `shapes.py`, `guard.py`.
 - `advisor/models.py`: `Roofline`, `ideal_us`, the hardware tables.
 - `advisor/library.py` (`validate`, `publish`), `advisor/jobs.py` (job states, limits), `advisor/spec.py`
