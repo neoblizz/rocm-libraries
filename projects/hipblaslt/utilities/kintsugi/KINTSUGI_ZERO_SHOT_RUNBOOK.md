@@ -1,6 +1,6 @@
 # Kintsugi zero-shot Origami libraries: runbook
 
-The commands to build a zero-shot library for an architecture, review its file-read audit, and plan,
+The commands to build a zero-shot library for an architecture, review its isolation using the file-read audits and the external trace, and plan,
 record and check its GPU evaluation. [KINTSUGI_ZERO_SHOT.md](KINTSUGI_ZERO_SHOT.md) explains what
 each step does and why; [KINTSUGI_ZERO_SHOT_HISTORY.md](KINTSUGI_ZERO_SHOT_HISTORY.md) records the
 earlier runs.
@@ -200,7 +200,7 @@ Then:
   are checked by the build (a bad one withdraws every library) and again by the freeze; the server
   audit `library-free-audit.json` closes with the session, and each job records its violation count.
   That audit and that count include the processes a discovery probed in.
-- A failed coverage check is frozen with its verdict, or the job is rebuilt.
+- If the coverage check fails, the job is frozen with a verdict of checks failed, or the job is rebuilt.
 
 ---
 
@@ -262,8 +262,8 @@ python3 -P -m kintsugi.advisor.zeroshot.evaluation plan <out_dir> \
   single entries of it (such as `{"settings": {"icache_flush": {"value": true}}}`) and
   `--methodology` with a file replaces it; give `evaluation plan` the same option, and the plan
   records which one it used.
-- `challenge` draws the evaluation sizes of this freeze, once, into `<out_dir>/evaluation/challenge/`,
-  and prints its manifest. The seed is a hash of the architecture and of the digest of the frozen
+- `challenge` draws the set of evaluation sizes for this freeze once, writes it to `<out_dir>/evaluation/challenge/`,
+  and prints the set's manifest. The seed is a hash of the architecture and of the digest of the frozen
   library list, and the fresh draws leave out every size a search of the job gave its scorer. It
   refuses a library whose synthesis sizes are not in the freeze and caps that would leave a library
   without a fresh case; run again, it checks the stored set and never redraws it.
@@ -296,7 +296,7 @@ python3 -P -m kintsugi.advisor.zeroshot.evaluation plan <out_dir> \
   a strided batch, and the plan's row says so); a base case that does not issue the
   library's base request is a `diagnostic:` line of its own, and the conditions are then
   named too. The README's "Evaluation methodology" section lists the values and how an
-  override times another one. Nothing in a diagnostic plan can count in an acceptance check.
+  override times another one. A job evaluated under a diagnostic plan cannot pass the acceptance check.
 
 ---
 

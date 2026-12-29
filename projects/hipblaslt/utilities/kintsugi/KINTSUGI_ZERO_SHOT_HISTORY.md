@@ -13,7 +13,8 @@ computes a wrong result is a TensileLite codegen or validation bug, to be fixed 
 - **Paths** are relative to `projects/hipblaslt/utilities/kintsugi/` unless they say otherwise.
 - **Commit pins.** A statement that says "at `0600323`" describes that commit (coverage and the
   check). `8340e7b` (required settings) is its child. "The mechanization pass" is the later work
-  that moved the verdict, the freeze and the GPU evaluation after the build steps into the code and the MCP.
+  that moved the verdict, the freeze and the steps for planning, recording and checking GPU evaluation after the
+  build into the code and the MCP.
   §6 lists the commits.
 - **Runs.** §2.1 lists the eight builds of a gfx1201 library that this record calls run 1 to
   run 8, in order. The last frozen one, *run 8*, was built before `0600323`'s coverage change
@@ -25,7 +26,7 @@ computes a wrong result is a TensileLite codegen or validation bug, to be fixed 
 
 **[plan]** The original plan had six stages:
 
-1. A file-read audit that refuses existing logic, plus starting kernels enumerated from first principles in the legal kernel space through
+1. A read guard that refuses reads of existing logic and a file-read audit of access attempts, plus starting kernels enumerated from first principles in the legal kernel space through
    Kintsugi's legality oracle and **parameter-space graph moves**. Types were a hand-listed set
    (fp16, bf16, int8, fp32, fp64 and four 8-bit floats).
 2. MAP-Elites over (aspect, arithmetic intensity, CU saturation) niches, one elite per niche.
@@ -58,7 +59,7 @@ computes a wrong result is a TensileLite codegen or validation bug, to be fixed 
   (1 − 1/e) claim was dropped ([design §3.8][d-3.8], [design §4.3][d-4.3]).
 - **Every library must pass the build's own check** (`tensilelite logic --check-all`) before it is
   published.
-- **Reads of existing logic are refused and audited, and a missing or unclean file-read audit of the worker withdraws every library of
+- **The read guard refuses reads of existing logic and records the access attempts it sees, and a missing or unclean file-read audit for any worker withdraws every library of
   the job.**
 
 **Acceptance criteria.** There are now three criteria over the fresh evaluation sizes
@@ -131,7 +132,7 @@ now tools ([design §6][d-6], [design §8.2][d-8.2]); [the runbook][runbook] giv
 Those runs also ran the bench's strict verify, and this section reports what they found. The current
 procedure plans no correctness test ([runbook, step 9][r-step9]).
 
-### 3.1 Procedure (evaluation on sizes drawn after the freeze against shipped hipBLASLt)
+### 3.1 Procedure (evaluation sizes and comparison with shipped hipBLASLt)
 
 1. **Challenge sizes.** The size generator script refuses to run unless the `FROZEN` marker
    exists (override `--allow-unfrozen`), and derives its seed from `sha256(domain | sha256(libraries.sha256))`.
@@ -150,7 +151,7 @@ procedure plans no correctness test ([runbook, step 9][r-step9]).
    `78e246df…`. C5 had been found by run 7's evaluation of this set. All 144 measured cases at sizes above the limit are run 7
    sizes above the limit; 123 of them also appear in run 8's recorded final lists of sizes above the limit (112 MI, 8 fp32, 3 fp64), which keep
    at most eight per library. Run 8 is therefore a **paired follow-up after a generator fix**, not an
-   independent blind test. The **future protocol** is evaluation sizes drawn for each job from its own
+   independent blind test. Under the **future protocol**, each job's evaluation sizes are drawn from its own
    frozen libraries (step 9 of [the runbook][runbook]).
 2. **Two trees** are built from the same source, differing only in the supported types' gfx1201 logic.
    The script that replaces the logic files must walk every CU and chip-ID variant directory of the arch.
@@ -201,10 +202,10 @@ once hung at its first verify (900 s time-out).
 - **MI (28 libraries):**
   - unseen worst throughput loss 0.122–0.303 and p95 0.024–0.049; 8 of 28 meet p95 ≤ 0.03;
   - training worst ≤ 0.05;
-  - worst-case loss 0.187–0.343, with 424–524 sizes above the limit;
+  - worst-case throughput loss 0.187–0.343, with 424–524 sizes above the limit;
   - 0 unserved sizes;
   - stops: 18 resource cutoff, 10 no progress.
-- **MAC:** unseen worst 0.783–0.896 (roofline), with 2,346–3,427 sizes above the limit.
+- **MAC:** On unseen sizes, worst throughput loss was 0.783–0.896 (roofline). The worst-case search found 2,346–3,427 sizes above the limit.
 
 **Audit** (evidence for this run only; [design §6][d-6] describes the limits of the guard).
 
@@ -395,7 +396,7 @@ correctness**: it includes every one of the 2,300 FP32/FP16/BF16 timing rows (57
 
 Size mix, verification filters, devices, methods and baseline all changed together, so the two
 experiments cannot isolate the effect of the newer develop. Both agree that fp32 is the weak type.
-What is still missing is a full evaluation on sizes drawn after the freeze across all supported types against current
+What is still missing is a full GPU evaluation on freshly drawn evaluation sizes across all supported types against current
 baselines.
 
 **Lessons from running it.**
@@ -464,8 +465,8 @@ was also run once end to end on the CPU through the stdio server under `strace`,
 on gfx1201 with result rows built from the replay (no bench, no GPU): the freeze reconciled the real
 libraries, the replay of the kernel selection agreed on 165/165 cases, and `attest` tied the trace to the job and
 found it clean. The plan, record and acceptance steps were repeated on that frozen job with the
-timing-only evaluation. That job is `incomplete` (its selection checks fail), so nothing in it can
-pass an acceptance check.
+timing-only evaluation. That job is `incomplete` (its selection checks fail), so it cannot
+pass the acceptance check.
 
 The Origami `test_formocast.cpp:666` failure for some Catch2 seeds is pre-existing.
 

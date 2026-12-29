@@ -532,7 +532,7 @@ never runs one; a request that both asks for and rules out a GPU gets a question
 | `kintsugi_build_library` | Runs mode `library` as a job |
 | `kintsugi_type_coverage` | Lists every GEMM problem type of an architecture with its verdict and, given a zero-shot `job_id`, checks that job's coverage, MX cases included; `variants` adds the forms (scaled, converted, swizzled, AmaxD, grouped, aux, gradient and more) |
 | `kintsugi_freeze_check` | Recomputes every hash of a zero-shot job's freeze |
-| `kintsugi_challenge_sizes` | Draws the evaluation sizes of a frozen job from its freeze hash |
+| `kintsugi_challenge_sizes` | Draws and seals a frozen job's evaluation sizes using the architecture and the digest of the frozen library list |
 | `kintsugi_evaluation_methodology` | Shows the evaluation methodology a plan would use (the shipped default with the server's and the given changes) and where each entry comes from; plans nothing |
 | `kintsugi_evaluation_plan` | Publishes the GPU evaluation plan of a frozen job, once, from the default methodology, overrides of it or a replacement, and returns its `plan_sha256` |
 | `kintsugi_record_evaluation` | Stores GPU results as a result set, checks every result set against the plan and replays the dispatch on the CPU |
@@ -578,16 +578,16 @@ install them, and each lists its options with `--help`.
 
 ### Zero-shot libraries
 
-A zero-shot build makes a library without tuning: TensileLite's generator writes the kernels and
-the Origami model chooses among them, on the CPU. No kernel runs on a GPU, and no logic file or
-built library that already exists is read. A server started with `--library-free` builds this way
+A zero-shot build makes a library on the CPU, without GPU tuning: TensileLite generates candidate
+kernels and a performance model chooses among them (Origami latency for matrix-instruction kernels,
+the advisor's roofline for vector kernels). No kernel runs on a GPU, and no logic file or built
+library that already exists is read. A server started with `--library-free` builds this way
 and no other.
 
 The problem types are enumerated, not chosen: every entry of TensileLite's typed-GEMM table is
 probed on the architecture with every transpose of A and B (the records' `layout`: `NN`, `NT`,
 `TN`, `TT`, and `C` for a conjugate transpose). Each pair of data types and layout gets a status:
-`served` (supported: Kintsugi can build a library for it), `gap` (not buildable), `inconclusive`
-(undetermined), `excluded` (not supported) or `error`. A library is built for every supported one.
+`served` (supported: the CPU probes pass), `gap`, `inconclusive`, `excluded` or `error`. A library is built for every supported one.
 With `variants`, a build also makes the forms it is asked for: what a request can carry on top of
 the data types, such as scaled or converted inputs. The build checks what it built against that
 table, gives a verdict (`checks_passed`, `checks_failed` or `failed`, which the job state follows)
@@ -883,7 +883,7 @@ Zero-shot inputs, records and results ([KINTSUGI_ZERO_SHOT.md](KINTSUGI_ZERO_SHO
 | `kintsugi.always-on/1` | `shipped_patterns.json`: a survey of the epilogue patterns shipped logic carries per architecture and data types |
 | `kintsugi.library-free-audit/1` | Paths checked by Python's audit hook in a session that reads no existing logic, including attempts it denied (`library-free-audit.json`) |
 | `kintsugi.zero-shot-freeze/1` | `freeze.json`: digests of the published libraries, the job record and each library's record and audit |
-| `kintsugi.challenge-manifest/3` | The evaluation sizes of a frozen job; its seed hashes `kintsugi.challenge/2`, the architecture and the freeze's list digest |
+| `kintsugi.challenge-manifest/3` | The sealed set of evaluation sizes for a frozen job; its seed hashes `kintsugi.challenge/2`, the architecture and the freeze's list digest |
 | `kintsugi.eval-methodology/2` | The steps and settings of an evaluation, each with a source and a status: the shipped default, an overridden copy of it or a replacement |
 | `kintsugi.eval-plan/4` | The commands and cases of an evaluation, built from a `kintsugi.eval-methodology/2` document that it records with its source and overridden values, with optional acceptance criteria |
 | `kintsugi.acceptance-criteria/1` | The speedups an evaluation must reach (`min_speedup`, `min_geomean_speedup`, `max_slower_fraction`), registered with the plan before anything is measured |
