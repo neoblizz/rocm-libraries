@@ -1138,6 +1138,32 @@ def subtileNumSubIterK(state, dualPeriodMXFP8: bool) -> int:
     return max(forTensor('A'), forTensor('B'))
 
 
+def subtileMXScaleGeometryReason(state):
+    """Why the subtile MX scale geometry does not implement this kernel's scales, or None.
+
+    The subtile path reads the scales of a tensor through an MX scale geometry. There is one per
+    data type that has a scaled matrix instruction, laid out for the K of that instruction; a
+    kernel of another data type or another MatrixInstK cannot be generated.
+    """
+    # Lazy import, as in validateSubtileGRKPartition: Components/Subtile pulls in Components.
+    from ..Components.Subtile.Kernel import selectMXScaleGeometry
+    for tc in ("A", "B"):
+        mxBlock = state["ProblemType"][f"MXBlock{tc}"]
+        if not mxBlock:
+            continue
+        dtype = state["ProblemType"][f"DataType{tc}"]
+        try:
+            geometry = selectMXScaleGeometry(state, "MXS" + tc)
+        except NotImplementedError:
+            return ("UseSubtileImpl=1 has no MX scale geometry for data type %s (MXBlock%s=%u)"
+                    % (dtype, tc, mxBlock))
+        if state["MatrixInstK"] != geometry.instK:
+            return ("UseSubtileImpl=1 applies MX scales of data type %s (MXBlock%s=%u) with "
+                    "MatrixInstK %u only, got %u"
+                    % (dtype, tc, mxBlock, geometry.instK, state["MatrixInstK"]))
+    return None
+
+
 def _defaultVectorWidth(regPerElem):
   """Starting auto VectorWidth: elements per dword, halved to a power of two.
 
@@ -1908,6 +1934,13 @@ class Solution(collections.abc.Mapping):
         else:
           reject(state, printRejectionReason, f"No subtile geometry for dtype {dtype}")
           return
+
+      # No kernel exists for scales the MX scale geometry does not implement, so the solution is
+      # invalid even where NoReject silences the rejection.
+      mxScaleGap = subtileMXScaleGeometryReason(state)
+      if mxScaleGap:
+        reject(state, printRejectionReason, mxScaleGap)
+        state["Valid"] = False
 
       # One scale GR epoch covers the scale period: the fixed 256-K HostPreSwizzle
       # scale swizzle tile in the dual-period path, else the loop DepthU.
