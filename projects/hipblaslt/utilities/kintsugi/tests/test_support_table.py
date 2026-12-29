@@ -107,7 +107,7 @@ def test_a_cell_says_what_the_job_has_for_a_data_type_and_transpose():
         "NN": {"state": "not_requested"},
         "NT": {"state": "undetermined", "reason": "no kernel NT"},
         "TN": {"state": "not_buildable", "reason": "no kernel TN"},
-        "TT": {"state": "check_error", "reason": "no kernel TT"},
+        "TT": {"state": "check_error"},  # a tool's text can name a path: left to the rows
     }
     # A data type without a supported transpose states its reason once, on the row.
     row = table["rows"][-1]
