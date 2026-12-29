@@ -1069,8 +1069,9 @@ _VARIANT_OWNERS = {}  # arch -> axes.providers() the rows of _VARIANTS were list
 
 # --- on-disk cache of the matrix and variant rows -------------------------------------------
 
-# 2: the generator in the key, a payload digest, and shape checks before a hit is used.
-CACHE_SCHEMA = "kintsugi.coverage-cache/2"
+# 3: the generator in the key, a payload digest that follows the order of the rows' keys, and
+# shape checks before a hit is used.
+CACHE_SCHEMA = "kintsugi.coverage-cache/3"
 CACHE_ENV = "KINTSUGI_COVERAGE_CACHE"
 # None disables the cache, unless CACHE_ENV names a directory and set_cache_dir was not called.
 CACHE_DIR = None
@@ -1227,7 +1228,9 @@ def _decode(value):
 
 
 def _payload_digest(encoded):
-    return hashlib.sha256(_canonical(encoded).encode()).hexdigest()
+    """sha256 of the encoded rows as text, with the keys of every object in their order: a
+    build writes its form rows as text, so the same values in another order are other rows."""
+    return hashlib.sha256(json.dumps(encoded).encode()).hexdigest()
 
 
 def _valid_verdict(verdict):
