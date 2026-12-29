@@ -2038,24 +2038,24 @@ def headline(arch, result):
     else:
         what = f"problem-type coverage check of the job ({result['scope']})"
 
-    def said(words):
+    def worded(words):
         return ", ".join(
             f"{counts.pop(name)} {word}" for name, word in words.items() if name in counts
         )
 
-    statuses = said(STATUS_WORDS)
+    statuses = worded(STATUS_WORDS)
     parts = []
     if "required_libraries" in counts:
         required = counts.pop("required_libraries")
         text = f"{some(required, 'library', 'libraries')} required in scope"
-        built = said({"covered": "built", "uncovered": "missing"})
+        built = worded({"covered": "built", "uncovered": "missing"})
         # A library that only serves a variant of the scope is counted as built too.
         note = " (with the libraries of variants)" if "required_forms" in counts else ""
         parts.append(text + (f", {built}{note}" if built else ""))
     if "required_forms" in counts:
         required = counts.pop("required_forms")
         text = f"{some(required, 'variant and transpose pair')} required in scope"
-        covered = said({"covered_forms": "covered", "uncovered_forms": "missing"})
+        covered = worded({"covered_forms": "covered", "uncovered_forms": "missing"})
         parts.append(text + (f", {covered}" if covered else ""))
     parts += [f"{name} {count}" for name, count in counts.items()]
     return (
