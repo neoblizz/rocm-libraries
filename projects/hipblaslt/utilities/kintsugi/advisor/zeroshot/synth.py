@@ -188,7 +188,7 @@ def leading_sizes(problem_type):
     """``{operand: size}``: the size (m, n or k) that leads the stored shape of A and of B,
     which is the stride its buffer-load offset grows with."""
     shape = models.stored_shape(
-        *gene_module.FLAT_SIZES,
+        *gene_module.FAR_SIZES,
         bool(problem_type.get("TransposeA")),
         bool(problem_type.get("TransposeB")),
     )
@@ -212,7 +212,7 @@ def far_sizes(floor, problem_type, types):
         # The other sizes at their largest; a leading dimension of 1 takes the other operand
         # out of the predicate.
         other = "b" if operand == "a" else "a"
-        problem = {**dict.fromkeys(gene_module.FLAT_SIZES, top), size: value, f"ld{other}": 1}
+        problem = {**dict.fromkeys(gene_module.FAR_SIZES, top), size: value, f"ld{other}": 1}
         found = models.offset_limit(kernel, problem, problem_type, types)
         return found != f"BufferLoadOffsetLimitCheck {operand.upper()}"
 
@@ -271,7 +271,9 @@ class Synthesis:
     form = None  # the form a variant label names; a base label has none
     types = None  # models.Types of the problem type, once the oracle has resolved it
     attach = ()  # the patterns the job attaches to the library after selection (always_on)
-    _far = None  # far_sizes of this library, once it has a buffer-load kernel
+    # What the size predicates of the flat-load kernels are taken from, once the library has a
+    # buffer-load kernel: {"kernel": load_floor, "above": far_sizes of it}.
+    _far = None
 
     def __init__(
         self,
@@ -504,8 +506,8 @@ class Synthesis:
                 self.space.inactive[key] = "pinned"
         # Flat loads are for the sizes that lead an operand of this layout.
         leads = set(leading_sizes(self.logic_type).values())
-        self.space.domains["flat"] = tuple(
-            value for value in self.space.domains["flat"] if not value or value in leads
+        self.space.domains["far"] = tuple(
+            value for value in self.space.domains["far"] if not value or value in leads
         )
         seeds = self.space.seeds()
         spread = seeds[:: max(1, len(seeds) // (6 * references))]
@@ -519,16 +521,16 @@ class Synthesis:
         """Withdraw flat loads where they would cost the library a pattern it attaches.
 
         ``always_on.attach`` drops a pattern from the whole library when TensileLite refuses
-        it for one selected kernel, and a flat-load kernel takes no bias. So ``pairs`` legal
-        ``references`` are attached as a library of their own, then with their flat-load
-        forms: a pattern only the first keeps is the one flat loads would cost.
+        it for one selected kernel, and TensileLite refuses a bias beside flat loads. So
+        ``pairs`` legal ``references`` are attached as a library of their own, then with their
+        flat-load forms: a pattern only the first keeps is the one flat loads would cost.
         """
-        space, item = self.space, self.space.genes["flat"]
-        taken = [value for value in space.domains["flat"] if value != item.default]
+        space, item = self.space, self.space.genes["far"]
+        taken = [value for value in space.domains["far"] if value != item.default]
         if not self.attach or not taken:
             return
         value, plain, flat = taken[0], [], []  # every size asks the generator the same
-        companions = space.companions.get(("flat", value), ())
+        companions = space.companions.get(("far", value), ())
         for genome in references:
             usual, other = self._derive([genome, space.beside(genome, item, value, companions)])
             if usual.legal and other.legal and space.read(item, other.state, value) == value:
@@ -537,7 +539,7 @@ class Synthesis:
             if len(plain) == pairs:
                 break
         if not flat:
-            space.withdraw("flat", f"no reference kernel to attach {', '.join(self.attach)} to")
+            space.withdraw("far", f"no reference kernel to attach {', '.join(self.attach)} to")
             return
         _, derived, both = always_on_module.attach(
             self.arch, self.oracle, plain + flat, self.attach
@@ -546,11 +548,14 @@ class Synthesis:
             _, _, alone = always_on_module.attach(self.arch, self.oracle, plain, self.attach)
             lost = [name for name in alone["attached"] if name not in both["attached"]]
             if lost:
-                space.withdraw("flat", f"published with {lost[0]}: {both['refused'][lost[0]]}")
+                why = both["refused"][lost[0]]
+                for kernel in flat:  # the refusal names the kernel, which has no name yet
+                    why = why.replace(f"{kernel.state.get('SolutionNameMin')}: ", "", 1)
+                space.withdraw("far", f"published with {lost[0]}: {why}")
                 return
         if any(space.read(item, c.state, value) != value for c in (derived or ())[len(plain) :]):
             space.withdraw(
-                "flat",
+                "far",
                 f"published with {', '.join(both['attached'])}: the generator derives the "
                 "kernel without the value",
             )
@@ -630,10 +635,21 @@ class Synthesis:
         return [swap[row] for row in rows], [swap.get(row, row) for row in frontier]
 
     def feature_seeds(self):
-        """Each feature value the target takes, on legal kernels found so far."""
+        """Each feature value the target takes, on legal kernels found so far. Flat loads also
+        on the smallest buffer-load kernel and its narrowest-read form: a flat-load kernel of
+        each size then stores whatever the library's smallest tile stores."""
         if self.space is None:
             return []
-        return self.space.feature_seeds([c.genome_compact for c in self.kernels])
+        seeds = self.space.feature_seeds([c.genome_compact for c in self.kernels])
+        item = self.space.genes["far"]
+        sizes = self.space.feature_values(item)
+        for parent in self.floor_parents() if sizes else ():
+            for size in sizes:
+                companions = self.space.companions.get(("far", size), ())
+                seed = self.space.beside(parent, item, size, companions)
+                if seed not in seeds:
+                    seeds.append(seed)
+        return seeds
 
     def _assembles(self, certificate):
         """``oracle.assembles`` of a certificate. One a helper derived carries no Solution: it
@@ -864,13 +880,36 @@ class Synthesis:
         return max(floors, key=reach)
 
     def far_gates(self):
-        """``far_sizes`` of this library: the size predicates of its flat-load kernels."""
+        """``far_sizes`` of this library: the size predicates of its flat-load kernels. Taken
+        once, so that every flat-load kernel of the library carries the same ones."""
         if self._far is None:
             floor = self.load_floor()
             if floor is None:
                 return {}
-            self._far = far_sizes(floor, self.logic_type, self.types)
-        return self._far
+            self._far = {
+                "kernel": floor,
+                "above": far_sizes(floor, self.logic_type, self.types),
+            }
+        return self._far["above"]
+
+    def floor_parents(self):
+        """The genomes of the buffer-load kernels with the tile and depth the size predicates
+        are taken from, and their forms with the narrowest global read."""
+        if not self.far_gates():
+            return []
+        floor = self._far["kernel"]
+        found = [
+            c.genome_compact
+            for c in self.kernels
+            if c.state.get("BufferLoad") is True
+            and all(c.state[name] == floor[name] for name in TILE_EXTENTS)
+        ]
+        width = min(value for value in self.space.domains["grvw"] if value > 0)
+        for genome in list(found):
+            narrow = dict(genome, grvw=width)
+            if narrow not in found:
+                found.append(narrow)
+        return found
 
     def confined(self, genomes, params):
         """``(genomes, params)`` with the size predicate of each flat-load request set.
@@ -880,11 +919,11 @@ class Synthesis:
         a vector kernel's own gate). A request whose predicates no size passes is not derived;
         it is counted as refused.
         """
-        if not any(genome.get("flat") for genome in genomes):
+        if not any(genome.get("far") for genome in genomes):
             return genomes, params
         gates, kept = self.far_gates(), []
         for genome, item in zip(genomes, params):
-            size, why = genome.get("flat"), None
+            size, why = genome.get("far"), None
             if size and size not in gates:
                 why = f"flat loads: no buffer-load offset to be past on {size}"
             elif size:
@@ -2056,6 +2095,8 @@ def _synthesize(
             "selected": synth.space.usage(written),
         }
         record["genes"]["blind"] = synth.blind()
+        if synth._far:  # the kernel the flat-load predicates are taken from, and the limits
+            record["genes"]["genes"]["far"]["predicate"] = synth._far
     record["origami_calls"] = synth.scorer.calls
     record["selection_undecided"] = dict(synth.scorer.undecided)
     record["generator_derivations"] = synth.oracle.derived

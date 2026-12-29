@@ -119,7 +119,7 @@ def test_flat_requests_carry_the_predicate_of_their_size():
     from kintsugi.advisor.zeroshot.synth import Synthesis
 
     fake = SimpleNamespace(far_gates=lambda: {"m": 1000, "k": 2000}, refused=0, refusals={})
-    usual = [{"flat": 0}, {"du": 16}]
+    usual = [{"far": 0}, {"du": 16}]
     params = [{"DepthU": 32}, {"DepthU": 16}]
     # a batch without flat loads is passed on as it is
     assert Synthesis.confined(fake, usual, params) == (usual, params)
@@ -127,16 +127,16 @@ def test_flat_requests_carry_the_predicate_of_their_size():
     narrow = {"AssertAnySizeLessThan": {0: 4}}
     gate = {"AssertSizeGreaterThan": {0: 255, 1: 255}}
     genomes = [
-        {"flat": 0},
-        {"flat": "m"},
-        {"flat": "k"},
-        {"flat": "m", "gate": 1},  # a vector kernel's own gate is kept beside it
-        {"flat": "k", "gate": 1},
-        {"flat": "m", "gate": 4},
-        {"flat": "k", "grvw": 1},  # a narrow read on another size
-        {"flat": "m", "grvw": 1},  # M below 4 and above 1000: no such request
-        {"flat": "m", "grvw": 2},  # M or N below 4: N can be
-        {"flat": "n"},  # no operand of this layout is led by N
+        {"far": 0},
+        {"far": "m"},
+        {"far": "k"},
+        {"far": "m", "gate": 1},  # a vector kernel's own gate is kept beside it
+        {"far": "k", "gate": 1},
+        {"far": "m", "gate": 4},
+        {"far": "k", "grvw": 1},  # a narrow read on another size
+        {"far": "m", "grvw": 1},  # M below 4 and above 1000: no such request
+        {"far": "m", "grvw": 2},  # M or N below 4: N can be
+        {"far": "n"},  # no operand of this layout is led by N
     ]
     params = [
         {},
@@ -202,6 +202,7 @@ def test_the_limits_are_those_of_one_buffer_load_kernel_of_the_library():
             "k": LIMIT // 4 // 16 - 1,
         }
     )
+    assert mixed._far == {"kernel": floor, "above": limits}
     # taken once: a kernel found later does not move the predicates of the earlier ones
     mixed.kernels.append(kernel(4, 16, 16))
     assert Synthesis.far_gates(mixed) == limits
@@ -220,8 +221,8 @@ def test_buffer_loads_are_a_gene_of_both_families_and_buffer_stores_stay_pinned(
     from kintsugi.advisor.zeroshot.synth import mac_params, mi_params, seed_genomes
 
     roles = genes.classify()
-    assert roles["BufferLoad"] == {"role": "gene", "genes": ["flat"], "modes": ["mac", "mi"]}
-    assert roles["AssertSizeGreaterThan"]["genes"] == ["flat", "gate"]
+    assert roles["BufferLoad"] == {"role": "gene", "genes": ["far"], "modes": ["mac", "mi"]}
+    assert roles["AssertSizeGreaterThan"]["genes"] == ["far", "gate"]
     assert "BufferLoad" not in genes.MODEL_PINNED
     assert not any("BufferLoad" in names for names in genes._PINNED_FAMILIES.values())
     store = roles["BufferStore"]
@@ -233,21 +234,21 @@ def test_buffer_loads_are_a_gene_of_both_families_and_buffer_stores_stay_pinned(
     for mode in genes.MODES:
         build = mac_params if mode == "mac" else lambda genome: mi_params(genome, [16, 16, 16, 1])
         space, seed = genes.Space(mode), seed_genomes(mode)[0]
-        item = space.genes["flat"]
-        assert space.domains["flat"] == (0, "m", "n", "k") and item.default == 0
+        item = space.genes["far"]
+        assert space.domains["far"] == (0, "m", "n", "k") and item.default == 0
         assert item.feature and item.confined and item.beside == (("pgr", 1),)
         assert item.parameters == ("BufferLoad", "AssertSizeGreaterThan")
         assert space.moves(item, seed) == ["m", "n", "k"]
-        assert space.moves(item, dict(seed, flat="n")) == [0, "m", "k"]
+        assert space.moves(item, dict(seed, far="n")) == [0, "m", "k"]
         # a seed asks for nothing about its loads: the generator's default
         usual = build(seed)
-        assert "BufferLoad" not in usual and build(dict(seed, flat=0)) == usual
-        for size in genes.FLAT_SIZES:
-            assert build(dict(seed, flat=size)) == dict(usual, BufferLoad=False)
+        assert "BufferLoad" not in usual and build(dict(seed, far=0)) == usual
+        for size in genes.FAR_SIZES:
+            assert build(dict(seed, far=size)) == dict(usual, BufferLoad=False)
         # the derived field shows flat loads, not the size they are for
         assert space.read(item, {"BufferLoad": True}, "m") == 0 == space.read(item, {}, "k")
         assert space.read(item, {"BufferLoad": False}, "k") == "k"
-        assert space.departures(seed) == space.departures(dict(seed, flat="m")) - 1
+        assert space.departures(seed) == space.departures(dict(seed, far="m")) - 1
 
 
 def _generator(bias, log=None):
@@ -260,7 +261,7 @@ def _generator(bias, log=None):
         for genome in genomes:
             if log is not None:
                 log.append(dict(genome))
-            flat, why = bool(genome.get("flat")), None
+            flat, why = bool(genome.get("far")), None
             if flat and genome["pgr"] >= 2:
                 why = AHEAD
             elif flat and bias:
@@ -292,7 +293,7 @@ def _probed(genes, mode, bias, without=False, log=None):
     """A probed space of ``mode``; ``without``: as it was before buffer loads were a gene."""
     space = genes.Space(mode, shapes=[[16, 16, 16, 1]] if mode == "mi" else ())
     if without:
-        del space.genes["flat"], space.domains["flat"]
+        del space.genes["far"], space.domains["far"]
     seeds = space.seeds()
     references = seeds[:: len(seeds) // 8][:8]
     space.probe(
@@ -307,22 +308,22 @@ def test_a_target_takes_flat_loads_beside_a_short_read_ahead_and_seeds_them():
 
     mi = _probed(genes, "mi", bias=False)
     # matrix-instruction seeds read two ahead: refused alone, taken beside a read-ahead of 1
-    for size in genes.FLAT_SIZES:
-        entry = mi.census["flat"][size]
+    for size in genes.FAR_SIZES:
+        entry = mi.census["far"][size]
         assert entry == dict(tried=8, carried=8, status="legal", beside={"pgr": 1}, alone=AHEAD)
-        assert mi.companions[("flat", size)] == (("pgr", 1),)
-    assert mi.domains["flat"] == (0, "m", "n", "k") and "flat" in mi.active()
+        assert mi.companions[("far", size)] == (("pgr", 1),)
+    assert mi.domains["far"] == (0, "m", "n", "k") and "far" in mi.active()
     parents = mi.seeds()
-    seeded = [genome for genome in mi.feature_seeds(parents) if genome.get("flat")]
-    assert {genome["flat"] for genome in seeded} == set(genes.FLAT_SIZES)
+    seeded = [genome for genome in mi.feature_seeds(parents) if genome.get("far")]
+    assert {genome["far"] for genome in seeded} == set(genes.FAR_SIZES)
     assert {genome["pgr"] for genome in seeded} == {1}
     tile = lambda g: (g["wt0"], g["wt1"], g["wg0"], g["wg1"], g["du"])  # noqa: E731
     spread = parents[:: len(parents) // genes.FEATURE_SEEDS][: genes.FEATURE_SEEDS]
-    for size in genes.FLAT_SIZES:
-        found = [genome for genome in seeded if genome["flat"] == size]
+    for size in genes.FAR_SIZES:
+        found = [genome for genome in seeded if genome["far"] == size]
         assert len(found) == len({repr(sorted(genome.items())) for genome in found}) <= 64
         # the parents every feature is seeded on, spread over the seeds
-        assert [dict(parent, flat=size, pgr=1) for parent in spread] == found[: len(spread)]
+        assert [dict(parent, far=size, pgr=1) for parent in spread] == found[: len(spread)]
         # and 32 with the narrowest read, spread over the narrow-read seeds: a size past an
         # offset can have a leading size below a wide read
         narrowest = found[len(spread) :]
@@ -337,28 +338,28 @@ def test_a_target_takes_flat_loads_beside_a_short_read_ahead_and_seeds_them():
             assert len(counts) == values, (part, counts)
             assert max(counts.values()) <= 2 * min(counts.values()) + 2, (part, counts)
     # every seed of another feature is a buffer-load kernel
-    others = [genome for genome in mi.feature_seeds(parents) if not genome.get("flat")]
-    assert others and not any("flat" in genome for genome in others)
+    others = [genome for genome in mi.feature_seeds(parents) if not genome.get("far")]
+    assert others and not any("far" in genome for genome in others)
 
     mac = _probed(genes, "mac", bias=False)
     # vector seeds read one ahead: taken alone
-    for size in genes.FLAT_SIZES:
-        assert mac.census["flat"][size] == dict(tried=8, carried=8, status="legal")
-        assert ("flat", size) not in mac.companions
-    seeded = [genome for genome in mac.feature_seeds(mac.seeds()) if genome.get("flat")]
+    for size in genes.FAR_SIZES:
+        assert mac.census["far"][size] == dict(tried=8, carried=8, status="legal")
+        assert ("far", size) not in mac.companions
+    seeded = [genome for genome in mac.feature_seeds(mac.seeds()) if genome.get("far")]
     assert {genome["grvw"] for genome in seeded} == {1, 4}
     # a gene confined to sizes of its own is no companion: the swap this generator takes only
     # beside flat loads stays untaken
     for space in (mi, mac):
         assert space.census["swap"]["True"]["status"] == "refused" and "swap" in space.inactive
-        assert not any(k == "flat" for found in space.companions.values() for k, _ in found)
+        assert not any(k == "far" for found in space.companions.values() for k, _ in found)
     # usage counts the size a kernel was asked for where the generator derived flat loads
-    asked = [dict(parents[0], flat="m", pgr=1), dict(parents[0], flat="k", pgr=1), parents[0]]
+    asked = [dict(parents[0], far="m", pgr=1), dict(parents[0], far="k", pgr=1), parents[0]]
     certificates = _generator(False)(asked)
     for genome, certificate in zip(asked, certificates):
         certificate.genome_compact = genome
     certificates[1].state["BufferLoad"] = True  # as if the generator had turned them back on
-    assert mi.usage(certificates)["flat"] == {
+    assert mi.usage(certificates)["far"] == {
         "requested": {"0": 1, "k": 1, "m": 1},
         "derived": {"0": 2, "m": 1},
     }
@@ -373,33 +374,33 @@ def test_a_target_that_refuses_flat_loads_is_searched_as_before(mode):
     space = _probed(genes, mode, bias=True, log=asked)
     old = _probed(genes, mode, bias=True, without=True, log=before)
     # the census keeps the generator's words: beside the read-ahead it could take, and alone
-    for size in genes.FLAT_SIZES:
-        entry = space.census["flat"][size]
+    for size in genes.FAR_SIZES:
+        entry = space.census["far"][size]
         assert entry["status"] == "refused" and entry["reason"] == BIAS
         assert entry["beside"] == {"pgr": 1} and entry["alone"] == (AHEAD if mode == "mi" else BIAS)
-    assert space.domains["flat"] == (0,)
-    assert space.inactive["flat"] == "the target takes no other value"
-    record = space.record()["genes"]["flat"]
+    assert space.domains["far"] == (0,)
+    assert space.inactive["far"] == "the target takes no other value"
+    record = space.record()["genes"]["far"]
     assert record["searched"] is False and record["domain"] == [0] and record["probe"]
     # everything else is what a space without the gene has: the same requests in the same
     # order, the same census, domains, seeds, feature seeds and moves
-    assert [genome for genome in asked if not genome.get("flat")] == before
+    assert [genome for genome in asked if not genome.get("far")] == before
     assert len(asked) > len(before)
-    without = lambda table: {k: v for k, v in table.items() if k != "flat"}  # noqa: E731
+    without = lambda table: {k: v for k, v in table.items() if k != "far"}  # noqa: E731
     assert without(space.census) == old.census and without(space.domains) == old.domains
     assert without(space.inactive) == old.inactive and space.companions == old.companions
     assert space.seed_values == old.seed_values and space.fragile == old.fragile
-    assert space.active() == old.active() and "flat" not in space.active()
+    assert space.active() == old.active() and "far" not in space.active()
     seeds = space.seeds()
-    assert seeds == old.seeds() and not any("flat" in genome for genome in seeds)
+    assert seeds == old.seeds() and not any("far" in genome for genome in seeds)
     featured = space.feature_seeds(seeds)
     assert featured == old.feature_seeds(seeds) and featured
-    assert not any("flat" in genome for genome in featured)
+    assert not any("far" in genome for genome in featured)
     for seed in (3, 11):
         rng, old_rng = random.Random(seed), random.Random(seed)
         children = [space.mutate(rng.choice(seeds), rng) for _ in range(400)]
         assert children == [old.mutate(old_rng.choice(seeds), old_rng) for _ in range(400)]
-        assert not any(child.get("flat") for child in children)
+        assert not any(child.get("far") for child in children)
         assert [space.departures(child) for child in children] == [
             old.departures(child) for child in children
         ]
@@ -411,16 +412,66 @@ def test_a_withdrawn_gene_is_recorded_as_refused_and_no_longer_seeded():
 
     space = _probed(genes, "mi", bias=False)
     why = "published with UseBias: TensileLite: Cijk_x: " + BIAS
-    space.withdraw("flat", why)
-    assert space.domains["flat"] == (0,) and space.inactive["flat"] == why
-    assert not any(key == "flat" for key, _ in space.companions)
-    for size in genes.FLAT_SIZES:
-        entry = space.census["flat"][size]
+    space.withdraw("far", why)
+    assert space.domains["far"] == (0,) and space.inactive["far"] == why
+    assert not any(key == "far" for key, _ in space.companions)
+    for size in genes.FAR_SIZES:
+        entry = space.census["far"][size]
         assert entry["status"] == "refused" and entry["reason"] == why and entry["alone"] == AHEAD
-    assert not any(genome.get("flat") for genome in space.feature_seeds(space.seeds()))
-    assert "flat" not in space.active()
-    record = space.record()["genes"]["flat"]
+    assert not any(genome.get("far") for genome in space.feature_seeds(space.seeds()))
+    assert "far" not in space.active()
+    record = space.record()["genes"]["far"]
     assert record["searched"] is False and record["why_not"] == why
+
+
+@needs_generator
+def test_the_family_holds_the_smallest_kernel_and_its_narrow_form_for_each_size():
+    from kintsugi.advisor.zeroshot import genes
+    from kintsugi.advisor.zeroshot.synth import Synthesis
+
+    def certificate(genome):
+        state = dict(DepthU=genome["du"], BufferLoad=True)
+        state.update(MacroTile0=16 * genome["wt0"] * genome["wg0"])
+        state.update(MacroTile1=16 * genome["wt1"] * genome["wg1"])
+        state.update(GlobalReadVectorWidthA=genome["grvw"] or 4, GlobalReadVectorWidthB=4)
+        return SimpleNamespace(state=state, genome_compact=genome)
+
+    def search(bias):
+        space = _probed(genes, "mi", bias)
+        if not bias:
+            space.domains["far"] = (0, "m", "k")  # as open_space leaves it for NN
+        kernels = [certificate(genome) for genome in space.seeds()[::7]]
+        fake = SimpleNamespace(space=space, kernels=kernels, logic_type=_layout("NN"), _far=None)
+        fake.types = models.Types("S", "S", "S", "S")
+        fake.load_floor = lambda: Synthesis.load_floor(fake)
+        fake.far_gates = lambda: Synthesis.far_gates(fake)
+        fake.floor_parents = lambda: Synthesis.floor_parents(fake)
+        return fake, [kernel.genome_compact for kernel in kernels]
+
+    fake, parents = search(bias=False)
+    seeded = Synthesis.feature_seeds(fake)
+    floor = fake._far["kernel"]
+    assert (floor["DepthU"], floor["MacroTile0"], floor["MacroTile1"]) == (16, 16, 16)
+    # the kernel the size predicates are taken from, with its wide and its narrowest read,
+    # is a flat-load parent of each size: what the smallest tile stores, a flat-load kernel
+    # of either size stores
+    tile = lambda g: (g["wt0"], g["wt1"], g["wg0"], g["wg1"], g["du"])  # noqa: E731
+    smallest = [
+        genome for genome in seeded if genome.get("far") and tile(genome) == (1,) * 4 + (16,)
+    ]
+    assert sorted((g["far"], g["grvw"]) for g in smallest) == [
+        ("k", 0),
+        ("k", 1),
+        ("m", 0),
+        ("m", 1),
+    ]
+    assert all(genome["pgr"] == 1 for genome in seeded if genome.get("far"))
+    usual = fake.space.feature_seeds(parents)
+    assert seeded[: len(usual)] == usual and len(seeded) == len(usual) + 2
+    # a target that takes no flat loads is seeded as its space says, and asks for no floor
+    fake, parents = search(bias=True)
+    assert Synthesis.feature_seeds(fake) == fake.space.feature_seeds(parents)
+    assert fake._far is None
 
 
 # --- with the generator and the scorer -------------------------------------------------------------
@@ -460,7 +511,7 @@ def test_gfx950_fp64_kernels_take_flat_loads_for_the_sizes_past_their_offsets():
 
     search, record = _opened("gfx950", "f64->f64/f64", "NN")
     assert search.epilogue is False  # the kernel writer refuses the epilogue of fp64: no bias
-    entry = record["genes"]["flat"]
+    entry = record["genes"]["far"]
     assert entry["searched"] and entry["domain"] == [0, "m", "k"]  # M leads A and K leads B
     for size in ("m", "k"):
         probe = entry["probe"][size]
@@ -473,15 +524,15 @@ def test_gfx950_fp64_kernels_take_flat_loads_for_the_sizes_past_their_offsets():
     assert usual and all(kernel.state["BufferLoad"] is True for kernel in usual)
     # the flat-load family on them: each kernel is for one size, above the limit of the
     # smallest buffer-load kernel
-    rows = search.add([genome for genome in search.feature_seeds() if genome.get("flat")])
+    rows = search.add([genome for genome in search.feature_seeds() if genome.get("far")])
     flat = [search.kernels[row] for row in rows]
     limits, floor = search.far_gates(), search.load_floor()
     assert limits == synth.far_sizes(floor, search.logic_type, search.types)
     assert set(limits) == {"m", "k"}
     assert any(all(k.state[name] == floor[name] for name in synth.TILE_EXTENTS) for k in usual)
-    assert {kernel.genome_compact["flat"] for kernel in flat} == {"m", "k"}
+    assert {kernel.genome_compact["far"] for kernel in flat} == {"m", "k"}
     for kernel in flat:
-        state, size = kernel.state, kernel.genome_compact["flat"]
+        state, size = kernel.state, kernel.genome_compact["far"]
         assert state["BufferLoad"] is False and state["BufferStore"] is True
         assert state["PrefetchGlobalRead"] == 1 and not state["DirectToLds"]
         assert models._sizes(state["AssertSizeGreaterThan"]) == {
@@ -489,7 +540,7 @@ def test_gfx950_fp64_kernels_take_flat_loads_for_the_sizes_past_their_offsets():
         }
     # a narrow read below the limit of its own size serves nothing: not derived
     narrow = [kernel for kernel in flat if kernel.genome_compact["grvw"]]
-    assert narrow and {kernel.genome_compact["flat"] for kernel in narrow} == {"k"}
+    assert narrow and {kernel.genome_compact["far"] for kernel in narrow} == {"k"}
     dead = f"flat loads: no m is above {limits['m']} and below a narrow read"
     assert search.refusals[dead] >= 1
 
@@ -500,7 +551,7 @@ def test_gfx950_fp64_kernels_take_flat_loads_for_the_sizes_past_their_offsets():
             for k in kernels
         ]
 
-    of = lambda size: [k for k in flat if k.genome_compact["flat"] == size]  # noqa: E731
+    of = lambda size: [k for k in flat if k.genome_compact["far"] == size]  # noqa: E731
     # one past A's limit: no buffer-load kernel addresses A, a flat-load kernel for M serves
     assert all(why is not None for why in refusals(usual, m=limits["m"] + 1))
     assert "BufferLoadOffsetLimitCheck A" in refusals(usual, m=limits["m"] + 1)
@@ -508,21 +559,28 @@ def test_gfx950_fp64_kernels_take_flat_loads_for_the_sizes_past_their_offsets():
     # at the limit the buffer-load kernels serve, and no flat-load kernel is admitted
     assert None in refusals(usual, m=limits["m"])
     assert set(refusals(of("m"), m=limits["m"])) == {f"AssertSizeGreaterThan 0>{limits['m']}"}
-    # past B's limit with M of 1: a kernel that is both flat and narrow
-    assert all(why is not None for why in refusals(usual, m=1, k=limits["k"] + 1))
-    assert None in refusals(narrow, m=1, k=limits["k"] + 1)
-    assert set(refusals(of("k"), m=1, k=limits["k"])) <= {
+    # past B's limit with M of 1 and N of a whole tile: a kernel that is both flat and narrow
+    far_b = dict(m=1, n=floor["MacroTile1"], k=limits["k"] + 1)
+    assert all(why is not None for why in refusals(usual, **far_b))
+    assert "BufferLoadOffsetLimitCheck B" in refusals(usual, **far_b)
+    assert None in refusals(narrow, **far_b)
+    assert set(refusals(of("k"), **dict(far_b, k=limits["k"]))) <= {
         f"AssertSizeGreaterThan 3>{limits['k']}",
         "AssertAnySizeLessThan",
     }
+    # the predicate is one size and the runtime's a product: with N below the tile a
+    # buffer-load kernel still addresses B there, and both kinds are admitted
+    assert None in refusals(usual, **dict(far_b, n=6)) and None in refusals(
+        narrow, **dict(far_b, n=6)
+    )
     # Origami scores a flat-load kernel where it is admitted
     far = [
         {"m": limits["m"] + 1, "n": 6, "k": 64, "batch": 1, "stratum": "probe"},
-        {"m": 1, "n": 6, "k": limits["k"] + 1, "batch": 1, "stratum": "probe"},
+        dict(far_b, batch=1, stratum="probe"),
     ]
     _latency, admitted, utility = search._utility(flat, search._annotate(far))
     assert admitted.any(axis=0).all() and (utility[admitted] > 0).all()
-    assert not admitted[[k.genome_compact["flat"] == "k" for k in flat], 0].any()
+    assert not admitted[[k.genome_compact["far"] == "k" for k in flat], 0].any()
     # buffer stores stay: the generator refuses a kernel without them, in these words
     report = search.audit_pins(names={"BufferStore"})
     assert report["BufferStore"]["False"]["verdict"] == "refused"
@@ -555,10 +613,9 @@ def test_a_library_published_with_a_bias_keeps_it_and_holds_no_flat_load_kernel(
     assert header["UseBias"] == 1 and len(solutions) == record["kernel_count"] > 0
     # the search's own problem type takes flat loads; the published one refuses them, and
     # the census says so in TensileLite's words
-    entry = record["genes"]["genes"]["flat"]
+    entry = record["genes"]["genes"]["far"]
     assert entry["searched"] is False and entry["domain"] == [0]
-    assert entry["why_not"].startswith("published with UseBias: TensileLite: ")
-    assert "BufferLoad=0 does not support UseBias" in entry["why_not"]
+    assert entry["why_not"] == "published with UseBias: TensileLite: " + BIAS
     assert set(entry["probe"]) == {"m", "k"}
     for probe in entry["probe"].values():
         assert probe["status"] == "refused" and probe["reason"] == entry["why_not"]
@@ -566,6 +623,6 @@ def test_a_library_published_with_a_bias_keeps_it_and_holds_no_flat_load_kernel(
     # so no kernel of the search, and none of the library, has flat loads
     usage = record["genes"]["usage"]
     for part in ("legal", "selected"):
-        assert set(usage[part]["flat"]["requested"]) == set(usage[part]["flat"]["derived"]) == {"0"}
-    assert not any(kernel["genome"].get("flat") for kernel in record["kernels"])
+        assert set(usage[part]["far"]["requested"]) == set(usage[part]["far"]["derived"]) == {"0"}
+    assert not any(kernel["genome"].get("far") for kernel in record["kernels"])
     assert all(solution.get("BufferLoad", True) is True for solution in solutions)

@@ -102,7 +102,7 @@ SELECT = {
     "stored shape of A or B",
 }
 # The sizes that can lead the stored shape of an operand, and so its buffer-load offset.
-FLAT_SIZES = ("m", "n", "k")
+FAR_SIZES = ("m", "n", "k")
 # How mutation moves a gene. ``tile``, ``group`` and ``scale`` are the catalog's own probe
 # policies (wave_tile, wave_group, scale of structural_parameters.json).
 STEPS = ("any", "adjacent", "scale", "tile", "group")
@@ -257,7 +257,7 @@ GENES = (
         "wherever the generator keeps it",
     ),
     Gene(
-        "flat",
+        "far",
         MODES,
         ("BufferLoad", "AssertSizeGreaterThan"),
         "sizes",
@@ -857,7 +857,7 @@ def feature_params(genome, mode):
         value = genome.get(key, item.default)
         if value != item.default:
             params[item.parameters[0]] = value
-    if genome.get("flat"):  # the size it is for is a predicate, set by Synthesis.add
+    if genome.get("far"):  # the size it is for is a predicate, set by Synthesis.add
         params["BufferLoad"] = False
     return params
 
@@ -945,7 +945,7 @@ class Space:
         if item.select == "tiles":
             return GATES
         if item.select == "sizes":
-            return (item.default, *FLAT_SIZES)
+            return (item.default, *FAR_SIZES)
         if item.select in ("positive", "waves", "threads"):
             return None
         values = registry(item.parameters[0], self.arch)

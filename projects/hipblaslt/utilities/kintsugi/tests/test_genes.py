@@ -116,16 +116,16 @@ def test_pinned_values_and_gene_domains_are_registry_values(genes):
             if domain is None or item.select in ("shapes", "tiles"):
                 continue
             known = genes.registry(item.parameters[0])
-            if item.select == "sizes":
-                # 0 is the registry's default; each size stands for its one other value
-                assert domain == (0, *genes.FLAT_SIZES), (mode, key)
-                assert sorted(known) == [False, True], (mode, key)
-                assert genes.default_of(item.parameters[0]) is True, (mode, key)
-                continue
             if item.select == "sides":
                 known = {pair[0] for pair in known}
             elif item.select == "third":
                 known = {group[2] for group in known}
+            elif item.select == "sizes":
+                # 0 keeps the registry's default and each size stands for its one other value
+                assert domain == (0, *genes.FAR_SIZES), (mode, key)
+                usual = genes.default_of(item.parameters[0])
+                (other,) = (value for value in known if value != usual)
+                domain = tuple(other if value else usual for value in domain)
             assert set(domain) - {0} <= set(known), (mode, key)
             # nothing but the automatic values is left out
             left = [v for v in set(known) - set(domain) if not (type(v) is int and v < 0)]
@@ -476,7 +476,7 @@ def test_no_pinned_model_input_has_a_value_the_model_ranks_higher(genes):
     assert report["TDMInst"]["1"]["verdict"] == "refused"
     assert "GlobalSplitU requires BufferStore" in report["BufferStore"]["False"]["reason"]
     # buffer loads are a gene: what their pin rested on is the gene's census on this target
-    flat = record["genes"]["flat"]
+    flat = record["genes"]["far"]
     assert "BufferLoad" not in report and roles["BufferLoad"]["role"] == "gene"
     assert flat["searched"] is False and flat["domain"] == [0]
     assert set(flat["probe"]) == {"m", "k"}  # NN: M leads A and K leads B
@@ -494,7 +494,7 @@ def test_the_vector_roofline_prefers_only_the_pins_that_say_so(genes):
     assert better <= set(genes.ROOFLINE_ONLY), better
     # buffer loads are a gene, and a vector kernel with a bias takes no flat loads: the
     # roofline is given none to rank, and the generator keeps the buffer stores
-    flat = record["genes"]["flat"]
+    flat = record["genes"]["far"]
     assert flat["searched"] is False and flat["domain"] == [0]
     assert all("UseBias" in entry["reason"] for entry in flat["probe"].values())
     assert report["BufferStore"]["False"]["verdict"] == "refused"
