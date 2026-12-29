@@ -27,6 +27,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 PATIENCE = 20.0  # seconds a reader has before it counts as waiting for the pipe's writer
+NO_WAIT = getattr(os, "O_NONBLOCK", 0)  # kept: one test takes the flag from the platform
 
 
 @pytest.fixture(autouse=True)
@@ -56,7 +57,7 @@ def unaided(read, pipe):
     while thread.is_alive() and time.monotonic() < deadline:
         try:
             if stat.S_ISFIFO(os.lstat(pipe).st_mode):
-                os.close(os.open(pipe, os.O_WRONLY | os.O_NONBLOCK))
+                os.close(os.open(pipe, os.O_WRONLY | NO_WAIT))
         except OSError:
             pass  # no reader has opened the pipe yet
         thread.join(0.05)
@@ -137,10 +138,13 @@ def test_an_entry_is_read_as_text_from_a_regular_file_with_one_open(tmp_path, mo
     made = opens(monkeypatch)
     assert coverage._entry_text(entry) == coverage._entry_text(link) == '{"rows": []}\n'
     assert [path for path, _ in made] == [entry, link]
-    # An absent entry is still asked for by one open, which is what says that it is absent.
+    # An entry that is not there is still asked for by one open, which is what says so.
+    absent, below = tmp_path / "absent.json", entry / "below.json"
     with pytest.raises(FileNotFoundError):
-        coverage._entry_text(tmp_path / "absent.json")
-    assert [path for path, _ in made] == [entry, link, tmp_path / "absent.json"]
+        coverage._entry_text(absent)
+    with pytest.raises(NotADirectoryError):
+        coverage._entry_text(below)
+    assert [path for path, _ in made] == [entry, link, absent, below]
 
 
 @pytest.mark.parametrize("what", ["pipe", "directory", "device"])
@@ -173,6 +177,39 @@ def test_an_open_that_would_have_to_wait_for_a_regular_file_waits_for_it(tmp_pat
     wait. The entry is then opened as a plain read opens it, and is a hit as before."""
     entry = tmp_path / "entry.json"
     entry.write_text('{"rows": []}\n')
-    made = opens(monkeypatch, refuse=lambda flags: flags & os.O_NONBLOCK)
+    made = opens(monkeypatch, refuse=lambda flags: flags & NO_WAIT)
     assert coverage._entry_text(entry) == '{"rows": []}\n'
-    assert [bool(flags & os.O_NONBLOCK) for _, flags in made] == [True, False]
+    assert [bool(flags & NO_WAIT) for _, flags in made] == [True, False]
+
+
+def test_a_path_that_cannot_be_examined_is_a_miss_and_is_not_opened(tmp_path, monkeypatch):
+    """What is at the path is then unknown, and it could be something whose open waits."""
+    entry = tmp_path / "entry.json"
+    entry.write_text('{"rows": []}\n')
+
+    def unreadable(path, **options):
+        raise OSError(errno.EIO, "the path cannot be examined")
+
+    made = opens(monkeypatch)
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "stat", unreadable)
+        with pytest.raises(OSError) as refused:
+            coverage._entry_text(entry)
+        assert refused.value.errno == errno.EIO and made == []
+        assert coverage._cache_load(entry, "matrix", {}) is None and made == []
+
+
+def test_without_an_open_that_does_not_wait_a_regular_file_is_read_as_before(tmp_path, monkeypatch):
+    """A platform without the flag has no ``os.set_blocking`` for a file either: the entry is
+    read as it was before, and what is not a regular file is still not opened."""
+    entry, pipe = tmp_path / "entry.json", tmp_path / "pipe.json"
+    entry.write_text('{"rows": []}\n')
+    os.mkfifo(pipe)
+    monkeypatch.delattr(os, "O_NONBLOCK")
+    monkeypatch.delattr(os, "set_blocking")
+    made = opens(monkeypatch)
+    assert coverage._entry_text(entry) == '{"rows": []}\n' and made == []  # a plain read
+    alone, text = unaided(lambda: coverage._entry_text(pipe), pipe)
+    assert alone and text is None
+    with pytest.raises(FileNotFoundError):
+        coverage._entry_text(tmp_path / "absent.json")
