@@ -882,6 +882,25 @@ BROKEN = {
 # The evaluation reads a record's sizes for its domain: without them it has none to judge
 # a row by, and says nothing of the floor.
 NO_DOMAIN = ("sizes: null", "sizes: a list")
+# With sizes that hold no floor, the domain it reads leaves nothing out for want of a kernel:
+# what is left of the floor there is the least size of its box.
+NO_SAMPLED_FLOOR = ("no sampled floor", "sampled floor: null")
+# What the floor of ``_complete`` (N of 2 or more) says of a row with N = 1.
+RULE = "no kernel: LeadingFree1SizesGreaterOrEqual 2"
+
+
+def _disclosed(record, directory):
+    """``(outside_domain, gaps)`` of the evaluation's disclosure of two rows of the type of
+    ``record``, which ``_readings`` has written to ``directory``: (64, 1, 64, 1), which the
+    floor of ``_complete`` leaves out, and (64, 64, 64, 1), inside. The recorded domains
+    themselves apart."""
+    pair = (record["type"], record["layout"])
+    dataset = directory / "rows.tsv"
+    dataset.write_text(f"type\tm\tn\tk\tbatch\n{pair[0]}\t64\t1\t64\t1\n{pair[0]}\t64\t64\t64\t1\n")
+    entry = {"bytes": dataset.stat().st_size, "path": str(dataset)}
+    found = evaluation._disclosure(entry, directory, {pair: {}}, [])
+    outside = {name: value for name, value in found["outside_domain"].items() if name != "domains"}
+    return outside, found["gaps"]
 
 
 def test_a_floor_is_verified_only_while_every_condition_of_its_proof_holds(monkeypatch, tmp_path):
@@ -889,7 +908,8 @@ def test_a_floor_is_verified_only_while_every_condition_of_its_proof_holds(monke
     for verified, each single change that breaks a condition of it (a key deleted, a value
     of another type, an empty one, a copy that differs) leaves the floor unverified, with
     the reason, in the row, in the lists the gate takes, in the challenge and in what the
-    evaluation's disclosure reads."""
+    evaluation's disclosure reads. The disclosure itself is asked too, of a row the floor
+    leaves out: it is a fact of the floor for the complete record alone."""
     record, found = _complete(monkeypatch, tmp_path)
     pair = (record["type"], record["layout"])
     listed = {"type": pair[0], "layout": pair[1], "sizes": found["no_kernel"]}
@@ -903,6 +923,13 @@ def test_a_floor_is_verified_only_while_every_condition_of_its_proof_holds(monke
     }
     assert _readings(record, tmp_path) == verified
     assert driver._summary(record)["floor_verified"] is True
+    # The disclosure itself: the row the floor leaves out has no kernel, for a fact.
+    known = {"rows": 0, "libraries": []}
+    assert _disclosed(record, tmp_path) == (
+        {"rows": 1, "reasons": {RULE: 1}, "domain_unknown": known},
+        [],
+    )
+    library = f"{pair[0]} {pair[1]}"
     certificate = record["certificate"]
     assert certificate["passes"] is True and certificate["reasons"] == []
     assert certificate["floor_breaches"] == [] and certificate["floor_published"] is None
@@ -924,6 +951,27 @@ def test_a_floor_is_verified_only_while_every_condition_of_its_proof_holds(monke
         assert _readings(broken, tmp_path) == expected, name
         assert driver._summary(broken)["floor_verified"] is False, name
         assert reasons and all(why.startswith("size domain: ") for why in reasons), name
+        # The disclosure itself never states that row as a fact of a floor.
+        gaps = []
+        if name in NO_DOMAIN:
+            # No domain to judge a row by: both rows are of an unknown domain, and it says so.
+            unknown = {"rows": 2, "libraries": [library]}
+            disclosed = {"rows": 0, "reasons": {}, "domain_unknown": unknown}
+            gaps = [f"dataset: no sampling domain recorded for {library}"]
+        elif name in NO_SAMPLED_FLOOR:
+            # No floor in the domain it reads: the row is outside that domain's box.
+            least = f"n outside [2, {broken['sizes']['box']['n'][1]}]"
+            disclosed = {"rows": 1, "reasons": {least: 1}, "domain_unknown": known}
+        else:
+            floors = [{"type": pair[0], "layout": pair[1], "reasons": reasons}]
+            disclosed = {
+                "rows": 1,
+                "reasons": {f"unverified: {RULE}": 1},
+                "domain_unknown": known,
+                "unverified": {"rows": 1, "floors": floors},
+            }
+        assert not any(why.startswith(shapes.NO_KERNEL) for why in disclosed["reasons"]), name
+        assert _disclosed(broken, tmp_path) == (disclosed, gaps), name
     assert record == whole and _readings(record, tmp_path) == verified
     # What is no condition of the proof. A certificate that fails on something else says
     # nothing against its floor.

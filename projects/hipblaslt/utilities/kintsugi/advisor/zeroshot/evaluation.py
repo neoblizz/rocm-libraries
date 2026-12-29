@@ -734,6 +734,12 @@ DATASET_TYPES = ("a_type", "b_type", "d_type", "compute_type")  # the client's t
 HEADER_TYPES = ("DataTypeA", "DataTypeB", "DestDataType", "ComputeDataType")
 # The reason of a floor whose certificate was not read with its domain: it verifies nothing.
 UNREAD = "size domain: the certificate was not read with the domain"
+# The reason of a library whose record states no sampling domain, for the rows it may
+# serve that another library's floor leaves out: nothing says that it has no kernel for them.
+WITHOUT_DOMAIN = (
+    "size domain: no sampling domain is recorded for {} {}: a row it may serve is not known "
+    "to have no kernel"
+)
 
 
 def _rows(path):
@@ -818,7 +824,10 @@ def _disclosure(dataset, root, published, timing):
     A row whose library records no domain is counted under that and the library is named in
     ``gaps``. A row outside for want of a kernel, by a floor its library's certificate found
     not to hold, is counted under that reason marked ``unverified``, and ``unverified`` names
-    the libraries with their certificates' reasons: the row may have a kernel.
+    the libraries with their certificates' reasons: the row may have a kernel. So is a row
+    a floor leaves out that also matches a library whose record states no domain: it may
+    have a kernel there. ``unverified`` names that library, and the row is counted among
+    those of an unknown domain too.
     """
     from . import shapes
 
@@ -891,17 +900,22 @@ def _disclosure(dataset, root, published, timing):
         if served and not why and any(pair not in domains for pair in served):
             counts["unknown"] += 1
         if why:
-            # Outside each domain, but not known to be where one of them says so by a floor
-            # that did not hold: that reason is the row's, marked.
-            weak = [
+            # Outside each domain that was read. Where one of them says so by its floor, the
+            # row is known to have no kernel only if that floor is verified and every
+            # library the row matches was read: else that reason is the row's, marked.
+            floors = [
                 (pair, text)
                 for pair, text in zip(scope, found)
-                if pair in failed and text.startswith(shapes.NO_KERNEL)
+                if text.startswith(shapes.NO_KERNEL)
             ]
-            if weak:
-                why = shapes.UNVERIFIED + weak[0][1]
+            weak = [(pair, text) for pair, text in floors if pair in failed]
+            unread = [pair for pair in served if pair not in domains] if floors else []
+            if weak or unread:
+                why = shapes.UNVERIFIED + (weak or floors)[0][1]
                 unverified += 1
                 doubted.update({pair: failed[pair] for pair, _ in weak})
+                doubted.update({pair: [WITHOUT_DOMAIN.format(*pair)] for pair in unread})
+            counts["unknown"] += bool(unread)
             counts["domain"] += 1
             outside_domain[why] = outside_domain.get(why, 0) + 1
         counts["both"] += bool(reason and why)

@@ -275,18 +275,21 @@ ROWS = (
 )
 
 
-def _disclosed(directory, failed, edit=None):
-    """The disclosure of ``ROWS`` over three frozen libraries: NT and TN with a floor, NN
+def _disclosed(directory, failed, edit=None, rows=ROWS, floored=None):
+    """The disclosure of ``rows`` over three frozen libraries: NT and TN with a floor, NN
     without; ``failed``: the reasons of NT's certificate; ``edit(layout, record)`` changes a
-    record before it is written."""
+    record before it is written. ``floored`` names other layouts instead, each with that
+    floor and a certificate that proves it."""
     half = models.Types("H", "H", "H", "S")
     plain = shapes.domain("test", half, profile=fakes.DEVICE)
-    floored = shapes.floored(plain, _floor(types=half, asked_type=dict(ASKED)))
+    with_floor = shapes.floored(plain, _floor(types=half, asked_type=dict(ASKED)))
     certificates = {
         "NN": {"passes": True, "reasons": [], "floor_breaches": [], "domain": plain},
-        "NT": {"passes": not failed, "reasons": failed, "floor_breaches": [], "domain": floored},
-        "TN": {"passes": True, "reasons": [], "floor_breaches": [], "domain": floored},
+        "NT": {"passes": not failed, "reasons": failed, "floor_breaches": [], "domain": with_floor},
+        "TN": {"passes": True, "reasons": [], "floor_breaches": [], "domain": with_floor},
     }
+    if floored:
+        certificates = {layout: dict(certificates["TN"]) for layout in floored}
     for certificate in certificates.values():
         certificate["floor_published"] = None  # both checks of the floor are on record
     library = directory / driver.slug(LABEL)
@@ -298,7 +301,7 @@ def _disclosed(directory, failed, edit=None):
             edit(layout, record)
         (library / f"record_{layout}.json").write_text(json.dumps(record))
     dataset = directory / "rows.tsv"
-    dataset.write_text(ROWS)
+    dataset.write_text(rows)
     published = {(LABEL, layout): {} for layout in certificates}
     entry = {"bytes": dataset.stat().st_size, "path": str(dataset)}
     return evaluation._disclosure(entry, directory, published, [])["outside_domain"]
@@ -954,3 +957,62 @@ def test_a_challenge_draws_nothing_for_a_certificate_without_its_domain(tmp_path
             monkeypatch,
             edit=lambda layout, record: _undomained(layout, record, where="TT"),
         )
+
+
+# --- a floor's exclusion beside a library that was not read ------------------------------------
+
+# Rows that name a type and no layout: each matches every library of the type.
+BY_TYPE = (
+    "type\tm\tn\tk\tbatch\n"
+    "f8->b8/f32\t64\t1\t64\t1\n"  # N below the least size of the floors: no kernel
+    "f8->b8/f32\t64\t64\t64\t1\n"  # inside
+    "f8->b8/f32\t5000000000\t8\t8\t1\n"  # M above the index limit
+)
+
+
+@pytest.mark.parametrize("sizes", [None, []], ids=["null", "a list"])
+def test_a_floors_exclusion_is_no_fact_beside_a_matching_library_that_was_not_read(tmp_path, sizes):
+    """Two libraries of one type, TN and TT, each with a floor its certificate proves (N of
+    2 or more): (64, 1, 64, 1) is outside both, and so it is disclosed. With TT's sizes no
+    object, its record states no domain. The row is then outside TN alone, by a floor, and
+    may have a kernel in TT: it is disclosed as unverified with the library that was not
+    read, and counted among the rows of an unknown domain. What the limits of the API
+    exclude stays as it is."""
+    rule = "no kernel: LeadingFree1SizesGreaterOrEqual 2"
+    index = f"m outside [1, {shapes.INDEX_MAX}]"
+    both = _disclosed(tmp_path / "both", [], rows=BY_TYPE, floored=("TN", "TT"))
+    assert both["rows"] == 2 and both["reasons"] == {rule: 1, index: 1}
+    assert both["domain_unknown"] == {"rows": 0, "libraries": []} and "unverified" not in both
+
+    def unread(layout, record):
+        if layout == "TT":
+            record["sizes"] = sizes
+
+    found = _disclosed(tmp_path / "one", [], edit=unread, rows=BY_TYPE, floored=("TN", "TT"))
+    assert found["rows"] == 2 and found["reasons"] == {f"unverified: {rule}": 1, index: 1}
+    reason = evaluation.WITHOUT_DOMAIN.format(LABEL, "TT")
+    assert found["unverified"] == {
+        "rows": 1,
+        "floors": [{"type": LABEL, "layout": "TT", "reasons": [reason]}],
+    }
+    # The row the floor leaves out and the row inside TN: neither is known of TT.
+    assert found["domain_unknown"] == {"rows": 2, "libraries": [f"{LABEL} TT"]}
+    assert reason.startswith("size domain: ") and f"{LABEL} TT" in reason
+
+    # A floor that failed beside it: both libraries are named, the failed one with its reasons.
+    def failed(layout, record):
+        unread(layout, record)
+        if layout == "TN":
+            record["certificate"].update(passes=False, reasons=[BREACH])
+
+    worse = _disclosed(tmp_path / "worse", [], edit=failed, rows=BY_TYPE, floored=("TN", "TT"))
+    assert (
+        worse["reasons"] == found["reasons"] and worse["domain_unknown"] == found["domain_unknown"]
+    )
+    assert worse["unverified"] == {
+        "rows": 1,
+        "floors": [
+            {"type": LABEL, "layout": "TN", "reasons": [BREACH]},
+            {"type": LABEL, "layout": "TT", "reasons": [reason]},
+        ],
+    }
