@@ -296,6 +296,9 @@ class Selection:
         defaults = _defaults()
         seen = []
 
+        def typed(fields):
+            return _typed(fields, wanted, request.spec)
+
         def meets(fields, names=None):
             seen.append(fields)
             return (names is not None or _typed(fields, wanted, request.spec)) and all(
@@ -356,7 +359,9 @@ class Selection:
                     elif hits:
                         near.append(f"{label}+{name} would include {', '.join(rest)}")
         try:
-            scaled, unserved = self._mx_matching(served, base, meets, defaults, near)
+            scaled, unserved = self._mx_matching(
+                served, base, meets, typed, defaults, near, partial, {*kept, *forms}
+            )
         except (LookupError, ValueError, RuntimeError, ImportError, OSError) as error:
             return [], [], {}, f"the build cannot list its MX cases ({error})"
         if partial:
@@ -399,15 +404,18 @@ class Selection:
                 reason += f". {_sentence(NO_FORMS)}"
         return [], [], {}, reason or "no library the driver builds has these fields together"
 
-    def _mx_matching(self, served, base, meets, defaults, near):
+    def _mx_matching(self, served, base, meets, typed, defaults, near, partial, selected):
         """Judge the MX cases of the served types by the stated fields an MX case sets.
 
         Fills ``self._mx``: per type, the served cases whose library holds those fields (the
         job builds them) and the cases a job answers for that do not (its scope leaves them
         out). Returns ``(types, unserved)``: the types with a served case that holds every
         stated field, built beside the type's base libraries as a form is, and the cases that
-        would hold them all but are not served. A type whose MX or base libraries would
-        contradict a stated field is added to ``near``, as a form's is.
+        would hold them all but are not served. A type whose base libraries would contradict a
+        stated field is added to ``near``, as a form's is. A type that is ``selected`` by its
+        base libraries or a form, or by an MX case, and whose built MX cases would contradict
+        another stated field (a layout, say) is added to ``partial``: the driver builds them
+        whatever selects the type.
         """
         mx = coverage.mx_module()
         names = [name for name in self.problem if set(_keys(name)) & set(mx.PROBLEM_KEYS)]
@@ -441,6 +449,12 @@ class Selection:
                 if len({repr(_value(key, f, defaults)) for f in base[label].values()}) > 1
             }
             rest = [verdict["case"] for verdict, fields in built if not meets(fields)]
+            contradicted = [
+                verdict["case"] for verdict, fields in built if typed(fields) and not meets(fields)
+            ]
+            if contradicted and (label in selected or hits):
+                partial.append(f"{label} would include MX {', '.join(contradicted[:3])}")
+                continue
             rest += [
                 f"{label} {layout}"
                 for layout, fields in base[label].items()

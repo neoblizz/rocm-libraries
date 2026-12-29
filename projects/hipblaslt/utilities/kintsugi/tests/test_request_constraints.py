@@ -1207,10 +1207,70 @@ def test_the_gate_replayed_from_the_record_follows_its_mx_scope(server, monkeypa
             assert not any(name in why for why in gate["reasons"]), gate["reasons"]
         assert not gate["architecture_complete"]
         assert any("restricts its MX cases (2 excluded)" in i for i in gate["incomplete"])
-    # A recorded restriction that is not the matrix's fails the replay.
+    # A recorded restriction that is not the matrix's fails the replay with the driver's
+    # validator, through the CLI and the MCP tool; one that is not the request's is malformed.
     saved = fakes.load(record)
-    saved["scope"]["mx_cases"]["required"].append(scaled["case"])
+    for name in ("scope", "effective_request"):
+        saved[name]["mx_cases"]["required"].append("bogus")
     tampered = record.with_name("tampered.json")
     tampered.write_text(json.dumps(saved))
     assert coverage.main(["--arch", ARCH, "--job", str(tampered), "--output", str(output)]) == 1
-    assert any("recorded MX cases" in why for why in fakes.load(output)["reasons"])
+    assert any(why.startswith("MX scope: ") for why in fakes.load(output)["reasons"])
+    described = server.jobs.get(job["job_id"]).describe()
+    monkeypatch.setattr(
+        server.jobs.get(job["job_id"]), "describe", lambda: dict(described, result=saved)
+    )
+    tool = server.handlers.call("kintsugi_type_coverage", {"job_id": job["job_id"]})
+    assert not tool["passes"] and any(why.startswith("MX scope: ") for why in tool["reasons"])
+    saved["effective_request"]["mx_cases"]["required"].pop()
+    tampered.write_text(json.dumps(saved))
+    assert coverage.main(["--arch", ARCH, "--job", str(tampered)]) == 2
+
+
+@needs_generator
+def test_an_mx_case_that_contradicts_a_stated_layout_is_refused(server):
+    serve(server, FP4, REAL_FIELDS(FP4))
+    _, swizzled, _, _ = _mx_rows()  # a TN case
+    mx_cases(swizzled)
+    rows = {row["type"]: row for row in coverage.matrix(ARCH)}
+    rows[FP4]["layouts"] = {"NN": {"status": "served"}}
+    question = refused(server, "every served layout", a_type="fp4", mx=False, trans_a=False)
+    assert swizzled["case"] in question[0]
+    result = built(server, [FP4], a_type="fp4", mx=False)
+    assert [row["mx"] for row in result["mx_libraries"]] == [swizzled["case"]]
+
+
+@needs_generator
+def test_a_stated_b_scale_type_builds_only_the_cases_that_scale_b(server):
+    from .test_mx import PRE, case, mx_row
+
+    a_only, both = mx_row(case(MIXED, "TN", PRE, None)), mx_row(case(MIXED, "TN", PRE, PRE))
+    mx_cases(a_only, both)
+    result = built(server, [MIXED], a_type="fp8", mx_scale_type_b="E8")
+    assert [row["mx"] for row in result["mx_libraries"]] == [both["case"]]
+    assert result["scope"]["mx_cases"] == {"required": [both["case"]], "excluded": [a_only["case"]]}
+
+
+@needs_generator
+def test_a_report_with_an_mx_restriction_is_a_subset_and_never_raises(server):
+    _, swizzled, fp4_scaled, _ = _mx_rows()
+    serve(server, FP4, REAL_FIELDS(FP4))
+    mx_cases(swizzled, fp4_scaled)
+    restricted = {"required": [swizzled["case"]], "excluded": [fp4_scaled["case"]]}
+    report = REAL_REPORT(ARCH, mx_cases=restricted)
+    assert report["scope"] == "subset" and not report["architecture_complete"]
+    assert REAL_REPORT(ARCH)["scope"] == "architecture"
+    malformed = REAL_REPORT(ARCH, mx_cases={"required": [swizzled["case"]]})
+    assert not malformed["passes"]
+    assert any(why.startswith("MX scope: ") for why in malformed["reasons"])
+
+
+def test_a_job_whose_mx_scope_is_not_its_requests_is_malformed():
+    restricted = {"required": ["a"], "excluded": ["b"]}
+    job = {"scope": {"mx_cases": restricted}, "effective_request": {"mx_cases": restricted}}
+    assert coverage.job_mx_cases(job) == restricted
+    job["effective_request"]["mx_cases"] = {"required": ["a"], "excluded": []}
+    with pytest.raises(coverage.JobError, match="effective request"):
+        coverage.job_mx_cases(job)
+    with pytest.raises(coverage.JobError, match="must be"):
+        coverage.job_mx_cases({"scope": {"mx_cases": {"required": ["a"]}}})

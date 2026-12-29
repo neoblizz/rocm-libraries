@@ -526,10 +526,12 @@ def need(case):
     return "Any" if not found else found.pop() if len(found) == 1 else "Conflict"
 
 
-# The ProblemType keys a case can add to its base type (``problem``): what a request that
-# states one of them restricts a job's MX cases by.
+# The ProblemType keys of an MX case's operands (``problem`` sets all but the free block):
+# what a request that states one of them restricts a job's MX cases by.
 PROBLEM_KEYS = tuple(
-    f"{stem}{side}" for stem in ("MXBlock", "DataTypeMXS", "SwizzleTensor") for side in "AB"
+    f"{stem}{side}"
+    for stem in ("MXBlock", "MXBlockFree", "DataTypeMXS", "SwizzleTensor")
+    for side in "AB"
 )
 
 

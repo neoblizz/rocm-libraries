@@ -1459,6 +1459,9 @@ def job_mx_cases(record):
         or not all(isinstance(name, str) for names in found.values() for name in names)
     ):
         raise JobError("scope.mx_cases must be {required: [case ids], excluded: [case ids]}")
+    stated = (job.get("effective_request") or {}).get("mx_cases")
+    if stated is not None and stated != found:
+        raise JobError("scope.mx_cases is not the effective request's mx_cases")
     return found
 
 
@@ -1659,7 +1662,10 @@ def report(
         "schema": SCHEMA,
         "arch": arch,
         "kind": "probe" if libraries is None else "gate",
-        "scope": "architecture" if types is None else "subset",
+        # A restriction that leaves MX cases out is a subset of the architecture too.
+        "scope": (
+            "architecture" if types is None and not (mx_cases or {}).get("excluded") else "subset"
+        ),
         "source": "TensileLite Problem._validGEMMTypes x layouts, probed on the target",
         "candidates": len(rows),
         "pairs": len(pairs),
@@ -1899,9 +1905,12 @@ def report(
         try:
             mx_module().scope_cases(mx_rows, types, mx_cases)
         except ValueError as error:
-            reasons.append(f"the job's recorded MX cases are not those of the MX matrix: {error}")
+            reasons.append(
+                f"MX scope: the job's recorded MX cases are not those of the MX matrix: {error}"
+            )
+        excluded = mx_cases.get("excluded") if isinstance(mx_cases, dict) else None
         incomplete.append(
-            f"the job's scope restricts its MX cases ({len(mx_cases['excluded'])} excluded)"
+            f"the job's scope restricts its MX cases ({len(excluded or ())} excluded)"
         )
     if not result["mx"]["complete"]:
         failing = sum(result["mx"]["counts"][status] for status in FAILING)
