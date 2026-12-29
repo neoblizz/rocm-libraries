@@ -38,6 +38,7 @@ from ..space.schema import (
 )
 from ..structure import stored_solutions
 from .space_cases import (
+    ARCHITECTURES,
     BYPASS,
     BYPASS_SLOT,
     FIXTURES,
@@ -47,8 +48,6 @@ from .space_cases import (
     shipped,
     space_cli,
 )
-
-ARCHITECTURES = ("gfx942", "gfx950", "gfx1201")
 
 
 @pytest.fixture(scope="module")
@@ -553,6 +552,11 @@ def test_raw_rows_still_require_integer_sizes_and_valid_slots(logic_data, logic_
     logic_data["ExactLogic"] = [row]
     with pytest.raises(ValueError, match=reason):
         activate(logic_file)
+
+
+def test_activation_refuses_unknown_input_formats(logic_file):
+    with pytest.raises(ValueError, match="YAML or JSON"):
+        activate(logic_file.with_suffix(".csv"))
 
 
 def test_rows_of_different_widths_keep_every_component(logic_data):

@@ -36,9 +36,8 @@ from ..space.schema import (
     witness_rows,
 )
 from ..structure import MI_FAMILY, Incumbent, Library, _differs, stored_solutions
-from .space_cases import FIXTURES, GRID, PACKAGE, SHIPPED_SAMPLES, shipped, space_cli
+from .space_cases import ARCHITECTURES, FIXTURES, GRID, PACKAGE, SHIPPED_SAMPLES, shipped, space_cli
 
-ARCHITECTURES = ("gfx942", "gfx950", "gfx1201")
 LDS = "Kernel Uses 148992 > 65536 bytes of LDS"
 
 
@@ -713,6 +712,55 @@ def test_a_full_reload_notices_what_the_isolated_load_missed(oracle, monkeypatch
     assert not unstable["agrees"] and unstable["cause"] == "unstable"
 
 
+@pytest.mark.parametrize(
+    "request_data, mode", [({"DepthU": 32}, "fixed"), ({"MIWaveTile": [2, 8]}, "released")]
+)
+def test_parity_needs_the_exported_move(oracle, request_data, mode):
+    record = oracle.ask(request_data)
+    assert record.pop("move")["mode"] == mode
+    result = parity.check(parity.FullFile(oracle), oracle, request_data, record, mode)
+    assert result["agrees"] is False and result["cause"] == f"no {mode} move to replay"
+
+
+def test_parity_requires_the_pinned_request_to_fail_before_accepting_a_release(oracle, monkeypatch):
+    pins = {"MIWaveTile": [2, 8]}
+    record = oracle.ask(pins)
+    full = parity.FullFile(oracle)
+    original = full.reload(oracle.slot, oracle.entry)
+    monkeypatch.setattr(full, "reload", lambda slot, entry: original)
+    result = parity.check(full, oracle, pins, record, "released")
+    assert result["agrees"] is False and result["full"] == "fixed accepted"
+    monkeypatch.setattr(full, "reload", lambda slot, entry: {"decided": False})
+    result = parity.check(full, oracle, pins, record, "released")
+    assert result["agrees"] is None and result["cause"] == "the fixed request"
+
+
+def test_parity_replays_an_unsettled_patch_against_the_whole_file(logic_file, monkeypatch):
+    kernel = Oracle.open(logic_file, 0)
+    library = kernel.incumbent.library
+    request = {"TileProcessingStrategy": "DataParallel"}
+    load = library.load
+
+    def stale(entry):
+        # Only the isolated loader loses the launch settings written by this patch.
+        return load(kernel.entry if "InternalSupportParams" in entry else entry)
+
+    monkeypatch.setattr(library, "load", stale)
+    query.cache_clear()
+    try:
+        record = kernel.ask(request)
+        assert record["state"] == "refused" and "do not load as derived" in record["reasons"][0]
+        full = parity.FullFile(kernel)
+        checked = parity.check(full, kernel, request, record)
+        assert checked["agrees"] is False and checked["full"] == "accepted"
+        assert "patch reloads" in checked["cause"]
+        monkeypatch.setattr(full, "reload", lambda slot, entry: {"decided": False})
+        checked = parity.check(full, kernel, request, record)
+        assert checked["agrees"] is None and checked["full"] == "indeterminate"
+    finally:
+        query.cache_clear()
+
+
 def test_the_released_display_follows_its_threshold():
     measured = query.RELEASED_DISPLAY
     assert measured["kernels"] >= 50
@@ -1210,6 +1258,17 @@ def test_parity_redistributes_quota_and_reports_every_shortfall():
     for bad in ({"per_stratum": 0}, {"per_type": -1}, {"kernels": -1}, {"budget": float("inf")}):
         with pytest.raises(ValueError):
             parity.sweep([FIXTURES / "gfx942.yaml"], **bad)
+
+
+def test_parity_expiring_before_the_first_kernel_does_not_pass(logic_file, monkeypatch):
+    from types import SimpleNamespace
+
+    moments = iter((0, 2))
+    monkeypatch.setattr(parity, "time", SimpleNamespace(monotonic=lambda: next(moments, 2)))
+    report = parity.sweep([logic_file], budget=3)
+    (summary,) = report["types"].values()
+    assert summary["kernels"] == summary["checked"] == 0
+    assert not report["gate"]["complete"] and not report["gate"]["passed"]
 
 
 def test_a_disagreeing_stratum_is_hidden(oracle):

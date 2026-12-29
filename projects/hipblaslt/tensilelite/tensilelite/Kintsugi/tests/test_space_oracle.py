@@ -8,13 +8,11 @@ import io
 import json
 from collections import Counter
 from itertools import product
-from pathlib import Path
 
 import pytest
 
 from .. import evaluate_edit, plan_structure
 from ..legality import UnsupportedIncumbent, bypass_reason, require_checked
-from ..logic_loader import _load_with_metadata
 from ..space.activate import _plain, activation
 from ..space.catalog import build_catalog, generator_fingerprint
 from ..space.probe import default_probes, evaluate, values_in_use
@@ -28,10 +26,8 @@ from ..space.schema import (
     value_key,
     witness_rows,
 )
-from ..structure import Incumbent, Library, stored_solutions
-from .space_cases import FIXTURES, HHS, SHIPPED_SAMPLES, golden, shipped
+from .space_cases import ARCHITECTURES, FIXTURES, HHS, SHIPPED_SAMPLES, golden, incumbent_of, shipped
 
-ARCHITECTURES = ("gfx942", "gfx950", "gfx1201")
 NO_REJECT = "NoReject suppresses the candidate's legality checks"
 STALE = (
     "The golden {name} was recorded with generator {recorded}, and the generator's sources "
@@ -40,13 +36,6 @@ STALE = (
     "generator "
 )
 HANDWRITTEN = "Handwritten kernels bypass assignDerivedParameters"
-
-
-def incumbent_of(path: Path, slot: int = 0) -> Incumbent:
-    logic, _, _ = _load_with_metadata(path)
-    entries, defaults, _ = stored_solutions(path)
-    library = Library(path, logic.solutions)
-    return Incumbent(library, logic.solutions[slot], slot, entries[slot], defaults)
 
 
 def ask(incumbent, edits: dict) -> dict:
@@ -231,6 +220,7 @@ def test_planner_documents_keep_their_fields(logic_file):
     assert verdict["legal"] and "scope" not in verdict and "indeterminate" not in verdict
 
 
+@pytest.mark.slow
 def test_default_probes_exclude_bypass_and_diagnostic_values(stars):
     for arch, (catalog, kernel, _, _) in stars.items():
         probes = default_probes(catalog, kernel, in_use=IN_USE[arch])
@@ -256,9 +246,8 @@ def test_default_probes_exclude_bypass_and_diagnostic_values(stars):
         assert len(names) > 100
 
 
-@pytest.mark.slow
-def test_a_diagnostic_field_is_probed_only_back_to_its_neutral_value(stars):
-    catalog, kernel, _, _ = stars["gfx942"]
+def test_a_diagnostic_field_is_probed_only_back_to_its_neutral_value(incumbent):
+    catalog, kernel = build_catalog(incumbent.library.arch), incumbent
     state = kernel.base.getAttributes()
     previous = state["DebugStreamK"]
     field = next(field for field in catalog["fields"] if field["id"] == "solution/DebugStreamK")
@@ -276,6 +265,7 @@ def test_a_diagnostic_field_is_probed_only_back_to_its_neutral_value(stars):
     assert probes == [neutral]
 
 
+@pytest.mark.slow
 def test_star_classes_are_stable_and_sum_to_the_probe_set(stars):
     current = {"generator": generator_fingerprint(), "fixtures": {}}
     for arch, (catalog, kernel, first, second) in stars.items():
@@ -306,6 +296,7 @@ def test_star_classes_are_stable_and_sum_to_the_probe_set(stars):
     )
 
 
+@pytest.mark.slow
 def test_no_default_probe_is_certified_through_a_bypass(stars):
     for arch, (_, kernel, first, _) in stars.items():
         for name, value, state in first["results"]:
@@ -315,8 +306,8 @@ def test_no_default_probe_is_certified_through_a_bypass(stars):
     assert state == "indeterminate" and error is None and verdict["scope"] == "isolated"
 
 
-def test_an_exception_is_indeterminate_not_refused(stars, monkeypatch):
-    _, kernel, _, _ = stars["gfx942"]
+def test_an_exception_is_indeterminate_not_refused(incumbent, monkeypatch):
+    kernel = incumbent
 
     def fail(edits):
         raise RuntimeError("the compiler is missing")
@@ -444,6 +435,7 @@ def test_a_slice_pins_every_axis_and_keeps_fixed_apart_from_released(incumbent):
     assert held == {"values": [32], "fixed": "accepted", "released": None, "closure": {}}
 
 
+@pytest.mark.slow
 def test_a_star_names_the_probes_accepted_only_with_companions_released(stars):
     _, kernel, first, _ = stars["gfx942"]
     assert ["MIWaveTile", [2, 8]] in first["released"]

@@ -203,7 +203,15 @@ def test_a_record_never_mints_a_witness(document):
     with pytest.raises(SpaceError, match="stored witness"):
         attach(
             document,
-            [record(witness_subject(witness, False), "reads", reads([]), producer=PRODUCER, source_digest=None)],
+            [
+                record(
+                    witness_subject(witness, False),
+                    "reads",
+                    reads([]),
+                    producer=PRODUCER,
+                    source_digest=None,
+                )
+            ],
         )
 
 
@@ -429,8 +437,14 @@ def test_query_joins_require_the_context_file_and_base_witness(document):
 
 def test_effective_fields_match_the_selected_slot(document):
     section = document["witnesses"][0]
+    target = {f"target/{name}": value for name, value in section["context"]["target"].items()}
+    for field in document["catalog"]["fields"]:
+        if field["namespace"] == "target" and "assumed" in field:
+            target.setdefault(field["id"], field["assumed"])
     for slot in range(section["slots"]):
-        assert evidence.effective(section, slot) == {
+        values = evidence.effective(section, slot)
+        assert target and target.keys().isdisjoint(values)
+        assert {**values, **target} == {
             cell["field"]: cell["effective"]
             for cell in light(document, slot)["fields"]
             if "effective" in cell
