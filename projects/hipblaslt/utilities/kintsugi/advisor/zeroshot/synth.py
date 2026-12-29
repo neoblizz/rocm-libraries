@@ -942,6 +942,19 @@ class Synthesis:
                 kept.append((genome, item))
         return [genome for genome, _ in kept], [item for _, item in kept]
 
+    @staticmethod
+    def stray_loads(genome, state):
+        """Why the loads of a derived ``state`` are not what ``genome`` asked for, or None. A
+        flat-load kernel exists only as asked, with the size predicate ``confined`` gave its
+        request: one the generator derives with buffer loads serves nothing, and one nobody
+        asked for carries no predicate."""
+        flat, asked = state.get("BufferLoad") is False, bool(genome.get("far"))
+        if flat == asked:
+            return None
+        if asked:
+            return "flat loads: the generator derives the kernel with buffer loads"
+        return "flat loads: the generator derives them for a kernel that did not ask"
+
     def dropped_pins(self, genome, state):
         """The pins the derived ``state`` of ``genome`` does not carry. Two are not dropped:
         a pinned read width by a narrow-read genome, which asks for a narrower one, and a
@@ -977,6 +990,11 @@ class Synthesis:
             if unassembled:
                 self.refused += 1
                 self.refusals[unassembled[:90]] = self.refusals.get(unassembled[:90], 0) + 1
+                continue
+            stray = certificate.legal and self.stray_loads(genome, certificate.state)
+            if stray:
+                self.refused += 1
+                self.refusals[stray] = self.refusals.get(stray, 0) + 1
                 continue
             if certificate.legal and self.pins:
                 # A pin is never dropped: a kernel the generator derives without it is no candidate.

@@ -121,9 +121,10 @@ def test_flat_requests_carry_the_predicate_of_their_size():
     fake = SimpleNamespace(far_gates=lambda: {"m": 1000, "k": 2000}, refused=0, refusals={})
     usual = [{"far": 0}, {"du": 16}]
     params = [{"DepthU": 32}, {"DepthU": 16}]
-    # a batch without flat loads is passed on as it is
-    assert Synthesis.confined(fake, usual, params) == (usual, params)
-    assert Synthesis.confined(fake, usual, params)[1] is params and fake.refused == 0
+    # a batch without flat loads is passed on as it is: the same lists, nothing written
+    kept, requests = Synthesis.confined(fake, usual, params)
+    assert kept is usual and requests is params and fake.refused == 0
+    assert usual == [{"far": 0}, {"du": 16}] and params == [{"DepthU": 32}, {"DepthU": 16}]
     narrow = {"AssertAnySizeLessThan": {0: 4}}
     gate = {"AssertSizeGreaterThan": {0: 255, 1: 255}}
     genomes = [
@@ -166,6 +167,23 @@ def test_flat_requests_carry_the_predicate_of_their_size():
         "flat loads: no m is above 1000 and below a narrow read": 1,
         "flat loads: no buffer-load offset to be past on n": 1,
     }
+
+
+def test_a_flat_load_kernel_exists_only_as_asked():
+    from kintsugi.advisor.zeroshot.synth import Synthesis
+
+    stray = Synthesis.stray_loads
+    assert stray({"du": 16}, {"BufferLoad": True}) is None
+    assert stray({"far": 0}, {"BufferLoad": True}) is None and stray({"far": 0}, {}) is None
+    assert stray({"far": "m"}, {"BufferLoad": False}) is None
+    # the generator turning the buffer loads back on leaves a kernel no size reaches
+    assert stray({"far": "k"}, {"BufferLoad": True}) == (
+        "flat loads: the generator derives the kernel with buffer loads"
+    )
+    # and flat loads nobody asked for would carry no size predicate
+    assert stray({"du": 16}, {"BufferLoad": False}) == (
+        "flat loads: the generator derives them for a kernel that did not ask"
+    )
 
 
 def test_the_limits_are_those_of_one_buffer_load_kernel_of_the_library():
@@ -248,6 +266,9 @@ def test_buffer_loads_are_a_gene_of_both_families_and_buffer_stores_stay_pinned(
         # the derived field shows flat loads, not the size they are for
         assert space.read(item, {"BufferLoad": True}, "m") == 0 == space.read(item, {}, "k")
         assert space.read(item, {"BufferLoad": False}, "k") == "k"
+        # flat loads no size was asked for read as what the field says, not as the default
+        assert space.read(item, {"BufferLoad": False}) is False
+        assert space.read(item, {"BufferLoad": False}, 0) is False
         assert space.departures(seed) == space.departures(dict(seed, far="m")) - 1
 
 
@@ -363,6 +384,8 @@ def test_a_target_takes_flat_loads_beside_a_short_read_ahead_and_seeds_them():
         "requested": {"0": 1, "k": 1, "m": 1},
         "derived": {"0": 2, "m": 1},
     }
+    certificates[2].state["BufferLoad"] = False  # and off where none was asked
+    assert mi.usage(certificates)["far"]["derived"] == {"0": 1, "False": 1, "m": 1}
 
 
 @needs_generator

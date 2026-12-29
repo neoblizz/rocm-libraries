@@ -999,12 +999,14 @@ class Space:
         """The value of a gene in effect in a derived ``state`` (None if no field shows it).
 
         The field of a ``sizes`` gene shows whether the registry's other value is in effect,
-        not the size it was asked for: in effect, it reads as ``asked``."""
+        not the size it was asked for: in effect, it reads as ``asked``, and as the field's
+        own value where no size was asked."""
         if not item.reads:
             return None
         if item.select == "sizes":
             usual = default_of(item.reads, self.arch)
-            return item.default if state.get(item.reads, usual) == usual else asked
+            shown = state.get(item.reads, usual)
+            return item.default if shown == usual else asked or shown
         if item.key == "sk":
             from .scoring import runtime_fields
 

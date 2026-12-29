@@ -496,6 +496,7 @@ def test_the_vector_roofline_prefers_only_the_pins_that_say_so(genes):
     # roofline is given none to rank, and the generator keeps the buffer stores
     flat = record["genes"]["far"]
     assert flat["searched"] is False and flat["domain"] == [0]
+    assert set(flat["probe"]) == {"m", "k"}  # NN: M leads A and K leads B
     assert all("UseBias" in entry["reason"] for entry in flat["probe"].values())
     assert report["BufferStore"]["False"]["verdict"] == "refused"
     # the generator refuses the matrix-instruction schedules on a vector kernel: the pin's reason
