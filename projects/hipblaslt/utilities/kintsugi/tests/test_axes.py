@@ -905,6 +905,7 @@ def whole(rows, label, layouts):
     )
 
 
+@pytest.mark.slow
 def test_forms_are_probed_in_every_served_layout_with_their_pins():
     found = probed("gfx942", BF16, [16, 16, 16, 1], ("NN", "TN"))  # every form of the type
     assert found["OutputAmaxD"]["layouts"] == {"NN": "scoped", "TN": "scoped"}
@@ -932,7 +933,21 @@ def test_a_form_that_needs_a_larger_tile_is_found_in_the_grid():
     found = probed("gfx942", BF16, [16, 16, 16, 1], ("TN",), {"FusedA2A=GemmA2A"})
     assert found["FusedA2A=GemmA2A"]["layouts"] == {"TN": "scoped"}
 
+    # An assembler that cannot be run while the form is probed leaves it unresolved: the
+    # tool said nothing about the form, so it is not refused.
+    def launcher_died(self, certificate):
+        raise oracle.ToolError("the assembler could not run: launcher died")
 
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(oracle.Oracle, "assembles", launcher_died)
+        found = probed("gfx942", BF16, [16, 16, 16, 1], ("TN",), {"FusedA2A=GemmA2A"})
+    assert found["FusedA2A=GemmA2A"]["layouts"] == {"TN": "unresolved"}
+    assert found["FusedA2A=GemmA2A"]["reasons"] == {
+        "TN": "toolchain: the assembler could not run: launcher died"
+    }
+
+
+@pytest.mark.slow
 def test_worker_processes_probe_the_same_rows_under_a_guard():
     rows = [served_row(F16, [16, 16, 16, 1], ("NN",)), served_row(BF16, [16, 16, 16, 1], ("NN",))]
     alone = coverage.variants("gfx1201", rows)
