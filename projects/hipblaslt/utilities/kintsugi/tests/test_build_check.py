@@ -92,7 +92,8 @@ def test_a_rejection_of_the_file_names_it_as_the_command_does(monkeypatch, tmp_p
     [
         "\r  0%|          | 0/1 [00:00<?, ?it/s]",  # the default bar ends with a bracket
         "\r0/1",  # a bar format of the counts alone ends with a digit
-        "\r0/1 ?it/s",  # and one with the rate ends with a letter
+        "\r0/1 ?it/s",  # one with the rate ends with a letter
+        "\rfile0",  # and one that reads like the start of a name
     ],
 )
 def test_a_progress_bar_before_a_rejection_does_not_hide_it(monkeypatch, tmp_path, bar):
@@ -123,24 +124,27 @@ def test_the_generators_reason_is_kept_without_the_solutions_uid(monkeypatch, tm
     # A validator that prints the generator's reason raises for a library solution: the
     # checker ends with a traceback and without counts. The reason comes with the solution,
     # whose SolutionUID holds the time and random bits of its build.
-    found, again = (
-        check(monkeypatch, tmp_path / "x.yaml", f"\nreject: {printed(3, uid)}\n", TRACE + RAISED)
-        for uid in ("0ucpzz8528Qx", "0ud1Aa77kLmN")
-    )
-    assert (found["status"], found["keep"], found["reject"]) == ("rejected", None, None)
-    (line,) = found["rejections"]
-    assert line.startswith(
+    kept = []
+    for uid in ("0ucpzz8528Qx", "0ud1Aa77kLmN"):
+        reason = f"reject: {printed(3, uid)}"
+        found = check(monkeypatch, tmp_path / "x.yaml", f"\n{reason}\n", TRACE + RAISED)
+        assert (found["status"], found["keep"], found["reject"]) == ("rejected", None, None)
+        assert found["rejections"] == [reason.replace(f"'{uid}'", "UID")[:400]]
+        assert found["rejections_omitted"] == 0 and found["tail"][-1] == RAISED
+        kept.append(found["rejections"])
+    assert kept[0] == kept[1] and len(kept[0][0]) == 400
+    assert kept[0][0].startswith(
         "reject: Invalid MFMA configuration: {'SolutionIndex': 3, 'SolutionUID': UID, 'Pro"
     )
-    assert len(line) == 400 and "0ucpzz8528Qx" not in line
-    assert again["rejections"] == found["rejections"] and found["rejections_omitted"] == 0
-    assert found["tail"][-1] == RAISED
 
 
-def test_progress_drawn_inside_the_generators_reason_does_not_split_it(monkeypatch, tmp_path):
+@pytest.mark.parametrize("elapsed", ["5s", "125s", "-1s"])  # the wall clock can be set back
+def test_progress_drawn_inside_the_generators_reason_does_not_split_it(
+    monkeypatch, tmp_path, elapsed
+):
     # The generator writes "reject: " and its reason apart, and the checker's progress thread
     # can draw its line between the two.
-    progress = "\rValidating library logic... 5s elapsed    "
+    progress = f"\rValidating library logic... {elapsed} elapsed    "
     reason = printed(3, "0ucpzz8528Qx", fill=20)
     whole = check(monkeypatch, tmp_path / "x.yaml", f"\nreject: {reason}\n", TRACE + RAISED)
     split = check(
@@ -162,10 +166,11 @@ def test_progress_drawn_inside_the_generators_reason_does_not_split_it(monkeypat
 
 
 def test_a_traceback_is_no_rejection(monkeypatch, tmp_path):
-    # A checker that could not run rejects nothing: the name of its exception is no marker.
-    died = check(monkeypatch, tmp_path / "x.yaml", "", TRACE + "RuntimeError: no checker\n")
-    assert (died["status"], died["rejections"], died["rejections_omitted"]) == ("rejected", [], 0)
-    assert died["tail"][-1] == "RuntimeError: no checker"
+    # A checker that could not run rejects nothing: neither with frames nor without.
+    for trace in (TRACE, "Traceback (most recent call last):\n"):
+        died = check(monkeypatch, tmp_path / "x.yaml", "", trace + "RuntimeError: no checker\n")
+        assert (died["status"], died["rejections"]) == ("rejected", [])
+        assert died["rejections_omitted"] == 0 and died["tail"][-1] == "RuntimeError: no checker"
     # A validator that fails while it writes its line: the traceback quotes the source line,
     # which spells the marker, and the validator printed nothing.
     quoted = (
@@ -178,9 +183,20 @@ def test_a_traceback_is_no_rejection(monkeypatch, tmp_path):
     failed = check(monkeypatch, tmp_path / "x.yaml", "", BAR + quoted)
     assert (failed["status"], failed["rejections"]) == ("rejected", [])
     assert failed["tail"][-1] == "KeyError: 'SolutionIndex'"
-    # A line the checker printed before it died is still one.
+    # So with a source the interpreter could not read: frames without a header.
+    unread = (
+        '  File "valid_work_group.py", line 45\n'
+        '    print(f"Error: Validation failed: {e}"\n'
+        "         ^\n"
+        "SyntaxError: '(' was never closed\n"
+    )
+    assert check(monkeypatch, tmp_path / "x.yaml", "", BAR + unread)["rejections"] == []
+    # A line the checker printed before it died is still one, also where the bar of the
+    # standard error was not ended before the traceback.
     both = check(monkeypatch, tmp_path / "x.yaml", REFUSED + "\n", BAR + quoted)
     assert both["rejections"] == [REFUSED]
+    glued = check(monkeypatch, tmp_path / "x.yaml", REFUSED + "\n", BAR.rstrip("\n") + quoted)
+    assert glued["rejections"] == [REFUSED]
 
 
 def test_of_many_rejections_the_first_are_kept_and_the_rest_counted(monkeypatch, tmp_path):
