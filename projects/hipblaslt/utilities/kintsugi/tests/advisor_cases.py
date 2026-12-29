@@ -75,6 +75,9 @@ with open(out, "w") as stream:
     for record in config["records"]:
         if record.get("only_m") not in (None, m):
             continue
+        if "line" in record:  # a line as it is: a record cut short, or an empty line
+            stream.write(record["line"] + "\\n")
+            continue
         row = {{
             "schema": record.get("schema", "hipblaslt-bench/1"),
             "status": record.get("status", "ok"),

@@ -31,6 +31,7 @@ from ..mcp.server import arguments as server_arguments
 from ..mcp.tools import PROMPTS, TOOLS
 from . import zeroshot_fakes as fakes
 from .advisor_cases import (
+    BBS_TN,
     BIAS,
     calls,
     cpu_environment,
@@ -932,6 +933,34 @@ def test_a_file_that_computes_in_other_types_than_it_stores_serves_no_request(
     assert [item["logic_file"] for item in error["nearest_logic"]] == [CONVERTED]
 
 
+def test_a_logic_tree_serves_its_readable_files_to_the_devices_they_are_tuned_for(
+    tmp_path, monkeypatch
+):
+    isolate_cache(monkeypatch, tmp_path)
+    monkeypatch.setenv("KINTSUGI_SCORER", str(tmp_path / "missing-scorer"))
+    tree = make_root(tmp_path / "logic", files=(BBS_TN,))
+    (tree / "notes.txt").write_text("not a logic file", encoding="utf-8")
+    # A header that is no YAML: the file is counted, and serves no request.
+    damaged = tree / Path(BBS_TN).parent / "damaged.yaml"
+    damaged.write_text("ProblemType: [1, 2\nSolutions:\n", encoding="utf-8")
+    server = ready(tmp_path / "work", logic_root=str(tree))
+    found = payload(server.handle(call(1, "kintsugi_capabilities", {})))["logic_tree"]
+    assert (found["files"], found["unreadable_files"]) == (1, 1)
+    assert found["architectures"] == {"gfx950": 1}
+    # The file is tuned for 256 compute units: it serves that device and a request that names
+    # no count, not a device of another count.
+    asked = {"arch": "gfx950", "a_type": "bf16", "transpose": "TN"}
+    for units, files in ((None, [BBS_TN]), (256, [BBS_TN]), (304, [])):
+        arguments = asked if units is None else dict(asked, compute_units=units)
+        logic = payload(server.handle(call(2, "kintsugi_find_logic", arguments)))
+        assert [item["logic_file"] for item in logic["matches"]] == files
+        assert logic["exact"] == len(files)
+    # A tree past the bound on what one scan reads is refused as a whole.
+    monkeypatch.setattr(corpus, "MAX_FILES", 1)
+    refused = payload(server.handle(call(3, "kintsugi_capabilities", {})))["logic_tree"]
+    assert refused == {"error": f"The logic tree {tree.resolve()} holds more than 1 YAML files"}
+
+
 def test_a_library_build_writes_into_the_directory_the_caller_names(tmp_path, monkeypatch):
     seen = []
 
@@ -1421,18 +1450,20 @@ def test_gpu_mode_times_the_epilogue_and_names_a_faster_kernel_outside_the_pool(
 
 
 def test_the_sweep_keeps_the_records_of_this_size_timed_on_this_device(tmp_path):
-    """A record of another device, or without a GPU timing, never wins, however fast."""
+    """A record of another device, without a GPU timing or cut short never wins, however fast."""
     unusable = [
         {"index": 3, "us": 1.0, "cus": 100},
         {"index": 4, "us": 1.0, "timing": None},
         {"index": 5, "us": 0},
         {"index": 6, "us": 1.0, "timing": {"us": 1.0, "use_gpu_timer": False, "status": "stable"}},
+        {"line": '{"schema": "hipblaslt-bench/1", "status": "ok"'},  # the line ends here
     ]
     usable = [
         {"index": 1, "uid": "0uSlower", "us": 9.0},
         {"index": 2, "uid": "0uFaster", "us": 7.0},
     ]
-    bench, _ = fake_bench(tmp_path, usable + unusable)
+    blank = [{"line": ""}]  # an empty line is no record
+    bench, _ = fake_bench(tmp_path, usable + blank + unusable)
     size = dict(m=64, n=32, k=16, batch=2)
     found = gpu.sweep(str(bench), BIASED, GemmSpec(), size, arch="gfx942", compute_units=304)
     assert [record["solution"]["uid"] for record in found["ok"]] == ["0uFaster", "0uSlower"]
@@ -1441,8 +1472,9 @@ def test_the_sweep_keeps_the_records_of_this_size_timed_on_this_device(tmp_path)
         "no timing": 1,
         "no positive timing": 1,
         "not timed with the GPU timer": 1,
+        "unknown record schema": 1,
     }
-    assert (found["records"], found["failed"]) == (6, 4)
+    assert (found["records"], found["failed"]) == (7, 5)
 
 
 PLAIN = (
