@@ -7,6 +7,7 @@ workers; ``test_budget_synthesis`` compares real libraries."""
 
 import contextlib
 import functools
+import hashlib
 import json
 import multiprocessing
 import os
@@ -30,7 +31,19 @@ WAIT = 60  # seconds a test waits for a thread or an event before it fails
 GUARDED = {"status": "guarded", "violations": 0}
 LIMITED = dict.fromkeys(budget_module.THREAD_VARIABLES, "1")
 DIES = "BUDGET_TEST_DIES"  # "type/layout" of the library whose stub worker dies
-needs_proc = pytest.mark.skipif(not Path("/proc/self/task").exists(), reason="needs /proc")
+# A worker's environment as it was started with, and the threads of a process.
+needs_environ = pytest.mark.skipif(not Path("/proc/self/environ").exists(), reason="needs /proc")
+needs_tasks = pytest.mark.skipif(not Path("/proc/self/task").exists(), reason="needs /proc")
+# What a stage record measures; the rest of it is the same for every run of one request.
+MEASURED = (
+    "wall_s",
+    "cpu_s",
+    "thread_cpu_s",
+    "children_cpu_s",
+    "peak_rss_mb",
+    "children_peak_rss_mb",
+    "to_verdict_s",
+)
 
 
 @pytest.fixture
@@ -143,6 +156,7 @@ def test_a_container_memory_limit_caps_the_budget(monkeypatch, tmp_path):
         parallel._cgroupMemoryLimit, root=str(tmp_path / "root"), selfCgroup=str(tmp_path / "self")
     )
     monkeypatch.setattr(parallel, "_cgroupMemoryLimit", reader)
+    assert parallel._cgroupMemoryLimit() == 1 << 30  # the parent's limit, to the byte
     assert budget_module._cgroup_memory_mb() == 1024
     monkeypatch.setattr(budget_module, "_available", lambda: 24)
     monkeypatch.setattr(budget_module, "_files", lambda: None)
@@ -436,7 +450,7 @@ class Inline:
 @pytest.mark.parametrize("pool", [Inline(), Inline], ids=["one executor", "one per call"])
 def test_a_synchronous_pool_does_not_recurse(machine, pool):
     """Each call starts from the budget's loop, not from the previous call's callback."""
-    shared, count = budget_module.Budget(2), 1500
+    shared, count = budget_module.Budget(2), 3000
     with shared.gate(pool) as gate:
         futures = [gate.submit(int, index) for index in range(count)]
         assert [future.result(WAIT) for future in futures] == list(range(count))
@@ -527,8 +541,10 @@ def _solve():
     return before, len(os.listdir("/proc/self/task")), found
 
 
-def _check(directory, count, hold):
-    """One build check's (start, end), entered once ``count`` workers are waiting for it."""
+def _check(directory, count, hold, together=1):
+    """One build check's (start, end), entered once ``count`` workers are waiting for it and
+    left ``hold`` seconds after ``together`` checks are inside at once (half of ``WAIT`` at
+    most, so that checks made to take turns still end and are seen not to overlap)."""
     directory = Path(directory)
     (directory / f"ready-{os.getpid()}").touch()
     deadline = time.monotonic() + WAIT
@@ -536,6 +552,10 @@ def _check(directory, count, hold):
         time.sleep(0.01)
     with budget_module.build_check_slot():
         started = time.monotonic()
+        (directory / f"inside-{os.getpid()}").touch()
+        deadline = started + WAIT / 2
+        while len(list(directory.glob("inside-*"))) < together and time.monotonic() < deadline:
+            time.sleep(0.01)
         time.sleep(hold)
         return started, time.monotonic()
 
@@ -566,7 +586,7 @@ def _present(directory, pattern):
         time.sleep(0.01)
 
 
-@needs_proc
+@needs_environ
 def test_a_worker_inherits_the_limits_of_a_process_that_set_them(machine, monkeypatch):
     """The server and the driver CLI limit their own environment at start: a worker spawned
     after that has one thread per math library from its first instruction."""
@@ -578,7 +598,7 @@ def test_a_worker_inherits_the_limits_of_a_process_that_set_them(machine, monkey
     assert started == LIMITED == running and throttled
 
 
-@needs_proc
+@needs_environ
 def test_spawning_workers_never_changes_this_process_environment(machine, monkeypatch):
     """A caller that did not limit itself keeps its settings, at every moment: a subprocess an
     unrelated thread starts while workers are spawned sees them. The workers limit themselves."""
@@ -608,7 +628,7 @@ def test_spawning_workers_never_changes_this_process_environment(machine, monkey
         assert running == LIMITED and throttled  # limited by the worker's initializer
 
 
-@needs_proc
+@needs_tasks
 def test_the_solver_stays_on_one_thread_in_a_worker(machine, monkeypatch):
     """HiGHS starts a thread for every other CPU unless told otherwise; a worker has one CPU."""
     pytest.importorskip("scipy")
@@ -715,12 +735,12 @@ def test_build_checks_wait_their_turn_and_all_run(
     shared = budget_module.Budget(4)
     assert shared.record["build_checks"] == most
     with shared.gate(lambda: _pool(shared)) as pool:
-        futures = [pool.submit(_check, str(tmp_path), 4, 0.3) for _ in range(4)]
+        futures = [pool.submit(_check, str(tmp_path), 4, 0.3, most) for _ in range(4)]
         intervals = [future.result(WAIT) for future in futures]
     assert len(intervals) == 4  # none skipped
-    # Four checks become ready together: they overlap unless the budget makes them take turns.
-    overlap = _most_at_once(intervals)
-    assert overlap == 1 if most == 1 else 1 < overlap <= most
+    # Four checks become ready together and each stays until ``most`` are inside: the throttle
+    # decides how many overlap.
+    assert _most_at_once(intervals) == most
 
 
 def test_a_slow_build_check_keeps_the_others_waiting(machine, tmp_path):
@@ -749,8 +769,8 @@ def test_a_worker_that_dies_in_a_build_check_frees_the_slot(machine, tmp_path):
     assert started <= ended <= later[0]
 
 
-def test_a_build_check_runs_at_once_in_a_process_no_budget_started(monkeypatch):
-    monkeypatch.setitem(budget_module._WORKER, "build_checks", None)
+def test_a_build_check_runs_at_once_in_a_process_no_budget_started():
+    assert budget_module._WORKER["build_checks"] is None
     ran = []
     with budget_module.build_check_slot():
         ran.append(True)
@@ -829,16 +849,53 @@ def build(directory, **options):
         )
 
 
+def unmeasured(timing):
+    """A stage record without what it measures: the stages in order with their facts and
+    counts, the processes they started, the CPUs and the freeze check stay. The synthesis
+    stage of a job runs as many workers at once as the job has: that count is left out."""
+
+    def facts(entry):
+        return {name: value for name, value in entry.items() if name not in MEASURED}
+
+    found = facts(timing)
+    found["stages"] = [facts(stage) for stage in timing["stages"]]
+    for stage in found["stages"]:
+        if stage["stage"] == "synthesis":
+            del stage["workers"]
+    found["total"] = facts(timing["total"])
+    if "discovery" in found:
+        found["discovery"] = {kind: facts(cost) for kind, cost in timing["discovery"].items()}
+    return found
+
+
 def comparable(result, root):
     """A job without what two runs of one request may differ in: the worker count, the budget,
-    the elapsed time and the stage timing, the hashes of the files the workers wrote, which
-    hold times, and the freeze digest, which covers the job record that holds them."""
+    the elapsed time and what the stage timing measures, the hashes of the records and audits
+    the workers wrote, which name the job directory and the worker's process (``sealed`` checks
+    them against the files), and the freeze digest, which covers the job record."""
     job = json.loads(json.dumps(result, default=str).replace(str(root), "ROOT"))
-    for name in ("workers", "cpu_budget", "elapsed_s", "timing", "written"):
+    for name in ("workers", "cpu_budget", "elapsed_s"):
         del job[name]
+    job["timing"] = unmeasured(job["timing"])
+    job["written"] = {
+        name: sha256 if name.endswith(".yaml") else "names its job directory and process"
+        for name, sha256 in job["written"].items()
+    }
     if "freeze" in job:
         del job["freeze"]["digest"]
     return job
+
+
+def sealed(result, directory, withdrawn=False):
+    """Check that every hash the job reports is the hash of the file its worker wrote, and
+    return how many it reports. The logic files of a ``withdrawn`` job have left their place."""
+    for name, sha256 in result["written"].items():
+        path = directory / "job" / name
+        if withdrawn and name.endswith(".yaml"):
+            assert not path.exists(), name
+        else:
+            assert hashlib.sha256(path.read_bytes()).hexdigest() == sha256, name
+    return len(result["written"])
 
 
 def files(directory, processes=False):
@@ -883,6 +940,7 @@ def test_a_job_is_the_same_for_any_worker_count_and_completion_order(
         assert result["verdict"]["status"] == "complete", result["verdict"]
         assert result["workers"] == min(len(planned), workers or 8)
         assert [(row["type"], row["layout"]) for row in result["libraries"]] == planned
+        assert sealed(result, tmp_path / name) == 3 * len(planned)  # record, audit, library
         jobs[name] = (comparable(result, tmp_path / name), files(tmp_path / name))
     assert len(jobs["one"][1]) > 2 * len(planned)  # records, audits, libraries, scope, job
     for name in ("three", "eight", "default"):
@@ -987,7 +1045,7 @@ def stub_worker(arch, label, layout, out_dir, deny, options):
     return record
 
 
-@needs_proc
+@needs_environ
 def test_a_job_on_real_worker_processes_is_the_same_for_one_and_three(
     tmp_path, monkeypatch, machine
 ):
@@ -1002,11 +1060,12 @@ def test_a_job_on_real_worker_processes_is_the_same_for_one_and_three(
         # Every library has a worker process of its own, none of them this one.
         assert len({note["pid"] for note in notes} - {os.getpid()}) == len(notes) == 8
         assert all(note["running"] == LIMITED and note["throttled"] for note in notes)
+        assert sealed(result, tmp_path / name) == 3 * len(notes)
         jobs[name] = (comparable(result, tmp_path / name), files(tmp_path / name, processes=True))
     assert jobs["three"] == jobs["one"]
 
 
-@needs_proc
+@needs_environ
 def test_a_worker_that_dies_fails_its_own_library_for_any_worker_count(
     tmp_path, monkeypatch, machine
 ):
@@ -1024,11 +1083,15 @@ def test_a_worker_that_dies_fails_its_own_library_for_any_worker_count(
         assert [found[:2] for found in failed] == [("a", "NT")], errors
         assert failed[0][2].startswith("worker: BrokenProcessPool")
         assert len(list((tmp_path / name).glob("worker-*.json"))) == 7  # the others all ran
+        # The seven report their record, audit and library; the dead worker reports nothing.
+        assert sealed(result, tmp_path / name, withdrawn=True) == 3 * 7
+        lost = {"a/record_NT.json", "audit/a_NT.json", f"a/{ARCH}_NT.yaml"}
+        assert not lost & set(result["written"]) and f"a/{ARCH}_NN.yaml" in result["written"]
         jobs[name] = comparable(result, tmp_path / name)
     assert jobs["four"] == jobs["one"]
 
 
-@needs_proc
+@needs_environ
 def test_live_worker_processes_never_outnumber_the_slots_of_overlapping_builds(
     tmp_path, monkeypatch, machine
 ):

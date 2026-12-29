@@ -113,6 +113,24 @@ def synthetic_target_has_no_mx_cases(monkeypatch):
     monkeypatch.setitem(coverage._MX, "gfxX", {})
 
 
+@pytest.fixture(autouse=True)
+def worker_state_stays_in_its_test(monkeypatch):
+    """Put back what a library worker's initializer sets, after a test that ran it in this
+    process (a job test's pool of threads does): the build-check slots, the job's
+    cancellation event and the thread variables. The next test starts in a process no budget
+    started."""
+    from kintsugi.advisor.zeroshot import budget, driver
+
+    monkeypatch.setitem(budget._WORKER, "build_checks", budget._WORKER["build_checks"])
+    monkeypatch.setattr(driver, "_CANCELLED", driver._CANCELLED)
+    for name in budget.THREAD_VARIABLES:
+        if name in os.environ:
+            monkeypatch.setenv(name, os.environ[name])
+        else:
+            monkeypatch.setenv(name, "")  # recorded as unset: undone to no variable
+            monkeypatch.delenv(name)
+
+
 def _playwright_executable() -> str:
     """Where Playwright's own Chromium would be. Skips when Playwright is not installed."""
     sync_api = pytest.importorskip("playwright.sync_api", reason="Playwright is not installed")

@@ -18,6 +18,7 @@ from kintsugi.advisor.zeroshot import coverage, driver
 
 from . import zeroshot_fakes as fakes
 from .advisor_cases import needs_generator
+from .test_budget import unmeasured
 from .test_zeroshot import needs_scorer
 
 ARCH = "gfx1201"
@@ -25,8 +26,9 @@ LABEL = "f16->f16/f32"
 LAYOUTS = ("NN", "TN")
 # What two builds of one library may differ in: when and where they ran (the build check's
 # last output lines hold a progress bar with times), the fresh solution UIDs and the hash of
-# the file that holds them.
-VOLATILE = ("elapsed_s", "timing", "log", "library_free_audit", "logic_file")
+# the file that holds them. Of the stage timing only what it measures may differ
+# (``unmeasured``): the stages, their rounds and their counts are compared.
+VOLATILE = ("elapsed_s", "log", "library_free_audit", "logic_file")
 
 
 def library(directory, layout):
@@ -51,6 +53,7 @@ def library(directory, layout):
     times = json.loads(Path(audit["file"]).read_text())
     for name in VOLATILE:
         del record[name]
+    record["timing"] = unmeasured(record["timing"])
     del record["validation"]["sha256"]
     del record["build_check"]["tail"]
     return record, document, (audit["pid"], times["started"], times["stopped"])
@@ -89,6 +92,7 @@ def test_real_libraries_are_the_same_built_alone_and_side_by_side(tmp_path, monk
             "gate": result["coverage"],
             "outcome": result["outcome"],
             "verdict": result["verdict"],
+            "stages": unmeasured(result["timing"]),
             "records": [record for record, _, _ in libraries],
             "files": [document for _, document, _ in libraries],
         }
@@ -103,4 +107,9 @@ def test_real_libraries_are_the_same_built_alone_and_side_by_side(tmp_path, monk
         # solver, the certificate and the counters.
         assert record["minimum_cover"] and record["certificate"] and record["rounds"]
         assert record["generator_derivations"] > 0 and record["origami_calls"] > 0
+        stages = record["timing"]["stages"]
+        rounds = [stage["round"] for stage in stages if stage["stage"] == "round"]
+        assert rounds == list(range(len(record["rounds"]))) and rounds
+        assert sum(stage.get("derivations", 0) for stage in stages) > 0
+        assert sum(stage.get("scorer_calls", 0) for stage in stages) > 0
     assert built["together"] == built["alone"]
