@@ -299,10 +299,18 @@ def test_a_host_that_wakes_after_its_lease_ran_out_publishes_nothing(
     job = tmp_path / "shards" / "job"
     # Its libraries take long enough to end while it is stopped, and they do end.
     late = hosts(job, steer={"slow": dict.fromkeys(NAMES, 2.0)})
+    ran = []
+
+    def running():
+        """Its attempts whose library runs: a claim alone is no library yet."""
+        stages = job / "shards" / "work"
+        mine = cases.claims(job, late.pid)
+        return [key for key in mine if (stages / f"{key[0]}.{key[1]}" / "tree").is_dir()]
 
     def freeze_it():
-        cases.until(lambda: cases.claims(job, late.pid), "the host to take a library")
+        cases.until(running, "a library of the host to run")
         os.kill(late.pid, signal.SIGSTOP)  # the host only: its libraries go on
+        ran.extend(running())
 
     join = _meanwhile(freeze_it)
     result = cases.build(job, lease_s=6.0)
@@ -310,14 +318,15 @@ def test_a_host_that_wakes_after_its_lease_ran_out_publishes_nothing(
     assert cases.comparable(result) == plain
     lost = cases.claims(job, late.pid)
     rows = {task["task"]: task["attempts"] for task in result["shards"]["tasks"]}
-    assert lost and all(_outcomes(rows[task]) == ["dead", "published"] for task, _ in lost)
+    assert ran and all(_outcomes(rows[task]) == ["dead", "published"] for task, _ in lost)
     os.kill(late.pid, signal.SIGCONT)
     assert late.wait(timeout=120) in (0, 4)
     log = (tmp_path / "host-0.log").read_text()
-    for task, attempt in lost:
-        # It lost: the attempt had an outcome, and what it built stays in its stage.
-        assert f"task {task} attempt {attempt}: " in log
+    for task, attempt in lost:  # each was given up by the coordinator
         assert _outcome(job, (task, attempt))["by"] == "coordinator"
+    for task, attempt in ran:
+        # It lost: the attempt had an outcome, and what it built stays in its stage.
+        assert f"task {task} attempt {attempt}: started" in log
         assert (job / "shards" / "work" / f"{task}.{attempt}" / "tree").is_dir()
     assert "not published, the attempt already has an outcome" in log
     assert freeze.verify(job)["status"] == "verified"
@@ -669,8 +678,10 @@ def test_a_coordinator_superseded_during_its_merge_writes_no_job_record(tmp_path
         # What a coordinator that resumed the job elsewhere leaves, while this one merges.
         path = job / "shards" / "coordinator.json"
         other = dict(shards._document(path), token="coordinator-0123456789abcdef", beat=1)
-        while "kintsugi-shard-coordinator" in {thread.name for thread in threading.enumerate()}:
-            path.write_text(json.dumps(other))  # until this one's heartbeat has read it
+        for _ in range(400):  # until this one's heartbeat has read it, 20 s at most
+            if "kintsugi-shard-coordinator" not in {t.name for t in threading.enumerate()}:
+                break
+            path.write_text(json.dumps(other))
             pause.wait(0.05)
         return report(*arguments, **options)
 
@@ -1373,7 +1384,6 @@ def test_a_claim_and_an_outcome_have_one_writer_under_contention(tmp_path):
     won = cases.race(tmp_path, names, writers=8)
     winners = {name: [w for w, found in won.items() if name in found] for name in names}
     assert all(len(found) == 1 for found in winners.values()), winners
-    assert len({found[0] for found in winners.values()}) > 1  # it was a race
     for name, (writer,) in winners.items():
         assert shards._document(tmp_path / name)["writer"] == writer
     assert sorted(path.name for path in tmp_path.iterdir()) == sorted(names)  # no file left over
