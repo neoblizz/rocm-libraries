@@ -1241,6 +1241,29 @@ def test_an_outcome_that_could_not_be_written_once_does_not_hang_the_build(
     assert freeze.verify(job)["status"] == "verified"
 
 
+def test_a_job_record_whose_write_was_answered_with_an_error_does_not_strand_the_job(
+    tmp_path, run, notes, plain
+):
+    """The job record is written whole and the write is answered with an I/O error, once,
+    as a link whose answer was lost is. The build finds its record in the file and ends
+    built; or it fails, and the build that resumes the job ends it. Either way the job is
+    the one of a build in which nothing failed."""
+    steer = {"notes": str(notes)}
+    job = tmp_path / "shards" / "job"
+    worker = run.host(job, steer=steer)
+    unanswered = dict(steer, host={"lost": "zero-shot-job.json"})
+    build = run.coordinate(job, steer=unanswered, shards={"lease_s": LEASE_S})
+    result = run.finish(build)
+    worker.wait(timeout=120)
+    assert failures.lost(notes) == ["zero-shot-job.json"]
+    if "raised" in result:
+        result = _resume(run, job, steer)
+    _started_once(job, notes, result)
+    assert failures.ran(notes) == dict.fromkeys(NAMES, 1)
+    _same(result, plain)
+    assert freeze.verify(job)["status"] == "verified"
+
+
 def test_an_outcome_the_coordinator_could_not_read_once_is_read_again(tmp_path, run, notes, plain):
     """A read that fails says nothing about the attempt: its outcome is a record, written
     whole by its host, and no other outcome can take its place."""
