@@ -124,15 +124,19 @@ def shape_record(arch):
     }
 
 
-def worker(overrides=None, pids=None):
+def worker(overrides=None, pids=None, text=None):
     """A worker that writes a small logic file, its record and a clean audit, as a synthesis
     worker does; ``overrides`` per (type, layout) edit the record, ``pids`` the audit's pid.
     ``header`` and ``solutions`` in an override replace the file's ProblemType and give its
-    two kernels fields beyond their UID."""
+    two kernels fields beyond their UID. ``text(arch, label, layout, plan, uids)`` writes the
+    logic file of a library instead (``plan``: its MX plan, or None); files carry the library's
+    tag, as ``driver._worker`` names them."""
     overrides, pids = overrides or {}, pids or {}
 
     def run(arch, label, layout, out_dir, deny, options):
-        audit = Path(out_dir) / "audit" / f"{driver.slug(label)}_{layout}.json"
+        plan = options.get("mx")
+        tag = driver._tag(layout, plan)
+        audit = Path(out_dir) / "audit" / f"{driver.slug(label)}_{tag}.json"
         audit.parent.mkdir(parents=True, exist_ok=True)
         report = {
             "library_free": True,
@@ -142,18 +146,21 @@ def worker(overrides=None, pids=None):
             "pid": pids.get((label, layout), os.getpid()),
         }
         audit.write_text(json.dumps(report))
-        logic = Path(out_dir) / driver.slug(label) / f"{arch}_{layout}.yaml"
+        logic = Path(out_dir) / driver.slug(label) / f"{arch}_{tag}.yaml"
         logic.parent.mkdir(parents=True, exist_ok=True)
-        uids = [uid(label, layout, i) for i in range(2)]
+        uids = [uid(label, tag, i) for i in range(2)]
         changes = dict(overrides.get((label, layout), {}))
         header = json.dumps(changes.pop("header", HEADER))
         fields = changes.pop("solutions", [{}, {}])
-        text = f"ArchitectureName: {arch}\nProblemType: {header}\nSolutions:\n"
-        text += "".join(
-            f"- {json.dumps(dict(extra, SolutionUID=found))}\n"
-            for found, extra in zip(uids, fields)
-        )
-        logic.write_text(text)
+        if text is None:
+            written = f"ArchitectureName: {arch}\nProblemType: {header}\nSolutions:\n"
+            written += "".join(
+                f"- {json.dumps(dict(extra, SolutionUID=found))}\n"
+                for found, extra in zip(uids, fields)
+            )
+        else:
+            written = text(arch, label, layout, plan, uids)
+        logic.write_text(written)
         constants = driver.search_constants()
         record = {
             "type": label,
@@ -163,7 +170,7 @@ def worker(overrides=None, pids=None):
             "logic_file": str(logic),
             "validation": {
                 "status": "accepted",
-                "sha256": hashlib.sha256(text.encode()).hexdigest(),
+                "sha256": hashlib.sha256(written.encode()).hexdigest(),
             },
             **shape_record(arch),
             "library_free_audit": {
@@ -176,13 +183,15 @@ def worker(overrides=None, pids=None):
             "search": {name: options.get(name, value) for name, value in constants.items()},
         }
         record["kernels"] = [{"solution_uid": found} for found in uids]
+        if plan:
+            record.update(mx={"case": plan["case"]}, mx_library=not plan["base"])
         for name, value in changes.items():
             # A certificate override keeps the recorded domain unless it names one.
             merge = name == "certificate" and isinstance(value, dict)
             record[name] = {**record[name], **value} if merge else value
         if record.get("logic_file") is None:
             logic.unlink()
-        record_path = logic.parent / f"record_{layout}.json"
+        record_path = logic.parent / f"record_{tag}.json"
         record_path.write_text(json.dumps(record))
         # As a real worker returns it: the sha256 of each file it wrote, for the parent only.
         files = [audit, record_path, *([logic] if record.get("logic_file") else [])]
@@ -213,6 +222,7 @@ def install(
     """Patch the matrix, the pool and the gate for ``driver.build_all``."""
     monkeypatch.setattr(coverage, "_MATRIX", {arch: [row(label) for label in labels]})
     monkeypatch.setattr(coverage, "_VARIANTS", {arch: []})
+    monkeypatch.setattr(coverage, "_MX", {arch: {}})
     monkeypatch.setattr(driver, "ProcessPoolExecutor", Pool)
     Pool.worker = worker(overrides, pids)
 

@@ -210,6 +210,8 @@ class Synthesis:
     # Admitted (kernel, training size) pairs the host can also launch. None: all of them.
     can = None
     _last_launchable = None
+    # The size lattice of an MX plan (axis: element multiple). Empty: no size is moved.
+    lattice = {}
     form = None  # the form a variant label names; a base label has none
 
     def __init__(
@@ -223,6 +225,7 @@ class Synthesis:
         targets=None,
         pins=None,
         epilogue=True,
+        mx=None,
         observed=None,
         profile=None,
     ):
@@ -232,6 +235,15 @@ class Synthesis:
         self.observed = {} if observed is None else observed
         self.arch, self.label, self.layout = arch, label, layout
         self.pins = dict(pins or {})  # always-on parameters set on every candidate
+        # An MX plan (``mx.plan``): its problem fields, the parameters its kernels need, its
+        # probe kernel and the size lattice its kernels assert.
+        self.mx = dict(mx) if mx else None
+        if self.mx:
+            self.pins.update(self.mx.get("pins") or {})
+        self.lattice = {
+            axis: step for axis, step in ((self.mx or {}).get("lattice") or {}).items() if step > 1
+        }
+        self._lattice_seen = set()
         # A label that names a form (axes) carries its fields; its kernels need its pins.
         self.form = axes.form_of(label, layout) if axes.is_variant(label) else None
         if self.form is not None:
@@ -253,22 +265,18 @@ class Synthesis:
         if not epilogue:
             self.notes.append("epilogue: none in-process; attached after selection (always_on)")
         try:
-            self.oracle = oracle_module.Oracle(
-                arch, oracle_module.problem_type(label, layout, epilogue)
-            )
+            self.oracle = oracle_module.Oracle(arch, self._problem_type(epilogue))
         except Exception as error:  # the generator refused the epilogue features for this type
             if not epilogue:
                 raise
             self.notes.append(f"epilogue features refused by TensileLite ({error}); built without")
             self.epilogue = False
-            self.oracle = oracle_module.Oracle(
-                arch, oracle_module.problem_type(label, layout, False)
-            )
+            self.oracle = oracle_module.Oracle(arch, self._problem_type(False))
         if self.epilogue:
             shapes = coverage.mi_shapes(coverage.fields(label))
             with_epilogue = self._probe(self.oracle, shapes)
             if not any(certificate.legal for certificate in with_epilogue[: len(shapes)]):
-                plain = oracle_module.Oracle(arch, oracle_module.problem_type(label, layout, False))
+                plain = oracle_module.Oracle(arch, self._problem_type(False))
                 without = self._probe(plain, shapes)
                 # Decide on the kernels the type is built from: matrix-instruction ones if any
                 # is legal without the epilogue, else every probe.
@@ -333,10 +341,19 @@ class Synthesis:
                 )
         return device
 
+    def _problem_type(self, epilogue):
+        fields = oracle_module.problem_type(self.label, self.layout, epilogue)
+        fields.update((self.mx or {}).get("problem") or {})
+        return fields
+
+    def probe_genome(self, instruction):
+        """The small kernel that decides the mode: the MX plan's own where it names one."""
+        return dict((self.mx or {}).get("probe") or mi_probe_genome(instruction))
+
     def _probe(self, oracle, shapes):
         """Certificates of one small kernel per matrix instruction, then the first MAC seeds."""
         return oracle.derive_many(
-            [self.params([mi_probe_genome(shape)], shape)[0] for shape in shapes]
+            [self.params([self.probe_genome(shape)], shape)[0] for shape in shapes]
             + self.params(seed_genomes("mac")[:24], None)
         )
 
@@ -541,6 +558,15 @@ class Synthesis:
         return peak / (self.device.hbm_gbps * 1e9)
 
     def _annotate(self, shapes):
+        if self.lattice:
+            from . import mx as mx_module
+
+            # A size moved onto the lattice keeps its batch and must stay inside the domain.
+            shapes = [
+                shape
+                for shape in mx_module.snap(shapes, self.lattice, self._lattice_seen)
+                if shape_module.outside_reason(shape, self.domain) is None
+            ]
         ridge = self.ridge()
         for shape in shapes:
             shape["bytes"] = shape_module.operand_bytes(shape, self.domain)
@@ -648,11 +674,11 @@ class Synthesis:
         exist to serve M or N of 1 (LeadingFree0/1SizesGreaterOrEqual), so they carry
         AssertAnySizeLessThan on the leading free sizes at the 16-byte vector width.
         """
-        width = max(
-            1,
-            16
-            // max(models.TYPE_BYTES.get(self.types.a, 2), models.TYPE_BYTES.get(self.types.b, 2)),
+        # A whole number of elements: a 4- or 6-bit type takes a fraction of a byte.
+        element = max(
+            models.TYPE_BYTES.get(self.types.a, 2), models.TYPE_BYTES.get(self.types.b, 2)
         )
+        width = max(1, int(16 // element))
         trans_a = bool(self.logic_type.get("TransposeA"))
         trans_b = bool(self.logic_type.get("TransposeB"))
         leading = [index for index, lead in ((0, not trans_a), (1, trans_b)) if lead] or [0, 1]
@@ -731,9 +757,12 @@ class Synthesis:
         first = [[16, 16, 16, 1], [16, 16, 32, 1], [32, 32, 8, 1], [16, 16, 4, 1]]
         rest = coverage.mi_shapes(coverage.fields(self.label))
         tried = []
-        for instruction in first + [shape for shape in rest if shape not in first]:
+        shapes = first + [shape for shape in rest if shape not in first]
+        if self.mx and self.mx.get("instruction"):
+            shapes = [list(self.mx["instruction"])]  # the instruction its stages assembled
+        for instruction in shapes:
             certificate = self.oracle.derive(
-                self.params([mi_probe_genome(instruction)], instruction)[0]
+                self.params([self.probe_genome(instruction)], instruction)[0]
             )
             if not certificate.legal:
                 tried.append(f"{instruction}: {str(certificate.reasons[:1])[:160]}")
@@ -1324,6 +1353,7 @@ def synthesize(
     taken_uids=(),
     always_on=None,
     profile=None,
+    mx=None,
     stages=None,
 ):
     """Synthesize, verify and write one library. Returns the result record (JSON-ready).
@@ -1336,7 +1366,8 @@ def synthesize(
     ``post_selection`` the type is synthesized without the epilogue and the patterns are
     attached to the selected kernels before the library is written. ``profile``: the job's
     device and launch policy (``scoring.Profile.snapshot``), so every library of a job ranks
-    on the same one. ``stages``: a ``stages.Stages`` to record into (a new one if omitted);
+    on the same one. ``mx`` (``mx.plan``): the library of an MX case or of a type with a 4-
+    or 6-bit input. ``stages``: a ``stages.Stages`` to record into (a new one if omitted);
     the record's ``timing`` holds it.
 
     An error leaves ``error.partial_record``: the sizes the scorer had seen, for the challenge,
@@ -1359,6 +1390,7 @@ def synthesize(
             taken_uids,
             always_on,
             profile,
+            mx,
             helpers,
             stages,
         )
@@ -1392,6 +1424,7 @@ def _synthesize(
     taken_uids,
     always_on,
     profile,
+    mx,
     helpers,
     stages,
 ):
@@ -1408,6 +1441,7 @@ def _synthesize(
         targets=targets,
         pins=settings.in_process,
         epilogue=not settings.post_selection,
+        mx=mx,
         observed=observed,
         profile=profile,
     )
@@ -1427,6 +1461,8 @@ def _synthesize(
         "notes": synth.notes,
         "always_on": settings.as_dict(),
     }
+    if mx:
+        record["mx"] = {key: mx.get(key) for key in ("case", "problem", "pins", "lattice")}
     # Every selected kernel must carry the always-on parameters and the form's own.
     pins = dict(settings.in_process)
     if synth.form is not None:

@@ -529,7 +529,7 @@ never runs one; a request that both asks for and rules out a GPU gets a question
 | `kintsugi_rank_kernels` | Ranks the pool for sizes with an analytical backend; writes no logic file |
 | `kintsugi_optimize_gemm` | Runs mode `gpu` or `analytical` as a job |
 | `kintsugi_build_library` | Runs mode `library` as a job |
-| `kintsugi_type_coverage` | Lists every GEMM problem type of an architecture with its verdict and, given a zero-shot `job_id`, gates that job's coverage; `variants` adds the forms (scaled, converted, swizzled, AmaxD, grouped, aux, gradient and more) |
+| `kintsugi_type_coverage` | Lists every GEMM problem type of an architecture with its verdict and, given a zero-shot `job_id`, gates that job's coverage, MX cases included; `variants` adds the forms (scaled, converted, swizzled, AmaxD, grouped, aux, gradient and more) |
 | `kintsugi_freeze_check` | Recomputes every hash of a zero-shot job's freeze |
 | `kintsugi_challenge_sizes` | Draws the sealed challenge set of a frozen job from its freeze hash |
 | `kintsugi_evaluation_methodology` | Shows the evaluation methodology a plan would use (the shipped default with the server's and the given changes) and where each entry comes from; plans nothing |
@@ -848,6 +848,7 @@ Zero-shot inputs, records and results ([KINTSUGI_ZERO_SHOT.md](KINTSUGI_ZERO_SHO
 | --- | --- |
 | `kintsugi.type-coverage/3` | Coverage summary by type and layout, the forms counted per class, plus the job gate when requested |
 | `kintsugi.coverage-cache/2` | Cached matrix or variant rows with their key and digest (`--coverage-cache`) |
+| `kintsugi.mx-coverage/2` | The MX part of a coverage report (`mx`): case counts, failing cases and exclusions by reason; also the cached verdicts of one type's MX cases |
 | `kintsugi.zero-shot/1` | One library's search and size counts, with kernels, certificate and logic path when available |
 | `kintsugi.zero-shot-job/3` | `zero-shot-job.json`: the job record and verdict before the final freeze check; the gate still reads `kintsugi.zero-shot-job/1` and `kintsugi.zero-shot-job/2` |
 | `kintsugi.zero-shot-provenance/1` | What built a job: sources, TensileLite, scorer, toolchain, search constants and always-on settings |
@@ -891,6 +892,7 @@ Exit codes describe the stage, not individual edits.
 | `KINTSUGI_CPU_BUDGET` | The most CPUs zero-shot builds use together (`--cpu-budget`; also caps the worker count of the zero-shot driver CLI) |
 | `KINTSUGI_WORKER_MEMORY_MB` | Memory budgeted per zero-shot worker process when the CPU budget is capped by memory (default 512) |
 | `KINTSUGI_COVERAGE_CACHE` | Directory of the on-disk zero-shot coverage matrix (`--coverage-cache`) |
+| `KINTSUGI_MX_WORKERS` | Processes that probe the MX cases of an architecture (default: a third of the CPUs) |
 | `KINTSUGI_EVALUATION_ROOT` | Directories (`:`-separated) the MCP evaluation tools may read results and datasets from (`--evaluation-root`) |
 | `KINTSUGI_EVALUATION_METHODOLOGY` | A JSON file with the MCP server's own evaluation methodology, instead of the shipped default (`--evaluation-methodology`) |
 | `KINTSUGI_EVALUATION_OVERRIDES` | A JSON file with the entries the MCP server changes in its evaluation methodology (`--evaluation-overrides`) |

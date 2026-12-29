@@ -25,6 +25,8 @@ import time
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+from tensilelite.Kintsugi.schema import ROW_SCHEME
+
 from ..schema import edit_id, encode, sha256
 from .spec import TYPE_BYTES
 
@@ -986,7 +988,7 @@ class OrigamiProbe:
             logic_file=name,
             logic_sha256=sha256(data),
             tensilelite_git="0" * 40,
-            edit_id_scheme="logic-row-v1",
+            edit_id_scheme=ROW_SCHEME,
         )
         for ordinal, (kernel_index, problem_index) in enumerate(cells):
             solution = solutions[slots[kernel_index]]

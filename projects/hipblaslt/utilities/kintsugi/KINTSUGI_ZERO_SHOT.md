@@ -127,6 +127,7 @@ full-architecture claim still needs `scope.all_types=true` and `coverage.scope="
 | `shapes.py` | Log-space Sobol and Halton samples, boundary strata, regime labels, dedupe and exclusion |
 | `launch.py` | The host's launch-grid task predicate in the dispatch replay, under the handle's summation-order policy |
 | `select.py` | `saturate`, `refine`, `minimum_cover`, `online_bound`/`certificate`, `stats`, `meets`, `certificate_verdict` |
+| `mx.py` | MX block scaling and 4-/6-bit inputs: the catalog of cases, one verdict per stage, the kernel rules, the plan a library is built from, the MX artifact gate and a CLI (§3.1) |
 | `driver.py` | Served types, the process pool, guard per worker, audit-gated withdrawal, the coverage gate, the job record |
 | `budget.py` | The CPU slots builds share: detection, start order, thread limits, build-check turns |
 | `guard.py` | `LibraryFree` PEP 578 audit hook; `audit_trace` for an external strace log |
@@ -260,7 +261,7 @@ reads, is classified in one table, `axes.AXES`:
 | `enumerated` | 32 | Its values are generated, probed and gated: the types, the layout, and every key behind a request class below |
 | `fixed` | 31 | One value, with the reason it cannot vary: TensileLite overwrites it (`IndexAssignmentsA`) or derives it from another key (`BiasDataTypeList`), hipBLASLt always passes that value (`Batched`, `StridedBatched`, unit first-index strides), or the other value serves a subset of the same requests (`UseBeta`, `SupportUserArgs`) |
 | `excluded` | 4 | Never requested: `Sparse`, `MetadataLayout`, `UseGateResidual`, `GateResidualDataTypeList` (no hipBLASLt entry point sets them) |
-| `delegated` | 6 | The MX block keys, owned by the MX stage report, which registers its forms with `axes.register_owner("mx", …)`; until then they are gated at TensileLite's defaults |
+| `delegated` | 6 | The MX block keys, owned by the MX stage report, which registers as their owner (`axes.register_owner("mx", …)`): its cases get staged verdicts and their own libraries (below) instead of generic forms; a label that names one is checked key by key like any other |
 
 - Every reason names its **evidence**: a source file and a text that must, or must not, be in it (a
   predicate in `ContractionProblemPredicates.hpp`, a setter in `tensile_host.cpp`, a line of
@@ -319,6 +320,221 @@ The label grammar accepts any enumerated key, so any combination can be named, p
   mode. A form whose probe kills TensileLite's generator is isolated and `unresolved` alone. The
   rows are cached like the matrix, keyed also by the registered owners.
 
+**MX block scaling and 4-/6-bit inputs** (`mx.py`).
+
+*Cases.* A case is one request class: a problem type with an MX matrix class on either input (112 of the
+132 labels; `mx.dispositions` gives every label its class or the reason it has none), a layout, a block
+scale mode or none on A and on B, and a storage order on A and on B: 178,560 cases per architecture. No
+axis is listed by hand:
+
+| Axis | Values | Source |
+|---|---|---|
+| Operand types | fp8, bf8 (OCP and FNUZ), fp6, bf6, fp4 | `Validators/MXScaleFormat.py` (`_MX_ALL`) × the typed-GEMM table |
+| Scale type and block | E8/16, E8/32, E8/128, E4M3/16, E4M3/32, E5M3/16, E5M3/32 | `hipblasLtMatmulMatrixScale_t`, as `rocblaslt_auxiliary.cpp` (the switch of A and the switch of B) and `tensile_host.cpp` map it (9 of its 25 modes attach an MX scale; the other 16 are classified with the reason) |
+| What the mode needs of a kernel | packed scales, pre-swizzled 32×8, pre-swizzled 128×4 | `mx_scale_format.hpp` |
+| Kernel scale format | `NoSwizzle`, `HostPreSwizzle`, `InMemorySwizzle`, `HostPreSwizzle128x4` | `ValidParameters["MXScaleFormat"]` |
+| Storage per operand | column; swizzled; tiled (the 6-bit swizzled order) | `hipblasLtOrder_t`, `isValidOrderForDatatype` |
+| Free block | 1 | hipBLASLt never passes one (`mx_scale_setup.hpp`), so a 2D scale tile is no request |
+| Layout | NN, NT, TN, TT | |
+
+The generator-side axes are read from TensileLite at run time. The API-side tables (the scale modes of A
+and of B, the storage orders, the type map, the backend routing with the architectures it names, and the
+bench client's argument checks) are a copy in `mx_api.json` (`mx.API`), because the server may run without
+the hipBLASLt sources. `mx.api_tables` re-derives the copy and a test fails when the two differ, so
+`mx.py` names no architecture. Tests also fail when a public scale mode, a kernel scale format or a tuple
+of the typed-GEMM table is not classified, when an enumerator cannot be read, when A and B map an MX mode
+differently, and when a quoted generator line moves. A filter that names no MX label is an error, not an
+empty result. A request without a block scale is a case only for a type with a 4- or 6-bit input: for the
+other types it is the base type or its swizzled variant.
+
+*Stages.* `mx.verdict` gives every case one verdict per stage, each with its own evidence:
+
+| Stage | Passes when | Evidence |
+|---|---|---|
+| API and backend routing | hipBLASLt accepts the request and a TensileLite library answers it (`pass`), or answers it only with `HIPBLASLT_USE_ROCROLLER=0` (`conditional`) | The validator that refuses it: `validateMatmulSwizzleArgs`, `validateFp6Tile128x4Args`, or `rocblaslt_epilogue_valid_args` for scales of two different modes |
+| Generation | TensileLite derives a kernel whose scale format the scale modes can use | Every kernel tried with the generator's words, and the classified root cause with its source line |
+| Assembly | The ROCm assembler accepts the kernel | The assembler's diagnostic |
+| Scoring | The scorer build ranks the kernel (`rank_latency`), reports the case's MX block sizes among its inputs (`scoring.capability`), and synthesis starts from the kernel (`Synthesis.choose_mode`) | The probe's answers, the scorer's report, and the latency with and without the blocks |
+| Loader | TensileLite's loader accepts a one-kernel library of the case | The loader's report |
+| Publication | The artifact gate accepts that file as this case | The gate's reason |
+| Launch | Never run here: a GPU stage | The request (types, operations, scale modes, storage orders), the backend setting, and the `hipblaslt-bench` arguments where the bench can make the request, else the bench argument check that prevents it |
+
+A case is `served` when every CPU stage passes, `gap` when a kernel assembles but scoring, the loader or
+the gate fails (the reason names each failing stage), `excluded` when the API, a capability rule, the
+generator or the assembler rules it out with evidence, `inconclusive` when no kernel was found and
+nothing explains it, and `error` when a tool or a stage probe failed. A stage that was not evaluated is
+never a pass, and a verdict with an error is neither kept nor cached. `gap`, `inconclusive` and `error`
+fail the gate, like the base matrix.
+
+*Kernel search.* Generation does not copy a recipe. For every scale format the modes can use, every
+matrix instruction of the tables and every kernel writer (`mx.PATHS`: the main writer, the subtile
+writer, loads through the TDM), up to seven probe kernels are derived. When the generator or the
+assembler states a requirement `mx.RULES` knows, each way to meet it is tried in turn, parameter by
+parameter (a requirement on B is not met by A's parameter), up to 24 derivations per probe kernel. Every
+attempt is kept. The rules, each quoted from the generator:
+
+| Rule | Sets | Required by |
+|---|---|---|
+| `subtile` | `UseSubtileImpl` | "MX requires UseSubtileImpl" |
+| `no-split` | `GlobalSplitU=1` | "UseSubtileImpl=1 without persistence requires GlobalSplitU=1" |
+| `subtile-instruction` | `UseSubtileImpl` | the assembler rejecting the unscaled 4-bit MFMA; the subtile writer selects the scaled one |
+| `tdm` | `TDMInst=3` | "MXScaleFormat=InMemorySwizzle requires MXLoadInst=TDM" |
+| `swizzle` | `DirectToVgprA/B`, or `UseSubtileImpl`, or `TDMInst=3` | "Tensor A swizzling requires DirectToVgprA"; the subtile writer and the TDM read a swizzled operand themselves |
+| `lds-transpose`, `narrow-lds-transpose` | `LDSTrInst` | "TileMajorA with TDM requires LDSTrInst=True", "FP4 requires LDSTrInst == True" |
+| `lds-buffer`, `pointer-swap`, `lds-pad` | `1LDSBuffer=1`, `ExpandPointerSwap=False`, `LdsPadA/B=0` | the LDSTrInst and TDM limits that name them |
+| `scale-read-width`, `read-width`, `local-read-width`, `transposed-read-width` | `VectorWidthA/B`, `GlobalReadVectorWidthA/B`, `LocalReadVectorWidth` | the width the refusal names |
+
+A writer is closed by a refusal that holds for all its kernels (`mx.REFUSALS`, each pinned to its source
+line: a generator rule, a limit of the kernel writer, a format only a handwritten custom kernel
+implements, the instruction tables), or by two probe kernels that end the same way: the assembler
+rejecting the instruction, or a requirement the generator repeats once every parameter that meets it is
+set. A search that ends on anything else, or at the derivation limit, stays open, and the case is
+`inconclusive`.
+
+*Root causes of two generator refusals.*
+
+- "MX requires UseSubtileImpl" is a requirement, not a cause: the search meets it. For 6-bit operands
+  the subtile writer then fails with "Unsupported data types for MFMA instruction: A = F6, B = F6"
+  (`Components/Subtile/Kernel.py`, `_selectF8F6F4InstType` has no 6-bit entry). The only 6-bit MX kernels
+  on gfx950 are handwritten ones in the 128×4 format, which the generator refuses to derive
+  ("MXScaleFormat=HostPreSwizzle128x4 is only implemented by handwritten custom kernels",
+  `Validators/MXScaleFormat.py`).
+- "Invalid MFMA configuration" is the instruction table refusing a shape. It is the cause only for the
+  input pairs the MFMA tables do not list at all (the mixed 8-bit × 6-bit pairs on gfx950).
+- 8-bit MX on gfx950 exists only in TN ("No TLU=1 subtile geometry for dtype F8") and only with
+  pre-swizzled scales: a packed-scale mode needs a `NoSwizzle` or `InMemorySwizzle` kernel, and the
+  generator refuses both there ("NoSwizzle is not implemented for UseSubtileImpl=1", "This arch does
+  not support TDM").
+
+*Plain 4- and 6-bit inputs.* hipBLASLt accepts them: no validator ties a 4- or 6-bit input to a block
+scale mode (the type map names the types, the scale-mode switch leaves the MX block 0, and the only use
+of the narrow-type predicate checks batch offsets; a test pins this). So these labels are probed like any
+other and get a root cause instead of "inconclusive". On gfx950 a plain fp8×fp4 kernel assembles; a plain
+fp4×fp4 one assembles through the subtile path (the regular path writes `v_mfma_f32_16x16x128_f4`, which
+the assembler rejects); a plain 6-bit one has no local read in the kernel writer. `coverage.probe` takes
+these verdicts from `mx.base_probe`.
+
+*Scoring evidence.* A latency alone does not show that the scorer scored the MX kernel. An MX case
+passes scoring only when the scorer build reports the case's block sizes among the inputs it hands the
+model (`scoring.capability(arch, problem_type)["mx"]["ranking_inputs"]`). A build without that report, or
+one whose inputs carry other blocks, leaves the case a gap, and the stage keeps the latency `rank_latency`
+returns with and without the blocks. The report's `read_by_the_score` (whether the latency changes with
+each block) and `not_modelled` entries are kept in the stage evidence: a block the ranking is given
+and the model does not cost is reported there, not hidden. The verdict changes by itself when the
+scorer build changes.
+
+*Generation.* A served case has a plan (`mx.plan`): its problem fields, the pinned parameters (the rules
+and the kernel scale format), the instruction and probe kernel that passed, and the size lattice its
+kernels assert (`AssertSummationElementMultiple` and the free-dimension multiples: K in steps of 32 for
+E8/32). `Synthesis(..., mx=plan)` is the existing path with four hooks: the problem type gains the MX
+fields, the pins are set on every candidate, `choose_mode` starts from the plan's kernel, and every
+sampled size is moved onto the lattice (a moved size that repeats one is dropped, so the splits stay
+disjoint). `build_all` builds one library per served MX case of the scope and lists them as
+`mx_libraries`, each naming its case; a base library of a type with a 4- or 6-bit input is built from
+its plan as well. `mx.plan(arch, case, scored=False)` gives the plan of any case whose kernel assembled,
+for building a library the scoring stage has not accepted.
+
+*Gate.* `mx.artifact_problem` names the case as a form label (`mx.form_label`: the type with the
+case's `MXBlockA/B`, `DataTypeMXSA/B` and `SwizzleTensorA/B`) and runs the header check of every
+library under it: TensileLite must read the header as that problem type in every key. It then checks
+that every solution's `MXScaleFormat` (resolved over `DefaultSolution`) is one the case's scale modes
+can use: the header cannot tell a packed-scale kernel from a pre-swizzled one, and the runtime drops a
+kernel of the wrong format. Always-on scaling attached to an MX library passes as it does on a base
+library (§6.1). A base library carries no MX block and no swizzled operand, by the same check.
+
+*Forms.* `mx` is the registered owner of the delegated MX keys (`axes.register_owner`). It hands the
+generic form probe no forms: the MX cases have their staged verdicts and their own libraries, so the
+probe neither repeats them nor lists its fixed-kernel MX row. An unscaled swizzled operand of a 4- or
+6-bit type is both an MX case here and a `swizzle` form there.
+
+The report has an `mx` section (counts, served cases, failing cases one by one,
+exclusions grouped by reason with examples), `architecture_complete` requires no failing MX case, and a
+job must cover every served MX case of its scope. `report` probes the MX cases itself when the caller
+passes none, so the gate is the same however the base rows were supplied.
+
+*Library-free.* The labels are probed in spawned processes. Each runs under the denied and allowed
+roots of the guard of the process that asked; its accesses and violations are added to that guard, so
+the session audit counts them, and a violation stops the matrix.
+
+*CLI.*
+
+```
+python3 -m kintsugi.advisor.zeroshot.mx --arch ARCH [--type LABEL]... [--case ID] [--output report.json] [--workers N]
+python3 -m kintsugi.advisor.zeroshot.mx --api-tables HIPBLASLT_DIR
+```
+
+`--case` prints one case's full verdict, attempts included. `--api-tables` prints the content of
+`mx_api.json` from a hipBLASLt source tree. The matrix is cached per label under the coverage cache; more
+than two unprobed labels are probed in spawned processes (`KINTSUGI_MX_WORKERS`, else a third of the
+CPUs). Exit codes: 0 no failing case, 1 a gap, inconclusive or error, 2 the probe cannot run or an
+argument names no type or case.
+
+*Results* (CPU; counts are cases). "Before": a scorer build without `scoring.capability`, 4- and
+6-bit operand types or a gfx1250 profile. "After": the scorer of this tree.
+
+| Arch | Refused by the API | Excluded with evidence | Served before → after | Gap before → after | Inconclusive | Probe time on 8 processes |
+|---|---:|---:|---:|---:|---:|---|
+| gfx950 | 158,880 | 19,464 | 0 → 207 | 207 → 0 | 9 | about 1 min |
+| gfx1250 | 158,880 | 16,018 | 0 → 2,016 | 3,626 → 1,610 | 36 | about 8 min |
+| gfx1201 | 158,880 | 19,680 | 0 → 0 | 0 → 0 | 0 | about 10 s |
+
+- **API.** Of the 158,880 refused requests, 44,800 carry scales of two different modes, 78,120 swizzle
+  an operand whose operation does not allow it, and 35,960 break the 6-bit tile and 128×4 coupling.
+- **gfx950.** Every case whose kernel assembles is served: all 207 were gaps at the scoring stage.
+  - 80 are the 20 pure 8-bit types in TN with pre-swizzled E8/32 scales on both operands, in column or
+    swizzled storage per operand. The old build ranked them but did not show that it took the blocks;
+    the scorer now reports the block sizes among its ranking inputs.
+  - 127 are 4-bit cases: 56 with pre-swizzled E8/32 scales (fp4×fp4 in every layout, fp8×fp4 pairs in
+    TN) and 71 unscaled, swizzled storage included (through the subtile writer). The old binding
+    refused to rank them; the scorer now has the 4-bit operand type.
+  - 9 cases are inconclusive: unscaled fp8×fp6 and fp8×fp4 with a swizzled A, where the main writer's
+    own width requirement leads to "LocalReadVectorWidth results in attempting to read LDS larger than
+    b192".
+  - The exclusions: 10,816 by a generator rule (packed scale modes, layouts other than TN for 8-bit
+    operands, 7,328 requests with a scale on one operand only, block 128), 4,320 FNUZ requests, 4,050
+    input pairs the MFMA tables do not list, 238 kernel-writer limits for 6-bit operands and 40 of the
+    128×4 format (custom kernels only).
+- **gfx1250.** The generator derives packed-scale kernels (`InMemorySwizzle`, loaded with the TDM) for
+  every scale type and block the validator allows, a scale on one operand included, and unscaled 4- and
+  6-bit kernels. Before, all 3,626 were gaps because the scorer build had no profile of the
+  architecture.
+  - 2,016 are served: 1,200 with a scale on one operand, 664 with scales on both and 152 unscaled, for
+    the 8-bit OCP pairs, fp4 with itself and with an 8-bit type, fp6×fp6 and fp6×bf6.
+  - 800 are gaps at the scoring stage: Origami's table of the architecture lists no matrix instruction
+    for a bf6 operand A (bf6, bf6×fp6, bf6×fp8, bf6×bf8, bf6×fp4) or for the mixed FNUZ pairs
+    (`rank_latency` answers `mi_known: false`).
+  - 1,080 are gaps at the loader stage, 270 of them among the 800 above: for every pair of a 6-bit
+    input with a 4- or 8-bit one TensileLite's loader invalidates the kernel its generator derived. A
+    defect of TensileLite; Kintsugi reports both verdicts and builds nothing from them.
+  - Pre-swizzled modes are excluded ("HostPreSwizzle is only implemented on the gfx950 host
+    pipeline"). 36 cases are inconclusive: 30 FNUZ fp8 cases with packed scales in TN (the TDM writer
+    lacks a component, and the subtile writer ends on "Number of SGPRS ... overflowed max SGPRS") and 6
+    unscaled fp4×6-bit cases with a swizzled A ("requires LocalReadVectorWidthA/B to read the same
+    bytes").
+- **gfx1201 (and gfx942).** No case is served and none fails: the assembler has no scaled matrix
+  instruction (`v_wmma_scale_f32_*_f8f6f4`: "invalid instruction"), and the 4- and 6-bit types have no
+  instruction family. Their gates are unchanged.
+- **Libraries.** The served cases use 13 kernel forms (pinned parameters and scale layout): 7 on
+  gfx950 and 6 on gfx1250. One library of each was synthesized on the CPU with a reduced search (one
+  generation of 8 offspring, no hole rounds): all 13 were accepted by TensileLite's loader, its build
+  check and the artifact gate, with 27 to 73 kernels each. A reduced search leaves sizes uncovered
+  (the unscaled fp8×fp4 NN library admits no size with M below 8, since no narrow-read kernel is
+  reached); its certificate counts them. No MX library has been built at the default settings.
+- **Routing.** On gfx950, 4,719 accepted cases are `conditional`: by default hipBLASLt answers an E8/32
+  request from rocRoller (`useRocRoller`), except fp4×fp4 and fp8×fp8 (E4M3) with pre-swizzled scales on
+  both operands. Of the 207 served cases 84 are conditional, 60 of them among the 80 pure 8-bit ones:
+  they need `HIPBLASLT_USE_ROCROLLER=0`. gfx1250 never routes to rocRoller.
+- **Launch.** Not run for any case. Each case whose kernel assembled carries its request and backend
+  setting. `hipblaslt-bench` can make the request of 94 of the 207 served gfx950 cases (977 of 2,016
+  on gfx1250), for example `hipblaslt-bench -m 1024 -n 1024 -k 1024 --transA T --transB N --a_type
+  f8_r --b_type f8_r --c_type bf16_r --d_type bf16_r --compute_type f32_r --scaleA 1001 --scaleB
+  1001`. For the others the stage names the bench argument check in the way: a block scale with an
+  8-bit output, a block scale on an FNUZ input, a swizzled bf8 operand, and a swizzled OCP fp8
+  operand, which the bench accepts and then does not swizzle (`isSwizzleSupported`). Those requests
+  need a client that sets the matmul attributes itself. The stage is established when, with the job's
+  frozen library of the case in the device library, the request launches a solution whose UID is one
+  of that library's; the timing options are those of the job's evaluation plan.
+
 **The gate** (`report`, used by `build_all` and by the MCP):
 
 - `build_all` writes `all_types` and `types` to `scope.json` before synthesis and refuses an empty
@@ -332,9 +548,12 @@ The label grammar accepts any enumerated key, so any combination can be named, p
     a `ProblemType`; its state must equal the state of the request, or of the request with the default
     epilogue. So `GroupedGemm`, `SwizzleTensorA/B`, `OutputAmaxD`, the MX blocks and every key added
     later are checked without being listed. A label may name a form; a base label admits none.
+- An MX library (a row of `mx_libraries`, which names its case) is checked by `mx.artifact_problem`:
+  the same header check under the case's label (`mx.form_label`: the type with the case's MX and
+  swizzle fields), and every solution's `MXScaleFormat` (see below).
 - `passes` is false on any of:
-  - a gap, inconclusive or error in scope;
-  - an uncovered required pair;
+  - a gap, inconclusive or error in scope, MX cases included;
+  - an uncovered required pair or required MX case;
   - a requested label that is not served;
   - an empty `required`.
 - **In the build.** `outcome = accepted` only if every library is accepted **and** the gate passes.
@@ -354,6 +573,7 @@ solutions, check file digests or look at regret.
 **Completeness.** `passes` judges the job's own scope. `architecture_complete` is true only if
 
 - no (type, layout) of the whole matrix is a gap, inconclusive or an error;
+- no MX case is a gap, inconclusive or an error (`mx`);
 - the forms were probed (without `variants` the report says `forms not probed`);
 - the rows hold a verdict, with a reason, for every expected form (`axes.forms` of each served
   layout): `variants.missing` and `variants.unreasoned` list what they lack;
@@ -438,11 +658,14 @@ least one layout is served:
 A gap now names its cause: the shape `choose_mode` took, or what Origami's profile answered for each
 shape TensileLite derives.
 
-**Recomputed after the MX scorer inputs** (gfx950): 43 served, 0 gaps, 41 inconclusive, 51 excluded,
-179 required pairs, FAIL. The six fp4×f8 and f8×fp4 labels are now scored (16×16×128, with the 4-bit
-or 8-bit instruction type of operand A) and read `served` as plain libraries; whether hipBLASLt's API
-requests a plain 4-bit GEMM is not decided by the scorer. The 41 inconclusive labels are unchanged:
-they fail in TensileLite's validation, `LocalRead` codegen or the assembler before any score.
+**With the MX scorer inputs and the staged MX verdicts** (gfx950): 47 served, 0 gaps, 0 inconclusive,
+85 excluded, 195 required pairs. The probe still fails, on the 9 inconclusive MX cases above. The 72
+labels with a 4- or 6-bit input take their verdicts from `mx.base_probe`, so each has a root cause:
+10 are served (fp4×fp4, fp4×fp8 and fp8×fp4: 16×16×128, scored with the 4-bit or 8-bit instruction
+type of operand A; plain fp4×fp4 through the subtile writer) and 62 are excluded (38 by a
+kernel-writer limit for 6-bit operands, 24 because the MFMA tables list no instruction for the input
+pair). hipBLASLt accepts a plain 4- or 6-bit GEMM ("Plain 4- and 6-bit inputs" above). gfx1201 and
+gfx942 are unchanged.
 
 **Forms probed** (CPU, generator plus assembler):
 `python3 -m kintsugi.advisor.zeroshot.coverage --arch ARCH --variants --workers N --output probe.json`
@@ -1815,6 +2038,7 @@ is checked by the driver or the server, and a failed precondition refuses the ne
 | ProblemType key classification | **Code** (`axes.py`) + tests | An unclassified key stops the gate; evidence is checked against the sources by tests |
 | **Epilogue/prologue fusions** | **Code** probes the default epilogue before search, per (type, layout), all-or-nothing; no costing. Optional always-on `post_selection` replaces it with a **post-selection step** (§6.1) | Fusions as request fields are refused with a pointer to `always_on` |
 | Forms (scaled, converted, swizzled, AmaxD, grouped, aux, gradient, …) | **Code**: probes, plan, synthesis and gate; `build_all(variants=)`, driver `--variant`, `kintsugi_build_library {variants}`, `kintsugi_type_coverage {variants: true}` | Probed per layout and counted per class; built when the job names them; `architecture_complete` needs a library for each supported form. The job stores the rows in `coverage-forms.json` and their sha256 in its gate |
+| MX cases and 4-/6-bit types | **Code** (`mx.py`): staged verdicts, one library per served case, the MX artifact gate, part of the coverage gate | The launch stage is never run: each case carries its request, and a bench command where the bench can make it (§3.1) |
 | Freeze (hashes, `FROZEN`, read-only) | **Code**, the build's last step; `kintsugi_freeze_check`, `freeze verify` | Each published file is first reconciled with its worker's record, audit and validated sha256 (§3.11), and every file, record and audit with the sha256 its worker returned to the build, so the freeze cannot seal bytes that were not validated or a kernel list that is not the file's. The gate's form rows (`coverage-forms.json`) are frozen with the records. Read-only modes are not tamper-proof; the hashes are what verify |
 | Challenge set (drawn after freeze verification) | **MCP** `kintsugi_challenge_sizes` | The architecture and the library list determine the seed; identical inputs and draw settings reproduce the sizes. Published once, atomically; a later call recomputes it and refuses a stored set that differs. Fresh draws are made inside the caps and exclude every size a search of the job gave its scorer, read from the frozen records (splits, probes, adversarial samples, feedback, and the sizes a failed search had scored); residual holes are a separate diagnostic sample. A library without a size history in the freeze, or caps that leave a library without a fresh case, refuse the draw |
 | Evaluation plan (timing cases whose two sides differ only in their library directory, UID capture, library-load proof; timing cases under each planned run-time condition; request assumptions) | **MCP** `kintsugi_evaluation_plan`, from the default methodology (§7), overrides of it or a replacement | Every bench flag comes from the methodology document, none from code, and the plan records the effective document, its source and every overridden value. The request each rendered command states is derived from it; a condition the methodology does not state, or a base case that is not the client's default request, makes the plan diagnostic (§3.11). No correctness test is planned: a configuration TensileLite accepts is taken as valid. Each template must bind what its step is about (for timing the case, the library and every setting), setting values are type-checked, unknown steps, settings and fields are refused, and rendered commands must tell cases apart. Commands are plain words with plain placeholders; a `hipblaslt-bench` option carries only the setting it means, with values and counts the bench accepts; every rendered command is checked before publication. Flags are validated only against a supplied `--help` capture that lists every option a command emits, with a value only where it says so. A registered step that no plan renders is refused. Published once (exclusive create); `plan_sha256` is the receipt |
@@ -2311,6 +2535,27 @@ synchronously, which takes minutes on gfx1201.
   comparison of dispatch with and without it. The learned re-rank already leaves MX problems out by
   the problem's own block sizes, so the change does not move which problems it accepts. Scale type,
   free block extent and scale layout have no cost in Origami.
+- **MX libraries are generated and gated on the CPU only.** No MX library has been built into a device
+  library or launched: every case's launch stage is `not_run` (§3.1).
+  - Scoring evidence is that the scorer is given the blocks, not that it costs them: every served MX
+    case carries `read_by_the_score: false` for its blocks (the bullet above).
+  - The libraries of §3.1 were synthesized with a reduced search. None has been built at the default
+    settings, and a reduced search leaves sizes uncovered.
+  - 84 of the 207 served gfx950 cases are reached only with `HIPBLASLT_USE_ROCROLLER=0`.
+  - `hipblaslt-bench` cannot make the request of 113 of the 207 served gfx950 cases (its argument
+    checks refuse a block scale with an 8-bit output and a swizzled bf8 operand, and it does not
+    swizzle an OCP fp8 operand). Those launches need another client.
+  - On gfx1250, 800 cases wait for an Origami instruction entry (bf6 as operand A, mixed FNUZ pairs),
+    and TensileLite's loader invalidates 1,080 kernels its generator derived (pairs of a 6-bit input
+    with an 8- or 4-bit one). Kintsugi reports both verdicts and builds nothing from them.
+  - 6-bit MX on gfx950 exists only as handwritten kernels (the 128×4 format): excluded, not generated.
+  - The post-freeze tools (challenge sizes, evaluation plan, promotion check) index `libraries` by
+    (type, layout) and do not cover `mx_libraries` yet; the freeze does seal them.
+  - The sampled sizes of an MX library lie on its lattice (K in steps of the MX block), so its
+    certificate says nothing about a K the kernels refuse.
+  - The kernel search stops at the first kernel that assembles, even when the loader then refuses
+    it, and is bounded (seven probe kernels and 24 derivations each, per instruction, scale format
+    and kernel writer): 9 gfx950 and 36 gfx1250 cases stay inconclusive.
 - **Library-free** is enforced by a Python audit hook. Native code is checked only by an external strace
   (reviewed by `attest`, which the operator must run), and there is no sandbox. `chmod a-w` is not
   tamper-proof: the owner can undo it, and the hashes are what verify.

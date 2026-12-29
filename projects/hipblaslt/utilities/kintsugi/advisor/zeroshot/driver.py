@@ -27,6 +27,7 @@ from . import coverage
 from . import freeze as freeze_module
 from . import guard as guard_module
 from . import helpers as helpers_module
+from . import mx as mx_module
 from . import provenance as provenance_module
 from . import stages as stages_module
 
@@ -155,7 +156,8 @@ def _worker(arch, label, layout, out_dir, deny, options):
         axes.adopt(label, layout, axes.Form(**form))
     directory = Path(out_dir) / slug(label)
     directory.mkdir(parents=True, exist_ok=True)
-    audit_path = Path(out_dir) / "audit" / f"{slug(label)}_{layout}.json"
+    tag = _tag(layout, options.get("mx"))
+    audit_path = Path(out_dir) / "audit" / f"{slug(label)}_{tag}.json"
     log = []
     started = time.time()
     stages = stages_module.Stages()
@@ -202,7 +204,10 @@ def _worker(arch, label, layout, out_dir, deny, options):
     if pool is not None:
         helpers_module.fold(record["library_free_audit"], pool.close())
     record["log"] = log
-    record_path = directory / f"record_{layout}.json"
+    if options.get("mx"):
+        record.setdefault("mx", {"case": options["mx"]["case"]})
+        record["mx_library"] = not options["mx"]["base"]
+    record_path = directory / f"record_{tag}.json"
     data = (json.dumps(record, indent=1, default=str) + "\n").encode()
     record_path.write_bytes(data)
     # For the parent only, not in the file: the sha256 of each file as this process wrote it.
@@ -218,6 +223,11 @@ def _worker(arch, label, layout, out_dir, deny, options):
     return record
 
 
+def _tag(layout, plan):
+    """The file tag of a worker's record and audit, from its layout and its MX plan if any."""
+    return mx_module.tag(layout, None if not plan or plan.get("base") else plan["case"])
+
+
 def _summary(record):
     certificate = record.get("certificate") or {}
     settings = record.get("always_on") or {}
@@ -227,6 +237,8 @@ def _summary(record):
     return {
         "type": record.get("type"),
         "layout": record.get("layout"),
+        # The MX case of the library; None for a base (unscaled, column-order) one.
+        "mx": (record.get("mx") or {}).get("case") if record.get("mx_library") else None,
         "outcome": record.get("outcome"),
         "kernels": record.get("kernel_count", 0),
         "mode": (record.get("seeding") or {}).get("mode"),
@@ -267,7 +279,7 @@ def verdict(result):
 
     This is the verdict the freeze seals. A finished job is published with ``final_verdict``.
     """
-    rows = result.get("libraries") or []
+    rows = (result.get("libraries") or []) + (result.get("mx_libraries") or [])
     freeze = result.get("freeze")
     if freeze is not None and freeze.get("status") != "frozen":
         return {"status": "failed", "reasons": [f"freeze: {freeze.get('reason', 'refused')}"]}
@@ -297,7 +309,7 @@ def verdict(result):
     targets = (result.get("provenance") or {}).get("certificate_targets") or {}
     expected = dict(search, targets={k: v for k, v in targets.items() if k != "overridable"})
     for row in rows:
-        name = f"{row.get('type')} {row.get('layout')}"
+        name = row.get("mx") or f"{row.get('type')} {row.get('layout')}"
         if row.get("outcome") != "accepted":
             reasons.append(f"library {name}: {row.get('outcome')}")
         if row.get("certificate_passes") is not True:
@@ -491,18 +503,36 @@ def build_all(
         for layout, v in verdict["layouts"].items()
         if v["status"] == "served"
     ]
+    # A base library of a type with a 4- or 6-bit input is built from its MX plan (its kernel
+    # rules); an MX case is a task of its own: (type, layout, plan).
+    narrow = {
+        (verdict["type"], layout): mx_module.plan(
+            arch, mx_module.plain_case(verdict["type"], layout)
+        )
+        for verdict in served
+        if mx_module.narrow(verdict["key"])
+        for layout, v in verdict["layouts"].items()
+        if v["status"] == "served"
+    }
+    cases = coverage.mx_matrix(arch, progress, workers)
+    mx_tasks = [
+        (plan["case"].split(" ")[0], plan["case"].split(" ")[1], plan)
+        for plan in mx_module.plans(cases, None if scope["all_types"] else scope["types"])
+    ]
     probed, served_by, in_scope = [], {}, set(scope["types"])
     if selection:
         # Planned from the probes, before synthesis: one library per form no other one admits.
         probed = variant_list
         form_tasks, served_by = coverage.plan_forms(probed, selection, in_scope)
         tasks += form_tasks
-    workers = budget.workers(len(tasks), workers)
+    count = len(tasks) + len(mx_tasks)
+    workers = budget.workers(count, workers)
     progress(
-        f"zero-shot: {len(served)} problem types, {len(tasks)} (type, layout) libraries "
+        f"zero-shot: {len(served)} problem types, {count} libraries "
+        f"({len(mx_tasks)} of MX cases) "
         f"on {workers} worker processes: " + ", ".join(v["type"] for v in served)
     )
-    stages.lap("synthesis", workers=workers, libraries=len(tasks))
+    stages.lap("synthesis", workers=workers, libraries=count)
     records = []
     context = multiprocessing.get_context("spawn")
     stop = context.Event()
@@ -518,14 +548,18 @@ def build_all(
             lambda: ProcessPoolExecutor(max_workers=1, mp_context=context, **start), workers
         ) as pool, _relay(cancelled, stop):
             futures = {}
-            for label, layout in budget_module.longest_first(batch, _expected_cost(served)):
+            ordered = budget_module.longest_first(batch, _expected_cost(served))
+            for label, layout, *given in ordered:
+                plan = given[0] if given else narrow.get((label, layout))
                 mine = dispatch
                 if coverage.base(label) != label:
                     mine = dict(dispatch, form=coverage.task_form(probed, label, layout))
+                if plan:
+                    mine = dict(mine, mx=plan)
                 future = pool.submit(_worker, arch, label, layout, str(out_dir), list(deny), mine)
-                futures[future] = (label, layout)
+                futures[future] = (label, layout, plan)
             for done, future in enumerate(as_completed(futures), 1):
-                label, layout = futures[future]
+                label, layout, plan = futures[future]
                 try:
                     record = future.result()
                 except Exception as error:  # a worker died
@@ -535,6 +569,9 @@ def build_all(
                         "outcome": "failed",
                         "error": f"worker: {type(error).__name__}: {error}",
                     }
+                if plan:
+                    record.setdefault("mx", {"case": plan["case"]})
+                    record["mx_library"] = not plan["base"]
                 records.append(record)
                 row = _summary(record)
                 progress(
@@ -543,11 +580,11 @@ def build_all(
                     f"{row['heldout_worst_regret']}, holes {row['residual_holes']}"
                 )
 
-    run(tasks)
+    run(tasks + mx_tasks)
     if selection:
         # Synthesis may have dropped the epilogue a form was left to: plan again against the
         # headers of the accepted libraries and build what none of them admits.
-        built = coverage.accepted_headers(records)
+        built = coverage.accepted_headers(r for r in records if not r.get("mx_library"))
         again, served_by = coverage.plan_forms(probed, selection, in_scope, built)
         late = [task for task in again if task not in tasks]
         if late:
@@ -555,10 +592,30 @@ def build_all(
             tasks += late
             run(late)
     order = {task: index for index, task in enumerate(tasks)}
-    rows = sorted(
-        (_summary(r) for r in records), key=lambda r: order.get((r["type"], r["layout"]), 1 << 30)
+    order.update(
+        {(t[0], t[1], t[2]["case"]): len(tasks) + index for index, t in enumerate(mx_tasks)}
     )
+
+    def place(row):
+        key = (row["type"], row["layout"], row["mx"]) if row["mx"] else (row["type"], row["layout"])
+        return order.get(key, 1 << 30)
+
+    def listed(wanted):
+        """The summaries of the base and form (False) or the MX (True) libraries, in task
+        order."""
+        return sorted(
+            (_summary(r) for r in records if bool(r.get("mx_library")) == wanted), key=place
+        )
+
+    rows, mx_rows = listed(False), listed(True)
     per_type = {}
+    for row in mx_rows:
+        entry = per_type.setdefault(
+            row["type"],
+            {"kernels": 0, "libraries": 0, "accepted": 0, "certified": 0, "layouts": {}},
+        )
+        entry["mx_libraries"] = entry.get("mx_libraries", 0) + 1
+        entry["mx_accepted"] = entry.get("mx_accepted", 0) + (row["outcome"] == "accepted")
     for row in rows:
         entry = per_type.setdefault(
             row["type"],
@@ -574,7 +631,7 @@ def build_all(
     audits = [r.get("library_free_audit") or {} for r in records]
     # Straight from the workers, never read back from the job directory.
     written = {name: sha256 for r in records for name, sha256 in (r.get("written") or {}).items()}
-    audited = len(audits) == len(tasks) and all(
+    audited = len(audits) == len(tasks) + len(mx_tasks) and all(
         a.get("library_free") is True
         and Path(a.get("file", "")).is_file()
         and helpers_module.unaccounted(a) is None
@@ -592,21 +649,20 @@ def build_all(
                 Path(logic).rename(quarantine / Path(logic).name)
                 record["logic_file"] = None
                 record["outcome"] = "withdrawn: library-free audit missing or failed"
-        rows = sorted(
-            (_summary(r) for r in records),
-            key=lambda r: order.get((r["type"], r["layout"]), 1 << 30),
-        )
+        rows, mx_rows = listed(False), listed(True)
     stages.lap("gate")
     gate = coverage.report(
         arch,
         coverage.matrix(arch),
-        rows,
+        rows + mx_rows,
         types=None if scope["all_types"] else scope["types"],
         out_dir=out_dir,
         variant_list=variant_list,
         always_on=settings.as_dict(),
         forms=selection,
+        mx_rows=cases,
     )
+    built = rows + mx_rows
     if "forms" in gate:
         gate["forms"]["served_by"] = [
             {"type": label, "layout": layout, "library": server}
@@ -620,8 +676,8 @@ def build_all(
         forms["rows_sha256"] = hashlib.sha256(text.encode()).hexdigest()
     outcome = (
         "accepted"
-        if rows and all(r["outcome"] == "accepted" for r in rows) and gate["passes"]
-        else "failed" if not any(r["logic_file"] for r in rows) else "partial"
+        if built and all(r["outcome"] == "accepted" for r in built) and gate["passes"]
+        else "failed" if not any(r["logic_file"] for r in built) else "partial"
     )
     stages.lap("record")
     result = {
@@ -638,6 +694,7 @@ def build_all(
         "coverage": gate,
         "per_type": per_type,
         "libraries": rows,
+        "mx_libraries": mx_rows,
         "library_free": {
             "worker_audits": len(audits),
             "violations": sum(a.get("violations", 0) for a in audits),
@@ -654,12 +711,12 @@ def build_all(
             # Refused patterns, and libraries that failed while pins were set (pins never drop).
             "unmet": [
                 {"type": r["type"], "layout": r["layout"], "refused": r["always_on"]["refused"]}
-                for r in rows
+                for r in built
                 if r["always_on"]["refused"]
             ]
             + [
                 {"type": r["type"], "layout": r["layout"], "failed": r["error"]}
-                for r in rows
+                for r in built
                 if settings.in_process and r["outcome"] == "failed"
             ],
         },
@@ -671,7 +728,9 @@ def build_all(
     }
     if request is not None:
         result["effective_request"] = dict(request, types=scope["types"])
-    failed = [f"{r['type']} {r['layout']}: {r['error']}" for r in rows if r["error"]]
+    failed = [
+        f"{r['mx'] or r['type'] + ' ' + r['layout']}: {r['error']}" for r in built if r["error"]
+    ]
     if failed and outcome != "accepted":
         result["detail"] = "; ".join(failed)[:2000]
     result["verdict"] = verdict(result)  # sealed by the freeze; the published one follows it
@@ -681,7 +740,7 @@ def build_all(
     data = (json.dumps(result, indent=1, default=str) + "\n").encode()
     record.write_bytes(data)
     stages.lap("freeze")
-    if any(row["logic_file"] for row in rows):
+    if any(row["logic_file"] for row in built):
         # The last step, so it cannot be skipped: the freeze seals the sha256 of these bytes.
         try:
             sealed = hashlib.sha256(data).hexdigest()
@@ -776,18 +835,22 @@ def main(argv=None):
             variants=args.variants,
         )
     status = result["verdict"]["status"]
+    built = result["libraries"] + result["mx_libraries"]
     timing = result["timing"]
     checked = "verified verdict" if timing["freeze_check"] == "verified" else "verdict"
     print(
-        f"{status.upper()}: {len(result['libraries'])} libraries in {result['out_dir']}, "
+        f"{status.upper()}: {len(built)} libraries in {result['out_dir']}, "
         f"{checked} after {timing['to_verdict_s']:.1f} s"
         + ("" if checked != "verdict" else f" (freeze verification {timing['freeze_check']})")
     )
     for reason in result["verdict"]["reasons"]:
         print(f"  {reason}", file=sys.stderr)
-    for row in result["libraries"]:
+    for row in built:
         if row["error"]:
-            print(f"  {row['type']} {row['layout']}: {row['error']}", file=sys.stderr)
+            print(
+                f"  {row['mx'] or row['type'] + ' ' + row['layout']}: {row['error']}",
+                file=sys.stderr,
+            )
             if row["refusal"]:
                 print(
                     f"    leading refusal ({row['refusal'][1]}x): {row['refusal'][0]}",
