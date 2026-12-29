@@ -20,6 +20,17 @@ SHAPES = ([16, 16, 16, 1], [16, 16, 32, 1], [32, 32, 8, 1])
 NOT_ASSEMBLED = "invalid operand for instruction"
 
 
+class Quiet(int):
+    """An integer whose ``repr`` is the same for every value, and whose ``str`` is its
+    number: two values of a domain that a key made of their ``repr`` cannot tell apart."""
+
+    def __repr__(self):
+        return "n"
+
+    def __str__(self):
+        return int.__repr__(self)
+
+
 def tile(genome):
     """The two tile genes of a genome of either kernel family."""
     return [genome.get(f"wt{side}", genome.get(f"tt{side}")) for side in (0, 1)]
@@ -85,10 +96,10 @@ class ProbeOracle(helper_cases.StubOracle):
     moment that depends on the genome, so that work spread over processes finishes out of
     order. ``assembled`` lists what this process assembled.
 
-    A genome that carries ``trap`` fails, in whichever process meets it: ``"assemble"`` when
-    its kernel with ``tlds`` 0 is assembled (the tool, without a diagnostic), ``"derive"``
-    when it is derived with ``ldstr`` beside ``sk``, and ``"helper"`` when a helper derives
-    it at all."""
+    A genome that carries ``trap`` fails, in whichever process meets it: ``["assemble", gene,
+    value]`` when its kernel with that value of the gene is assembled (the tool, without a
+    diagnostic), ``"derive"`` when it is derived with ``ldstr`` beside ``sk``, and
+    ``"helper"`` when a helper derives it at all."""
 
     def __init__(self, *arguments, **options):
         super().__init__(*arguments, **options)
@@ -113,8 +124,10 @@ class ProbeOracle(helper_cases.StubOracle):
         if certificate.solution is None:  # as the real assembler refuses one a helper derived
             raise ValueError("this certificate has no Solution to assemble")
         self.assembled.append(oracle_module.genome_key(certificate.genome))
-        if certificate.genome.get("trap") == "assemble" and certificate.state["TransposeLDS"] == 0:
-            raise oracle_module.ToolError("the assembler failed without a diagnostic: trapped")
+        trap = certificate.genome.get("trap")
+        if type(trap) is list and trap[0] == "assemble":
+            if certificate.genome.get(trap[1]) == trap[2]:
+                raise oracle_module.ToolError("the assembler failed without a diagnostic: trapped")
         return refusal(certificate.state)
 
 

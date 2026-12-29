@@ -9,6 +9,8 @@ with any number of helpers. The helpers are real spawned processes; the generato
 import contextlib
 import json
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 from kintsugi.advisor import jobs
@@ -125,17 +127,23 @@ def assembled(maps):
     ]
 
 
+def unique(keys):
+    return list(dict.fromkeys(keys))
+
+
 def assembling(monkeypatch):
-    """How many kernels each ``Oracle.assemble_many`` from here on had to assemble."""
-    counts = []
+    """The kernels each ``Oracle.assemble_many`` from here on had to assemble: their genome
+    keys, each once, in the order asked."""
+    calls = []
     plain = oracle_module.Oracle.assemble_many
 
     def record(self, certificates, assembles=None):
-        counts.append(len({oracle_module.genome_key(c.genome) for c in certificates}))
+        certificates = list(certificates)
+        calls.append(unique(oracle_module.genome_key(c.genome) for c in certificates))
         return plain(self, certificates, assembles)
 
     monkeypatch.setattr(oracle_module.Oracle, "assemble_many", record)
-    return counts
+    return calls
 
 
 # --- the stub generator ------------------------------------------------------------------------
@@ -187,10 +195,11 @@ def test_the_stub_target_takes_a_probe_through_every_outcome(mode):
     assert space.seed_values == {"dual": True}
 
 
-@pytest.mark.parametrize("mode", ("mi", "mac"))
-def test_a_probe_without_helpers_asks_as_it_always_did(mode):
-    """Plain callables carry nothing to batch with: the same calls of ``derive`` and
-    ``assembles``, with the same arguments, in the same order."""
+@pytest.mark.parametrize("mode, mock", [("mi", False), ("mac", False), ("mac", True)])
+def test_a_probe_without_helpers_asks_as_it_always_did(mode, mock):
+    """Without ``settle`` nothing is batched: the same calls of ``derive`` and ``assembles``,
+    with the same arguments, in the same order. A mock, which has every attribute one looks
+    up on it, is a plain callable too."""
     calls, found = {}, {}
     probes = {
         "then": cases.serial_probe,
@@ -209,10 +218,39 @@ def test_a_probe_without_helpers_asks_as_it_always_did(mode):
             log.append(("assembles", oracle_module.genome_key(certificate.genome)))
             return oracle.assembles(certificate)
 
+        if mock:
+            derive, assembles = Mock(side_effect=derive), Mock(side_effect=assembles)
         probe(space, references, derive, assembles, wider=wider)
         found[name] = outcome(space, oracle)
     assert len(calls["then"]) > 60 and calls["now"] == calls["then"]
     same(found["now"], found["then"])
+
+
+def forbidden(*_arguments, **_options):
+    raise AssertionError("a library without helpers assembles with its oracle's own method")
+
+
+def test_a_search_without_helpers_assembles_with_its_oracle_as_before():
+    """The oracle's ``assembles`` is given a certificate as the oracle made it, whatever it
+    is: the search's own ``_assembles``, which reads a certificate's Solution, is for
+    certificates a helper derived."""
+    expected = serial("mac", False)
+    search = search_of("mac")
+    search._assembles = forbidden
+    search._probe_space(*pools(search.space))
+    same(outcome(search.space, search.oracle), expected)
+    # another instruction shape: a stand-in oracle whose certificates have no Solution at all
+    kernel = SimpleNamespace(legal=True, reasons=[], state={"MatrixInstruction": [16, 16, 32, 1]})
+    asked = []
+    search.oracle = SimpleNamespace(
+        derive_many=lambda params: [kernel],
+        assembles=lambda certificate: asked.append(certificate),
+    )
+    search.scorer = SimpleNamespace(probe=lambda fields, shape: {"status": "ok", "mi_known": True})
+    assert search._usable([16, 16, 32, 1]) == {"status": "legal"} and asked == [kernel]
+    search.helpers = False  # as with helpers: the search's own way
+    with pytest.raises(AssertionError, match="without helpers"):
+        search._usable([16, 16, 32, 1])
 
 
 @pytest.mark.parametrize("count", (0, 1, 2, 4))
@@ -228,8 +266,6 @@ def test_a_batched_probe_leaves_what_the_serial_probe_leaves(mode, cached, count
         references, wider = pools(search.space)
         if cached:
             search._derive(wider)
-        derive, assembles = search._probing()
-        assert derive.settle and assembles.many
         search._probe_space(references, wider)
         found = outcome(search.space, search.oracle)
     finally:
@@ -248,7 +284,7 @@ def test_a_batched_probe_leaves_what_the_serial_probe_leaves(mode, cached, count
     kernels = assembled(maps)
     assert kernels and all(len(batch) > 1 for batch in kernels)
     assert all(request[0] == oracle_module.ASSEMBLE for batch in kernels for request in batch)
-    assert len(search.oracle.assembled) < sum(wanted)
+    assert len(search.oracle.assembled) < sum(map(len, wanted))
 
 
 # Domains no registry gives: a value twice, and values that are equal with another text (True
@@ -304,22 +340,26 @@ def rewinds(monkeypatch):
     return seen
 
 
+LAST, FIRST = ["assemble", "tlds", 0], ["assemble", "dtva", True]
+
+
 # The assembler fails on the last kernel of the first pass, which the library's own process
-# assembles whatever the helpers do; the generator fails on a request of the third pass.
+# assembles whatever the helpers do, or on its first kernel, which a helper is given; the
+# generator fails on a request of the third pass.
 @pytest.mark.parametrize(
-    "how, at, count", [("assemble", -1, 0), ("assemble", -1, 2), ("derive", 0, 0)]
+    "how, at, count", [(LAST, -1, 0), (LAST, -1, 2), (FIRST, 0, 2), ("derive", 0, 0)]
 )
 def test_a_probe_that_fails_in_batches_fails_as_the_serial_probe_fails(how, at, count, monkeypatch):
     """A batch has derived more than the serial probe derives before the failure. The probe
     is asked again one request at a time by the library's process alone, from where it began:
-    the same error, counters and cache as without helpers."""
+    the same error, counters and cache as without helpers, whichever process met it."""
     space, oracle = space_of("mac"), cases.oracle()
     references, wider = trapped(*pools(space), at, how)
-    error = oracle_module.ToolError if how == "assemble" else RuntimeError
+    error = RuntimeError if how == "derive" else oracle_module.ToolError
     with pytest.raises(error, match="trapped") as serial:
         cases.serial_probe(space, references, oracle.derive_many, oracle.assembles, wider)
     expected = (str(serial.value), oracle.derived, oracle.codegens, list(oracle.cache))
-    assert expected[1] > 100
+    assert expected[1] > 20
     rewound = rewinds(monkeypatch)
     pool = helpers.HelperPool(count) if count else None
     try:
@@ -360,10 +400,64 @@ def test_a_probe_without_an_assembler_is_batched_the_same(monkeypatch):
     maps = mapped(monkeypatch)
     with helpers.HelperPool(2) as pool:
         search = search_of("mac", pool)
-        derive, _ = search._probing()
-        search.space.probe(references, derive, None, wider=wider)
+        settle = lambda genomes: search.oracle.in_order(0, genomes)  # noqa: E731
+        search.space.probe(references, search._derive, None, wider=wider, settle=settle)
         same(outcome(search.space, search.oracle), expected)
     assert maps and not assembled(maps)
+
+
+def batched(space, oracle, references, wider):
+    """The probe answered in batches of an oracle that derives alone, with the hooks a search
+    gives it. Returns the certificates ``assembles`` was asked one at a time."""
+    direct, start = [], len(oracle.cache)
+
+    def assembles(certificate):
+        direct.append(certificate)
+        return oracle.assembles(certificate)
+
+    space.probe(
+        references,
+        oracle.derive_many,
+        assembles,
+        wider=wider,
+        settle=lambda genomes: oracle.in_order(start, genomes),
+        many=lambda certificates: [oracle.assembles(c) for c in certificates],
+    )
+    return direct
+
+
+def test_values_one_text_names_are_answered_in_the_order_asked():
+    """Two values of a domain with one ``repr``: each request takes its own answer."""
+    odd = {"lsu": (1, cases.Quiet(2), cases.Quiet(4))}
+    assert repr(odd["lsu"][1]) == repr(odd["lsu"][2]) and str(odd["lsu"][2]) == "4"
+    space, oracle = space_of("mac"), cases.oracle()
+    space.domains.update(odd)
+    references, wider = pools(space)
+    census = cases.serial_probe(space, references, oracle.derive_many, oracle.assembles, wider)
+    expected = outcome(space, oracle)
+    assert census["lsu"]["2"]["status"] == "legal" and space.domains["lsu"] == (1, 2)
+    assert census["lsu"]["4"]["status"] == "not assembled"
+    space, oracle = space_of("mac"), cases.oracle()
+    space.domains.update(odd)
+    assert not batched(space, oracle, references, wider)
+    same(outcome(space, oracle), expected)
+
+
+def test_a_companion_listed_twice_is_asked_and_assembled_as_often_as_the_loops_ask():
+    """A shape twice among the instruction shapes: the same request in two rounds. Each is
+    answered ahead, so the loop asks nothing again."""
+    from kintsugi.advisor.zeroshot import genes
+
+    shapes = [cases.SHAPES[0], cases.SHAPES[1], cases.SHAPES[1]]
+    space, oracle = genes.Space("mi", shapes=shapes), cases.oracle()
+    references, wider = pools(space)
+    census = cases.serial_probe(space, references, oracle.derive_many, oracle.assembles, wider)
+    expected, runs = outcome(space, oracle), len(oracle.assembled)
+    assert census["lsu"]["4"]["status"] == "not assembled"  # beside each listing of the shape
+    space, oracle = genes.Space("mi", shapes=shapes), cases.oracle()
+    assert not batched(space, oracle, references, wider)
+    same(outcome(space, oracle), expected)
+    assert len(oracle.assembled) == runs
 
 
 def test_assembling_many_gives_each_kernel_its_own_verdict_once():
@@ -422,9 +516,11 @@ def test_the_cache_takes_the_order_of_requests_made_one_at_a_time():
     ]
 
 
-def added(search):
+def added(search, calls=None):
     """What ``add`` leaves of two batches that hold fragile kernels, after the probe: rows,
-    kernels, the refusals in their order, counters and cache."""
+    kernels, the refusals in their order, counters and cache; and the kernels each ``add``
+    had this process assemble, each once, in their order. ``calls`` (``assembling``) is
+    emptied once the probe is done."""
     references, wider = pools(search.space)
     search._derive(wider)
     search._probe_space(references, wider)
@@ -434,8 +530,15 @@ def added(search):
     batch += [dict(genome, lsu=4) for genome in base[:3]] + base[:2]
     batch += [dict(genome, subtile=True, sk=3) for genome in base[:3]]
     batch += [dict(genome, dtl=1) for genome in base[:2]] + batch[:4]
-    rows = [search.add(batch), search.add(batch[3:] + [dict(g, swap=True, sk=4) for g in base])]
+    if calls is not None:
+        del calls[:]
+    rows, assembled_by = [], []
+    for genomes in (batch, batch[3:] + [dict(g, swap=True, sk=4) for g in base]):
+        before = len(search.oracle.assembled)
+        rows.append(search.add(genomes))
+        assembled_by.append(unique(search.oracle.assembled[before:]))
     return {
+        "assembled": assembled_by,
         "rows": rows,
         "kernels": [(c.digest, c.genome_compact) for c in search.kernels],
         "index": dict(search.index),
@@ -452,17 +555,50 @@ def test_fragile_kernels_of_a_batch_are_assembled_side_by_side(count, monkeypatc
     refusals = dict(expected["refusals"])
     assert sum(count for why, count in refusals.items() if why.startswith("assembler: ")) > 12
     assert len(expected["kernels"]) > 5 and len(refusals) >= 4
-    maps, wanted = mapped(monkeypatch), assembling(monkeypatch)
+    # what the library's process assembles, one kernel at a time, when it has no helpers
+    kernels = expected.pop("assembled")
+    assert len(kernels) == 2 and min(map(len, kernels)) > 6
+    maps, calls = mapped(monkeypatch), assembling(monkeypatch)
     pool = helpers.HelperPool(count) if count else None
     try:
         search = search_of("mac", pool, batched=True)
-        same(added(search), expected)
+        found = added(search, calls)
     finally:
         report = pool.close() if pool else None
-    assert len(wanted) > 4  # the probe's batches, and one of each ``add``
-    if count:
-        assert report["clean"] and assembled(maps)
-        assert len(search.oracle.assembled) < sum(wanted)
+    local = found.pop("assembled")
+    same(found, expected)
+    # each ``add`` asked for exactly those kernels, as one batch
+    assert calls == kernels
+    if not count:
+        assert local == kernels and not maps
+        return
+    # and the helpers assembled some of each batch
+    assert report["clean"] and [len(batch) for batch in assembled(maps)[-2:]] == [
+        len(batch) for batch in kernels
+    ]
+    assert all(len(mine) < len(batch) for mine, batch in zip(local, kernels))
+
+
+def test_a_tool_failure_in_a_helper_is_the_error_of_the_library_without_helpers(monkeypatch):
+    """The first kernel of an assembly batch is given to a helper. The assembler fails on it
+    there: ``add`` raises what it raises without helpers, not a failure of the helper."""
+    plain = search_of("mac")
+    references, wider = pools(plain.space)
+    plain._probe_space(references, wider)
+    batch = [dict(genome, swap=True) for genome in wider[::5]]
+    batch[0]["trap"] = ["assemble", "swap", True]
+    with pytest.raises(oracle_module.ToolError, match="trapped") as serial:
+        plain.add(batch)
+    with helpers.HelperPool(2) as pool:
+        search = search_of("mac", pool)
+        search._probe_space(references, wider)
+        with pytest.raises(oracle_module.ToolError, match="trapped") as shared:
+            search.add(batch)
+        assert oracle_module.genome_key(batch[0]) not in search.oracle.assembled  # a helper's
+    assert str(shared.value) == str(serial.value)
+    counters = (search.oracle.derived, search.oracle.codegens)
+    assert counters == (plain.oracle.derived, plain.oracle.codegens)
+    assert list(search.oracle.cache) == list(plain.oracle.cache)
 
 
 # --- TensileLite's generator -------------------------------------------------------------------

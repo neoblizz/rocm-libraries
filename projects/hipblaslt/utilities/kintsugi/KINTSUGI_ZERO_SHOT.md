@@ -787,10 +787,11 @@ process, so a library runs on N + 1 processes. The default, 0, does everything i
   the loop does not ask for. The loops are those of a library without helpers, which still asks one
   request at a time, and they take the answers: the census, the domains and the counters are the same.
   A helper assembles a kernel with the function it derives with: it derives the genome again for its
-  `Solution`, which no counter counts, and returns `Oracle.assembles`'s verdict. Batches are derived in
-  another order than one request at a time, so `Oracle.in_order` then puts the certificates the probe
-  cached in the order of the requests made one at a time: the floor of the size domain reads the
-  kernels an oracle derived in the order of its cache. A batch that fails in the library's process is
+  `Solution`, which no counter counts, and returns `Oracle.assembles`'s verdict, or the `ToolError` it
+  raised, which the library's process then raises for the first kernel in the order asked. Batches are
+  derived in another order than one request at a time, so `Oracle.in_order` then puts the certificates
+  the probe cached in the order of the requests made one at a time: the floor of the size domain reads
+  the kernels an oracle derived in the order of its cache. A batch that fails in the library's process is
   no answer: the probe is asked again one request at a time by that process alone, from the oracle and
   the space as they were, so it fails with the error, and after the derivations, of a library without
   helpers. `Synthesis.add` has the kernels of a batch that carry a fragile value assembled as one batch

@@ -356,16 +356,28 @@ class Oracle:
         to have its Solution, which no counter counts, and answers as ``assembles`` does.
         ``assembles`` is how this process assembles one certificate (the method of that name
         without it): give one that also takes a certificate a helper derived.
+
+        A failure of the tool (``ToolError``) comes back from wherever a kernel was assembled,
+        and the first one in the order asked is raised here: the error is the one this
+        process alone raises, whichever process met it.
         """
         assembles = assembles or self.assembles
+        certificates = list(certificates)
         keys = [genome_key(certificate.genome) for certificate in certificates]
         unique = dict(zip(keys, certificates))
         if self._helpers is not None and len(unique) > 1:
-            found = self._helpers.map(
-                "derive",
-                [(ASSEMBLE, certificate.genome) for certificate in unique.values()],
-                local=lambda request: assembles(unique[genome_key(request[1])]),
-            )
+
+            def local(request):
+                try:
+                    return assembles(unique[genome_key(request[1])])
+                except ToolError as error:
+                    return error
+
+            requests = [(ASSEMBLE, certificate.genome) for certificate in unique.values()]
+            found = self._helpers.map("derive", requests, local=local)
+            for verdict in found:
+                if isinstance(verdict, ToolError):
+                    raise verdict
         else:  # nothing to share
             found = [assembles(certificate) for certificate in unique.values()]
         verdicts = dict(zip(unique, found))
@@ -447,7 +459,8 @@ def _helper(cls, arch, ptype, toolchain, isa_data):
     """In a helper process: the function that derives one genome for the owner's oracle and
     returns what synthesis reads of a certificate, ``(legal, reasons, state, digest, codegens)``.
     Given ``(ASSEMBLE, genome)`` it derives the genome and returns what ``assembles`` says of
-    it: one oracle, and one kernel writer, serve both.
+    it, or the ``ToolError`` it raises, for the owner to raise: one oracle, and one kernel
+    writer, serve both.
 
     The oracle is set up from the owner's toolchain and ISA data, and nothing is cached: the
     owner keeps every answer.
@@ -457,11 +470,18 @@ def _helper(cls, arch, ptype, toolchain, isa_data):
 
     def derive(genome):
         assemble = type(genome) is tuple
+        if assemble:
+            tag, genome = genome
+            if tag != ASSEMBLE:
+                raise ValueError(f"a helper of an oracle has no request {tag!r}")
         before = oracle.codegens
         with oracle._generator():
-            found = oracle._derive(genome[1] if assemble else genome)
+            found = oracle._derive(genome)
         if assemble:
-            return oracle.assembles(found)
+            try:
+                return oracle.assembles(found)
+            except ToolError as error:
+                return error
         return found.legal, found.reasons, found.state, found.digest, oracle.codegens - before
 
     return derive
