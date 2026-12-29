@@ -190,23 +190,41 @@ def client_options():
     return set(re.findall(r"^  (?:-\w, )?(--[a-z][a-z0-9-]*)", listed, re.MULTILINE))
 
 
-def wrapped(tmp_path, arguments):
-    """``(own, forwarded)`` of a wrapper command line of the runbook, run with stand-ins for
-    the programs it starts: the options the wrapper took itself, and the options the server
-    it started received, which are the rest of the line, unchanged."""
-    given = shlex.split(arguments)
+def _launched(tmp_path, given):
+    """The wrapper run with ``given``, with stand-ins for the programs it starts."""
     work = tmp_path / f"wrapper-{len(list(tmp_path.iterdir()))}"
     work.mkdir()
     directory, log = stand_ins(work)
     process = launch(work, directory, *given)
     assert process.returncode == 0, process.stderr
+    return process, log
+
+
+def wrapper_options(tmp_path):
+    """The options the wrapper's own ``--help`` gives in its usage line; nothing is started."""
+    process, log = _launched(tmp_path, ["--help"])
+    assert not log.exists() or not calls(log, "python3")
+    (line,) = re.findall(rf"^Usage: {re.escape(WRAPPER)} (.*)$", process.stdout.decode(), re.M)
+    return set(OPTION.findall(line))
+
+
+def wrapped(tmp_path, arguments):
+    """``(own, forwarded)`` of a wrapper command line of the runbook, run with stand-ins for
+    the programs it starts: the options the wrapper took itself, each with its value, and
+    the options the server it started received, which are the rest of the line, unchanged."""
+    given = shlex.split(arguments)
+    _, log = _launched(tmp_path, given)
     (server,) = calls(log, "python3")
     argv = server["argv"][server["argv"].index("-m") :]
     assert argv[: len(SERVER)] == SERVER, argv
     forwarded = argv[len(SERVER) :]
     assert forwarded and given[-len(forwarded) :] == forwarded, (given, forwarded)
-    own = given[: -len(forwarded)]
-    return set(OPTION.findall(" ".join(own))), set(OPTION.findall(" ".join(forwarded)))
+    own = [word for item in given[: -len(forwarded)] for word in item.split("=", 1)]
+    # Each option the wrapper took is followed by its value, which is not an option.
+    assert own and len(own) % 2 == 0 and not any(v.startswith("-") for v in own[1::2]), own
+    assert all(OPTION.fullmatch(name) for name in own[0::2]), own
+    assert OPTION.fullmatch(forwarded[0]), forwarded  # no stray value reaches the server
+    return set(own[0::2]), set(OPTION.findall(" ".join(forwarded)))
 
 
 def test_the_runbook_uses_only_options_its_commands_define(capsys, tmp_path):
@@ -226,10 +244,12 @@ def test_the_runbook_uses_only_options_its_commands_define(capsys, tmp_path):
         assert set(OPTION.findall(arguments)) <= options, (module, arguments)
         defined |= options
         by_module.setdefault(module, set()).update(options)
-    # A script adds the options it takes itself, and nothing else. The client's are the
-    # ones its --help lists. The wrapper's are the ones it does not pass on: each wrapper
-    # line is run, and the server it starts must receive only options of the server.
+    # A script adds the options its own --help gives, and nothing else. Each wrapper line
+    # is also run: the wrapper takes only options of its usage line, and the server it
+    # starts receives the rest, all of them options of the server.
     server, client = by_module["kintsugi.mcp"], client_options()
+    advertised = wrapper_options(tmp_path)
+    assert advertised == {"--trace", "--hide-device"}
     assert client == {
         "--help",
         "--out",
@@ -252,10 +272,12 @@ def test_the_runbook_uses_only_options_its_commands_define(capsys, tmp_path):
             script, own = started[1], started[2]
         assert script == WRAPPER, arguments
         taken, forwarded = wrapped(tmp_path, own)
-        assert taken and forwarded and forwarded <= server and not taken & server, arguments
+        assert taken <= advertised and forwarded and forwarded <= server, arguments
+        assert not advertised & server
         given.setdefault(WRAPPER, set()).update(taken)
     assert set(given) == {WRAPPER, CLIENT} and all(given.values()), given
-    defined |= client | given[WRAPPER]
+    assert given[WRAPPER] == advertised  # the runbook shows each option the wrapper has
+    defined |= client | advertised
     assert set(OPTION.findall(runbook())) <= defined | EXTERNAL
 
 
