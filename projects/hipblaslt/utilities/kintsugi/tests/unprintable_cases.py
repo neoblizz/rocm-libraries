@@ -19,12 +19,32 @@ class Stop(BaseException):
     """Not an ``Exception``: what ends a call from outside, as an interrupt does."""
 
 
+class Halt:
+    """A value whose ``repr`` ends with what is not an ``Exception``."""
+
+    def __repr__(self):
+        raise Stop("no repr, and not an Exception")
+
+
+class Own(Exception):
+    """An error that formats itself: an f-string prints ``in its own words``, not its text."""
+
+    def __format__(self, _spec):
+        return "in its own words"
+
+
 def echo():
-    """A helper function that returns its argument, and raises an error without text for 13."""
+    """A helper function that returns its argument. It raises an error without text for 13,
+    one whose printing ends with what is not an ``Exception`` for 17, and one that formats
+    itself for 19."""
 
     def call(value):
         if value == 13:
             raise KeyError(Mute())
+        if value == 17:
+            raise KeyError(Halt())
+        if value == 19:
+            raise Own("its text")
         return value
 
     return call

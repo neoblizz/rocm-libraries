@@ -16,6 +16,8 @@ def owner(value):
     """The owner's own call: what the helpers' function does."""
     if value == 13:
         raise KeyError(cases.Mute())
+    if value == 17:
+        raise KeyError(cases.Halt())
     return value
 
 
@@ -84,6 +86,32 @@ def test_a_result_that_fails_to_load_without_text_fails_the_map_as_one_that_cann
     report = pool.report()
     assert report["clean"] and "cannot be read" in report["failed"]
     assert [row["exit"] for row in report["helpers"]] == [0]
+
+
+def test_printing_that_ends_with_what_is_not_an_exception_does_not_replace_the_error():
+    """Whatever printing the error raises, an ``Exception`` or not: in the owner the map
+    raises the error itself, and a helper reports its failed call and stays up."""
+    with helpers.HelperPool(1) as pool:
+        pool.install("echo", cases.echo)
+        with pytest.raises(KeyError) as failure:
+            pool.map("echo", [1, 17], local=owner)
+        assert type(failure.value.args[0]) is cases.Halt
+    assert pool.report()["clean"]
+    with helpers.HelperPool(1) as pool:
+        pool.install("echo", cases.echo)
+        with pytest.raises(helpers.HelperError, match=r"helper 1 .* failed: KeyError"):
+            pool.map("echo", [17, 1])
+    report = pool.report()
+    assert report["clean"] and [row["exit"] for row in report["helpers"]] == [0]
+
+
+def test_an_error_that_can_be_printed_is_reported_as_it_always_was():
+    """As an f-string prints it: an error that formats itself is reported in its own words."""
+    with helpers.HelperPool(1) as pool:
+        pool.install("echo", cases.echo)
+        with pytest.raises(helpers.HelperError, match=r"failed: Own: in its own words$"):
+            pool.map("echo", [19, 1])
+    assert pool.report()["failed"].endswith("failed: Own: in its own words")
 
 
 def test_what_ends_the_owners_call_from_outside_passes_through_the_map():
