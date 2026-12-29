@@ -587,10 +587,10 @@ def _type_roles(low, questions=None):
         low = re.sub(
             r"\bhalf(?=\s+an?\s+(?:hours?|hrs?|minutes?|mins?|seconds?|secs?)\b)", " ", low
         )
-    word = _TYPE_PATTERN if questions is None else _ZERO_SHOT_TYPE_PATTERN
+    type_spelling = _TYPE_PATTERN if questions is None else _ZERO_SHOT_TYPE_PATTERN
     mentions = [
         (found.start(1), found.end(1), type_char(found.group(1)))
-        for found in re.finditer(rf"(?<![a-z0-9_])({word})(?![a-z0-9_])", low)
+        for found in re.finditer(rf"(?<![a-z0-9_])({type_spelling})(?![a-z0-9_])", low)
     ]
     used, roles = set(), {}
 
@@ -610,14 +610,14 @@ def _type_roles(low, questions=None):
 
     for role, words in _WORD_ROLES:  # "int8 inputs", "fp32 accumulate"
         for found in re.finditer(
-            rf"(?<![a-z0-9_])({word})\s+(?:for\s+(?:the\s+)?)?(?:{words})"
+            rf"(?<![a-z0-9_])({type_spelling})\s+(?:for\s+(?:the\s+)?)?(?:{words})"
             r"(?![a-z0-9_]|\s*[:=])",
             low,
         ):
             bind(role, found.start(1))
     for role, words in (*_WORD_ROLES, *_LETTER_ROLES):  # "output fp32", "A: bf16"
         for found in re.finditer(
-            rf"(?<![a-z0-9])(?:{words}){_FILLER}({word})(?![a-z0-9_])", low
+            rf"(?<![a-z0-9])(?:{words}){_FILLER}({type_spelling})(?![a-z0-9_])", low
         ):
             bind(role, found.start(1))
     free = [char for index, (_, _, char) in enumerate(mentions) if index not in used]
