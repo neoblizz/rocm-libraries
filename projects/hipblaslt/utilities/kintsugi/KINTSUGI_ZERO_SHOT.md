@@ -1237,13 +1237,17 @@ name. Selective case folding can escape the probe, and the reader can return a d
 filesystem. In detail: the freeze's check finds the two names it writes out in a pattern (the form rows,
 the `audit` directory) by a lookup under one Python and among the listed spellings under another, so
 where one of them answers without being listed that check has no one answer for the tool to agree with.
-The tool therefore asks the job's directory for those two names as they are written, and for the mark and
-the freeze record in two other spellings each (a directory that ignores case for every name lists one of
-them at most); a name that answers without being listed is a refusal (exit status 2), which says
-`its directory answers to names it does not list (case-insensitive lookups)`. For the two pattern names a
-lookup and a match against the listing are then one question. The probe asks for these six names and no
-others: a directory that folds case only for other names, say for the list's, is not detected, and a job
-in it is compared, not refused. Both checks look those other names up, so they still answer alike there.
+The tool therefore asks the job's directory for every fixed name that it or the freeze's check looks up
+there (the mark, the freeze record, the list, the job record, `scope.json`, the form rows and `audit`),
+as it is written, and for the mark and the freeze record in two other spellings each (a directory that
+ignores case for every name lists one of them at most); a name that answers without being listed is a
+refusal (exit status 2), which says
+`its directory answers to names it does not list (case-insensitive lookups)`. In a directory that passes,
+each of those fixed names answers only if it is listed, so a lookup and a match against the listing are
+one question. The probe asks for these names and no others: a directory that folds case only for other
+names is not detected, and a job in it is compared, not refused. The names of sealed files come from the
+list and the records; the tool and the freeze's check both look them up and both match the patterns
+against listings, so the two answer alike there. `scope.json` is read by the tool alone.
 A tree that only a reader by path cannot examine is refused where the tool can see the
 reason: a file it reads, a directory, or a name with a logic suffix, whose path below the job's directory
 would be too long for a path (the freeze's check lists every directory, and asks about every such name,

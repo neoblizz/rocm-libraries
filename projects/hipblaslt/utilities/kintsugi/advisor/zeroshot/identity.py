@@ -23,11 +23,14 @@ what was verified. "Verified" here means that the freeze's rules hold for the by
 through the pinned descriptors: the mark, the record's digest, the list, the sha256 of
 every sealed file, and no logic file or record that is not sealed. The product's own check
 is ``freeze.verify``; this module does not call it. A job must stand on a file system with
-case-sensitive name lookups: one whose directory answers to a name that it does not list is
-refused, since the freeze's own check has no one answer there. A job is viewed only if the
-freeze's rules hold and its rows, records, published files and audits account for each
-other: one record and one sealed clean audit per row, one per helper a record lists, no
-other audit, and the same SolutionUIDs in a library's record, logic file and freeze entry.
+case-sensitive name lookups. One whose directory is found to answer to a name that it does
+not list is refused: a fixed name of the job as it is written, or the mark or the freeze
+record in another spelling (``_ASKED``). For two of those names the freeze's own check has
+no one answer there. A directory that folds case only for other names is not detected. A
+job is viewed only if the freeze's rules hold and its rows, records, published files and
+audits account for each other: one record and one sealed clean audit per row, one per
+helper a record lists, no other audit, and the same SolutionUIDs in a library's record,
+logic file and freeze entry.
 The audits' contents, ``evaluation/``, ``withdrawn-audit/`` and ``shards/`` are not part of
 a view. A job is read against the build directory its record states, wherever it is read
 from. Nothing is written.
@@ -221,10 +224,12 @@ _PINS = (
     and os.stat in os.supports_follow_symlinks
 )
 _PLAIN = re.compile(r"[A-Za-z_][\w-]*\Z")
-# Asked of a job's directory, which may answer to none that it does not list: the names the
-# freeze's check writes out in a pattern, as written, and the mark and the freeze record in
-# two other spellings each (a directory that ignores case lists one of them at most).
-_ASKED = ("audit", FORMS) + tuple(
+# Asked of a job's directory, which may answer to none that it does not list: every fixed
+# name that this module or the freeze's check looks up there, as it is written, and the mark
+# and the freeze record in two other spellings each (a directory that ignores case for every
+# name lists one of them at most).
+_FIXED = (freeze.MARK, FROZEN, freeze.LIST, JOB, SCOPE, FORMS, "audit")
+_ASKED = _FIXED + tuple(
     spelled for name in (freeze.MARK, FROZEN) for spelled in (name.swapcase(), name.capitalize())
 )
 _HELPER_ROWS = ("helpers", "helpers_expected")  # with them: "helpers_failed", which names one
@@ -1035,7 +1040,9 @@ def _spelled_as_listed(tree, given):
     with case-insensitive lookups does. The freeze's own check finds the names it writes
     out in a pattern (``audit``, the form rows) by a lookup under one interpreter and among
     the listed spellings under another: where the two differ its answer is not one answer,
-    and this module gives none. The names asked are ``_ASKED``."""
+    and this module gives none. The names asked are ``_ASKED``: in a directory that passes,
+    every fixed name of a job answers only if it is listed, so looking it up and finding it
+    in the listing are one question. Other names are not asked."""
     listed = tree.inventory()
     for name in _ASKED:
         if name in listed:

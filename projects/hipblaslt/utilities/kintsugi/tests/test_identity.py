@@ -1634,6 +1634,24 @@ def test_the_freeze_check_made_here_agrees_with_the_freezes_own(built, tmp_path,
         for path in (renamed, cased):
             with pytest.raises(ValueError, match=refusal):
                 identity.view(path)
+    # Every fixed name of a job's directory is asked as it is written. Where only the list,
+    # only the job record or only the scope is found whatever its case, a job that spells
+    # that name another way is refused and the sound job is viewed. In the case-sensitive
+    # directory of the tests such a job has lost that file, for both checks alike.
+    for fixed in (freeze.LIST, JOB, identity.SCOPE):
+        aliased = tmp_path / f"aliased {fixed}"
+        shutil.copytree(job, aliased, symlinks=True)
+        aliased.chmod(0o755)
+        (aliased / fixed).rename(aliased / fixed.capitalize())
+        assert freeze.verify(aliased)["status"] == _checked(aliased)[0]["status"], fixed
+        assert identity.main([str(aliased)]) == 2, fixed
+        with monkeypatch.context() as patched:
+            patched.setattr(os, "stat", whatever_its_case(stat_, (fixed,)))
+            patched.setattr(os, "open", whatever_its_case(open_, (fixed,)))
+            assert identity.digest(identity.view(job)) == digest, fixed
+            with pytest.raises(ValueError, match=refusal):
+                identity.view(aliased)
+            assert identity.main([str(aliased)]) == 2, fixed
 
     # The mark is read as the freeze reads it, in the encoding its Python reads text in. Two
     # bytes after the digest are a space in one encoding, no text in another and a letter in
