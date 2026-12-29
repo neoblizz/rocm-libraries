@@ -1226,13 +1226,18 @@ directory on the way to one, or anywhere at the top of the job (the transport of
 which is not looked at) is a refusal. A job whose directory has a path so long that the freeze check
 could not spell the path of one of its files is refused as well.
 What the reader establishes is this: every byte it compares was read through descriptors below the root
-it pinned, and those are the bytes it verified. It establishes no more. A directory is pinned when it is
-first opened, so a job that someone changes while the tool reads it can yield a verified collection of
-bytes that never stood there together: the tool compares jobs at rest. At its peak the reader holds one
-descriptor for the job, one for each directory that holds a sealed file, and those on the way down to the
-directory it is searching; a directory that holds no record is released as soon as it is listed. A job
-with more directories of sealed files than the process may hold descriptors is refused (exit status 2),
-like every other job the tool cannot read; it never waits.
+it pinned, and those are the bytes it verified. After its own check has passed, the tool asks the freeze's
+own check as well (`freeze.verify`, by path), and gives no view and no digest of a job that check refuses:
+whatever a tree holds besides the job, and whatever Python lists it, the tool never calls a job identical
+that the product's verifier refuses. It establishes no more. A directory is pinned when it is first
+opened, so a job that someone changes while the tool reads it can yield a verified collection of bytes
+that never stood there together, and a file that someone exchanges for a pipe between the tool's check and
+the freeze's own can make that check wait: the tool compares jobs at rest. At its peak the reader holds
+one descriptor for the job, one for each top directory that holds a file with a record's or an audit's
+name, those on the way down to the directory it is listing, and one more for the listing or the file it
+reads; a directory without such a file is released as soon as it is listed. A job with more of these
+than the process may hold descriptors is refused (exit status 2), like every other job the tool cannot
+read.
 A job's rows, records, freeze entries, logic files and audits must account for each other one to one,
 with the hashes the job states for them: an audit that no record lists, a helper without a sealed clean
 audit of its own, a manifest that is not the sealed files, or a `scope.json` that is not the sealed scope

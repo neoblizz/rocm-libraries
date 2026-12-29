@@ -1425,14 +1425,66 @@ def test_the_freeze_check_made_here_agrees_with_the_freezes_own(built, tmp_path,
         assert mine["detail"] == theirs["detail"] or name == "list removed", name
         with pytest.raises(ValueError, match="does not verify"):
             identity.view(copy)
+    # The tool asks the freeze's own check as well, after its own: it gives no view of a job
+    # that check refuses, whatever the reason and whatever the tree holds besides the job.
+    digest = identity.digest(identity.view(job))
+    for refusal in (
+        lambda root: {"status": "mismatch", "dir": str(root), "detail": "said by the freeze"},
+        lambda root: {"status": "not frozen", "dir": str(root), "detail": "said by the freeze"},
+        lambda root: (_ for _ in ()).throw(OSError("said by the freeze")),
+    ):
+        with monkeypatch.context() as patched:
+            patched.setattr(freeze, "verify", refusal)
+            assert _checked(job)[0]["status"] == "verified"
+            with pytest.raises(ValueError, match="own check does not verify: .*said by the freeze"):
+                identity.view(job)
+            assert identity.main([str(job)]) == 2 and identity.main([str(job), str(job)]) == 2
+    assert identity.digest(identity.view(job)) == digest
+
+    def as_both_checks(path):
+        """The tool's answer for the job in ``path``: its digest where the tool's check and
+        the freeze's own both verify it, a refusal where either does not. True for a
+        refusal. Which of the two refuses a tree follows the Python that lists it."""
+        try:
+            theirs = freeze.verify(path)["status"]
+        except Exception:  # noqa: BLE001
+            theirs = "failed"
+        if theirs == "verified" and _checked(Path(path).resolve())[0]["status"] == "verified":
+            assert identity.digest(identity.view(path)) == digest
+            return False
+        with pytest.raises(ValueError, match="does not verify"):
+            identity.view(path)
+        assert identity.main([str(path)]) == 2
+        return True
+
+    # A candidate for a logic file that cannot be asked about: a pipe with such a name in a
+    # directory that may be listed and not searched.
+    closed = tmp_path / "closed"
+    shutil.copytree(job, closed, symlinks=True)
+    closed.chmod(0o755)
+    (closed / "extra").mkdir()
+    os.mkfifo(closed / "extra" / "unused.yaml")
+    (closed / "extra").chmod(0o400)
+    try:
+        refused = as_both_checks(closed)
+        assert refused or os.geteuid() == 0 or sys.version_info >= (3, 14)
+    finally:
+        (closed / "extra").chmod(0o755)
+
     # A job at a root so long that the freeze check cannot spell a path it needs. Read below
     # a pinned root every name is short, and the job is refused all the same: where the list
     # no longer fits (the freeze record still does), and where everything sealed fits and an
     # empty directory with the name of a logic file does not (the freeze check asks about it).
+    # An empty directory with any other long name is refused where the freeze's own check
+    # cannot list it, and is no part of the job where it can.
     limit = os.pathconf(tmp_path, "PC_PATH_MAX")
-    unspelled = "y" * 95 + ".yaml"
+    unspelled, unlisted = "y" * 95 + ".yaml", "z" * 100
     for index, (length, extra, name) in enumerate(
-        ((limit - 15, None, freeze.LIST), (limit - 96, unspelled, unspelled))
+        (
+            (limit - 15, None, freeze.LIST),
+            (limit - 96, unspelled, unspelled),
+            (limit - 96, unlisted, None),
+        )
     ):
         deep = (tmp_path / f"long {index}").resolve()
         deep.mkdir()
@@ -1445,18 +1497,20 @@ def test_the_freeze_check_made_here_agrees_with_the_freezes_own(built, tmp_path,
         try:
             shutil.copytree(job, ".", symlinks=True, dirs_exist_ok=True)
             if extra:  # without it the job is sound at this root, for both checks
-                assert freeze.verify(".")["status"] == "verified"
-                assert _checked(Path(".").resolve())[0]["status"] == "verified"
-                assert identity.digest(identity.view(".")) == identity.digest(identity.view(job))
+                assert as_both_checks(".") is False
                 Path(".").chmod(0o755)
                 Path(extra).mkdir()
-            theirs, mine = freeze.verify("."), _checked(Path(".").resolve())[0]
-            assert theirs["status"] == mine["status"] == "mismatch", name
-            assert "File name too long" in theirs["detail"] and name in theirs["detail"]
+            if name is None:
+                as_both_checks(".")
+                continue
+            mine = _checked(Path(".").resolve())[0]
+            assert mine["status"] == "mismatch", name
             assert f"{name}: with the job's directory its path is longer" in mine["detail"]
             with pytest.raises(ValueError, match="longer than a path may be"):
                 identity.view(".")
             assert identity.main(["."]) == 2
+            theirs = freeze.verify(".")  # as its Python reports such a path
+            assert theirs["status"] == "verified" or "File name too long" in theirs["detail"]
         finally:
             for path in [Path("."), *Path(".").rglob("*")]:  # so that the tree can be removed
                 if path.is_dir() and not path.is_symlink():
@@ -1471,27 +1525,48 @@ def test_a_pinned_job_holds_few_descriptors_and_closes_every_one(built, tmp_path
     wide.chmod(0o755)
     for index in range(40):  # directories that hold nothing sealed
         (wide / f"empty {index}" / "below").mkdir(parents=True)
-    read, held = identity._read, []
+    read, entries, held, open_ = identity._read, identity._Tree.entries, [], []
 
     def counting(tree, name):
         held.append(len(tree.fds))
+        open_.append(len(os.listdir("/proc/self/fd")))
         return read(tree, name)
 
+    def listing(tree, parts=()):
+        open_.append(len(os.listdir("/proc/self/fd")))
+        return entries(tree, parts)
+
     monkeypatch.setattr(identity, "_read", counting)
+    monkeypatch.setattr(identity._Tree, "entries", listing)
     before = len(os.listdir("/proc/self/fd"))
     assert identity.digest(identity.view(wide)) == identity.digest(identity.view(job))
     assert len(os.listdir("/proc/self/fd")) == before  # nothing is left open
     # The job, and the directories that hold its records, its audits and its logic files.
     sealed = {name.split("/")[0] for name in json.loads((job / JOB).read_text())["written"]}
     assert max(held) <= 1 + len(sealed) < 10
-    # A descriptor that cannot be closed does not keep the others open, and is not passed over.
+    # While the job is listed and read: those, the directory on the way down to the one
+    # being listed, and one for the listing or the file itself.
+    assert len(open_) > 80 and max(open_) - before <= 1 + len(sealed) + 2
+    monkeypatch.setattr(identity._Tree, "entries", entries)
+    # A descriptor that cannot be closed does not keep the others open and is not passed
+    # over, also where the caller is handling an error of its own.
+    try:
+        raise RuntimeError("the caller's own")
+    except RuntimeError:
+        assert identity.view(wide) == identity.view(job)
+        tree = identity._Tree(job, job)
+        fds = [tree.directory(parts) for parts in ((), ("audit",), ("b",))]
+        os.close(fds[1])
+        with pytest.raises(OSError):
+            tree.close()
+        for fd in (fds[0], fds[2]):
+            with pytest.raises(OSError):
+                os.fstat(fd)
+    # A view that failed keeps the error it failed with.
     tree = identity._Tree(job, job)
-    root, audit = tree.directory(()), tree.directory(("audit",))
-    os.close(audit)
-    with pytest.raises(OSError):
-        tree.close()
-    with pytest.raises(OSError):
-        os.fstat(root)
+    os.close(tree.directory(("audit",)))
+    tree.close(failed=True)
+    assert tree.fds == {}
 
 
 def test_only_a_difference_exits_with_one(built, monkeypatch, capsys):

@@ -19,7 +19,8 @@ scalars differently.
 The module compares what two verified freezes seal; it does not attest either job. It makes
 the checks of ``freeze.verified`` itself, on bytes it reads once each, without following a link
 and without waiting for the writer of a pipe, and compares those bytes: what is compared is
-what was verified. A job is viewed only if that check passes and its rows, records, published
+what was verified. Then it asks the freeze's own check as well, and gives no view of a job
+that check refuses. A job is viewed only if both pass and its rows, records, published
 files and audits account for each other: one record and one sealed clean audit per row, one
 per helper a record lists, no other audit, and the same SolutionUIDs in a library's record,
 logic file and freeze entry. The audits' contents, ``evaluation/``, ``withdrawn-audit/`` and
@@ -641,16 +642,16 @@ class _Tree:
             os.close(self.fds.pop(()))
             raise
 
-    def close(self):
-        """Close every descriptor, whatever one of them says; the first error is raised
-        afterwards unless another exception is on its way already."""
+    def close(self, failed=False):
+        """Close every descriptor, whatever one of them says. The first error is raised
+        afterwards, unless the view has ``failed`` already and its own error is on its way."""
         fds, self.fds, first = self.fds, {}, None
         for fd in fds.values():
             try:
                 os.close(fd)
             except OSError as error:
                 first = first or error
-        if first is not None and sys.exc_info()[0] is None:
+        if first is not None and not failed:
             raise first
 
     def release(self, parts):
@@ -906,13 +907,15 @@ def _viewed(job_dir):
             raise ValueError(f"{given}: {error}") from None
         # Pinned once: a link that leads elsewhere afterwards, or a directory exchanged for
         # another, changes nothing of what is read.
-        tree = _Tree(given, root)
+        tree, failed = _Tree(given, root), True
         try:
             if tree.entries().get(JOB) != "file":
                 raise ValueError(f"{given} has no {JOB}")
-            return _view(given, tree, root)
+            found = _view(given, tree, root)
+            failed = False
+            return found
         finally:
-            tree.close()
+            tree.close(failed)
     except (
         OSError,
         LookupError,
@@ -930,6 +933,17 @@ def _view(given, tree, root):
     if check["status"] != "verified":
         why = check.get("detail") or check["status"]
         raise ValueError(f"{given}: the freeze does not verify: {why}")
+    # Then the product's own check, by path: this module gives no view of a job that check
+    # refuses, whatever the tree holds besides the job and whatever Python lists it. Every
+    # file it opens was just read here as a regular file below the pinned root; a file that
+    # someone exchanges in between is the limit of a reader of jobs at rest.
+    try:
+        product = freeze.verify(root)
+    except Exception as error:  # noqa: BLE001 - what the check cannot do is a refusal
+        product = {"status": "failed", "detail": f"{type(error).__name__}: {error}"}
+    if product.get("status") != "verified":
+        why = product.get("detail") or product.get("status")
+        raise ValueError(f"{given}: the freeze's own check does not verify: {why}")
     documents = {name: _json(name, data) for name, data in files.items()}
     hashes = {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}
     job, frozen = documents[JOB], _json(FROZEN, sealed)
