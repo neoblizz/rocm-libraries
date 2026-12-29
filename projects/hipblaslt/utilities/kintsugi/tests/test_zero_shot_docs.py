@@ -12,14 +12,19 @@ import importlib
 import json
 import re
 import shlex
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 from kintsugi.advisor.zeroshot import coverage, evaluation
+from kintsugi.advisor.zeroshot import methodology as methodology_module
 from kintsugi.mcp.tools import TOOLS
 
 from . import zeroshot_fakes as fakes
+from .advisor_cases import needs_generator
 from .test_mechanized import HELP, LABEL, _replay, _rows, _trace, _traced_job, _write, methodology
+from .test_scripts import SERVER, calls, launch, stand_ins
 
 PACKAGE = Path(__file__).resolve().parents[1]
 DESIGN = PACKAGE / "KINTSUGI_ZERO_SHOT.md"
@@ -130,6 +135,9 @@ def test_the_design_names_every_tool_and_module():
 # --- the runbook's commands -------------------------------------------------------------------
 
 COMMAND = re.compile(r"python3 (?:-P )?-m (kintsugi[\w.]*)((?:\\\n|[^`\n])*)")
+SCRIPT = re.compile(r"kintsugi/scripts/([\w.-]+)((?:\\\n|[^`\n])*)")
+# The scripts the runbook runs: the server wrapper and the client that starts it.
+WRAPPER, CLIENT = "mcp-server.sh", "mcp_client.py"
 OPTION = re.compile(r"(?<![\w-])--[a-z][a-z0-9-]*")
 MAINS = {"kintsugi.mcp": "kintsugi.mcp.server"}
 # Options of other programs the runbook names: the ROCm compiler and the bench.
@@ -173,7 +181,53 @@ def usage(module, arguments, capsys):
     return text
 
 
-def test_the_runbook_uses_only_options_its_commands_define(capsys):
+def client_options():
+    """The options the client's own ``--help`` lists."""
+    command = [sys.executable, str(PACKAGE / "scripts" / CLIENT), "--help"]
+    process = subprocess.run(command, capture_output=True, text=True, timeout=120)
+    assert process.returncode == 0, process.stderr
+    listed = process.stdout[process.stdout.index("\noptions:\n") :]
+    return set(re.findall(r"^  (?:-\w, )?(--[a-z][a-z0-9-]*)", listed, re.MULTILINE))
+
+
+def _launched(tmp_path, given):
+    """The wrapper run with ``given``, with stand-ins for the programs it starts."""
+    work = tmp_path / f"wrapper-{len(list(tmp_path.iterdir()))}"
+    work.mkdir()
+    directory, log = stand_ins(work)
+    process = launch(work, directory, *given)
+    assert process.returncode == 0, process.stderr
+    return process, log
+
+
+def wrapper_options(tmp_path):
+    """The options the wrapper's own ``--help`` gives in its usage line; nothing is started."""
+    process, log = _launched(tmp_path, ["--help"])
+    assert not log.exists() or not calls(log, "python3")
+    (line,) = re.findall(rf"^Usage: {re.escape(WRAPPER)} (.*)$", process.stdout.decode(), re.M)
+    return set(OPTION.findall(line))
+
+
+def wrapped(tmp_path, arguments):
+    """``(own, forwarded)`` of a wrapper command line of the runbook, run with stand-ins for
+    the programs it starts: the options the wrapper took itself, each with its value, and
+    the options the server it started received, which are the rest of the line, unchanged."""
+    given = shlex.split(arguments)
+    _, log = _launched(tmp_path, given)
+    (server,) = calls(log, "python3")
+    argv = server["argv"][server["argv"].index("-m") :]
+    assert argv[: len(SERVER)] == SERVER, argv
+    forwarded = argv[len(SERVER) :]
+    assert forwarded and given[-len(forwarded) :] == forwarded, (given, forwarded)
+    own = [word for item in given[: -len(forwarded)] for word in item.split("=", 1)]
+    # Each option the wrapper took is followed by its value, which is not an option.
+    assert own and len(own) % 2 == 0 and not any(v.startswith("-") for v in own[1::2]), own
+    assert all(OPTION.fullmatch(name) for name in own[0::2]), own
+    assert OPTION.fullmatch(forwarded[0]), forwarded  # no stray value reaches the server
+    return set(own[0::2]), set(OPTION.findall(" ".join(forwarded)))
+
+
+def test_the_runbook_uses_only_options_its_commands_define(capsys, tmp_path):
     found = commands()
     assert {module.rpartition(".")[2] for module, _ in found} >= {
         "mcp",
@@ -184,13 +238,50 @@ def test_the_runbook_uses_only_options_its_commands_define(capsys):
         "evaluation",
         "promotion",
     }
-    defined = set()
+    defined, by_module = set(), {}
     for module, arguments in found:
         options = set(OPTION.findall(usage(module, arguments, capsys)))
         assert set(OPTION.findall(arguments)) <= options, (module, arguments)
         defined |= options
-    for script in set(re.findall(r"kintsugi/scripts/([\w.-]+)", runbook())):
-        defined |= set(OPTION.findall((PACKAGE / "scripts" / script).read_text(encoding="utf-8")))
+        by_module.setdefault(module, set()).update(options)
+    # A script adds the options its own --help gives, and nothing else. Each wrapper line
+    # is also run: the wrapper takes only options of its usage line, and the server it
+    # starts receives the rest, all of them options of the server.
+    server, client = by_module["kintsugi.mcp"], client_options()
+    advertised = wrapper_options(tmp_path)
+    assert advertised == {"--trace", "--hide-device"}
+    assert client == {
+        "--help",
+        "--out",
+        "--request",
+        "--request-file",
+        "--parse-only",
+        "--poll",
+        "--then",
+    }
+    given = {}
+    for script, arguments in SCRIPT.findall(runbook()):
+        own, _, command = arguments.replace("\\\n", " ").partition(" -- ")
+        if script == CLIENT:
+            assert set(OPTION.findall(own)) <= client, arguments
+            given.setdefault(CLIENT, set()).update(OPTION.findall(own))
+            if not command:
+                continue  # the script is only named
+            started = SCRIPT.fullmatch(command.strip())
+            assert started, arguments
+            script, own = started[1], started[2]
+        assert script == WRAPPER, arguments
+        taken, forwarded = wrapped(tmp_path, own)
+        assert taken <= advertised and forwarded and forwarded <= server, arguments
+        assert not advertised & server
+        given.setdefault(WRAPPER, set()).update(taken)
+    assert set(given) == {WRAPPER, CLIENT} and all(given.values()), given
+    # Every script the runbook names anywhere is one of those, and is a file.
+    named = set(re.findall(r"kintsugi/scripts/([\w.-]+)", runbook()))
+    assert named == set(given), named
+    assert all((PACKAGE / "scripts" / name).is_file() for name in named)
+    assert given[WRAPPER] == advertised  # the runbook shows each option the wrapper has
+    defined |= client | advertised
     assert set(OPTION.findall(runbook())) <= defined | EXTERNAL
 
 
@@ -212,10 +303,10 @@ def test_the_runbook_states_the_limits_of_a_results_directory():
     assert f"{evaluation.MAX_RESULT_BYTES >> 20} MiB in total" in text
 
 
-def test_the_runbook_finishes_as_written(tmp_path, monkeypatch, capsys):
-    """Every command of steps 6 to 11 as the runbook gives it, after the server has exited:
-    the offline gate, the trace review, the freeze check, one plan with the bar the runbook
-    shows and a dataset the session was denied, the record and the promotion check."""
+def _finished_job(tmp_path, monkeypatch, bench_help):
+    """``(out, values, bar)``: a fake frozen job whose server has exited, the value of each
+    placeholder the runbook's later commands use, and the bar the runbook shows.
+    ``bench_help`` is the capture ``bench-help.txt`` holds."""
     monkeypatch.setattr(evaluation, "scorer_identity", lambda: fakes.SCORER_MODULE)
     monkeypatch.setattr(evaluation, "predict", _replay())
     # Production has no replay of the baseline's dispatch yet (step 11 says so); the fake one
@@ -232,7 +323,11 @@ def test_the_runbook_finishes_as_written(tmp_path, monkeypatch, capsys):
     dataset.parent.mkdir()
     dataset.write_text("m,n,k\n1,2,3\n")
     (bar,) = re.findall(r"```json\n(.*?)\n```", runbook(), re.DOTALL)
-    files = {"methodology.json": json.dumps(methodology()), "bar.json": bar, "bench-help.txt": HELP}
+    files = {
+        "methodology.json": json.dumps(methodology()),
+        "bar.json": bar,
+        "bench-help.txt": bench_help,
+    }
     for name, content in files.items():
         (tmp_path / name).write_text(content)
     values = {name: str(tmp_path / name) for name in (*files, "report.json")}
@@ -245,9 +340,80 @@ def test_the_runbook_finishes_as_written(tmp_path, monkeypatch, capsys):
             "<dataset>": str(dataset),
         }
     )
+    return out, values, bar
+
+
+def _filled(written, values):
+    """A runbook command line with its placeholders replaced."""
+    for placeholder, value in values.items():
+        written = written.replace(placeholder, value)
+    assert not re.search(r"<[^>]*>", written), written
+    return written
+
+
+def _named(module, written):
+    return " ".join([module.rpartition(".")[2], *re.findall(r"^[a-z]+\b", written)])
+
+
+# The conditions the README says the default leaves unstated ("Evaluation methodology").
+UNSTATED = {
+    "alpha_host_scalar",
+    "padded_leading_dimensions",
+    "padded_batch_strides",
+    "workspace",
+    "bias",
+}
+
+
+@needs_generator  # the default names the bench's types from TensileLite's table
+def test_the_runbook_plans_with_the_default_methodology_as_written(tmp_path, monkeypatch, capsys):
+    """Step 9 exactly as the runbook gives it, with no option added: the plan is made with
+    the default methodology, for hipblaslt-bench, checked against a capture of its help."""
+    from .test_methodology import BENCH_HELP  # the capture of hipblaslt-bench --help
+
+    out, values, bar = _finished_job(tmp_path, monkeypatch, BENCH_HELP)
+    step = commands("Step 9.")[:3]
+    assert [_named(*command) for command in step] == [
+        "evaluation methodology",
+        "challenge",
+        "evaluation plan",
+    ]
+    printed = {}
+    for module, written in step:
+        assert "--methodology" not in written and "--overrides" not in written, written
+        assert entry(module)(shlex.split(_filled(written, values))) == 0, capsys.readouterr()
+        printed[_named(module, written)] = capsys.readouterr().out
+    shown = json.loads(printed["evaluation methodology"])
+    assert shown["source"] == "built-in default" and shown["overridden"] == []
+    plan = fakes.load(out / "evaluation/plan.json")
+    record = plan["methodology"]
+    assert record["source"] == "built-in default" and record["overridden"] == []
+    assert record["document"] == methodology_module.default() == shown["document"]
+    assert plan["flags_validated"] is True
+    assert plan["dataset"]["isolation"] == "proven" and plan["gates"]["document"] == json.loads(bar)
+    # The default leaves a few run-time conditions unstated, as the step says: the plan is
+    # diagnostic, and the command prints each reason.
+    reasons = plan["diagnostic_reasons"]
+    assert plan["label"] == "diagnostic" and reasons
+    assert all(reason.startswith("methodology: ") for reason in reasons), reasons
+    named = {reason.split(": ")[1] for reason in reasons}
+    always = {"alpha_host_scalar", "padded_leading_dimensions", "padded_batch_strides"}
+    assert always <= named <= UNSTATED, reasons
+    lines = printed["evaluation plan"].splitlines()
+    assert lines[0] == f"diagnostic plan: {len(plan['steps']['timing'])} timing entries"
+    assert lines[1] == "methodology: built-in default"
+    assert lines[2:-1] == [f"diagnostic: {reason}" for reason in reasons]
+    assert re.fullmatch(r"plan_sha256 [0-9a-f]{64}", lines[-1])
+
+
+def test_the_runbook_finishes_as_written(tmp_path, monkeypatch, capsys):
+    """Every command of steps 6 to 11 as the runbook gives it, after the server has exited:
+    the offline gate, the trace review, the freeze check, one plan with the bar the runbook
+    shows and a dataset the session was denied, the record and the promotion check."""
+    out, values, bar = _finished_job(tmp_path, monkeypatch, HELP)
     ran = []
     for module, written in commands("Step 6."):
-        name = " ".join([module.rpartition(".")[2], *re.findall(r"^[a-z]+\b", written)])
+        name = _named(module, written)
         if name in ("evaluation record", "promotion"):
             assert "--plan-sha256 <plan_sha256>" in written, written
         if name == "promotion":
@@ -255,13 +421,13 @@ def test_the_runbook_finishes_as_written(tmp_path, monkeypatch, capsys):
         if "<results dir>" in written and "<results dir>" not in values:
             # Step 10, the GPU run: one result row per planned step, as arrays in three files.
             values["<results dir>"] = _write(out, _rows(out, values["<plan_sha256>"]), files=3)
-        arguments = written
-        for placeholder, value in values.items():
-            arguments = arguments.replace(placeholder, value)
+        arguments = _filled(written, values)
         if name == "evaluation plan":
-            # The runbook plans with the default methodology, which is for hipblaslt-bench. The
-            # fake job has a fake bench: its methodology replaces the default, as step 9 says.
+            # The runbook plans with the default methodology, which is for hipblaslt-bench
+            # (test_the_runbook_plans_with_the_default_methodology_as_written). The fake job
+            # has a fake bench: its methodology replaces the default, as step 9 says.
             arguments += f" --methodology {values['methodology.json']}"
+            planned = (module, arguments)
         assert not re.search(r"<[^>]*>", arguments), arguments
         status = entry(module)(shlex.split(arguments))
         printed = capsys.readouterr()
@@ -279,6 +445,9 @@ def test_the_runbook_finishes_as_written(tmp_path, monkeypatch, capsys):
             values["<ingest_sha256>"] = re.search(
                 r"ingest_sha256 ([0-9a-f]{64})$", printed.out, re.M
             )[1]
+            # With results recorded, the plan command is refused for that reason.
+            assert entry(planned[0])(shlex.split(planned[1])) == 1
+            assert "results exist" in capsys.readouterr().err
         ran.append(name)
     assert ran == [
         "coverage",
