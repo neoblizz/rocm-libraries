@@ -33,16 +33,31 @@ spellings is neither.
 from __future__ import annotations
 
 import copy
+from pathlib import Path
 
 ROWS = ("libraries[]", "mx_libraries[]")  # the summary rows of a job record
 
 # The kinds of document: the record of a zero-shot job (zero-shot-job.json, which is also
-# the result its MCP job returns), a library's record_<layout>.json, zero-shot-freeze.json, a
-# file-read audit, the evaluation's plan, results and criteria, the evaluation sizes, and
-# ``build``: the result of a build from the logic tree (one library, or a set with its
-# ``data_types`` rows and ``libraries``). Nothing in the package reads a ``build`` back; the
-# kind is for a caller that kept one.
-KINDS = ("job", "library", "freeze", "audit", "plan", "results", "criteria", "sizes", "build")
+# the result its MCP job returns), a library's record_<layout>.json, freeze.json, a
+# file-read audit, the evaluation's plan, results, criteria and one stored result set, the
+# evaluation sizes, and ``build``: the result of a build from the logic tree (one library, or
+# a set with its ``data_types`` rows and ``libraries``). Nothing in the package reads a
+# ``build`` back; the kind is for a caller that kept one. ``required_settings`` is no document
+# of its own: the required settings of a request or of a record, as ``always_on.parse`` takes
+# them.
+KINDS = (
+    "job",
+    "library",
+    "freeze",
+    "audit",
+    "plan",
+    "results",
+    "criteria",
+    "result_set",
+    "sizes",
+    "build",
+    "required_settings",
+)
 
 # Verdicts, outcomes and job states.
 _STATUS = {"complete": "checks_passed", "incomplete": "checks_failed"}
@@ -94,8 +109,96 @@ VERDICTS = {
     ),
 }
 
+# Where a build from the logic tree states its candidate kernels, its coverage and its
+# coverage sizes: the result of one library and each library of a set. A row of a set
+# (``data_types[]``) repeats some of them; a reply that asks holds the ``request``.
+_CONTEXT = ("context", "libraries[].context")
+_COVERAGE = ("coverage", "libraries[].coverage")
+_DERIVED = ("coverage.after_derivation", "libraries[].coverage.after_derivation")
+_COVERAGE_SIZES = ("coverage_sizes", "libraries[].coverage_sizes")
+_REFERENCE = (*_COVERAGE, "data_types[]", "request")
+
 # What the MCP server reports of itself and of a request.
-SERVER = {}
+# In the records: how Origami ranks (its device profile, and whether it models the kernels
+# of a problem type), the request a job seals, and the file-read audit of a build that reads
+# no existing logic (it was the "library-free" audit; its files keep their names).
+_MATCHES = {"reported": "matches_runtime"}  # the status of a device profile
+_PROBES = ("provenance.scorer.probe", "origami_ranking")  # where a job holds its scorer probe
+# The problem-type rows of a job: each row, and the verdict of each of its layouts.
+_PROBLEM_TYPES = (
+    "served_types[]",
+    "served_types[].layouts{}",
+    "not_served[]",
+    "not_served[].layouts{}",
+)
+# The settings a request requires, where the server seals them once more: in the effective
+# request, in its stated constraints and in the scope's copy of those.
+_REQUESTS = ("effective_request", "effective_request.constraints", "scope.constraints")
+_REQUIRED_SETTINGS = tuple(f"{where}.required_settings" for where in _REQUESTS)
+SERVER = {
+    "job": (
+        ((*ROWS, "per_type{}", *_PROBLEM_TYPES), "origami_scoreable", "ranked_by_origami"),
+        ("", "zero_shot_native", "origami_ranking"),
+        (_PROBES, "runtime_profile", "device_profile"),
+        (tuple(f"{probe}.device_profile" for probe in _PROBES), "status", _MATCHES),
+        ("effective_request", "certificate_targets", "limits"),
+        (_REQUESTS, "always_on", "required_settings"),
+        (_REQUIRED_SETTINGS, "in_process", "kernel_parameters"),
+        (_REQUIRED_SETTINGS, "post_selection", "epilogue"),
+        ("", "library_free", "file_read_audit"),
+        ("file_read_audit", "all_library_free", "all_clean"),
+        (ROWS, "library_free", "file_read_audit_clean"),
+        ("provenance.server", "library_free", "no_existing_logic"),
+        # A job merged from shares says of each what its session audit holds.
+        ("shards.parts[].session", "library_free", "clean"),
+    ),
+    "library": (
+        # A library of vector (MAC) kernels says so in a section of its record.
+        ("", "origami_unscoreable", "not_ranked_by_origami"),
+        ("", "library_free_audit", "file_read_audit"),
+        ("file_read_audit", "library_free", "clean"),
+        ("file_read_audit.helpers[].audit", "library_free", "clean"),  # what a helper sent
+    ),
+    # The freeze holds the job's provenance and scope again.
+    "freeze": (
+        ("provenance.scorer.probe", "runtime_profile", "device_profile"),
+        ("provenance.scorer.probe.device_profile", "status", _MATCHES),
+        ("scope.constraints", "always_on", "required_settings"),
+        ("scope.constraints.required_settings", "in_process", "kernel_parameters"),
+        ("scope.constraints.required_settings", "post_selection", "epilogue"),
+        ("provenance.server", "library_free", "no_existing_logic"),
+    ),
+    # The audit a guard writes: of a worker, of a helper, of the session.
+    "audit": (
+        ("", "library_free", "clean"),
+        ("", "schema", {"kintsugi.library-free-audit/1": "kintsugi.file-read-audit/1"}),
+    ),
+    # The candidate kernels of a build from the logic tree (earlier: its pool) and what its
+    # efficiencies are measured against (earlier: its basis), wherever a result states them.
+    "build": (
+        ("", "pool_family", "candidate_logic_files"),  # the reply of kintsugi_find_logic
+        ((*_CONTEXT, "data_types[]"), "pool_sources", "candidate_logic_files"),
+        ((*_CONTEXT, "data_types[]"), "pool_kernels", "candidate_kernels"),
+        (_CONTEXT, "pool_stream_k_kernels", "candidate_stream_k_kernels"),
+        (_CONTEXT, "pool_notes", "candidate_notes"),
+        ("ranking[].candidates[]", "pool_efficiency", "efficiency_vs_best_kernel"),
+        (_REFERENCE, "basis", "efficiency_reference"),
+        (_REFERENCE, "efficiency_reference", {"pool": "best_kernel"}),
+        ((*_COVERAGE, "data_types[]"), "reference", {"whole pool": "all candidate kernels"}),
+        (_COVERAGE, "sizes_unreachable_by_pool", "sizes_unreachable_by_candidates"),
+        (_DERIVED, "unserved_by_pool", "unserved_by_candidates"),
+        (
+            _COVERAGE_SIZES,
+            "small_or_irregular_outside_pool",
+            "small_or_irregular_outside_candidates",
+        ),
+        (
+            _COVERAGE_SIZES,
+            "small_or_irregular_outside_pool_count",
+            "small_or_irregular_outside_candidates_count",
+        ),
+    ),
+}
 
 # The end summary and the support table.
 SUMMARY = {}
@@ -159,6 +262,11 @@ _CHECKED = (
 )
 
 
+# What a request requires of every kernel of a build (``always_on``): the keys of the
+# settings. The copies the MCP server writes of a request are read by ``SERVER``.
+_REQUIRED = (("in_process", "kernel_parameters"), ("post_selection", "epilogue"))
+
+
 def _below(paths, name):
     return tuple(f"{path}.{name}" for path in paths)
 
@@ -214,6 +322,10 @@ SEARCH = {
             (*_below(_CHECK, "missing_scores_by_split"), *_below(_CHECK, "uncovered")), _SAMPLES
         ),
         *_moved(_below(_CHECK, "final_test"), (("worst", "worst_loss"), ("p95", "p95_loss"))),
+        ("", "always_on", "required_settings"),
+        *_moved("required_settings", _REQUIRED),
+        ("required_settings", "post", "attachment"),
+        ("required_settings", "pins_verified", "kernel_parameters_verified"),
     ],
     "job": [
         (ROWS, "mode", "kernel_family"),
@@ -228,10 +340,18 @@ SEARCH = {
         ("options", "targets", "limits"),
         *_moved(("provenance.limits", "effective_request.limits", "options.limits"), _LIMITS),
         *_family(_TYPES),
+        (("", "options", "provenance", *ROWS), "always_on", "required_settings"),
+        *_moved(
+            ("required_settings", *_below(("options", "provenance"), "required_settings")),
+            _REQUIRED,
+        ),
+        (_below(ROWS, "required_settings"), "pins_verified", "kernel_parameters_verified"),
     ],
     "freeze": [
         ("provenance", "certificate_targets", "limits"),
         *_moved("provenance.limits", _LIMITS),
+        ("provenance", "always_on", "required_settings"),
+        *_moved("provenance.required_settings", _REQUIRED),
     ],
     # The evaluation sizes as one document, {"manifest": manifest.json, "sizes": sizes.json}.
     # Manifest schema 3 called the known failing sizes the sample "residual-hole", of stratum
@@ -259,10 +379,45 @@ SEARCH = {
     "plan": [("steps.timing[]", "sample", {"residual-hole": "known_failing"})],
     # Their summary in results.json, beside the fresh sample's.
     "results": [("bar", "residual_holes", "known_failing_sizes")],
+    "required_settings": _moved("", _REQUIRED),
 }
 
-# The evaluation's documents.
-EVALUATION = {}
+# The evaluation's documents. A plan or a summary holds sentences too, which no rule rewrites:
+# ``evaluation`` compares one that a rule changed without them (``evaluation.check_plan``).
+_CRITERIA = ("schema", {"kintsugi.promotion-bar/1": "kintsugi.acceptance-criteria/1"})
+_LABEL = ("label", {"promotion": "acceptance"})
+EVALUATION = {
+    "criteria": [("", *_CRITERIA)],
+    "plan": [
+        ("", "schema", {"kintsugi.eval-plan/3": "kintsugi.eval-plan/4"}),
+        ("", *_LABEL),
+        # The criteria document stays as it was registered: the plan holds its sha256.
+        ("", "gates", "acceptance_criteria"),
+        ("", "challenge_sha256", "evaluation_sizes_sha256"),
+        ("dataset", "isolation", "withheld_from_build"),
+        ("conditions.libraries[].conditions[]", "unstated", "not_timed_because"),
+    ],
+    "results": [
+        ("", "schema", {"kintsugi.eval-results/3": "kintsugi.eval-results/4"}),
+        ("", *_LABEL),
+        ("", "ingests", "result_sets"),
+        (("", "result_sets[]"), "ingest", "result_set"),
+        ("", "ingest_sha256", "result_set_sha256"),
+        (("", "result_sets[]"), "parity", "kernel_match"),
+        ("", "baseline_parity", "baseline_kernel_match"),
+        ("", "bar", "speedup"),
+        ("speedup", "residual_holes", "known_failing_sizes"),
+        (("", "result_sets[]"), "status", _STATUS),
+    ],
+    "result_set": [
+        ("", "schema", {"kintsugi.eval-ingest/2": "kintsugi.eval-result-set/1"}),
+        ("", "ingest", "result_set"),
+    ],
+}
+
+# A directory of a job that took another name: {today's path below the job directory: the
+# earlier one}. A job that holds the earlier one keeps it (``stored``).
+PATHS = {"evaluation/result-sets": "evaluation/ingests"}
 
 SUBJECTS = (VERDICTS, SERVER, SUMMARY, SEARCH, EVALUATION)  # {kind: rules}, applied in this order
 
@@ -429,3 +584,26 @@ def earlier(kind, document):
     for rule in reversed(found):
         _undo(before, rule)
     return before
+
+
+def written_earlier(kind, document):
+    """Whether ``document`` states a schema id that a rule of ``kind`` replaces: it was written
+    under earlier names. A reader that holds a record of today's schema to today's names
+    translates only a record this is true of."""
+    if not isinstance(document, dict):
+        return False
+    stated = {"schema": document.get("schema")}
+    return current(kind, stated) != stated
+
+
+def stored(root, relative):
+    """The path of ``relative`` (a path of ``PATHS`` under today's name) in the job directory
+    ``root``: where the job holds the path of the earlier name and not today's, that one.
+    ValueError if it holds both: one of them would be passed over."""
+    path = Path(root) / relative
+    earlier = Path(root) / PATHS[Path(relative).as_posix()]
+    if not earlier.exists():
+        return path
+    if path.exists():
+        raise ValueError(f"the job holds both {PATHS[Path(relative).as_posix()]} and {relative}")
+    return earlier

@@ -31,7 +31,7 @@ def _one_real_library(tmp_path, monkeypatch, name, arch=None):
     ARCH = arch or ARCH
     fakes.install(monkeypatch, labels=(LABEL,), arch=ARCH)
     for layout, verdict in coverage._MATRIX[ARCH][0]["layouts"].items():
-        verdict["origami_scoreable"] = True
+        verdict["ranked_by_origami"] = True
         if layout != LAYOUTS[0]:
             verdict["status"] = "excluded"
     monkeypatch.setattr(driver, "ProcessPoolExecutor", ProcessPoolExecutor)

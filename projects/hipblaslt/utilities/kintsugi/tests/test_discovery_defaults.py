@@ -106,7 +106,7 @@ def test_the_command_line_probes_the_forms_with_its_budget_unless_a_count_is_sta
     host(cpus)
     out = tmp_path / "job"
     assert driver.main(["--arch", ARCH, "--out", str(out), *options]) == 0
-    assert "\nCHECKS PASSED: 4 libraries" in capsys.readouterr().out
+    assert "\nCHECKS PASSED: 4 of 4 libraries" in capsys.readouterr().out
     assert counts(handed) == expected
     # The budget is the one the job records.
     job = fakes.load(out / "zero-shot-job.json")
@@ -296,7 +296,7 @@ def test_the_command_line_audits_the_form_probes_it_starts_without_a_count(
     out = tmp_path / "work" / "job"
     scope = [option for label in discovery_tests.SCOPE for option in ("--type", label)]
     assert driver.main(["--arch", STUB_ARCH, "--out", str(out), *scope]) == 0
-    assert "\nCHECKS PASSED: 12 libraries" in capsys.readouterr().out
+    assert "\nCHECKS PASSED: 12 of 12 libraries" in capsys.readouterr().out
     assert widths == [STUB_CPUS]  # a third of the machine would be sixteen
     calls = discovery_tests.entries(log)
     types, forms = probe_processes(log)
@@ -312,8 +312,8 @@ def test_the_command_line_audits_the_form_probes_it_starts_without_a_count(
     for pid in forms:  # what the guard of a process that probed checked is counted here
         assert children[pid]["events_checked"] > 0 and children[pid]["distinct_paths"] > 0
     assert str(noted) in audit["paths"]  # opened by the probe processes alone
-    assert audit["library_free"] is True and audit["violations"] == []
+    assert audit["clean"] is True and audit["violations"] == []
     job = fakes.load(out / "zero-shot-job.json")
-    assert job["library_free"]["session"]["status"] == "guarded"
-    assert job["library_free"]["session"]["violations"] == 0
+    assert job["file_read_audit"]["session"]["status"] == "guarded"
+    assert job["file_read_audit"]["session"]["violations"] == 0
     assert job["workers"] == job["cpu_budget"]["cpus"] == STUB_CPUS

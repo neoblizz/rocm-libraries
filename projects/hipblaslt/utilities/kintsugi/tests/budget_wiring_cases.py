@@ -9,7 +9,8 @@ which the processes inherit:
 
 - ``meet``: ``[directory, count]``. Every library and every helper notes itself in the
   directory, and a library goes on only once ``count`` processes are noted (or ``PATIENCE``
-  has passed): they are then all alive together.
+  has passed): they are then all alive together. A helper starts for work, so a library
+  maps calls that note the process computing them until its helpers have (``muster``).
 - ``die``: ``"label layout"`` of the library one of whose helpers ends while it derives.
 - ``orphan``: ``["label layout", directory]``. That library's worker ends itself while its
   helpers derive candidates that never finish; each such helper notes itself in the directory
@@ -51,6 +52,34 @@ def note(directory):
     """Note this process in ``directory``."""
     with open(os.path.join(directory, str(os.getpid())), "w"):
         pass
+
+
+def noting(directory):
+    """A helper function that notes the process computing it in ``directory`` (if any) and
+    returns its pid."""
+
+    def function(_argument):
+        if directory:
+            note(directory)
+        return os.getpid()
+
+    return function
+
+
+def muster(helpers, directory=None):
+    """One round of calls for the helpers ``helpers`` may run now, which start for work: the
+    pids of those that computed one, each noted in ``directory``."""
+    if not helpers.grow():
+        return set()
+    helpers.install("muster", noting, directory)
+    mine = noting(None)
+    return set(helpers.map("muster", range(2 * helpers.grow() + 1), local=mine)) - {os.getpid()}
+
+
+def mustered(helpers):
+    """Whether every helper ``helpers`` may run (one at least) has computed a call within
+    ``PATIENCE``: they are up, and are given the first calls of the next batch."""
+    return wait(lambda: helpers.grow() > 0 and len(muster(helpers)) >= helpers.grow())
 
 
 def wait(condition):
@@ -127,19 +156,19 @@ def _synthesize(
 
         def met():
             if helpers is not None:
-                helpers.grow()  # starts the helpers this library has been lent by now
+                muster(helpers, directory)  # starts the helpers this library has been lent
             return len(os.listdir(directory)) >= count
 
         if not wait(met):
             raise RuntimeError("stub: the processes of the job did not meet")
     if (found.get("orphan") or [None])[0] == f"{label} {layout}":
-        if not wait(lambda: helpers.grow() > 0):
+        if not mustered(helpers):
             raise RuntimeError("stub: the library was lent no helper")
         # The helpers take the first of a batch, the worker its last: it ends itself there.
         lingering = [{"a": LINGER, "b": b, "pad": 0} for b in range(1, 2 * helpers.grow() + 1)]
         oracle.derive_many(lingering + [{"a": END, "b": 1, "pad": 0}])
     if found.get("die") == f"{label} {layout}":
-        if not wait(lambda: helpers.grow() > 0):
+        if not mustered(helpers):
             raise RuntimeError("stub: the library was lent no helper")
         # The first of a batch goes to a helper: it ends that process.
         poison = {"a": harness.DIE, "b": 1, "pad": 0}

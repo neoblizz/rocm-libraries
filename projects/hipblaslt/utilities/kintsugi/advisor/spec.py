@@ -10,7 +10,7 @@ an agent can ask the person instead of guessing.
 
 import re
 from dataclasses import asdict, dataclass, field, fields
-from typing import get_args
+from typing import ClassVar, get_args
 
 from . import problem_words
 
@@ -132,11 +132,21 @@ _TYPE_WORDS = [
     ("f64_c", "Z"),
 ]
 _TYPE_BY_WORD = dict(_TYPE_WORDS)
+# The complex types as a zero-shot job's labels spell them: values of a type field, and words
+# of a zero-shot sentence only.
+_LABEL_WORDS = {"f32c": "C", "f64c": "Z"}
 # One type word with the suffixes of hipBLASLt's type names ("f8_fnuz_r"), longest word first.
 _TYPE_PATTERN = (
     "(?:"
     + "|".join(sorted(map(re.escape, _TYPE_BY_WORD), key=len, reverse=True))
     + r")(?:_fnuz)?(?:_r)?"
+)
+_ZERO_SHOT_TYPE_PATTERN = "(?:" + "|".join(_LABEL_WORDS) + "|" + _TYPE_PATTERN[3:]
+# Beside a label of a zero-shot description, the 8-bit floats as the labels spell them are read
+# too, so that none is dropped; in any other text they stay values of a type field only. The
+# FNUZ ones hold their encoding and take no _fnuz.
+_BESIDE_LABEL_TYPE_PATTERN = (
+    rf"(?:(?:f8n|b8n)(?:_r)?|b8(?:_fnuz)?(?:_r)?|{_ZERO_SHOT_TYPE_PATTERN})"
 )
 # "all data types", "every supported type", "each precision": one library per type.
 _ALL_TYPES = re.compile(
@@ -245,7 +255,8 @@ class Request:
     mode: str | None = None
     backend: str = "auto"
     target_efficiency: float = 0.8
-    basis: str | None = None  # what the target is relative to: pool or roofline
+    # What the target is measured against: EFFICIENCY_REFERENCES.
+    efficiency_reference: str | None = None
     time_budget_s: float | None = None
     max_kernels: int | None = None
     batch: int | None = None  # a batch count stated without sizes, for a library's coverage
@@ -257,6 +268,9 @@ class Request:
     # Fields given or read from text, not defaulted; and "duration", "kernel_count" or
     # "dimensions" for a constraint the text states that no field holds.
     stated: list = field(default_factory=list)
+    # The problem type label a zero-shot description names (``_label``), for the selection. No
+    # argument states it and no reply shows it: it is not a field.
+    label: ClassVar[str | None] = None
 
     def as_dict(self):
         """The request as a reply shows it: the problem type under ``problem_type``."""
@@ -346,7 +360,8 @@ def type_char(word):
     name = text.lower().removesuffix("_r")
     fnuz = name.endswith("_fnuz")
     name = name.removesuffix("_fnuz")
-    char = _TYPE_BY_WORD.get(name) or (name.upper() if name.upper() in TYPE_CODES else None)
+    char = _TYPE_BY_WORD.get(name) or _LABEL_WORDS.get(name)
+    char = char or (name.upper() if name.upper() in TYPE_CODES else None)
     if char is None or (fnuz and _fnuz(char) == char):
         raise ValueError(f"unknown data type {word!r}")
     return _fnuz(char) if fnuz else char
@@ -566,7 +581,7 @@ _WORD_ROLES = (
 _LETTER_ROLES = (("a", "a"), ("b", "b"), ("d", "d|c"))
 
 
-def _type_roles(low, questions=None):
+def _type_roles(low, questions=None, beside_label=False):
     """Types bound to roles, each type mention used once; and the unbound mentions in order."""
     # E4M3 may name the scale format instead of an FP8 operand.
     low = re.sub(
@@ -579,9 +594,12 @@ def _type_roles(low, questions=None):
         low = re.sub(
             r"\bhalf(?=\s+an?\s+(?:hours?|hrs?|minutes?|mins?|seconds?|secs?)\b)", " ", low
         )
+    type_spelling = _TYPE_PATTERN if questions is None else _ZERO_SHOT_TYPE_PATTERN
+    if beside_label:
+        type_spelling = _BESIDE_LABEL_TYPE_PATTERN
     mentions = [
         (found.start(1), found.end(1), type_char(found.group(1)))
-        for found in re.finditer(rf"(?<![a-z0-9_])({_TYPE_PATTERN})(?![a-z0-9_])", low)
+        for found in re.finditer(rf"(?<![a-z0-9_])({type_spelling})(?![a-z0-9_])", low)
     ]
     used, roles = set(), {}
 
@@ -601,18 +619,149 @@ def _type_roles(low, questions=None):
 
     for role, words in _WORD_ROLES:  # "int8 inputs", "fp32 accumulate"
         for found in re.finditer(
-            rf"(?<![a-z0-9_])({_TYPE_PATTERN})\s+(?:for\s+(?:the\s+)?)?(?:{words})"
+            rf"(?<![a-z0-9_])({type_spelling})\s+(?:for\s+(?:the\s+)?)?(?:{words})"
             r"(?![a-z0-9_]|\s*[:=])",
             low,
         ):
             bind(role, found.start(1))
     for role, words in (*_WORD_ROLES, *_LETTER_ROLES):  # "output fp32", "A: bf16"
         for found in re.finditer(
-            rf"(?<![a-z0-9])(?:{words}){_FILLER}({_TYPE_PATTERN})(?![a-z0-9_])", low
+            rf"(?<![a-z0-9])(?:{words}){_FILLER}({type_spelling})(?![a-z0-9_])", low
         ):
             bind(role, found.start(1))
     free = [char for index, (_, _, char) in enumerate(mentions) if index not in used]
     return roles, free
+
+
+# An arrow and the two words it joins: how a zero-shot job writes a problem type,
+# A[xB]->D/compute ("f8xb8->f16/f32").
+_ARROW = re.compile(r"([\w/]*)(\s*)->(\s*)([\w/]*)")
+# The same with the arrow as one character (U+2192), as a client may write it.
+_ARROW_SIGN = re.compile(r"([\w/]*)(\s*)\u2192(\s*)([\w/]*)")
+# A word and the sign that joins it to the word after it: the first input of a pair, written
+# "f8 x b8" for f8xb8, or something else put before the input of a label.
+_JOINED = re.compile(r"([\w/]+)(\s*)(x|\u00d7|[*+&/-])(\s*)$")
+# A word that a comma, "and" or "or" puts before the word after it: a type listed before the
+# input of a label.
+_LISTED = re.compile(r"([\w/]+)(\s*,\s*|\s+(?:and|or)\s+)$")
+
+
+def _label(low, questions):
+    """The problem type label a zero-shot description names, and the text without the words
+    its arrows join.
+
+    A label is a candidate of TensileLite's typed-GEMM table as ``coverage.candidates`` writes
+    it, with or without blanks around its arrow; the arrow is ``->`` or the one character
+    U+2192. Any other word that touches an arrow names no type, and neither do two labels:
+    both are asked about, and the words an arrow joins are not read as types of their own. An
+    arrow that stands between blanks and joins no label is left to the sentence, and the word
+    after it may be the input of the next arrow.
+
+    A pair may be written with blanks around its x ("f8 x b8->f16/f32"). Anything else that a
+    sign joins to the input of a label is asked about, and never read as the row of the input
+    alone: a sign that touches the input, x or a multiplication sign that stands alone, or
+    any of the signs after a word that names a type. A type that a comma, "and" or "or" lists
+    before the input is asked about in the same way, unless the text gives it a role."""
+    if "->" not in low and "\u2192" not in low:
+        return low, None
+    try:
+        from .zeroshot import coverage
+
+        table = coverage.candidates()
+    except ImportError:  # no generator: nothing here says what a label is
+        table = {}
+    labels, unread = [], []
+
+    def names_type(word):
+        try:
+            return bool(type_char(word))
+        except ValueError:
+            return False
+
+    def has_role(end):  # a role and its filler end here: the type after them is that role's
+        return any(
+            re.search(rf"(?<![a-z0-9])(?:{words}){_FILLER}$", low[at:end])
+            for _, words in (*_WORD_ROLES, *_LETTER_ROLES)
+        )
+
+    def arrow():  # the next arrow of the text, in either spelling
+        found = (_ARROW.search(low, at), _ARROW_SIGN.search(low, at))
+        return min(filter(None, found), key=lambda match: match.start(), default=None)
+
+    at = 0  # the arrows in the order of the text; nothing before ``at`` is read again
+    while found := arrow():
+        left, before, after, right = found.groups()
+        word, begin = f"{left}->{right}", found.start()
+        joined = _JOINED.search(low, at, begin) if left else None
+        first, apart, sign, close = joined.groups() if joined else ("", "", "", "")
+        if sign == "x" and f"{first}x{word}" in table:  # the pair; then what stands before it
+            word, begin = f"{first}x{word}", joined.start()
+            joined = _JOINED.search(low, at, begin)
+            first, apart, sign, close = joined.groups() if joined else ("", "", "", "")
+        listed = _LISTED.search(low, at, begin) if left and word in table else None
+        if (
+            word in table
+            and joined
+            and (not close or sign in "\u00d7*" or (sign == "x" and apart) or names_type(first))
+        ):
+            unread.append(f"{first}{sign}{word}")
+            begin = joined.start()
+        elif (
+            listed
+            and len(listed[1]) > 1  # a single letter is no type word of a text
+            and names_type(listed[1])
+            and not has_role(listed.start())
+        ):
+            mark = "," if "," in listed[2] else f" {listed[2].strip()} "
+            unread.append(f"{listed[1]}{mark}{word}")
+            begin = listed.start()
+        elif word in table:
+            labels.append(word)
+        elif (left and not before) or (right and not after):
+            unread.append(("" if before else left) + "->" + ("" if after else right))
+        else:  # left to the sentence; the word after it may be the next arrow's input
+            at = found.start(4) if right else found.end()
+            continue
+        low = low[:begin] + " " * (found.end() - begin) + low[found.end() :]
+        at = found.end()
+    if unread:
+        questions.append(
+            f"Kintsugi cannot read {', '.join(dict.fromkeys(unread))} as a problem type of "
+            "TensileLite's typed-GEMM table. Which a_type, b_type, d_type and compute_type "
+            "should the library use?"
+        )
+    elif len(set(labels)) > 1:
+        questions.append(
+            "The description names several problem types. Which one should the library use?"
+        )
+    elif labels:
+        return low, labels[0]
+    return low, None
+
+
+def _label_roles(label, roles, free, questions):
+    """The roles of a description that names ``label``, and its types without a role.
+
+    The label gives all four types (``models.Types``, as the selection compares them). A role
+    the rest of the text binds to another type is asked about; a type that is the label's is
+    not one more type."""
+    from . import models
+    from .zeroshot import coverage
+
+    types = models.Types.of(coverage.fields(label))
+    named = {"a": types.a, "b": types.b, "d": types.d, "compute": types.compute}
+
+    def same(char, name):
+        # A bare 8-bit float is the label's encoding of it. TF32 math shows as the input type
+        # of fp32 storage and is a way to accumulate: never an output type.
+        tf32 = types.a == "X" and name != "d" and char in ("S", "X")
+        return char == named[name] or _fnuz(char) == named[name] or tf32
+
+    for role, char in roles.items():
+        for name in ("a", "b") if role == "inputs" else (role,):
+            if not same(char, name):
+                questions.append(f"The description gives two values for {name}_type. Which type?")
+    return {**roles, **named}, [c for c in free if not any(same(c, name) for name in named)]
 
 
 def parse_text(text):
@@ -670,6 +819,10 @@ _READERS = {
 # The names a description can assign: the fields, and "swizzle", which only a description
 # states (either operand, or both: ``_swizzle_names``).
 _ASSIGNABLE = {**_READERS, "swizzle": _boolean}
+# A former name of a field, and of one of its values, that a description may still assign
+# ("basis=pool"). Read as the current ones; no reply shows them.
+_FORMER_FIELDS = {"basis": "efficiency_reference"}
+_FORMER_VALUES = {("efficiency_reference", "pool"): "best_kernel"}
 _KEYS = {key.lower(): key for key in problem_words.WORDS}
 _OPTIONS = {
     name.lower(): name for name in (*problem_words.BENCH_FIELDS, *problem_words.BENCH_UNUSED)
@@ -691,9 +844,15 @@ _DASHED = re.compile(r"(?<!\S)--([A-Za-z][\w-]*)")
 _API_NAME = re.compile(r"(?<![\w-])hipblaslt_\w+", re.IGNORECASE)
 
 
+def _field(name):
+    """A written name in lower case; a field's former name as its current one."""
+    low = name.lower()
+    return _FORMER_FIELDS.get(low, low)
+
+
 def _target(name):
     """What a written name selects: a request field, a ProblemType key or a bench option."""
-    low = name.lower()
+    low = _field(name)
     if low in _ASSIGNABLE or low == "transpose":
         return low
     if low in _KEYS:
@@ -723,6 +882,7 @@ def _literal(target, word):
         value = _ASSIGNABLE[target](word)
     except KeyError:
         raise ValueError(f"{word!r} is not a value of {target}") from None
+    value = _FORMER_VALUES.get((target, value), value)
     choices = _CHOICES.get(target)
     if value is None or (choices and value not in choices):
         raise ValueError(f"{word!r} is not a value of {target}")
@@ -792,7 +952,7 @@ def _selectors(text, request, zero_shot, properties):
             value = {"n": False, "t": True}.get((word or "").lower())
             state(target, True if value is None else value)
             span = (span[0], span[1] if value is None else end)
-        elif name.lower() == target:
+        elif _field(name) == target:
             return  # a field named in a sentence: the English reader takes it
         else:
             try:
@@ -993,7 +1153,12 @@ def _read(text, request, *, zero_shot=False, properties=()):
 
     if _ALL_TYPES.search(low):
         request.all_types = True
-    roles, free = _type_roles(low, conflicts)
+    if zero_shot:
+        low, request.label = _label(low, conflicts)
+    stated_roles, free = _type_roles(low, conflicts, bool(request.label))
+    roles = stated_roles
+    if request.label:
+        roles, free = _label_roles(request.label, stated_roles, free, conflicts)
     spec.a = roles.get("a") or spec.a
     spec.b = roles.get("b") or spec.b
     spec.d = roles.get("d") or spec.d
@@ -1028,7 +1193,7 @@ def _read(text, request, *, zero_shot=False, properties=()):
         elif re.search(positive, low):
             setattr(spec, name, True)
 
-    _read_problem_fields(low, request, roles, conflicts, marked)
+    _read_problem_fields(low, request, stated_roles, conflicts, marked)
     kinds = set(re.findall(r"(?<![a-z])d?(relu|gelu|swish|silu|clamp)(?![a-z])", low))
     other = set(re.findall(r"(?<![a-z])(sigmoid|tanh)(?![a-z])", low)) if zero_shot else set()
     if spec.activation is not False and spec.activation_type is None:
@@ -1124,7 +1289,7 @@ def _read(text, request, *, zero_shot=False, properties=()):
 
 
 def _read_targets(low, request):
-    """Target efficiency and its basis, time budget and kernel cap."""
+    """Target efficiency and what it is measured against, time budget and kernel cap."""
     found = re.search(r"(\d+(?:\.\d+)?)\s*(?:%|percent)", low)
     if found:
         request.stated.append("target_efficiency")
@@ -1139,11 +1304,11 @@ def _read_targets(low, request):
         if re.match(
             r"\s*(?:or\s+(?:above|more|better)\s+)?of\s+(?:the\s+)?(?:roofline|peak)", after
         ):
-            request.basis = "roofline"
-            request.stated.append("basis")
+            request.efficiency_reference = "roofline"
+            request.stated.append("efficiency_reference")
         elif re.match(r"\s*(?:or\s+(?:above|more|better)\s+)?of\s+(?:the\s+)?best", after):
-            request.basis = "pool"
-            request.stated.append("basis")
+            request.efficiency_reference = "best_kernel"
+            request.stated.append("efficiency_reference")
     durations = list(_DURATION.finditer(low))
     if durations and re.search(
         r"within|budget|in\s+under|under|at\s+most|limit|max(?:imum)?|(?<![a-z])in\s|take|spend|allow",
@@ -1214,7 +1379,8 @@ def finish(request):
     """List the values still assumed or missing, fill defaults, and validate the request.
 
     Never guesses the mode or architecture. A library build gets a 600 s budget by default and
-    every request the ``pool`` basis. Raises ValueError on an unknown or out-of-range field.
+    every request the ``best_kernel`` efficiency reference. Raises ValueError on an unknown or
+    out-of-range field.
     """
     request.mark_stated()
     spec = request.spec
@@ -1272,16 +1438,21 @@ def finish(request):
         and request.text
         and _PERFORMANCE_GOAL.search(request.text.lower())
     )
-    if request.basis is None:
-        request.basis = "pool"
+    if request.efficiency_reference is None:
+        request.efficiency_reference = "best_kernel"
         if request.mode == "library":
-            notes.append("efficiency basis: the best kernel of the pool for each size (default)")
+            notes.append(f"efficiency reference: {REFERENCE_WORDS['best_kernel']} (default)")
     if goal:
+        reference = request.efficiency_reference
+        if reference in EFFICIENCY_REFERENCES:  # an unknown one is refused below
+            reference = REFERENCE_WORDS[reference]
+        # Sizes are added only to a coverage the build generates, not to requested sizes.
+        added = "" if request.problems else "the coverage adds small and irregular sizes, and "
         notes.append(
             "performance goal: not a selection parameter. The selection target stays "
-            f"{request.target_efficiency:.0%} of the {request.basis} reference; the coverage adds "
-            "small and irregular sizes, and each result reports its roofline efficiency. Only a "
-            "GPU measurement can show how close the library comes to peak."
+            f"{request.target_efficiency:.0%} of {reference}; {added}each result reports its "
+            "roofline efficiency. Only a GPU measurement can show how close the library comes "
+            "to peak."
         )
     resolved = spec.resolved(request.arch)
     if spec.d is None and resolved.d:
@@ -1304,8 +1475,11 @@ def finish(request):
         )
     if request.mode is not None and request.mode not in MODES:
         raise ValueError(f"unknown mode {request.mode!r}; expected one of {', '.join(MODES)}")
-    if request.basis not in BASES:
-        raise ValueError(f"unknown basis {request.basis!r}; expected one of {', '.join(BASES)}")
+    if request.efficiency_reference not in EFFICIENCY_REFERENCES:
+        raise ValueError(
+            f"unknown efficiency_reference {request.efficiency_reference!r}; expected one of "
+            f"{', '.join(EFFICIENCY_REFERENCES)}"
+        )
     if not 0 < request.target_efficiency <= 1:
         raise ValueError("target efficiency must be in (0, 1]")
     if request.time_budget_s is not None and not 0 < request.time_budget_s <= MAX_BUDGET_S:
@@ -1319,13 +1493,20 @@ def finish(request):
     return request
 
 
-BASES = ("pool", "roofline")
+# What a target efficiency is measured against, and how a sentence names each ("80% of the
+# roofline bound"). The candidate kernels of a request are the generator-checked kernels of
+# the shipped logic files of its problem type.
+EFFICIENCY_REFERENCES = ("best_kernel", "roofline")
+REFERENCE_WORDS = {
+    "best_kernel": "the best candidate kernel at each size",
+    "roofline": "the roofline bound",
+}
 ACTIVATIONS = ("relu", "gelu", "swish", "clamp")
 MAX_BUDGET_S = 7 * 24 * 3600.0
 _CHOICES = {
     "mode": MODES,
     "backend": BACKENDS,
-    "basis": BASES,
+    "efficiency_reference": EFFICIENCY_REFERENCES,
     "activation_type": ACTIVATIONS,
     "bias_source": ("a", "b", "d"),
 }

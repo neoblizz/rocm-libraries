@@ -100,7 +100,7 @@ def _worker(arch, label, layout, out_dir, deny, options):
 
     def synthesize(*arguments, **given):
         made = harness.synthesize(*arguments, **given)
-        made["always_on"] = always_on.parse(given.get("always_on")).as_dict()
+        made["required_settings"] = always_on.parse(given.get("always_on")).as_dict()
         return made
 
     harness.synth.synthesize = synthesize
@@ -127,7 +127,7 @@ def _session(part, violations=0):
     return {
         "sha256": rules.write(part.root / shares.AUDIT),
         "violations": violations,
-        "library_free": not violations,
+        "clean": not violations,
     }
 
 
@@ -200,7 +200,9 @@ def _staged(fake, edit=None):
         record = fake(arch, label, layout, stage, deny, plain)
         written = record.pop("written")
         record = driver._renamed(record, str(Path(stage)), str(out_dir))
-        record.update(arch=arch, always_on=always_on.parse(options.get("always_on")).as_dict())
+        record.update(
+            arch=arch, required_settings=always_on.parse(options.get("always_on")).as_dict()
+        )
         form, plan = options.get("form"), options.get("mx")
         if form:
             names = (("name", "name"), ("class", "cls"), ("fields", "fields"), ("pins", "pins"))
@@ -289,7 +291,7 @@ def test_shares_and_their_merge_make_the_job_of_one_host(tmp_path, stub, count, 
             hashlib.sha256(host.encode()).hexdigest() if host else None
         )
         audit = hashlib.sha256((part.root / shares.AUDIT).read_bytes()).hexdigest()
-        assert listed["session"] == {"sha256": audit, "violations": 0, "library_free": True}
+        assert listed["session"] == {"sha256": audit, "violations": 0, "clean": True}
         assert (listed["complete"], listed["passed_over"]) == (1, [])
         assert listed["cpu_sha256"] == hashlib.sha256(HOST["cpu"].encode()).hexdigest()
     assert sum(listed["libraries"] for listed in said["parts"]) == 12
@@ -538,7 +540,7 @@ def test_an_outcome_is_held_to_the_files_such_a_library_writes(tmp_path, stub):
     refused("the record of its library [0-9]+ cannot be read", raw=b'{"type": 1, "type": 1}')
     refused(
         "does not name the audit of its library in the job",
-        lambda o, r: r["library_free_audit"].update(file=str(tmp_path / "audit.json")),
+        lambda o, r: r["file_read_audit"].update(file=str(tmp_path / "audit.json")),
     )
     refused(
         "which is no logic file of its library",
@@ -556,7 +558,9 @@ def test_an_outcome_is_held_to_the_files_such_a_library_writes(tmp_path, stub):
     refused(f"{left_out} architecture", lambda o, r: r.pop("arch") and None, along=True)
     refused(f"{left_out} search settings", lambda o, r: r.pop("search") and None, along=True)
     refused(
-        f"{left_out} pins and attachments", lambda o, r: r.pop("always_on") and None, along=True
+        f"{left_out} pins and attachments",
+        lambda o, r: r.pop("required_settings") and None,
+        along=True,
     )
     other = "than the plan gave its worker"
     refused(f"states another architecture {other}", lambda o, r: r.update(arch="x"), along=True)
@@ -567,7 +571,7 @@ def test_an_outcome_is_held_to_the_files_such_a_library_writes(tmp_path, stub):
     )
     refused(
         f"states other pins or attachments {other}",
-        lambda o, r: r["always_on"].update(in_process={"StreamK": 3}),
+        lambda o, r: r["required_settings"].update(kernel_parameters={"StreamK": 3}),
         along=True,
     )
     refused(
@@ -587,11 +591,11 @@ def test_an_outcome_is_held_to_the_files_such_a_library_writes(tmp_path, stub):
     # What a record says of its audit is what the audit holds, and the audit is the audit
     # of a guard of this share's libraries: of its schema, with those roots.
     mine = "its audit is not the one its record is of"
-    refused(mine, lambda o, r: r["library_free_audit"].update(violations=7), along=True)
-    refused(mine, lambda o, r: r["library_free_audit"].update(distinct_paths=-1), along=True)
-    refused(mine, lambda o, r: r["library_free_audit"].update(pid=True), along=True)
+    refused(mine, lambda o, r: r["file_read_audit"].update(violations=7), along=True)
+    refused(mine, lambda o, r: r["file_read_audit"].update(distinct_paths=-1), along=True)
+    refused(mine, lambda o, r: r["file_read_audit"].update(pid=True), along=True)
     audited(mine, lambda d: d.update(pid=d["pid"] + 1))
-    audited(mine, lambda d: d.update(violations=[{"path": "/x"}], library_free=False))
+    audited(mine, lambda d: d.update(violations=[{"path": "/x"}], clean=False))
     no_audit = "is no audit of a guard"
     audited(no_audit, lambda d: d.pop("schema"))
     audited(no_audit, lambda d: d.update(violations=[{"path": "/x"}]))
@@ -611,14 +615,16 @@ def test_an_outcome_is_held_to_the_files_such_a_library_writes(tmp_path, stub):
     worker = "names no files and is not the row of a library whose worker died"
     refused(worker, lambda o, r: r.pop("written") and None)
     refused(worker, lambda o, r: row(o, r, logic_file=str(tmp_path / "a-pipe"), outcome="built"))
-    refused(worker, lambda o, r: row(o, r, library_free_audit={"library_free": True}))
+    refused(worker, lambda o, r: row(o, r, file_read_audit={"clean": True}))
     refused(worker, lambda o, r: row(o, r, error="it says"))
     refused("does not mark exactly the files its records name", row)
     # What a share says of its session is held to its session audit, never taken for it.
     session = "its outcome's word of its session is not what its session audit holds"
     refused(session, lambda o, r: o.update(session={"sha256": None}))
     refused(session, lambda o, r: o["session"].update(sha256="0" * 64))
-    refused(session, lambda o, r: o["session"].update(violations=3, library_free=False))
+    refused(session, lambda o, r: o["session"].update(violations=3, clean=False))
+    # The key of an earlier share is read as today's, never beside it.
+    refused(session, lambda o, r: o["session"].update(library_free=o["session"]["clean"]))
     refused("does not list the files of the share", lambda o, r: o.pop("files") and None)
     refused("does not list the files of the share", lambda o, r: o["files"].update(more="0" * 64))
     refused(
@@ -707,7 +713,7 @@ def test_an_audit_is_the_audit_of_the_library_its_record_names(tmp_path, stub):
     for file, mine in zip(files, data):
         file.write_bytes(mine)
     said = json.loads(kept)
-    said["session"].update(violations=0, library_free=True)
+    said["session"].update(violations=0, clean=True)
     (part.root / shares.OUTCOME).write_text(json.dumps(said))
     with pytest.raises(shares.ShareError, match="its outcome's word of its session is not"):
         _merge(job, 1)
@@ -1113,7 +1119,7 @@ def test_the_profile_a_record_is_held_to_is_the_one_a_worker_builds(monkeypatch)
     from .test_budget_synthesis import ARCH
 
     monkeypatch.setattr(shares, "_PROFILES", {})
-    report = scoring.probe_native(arch=ARCH)["runtime_profile"]
+    report = scoring.probe_native(arch=ARCH)["device_profile"]
     if not report.get("device"):
         pytest.skip("this scorer reports no device record: no worker is given a profile")
     snapshot = {
@@ -1152,7 +1158,7 @@ def _audited(directory, name, refused=0):
         "sha256": rules.write(path),
         "violations": refused,
         "distinct_paths": len(rules.accessed),
-        "library_free": not refused,
+        "clean": not refused,
     }
     return json.loads(path.read_text()), summary
 
@@ -1165,7 +1171,7 @@ def _with_helpers(
     and its helpers' documents by their numbers. ``incomplete``: a helper was not given
     all that was installed, which the pool knows and no audit shows."""
     document, mine = _audited(directory, "a_NN.json", own)
-    said = {key: mine[key] for key in ("file", "violations", "distinct_paths", "library_free")}
+    said = {key: mine[key] for key in ("file", "violations", "distinct_paths", "clean")}
     said["pid"] = document["pid"]
     rows, documents = [], {}
     for index, (count, code) in enumerate(zip(refused, exits), 1):
@@ -1198,8 +1204,8 @@ def test_what_a_record_says_of_its_audits_is_what_the_build_derives_from_them(tm
     ):
         said, own, documents = _with_helpers(tmp_path / str(number), **case)
         assert shares._accounted(said, own, documents) is None, case
-        if not said["library_free"]:  # and no such record can be made to say it is clean
-            said["library_free"] = True
+        if not said["clean"]:  # and no such record can be made to say it is clean
+            said["clean"] = True
             assert shares._accounted(said, own, documents) == (
                 None
                 if case == {"incomplete": True}
@@ -1208,12 +1214,12 @@ def test_what_a_record_says_of_its_audits_is_what_the_build_derives_from_them(tm
     said, own, documents = _with_helpers(tmp_path / "clean")
     for change in (
         lambda: said.update(violations=said["violations"] + 1),
-        lambda: said.update(library_free=1),
+        lambda: said.update(clean=1),
         lambda: said.update(distinct_paths=-1),
         lambda: said.update(pid=said["pid"] + 1),
         lambda: said["helpers"][0].update(pid=said["helpers"][0]["pid"] + 1),
         lambda: said["helpers"][1]["audit"].update(violations=5),
-        lambda: said["helpers"][1]["audit"].update(library_free=False),
+        lambda: said["helpers"][1]["audit"].update(clean=False),
         lambda: said.update(helpers_expected="2"),
     ):
         kept = json.loads(json.dumps(said))
@@ -1250,7 +1256,7 @@ def test_a_record_states_the_scorer_profile_the_plan_gives(tmp_path, monkeypatch
 
     def collect(arch, search=None, **_):
         found = fakes.complete_provenance(arch, search)
-        found["scorer"]["probe"] = {"runtime_profile": profile}
+        found["scorer"]["probe"] = {"device_profile": profile}
         return found
 
     monkeypatch.setattr(provenance, "collect", collect)
@@ -1663,7 +1669,7 @@ def test_the_driver_cli_builds_shares_and_merges_them(tmp_path, monkeypatch, cap
         assert outcome["session"] == {
             "sha256": hashlib.sha256(audit).hexdigest(),
             "violations": 0,
-            "library_free": True,
+            "clean": True,
         }
         assert sorted(path.name for path in root.iterdir()) == [
             shares.AUDIT,
@@ -1677,13 +1683,14 @@ def test_the_driver_cli_builds_shares_and_merges_them(tmp_path, monkeypatch, cap
     (tmp_path / "jobs" / "earlier" / "audit").mkdir(parents=True)
     monkeypatch.chdir(tmp_path / "jobs" / "earlier")
     assert driver.main([*common, "--merge-shares", "2"]) == 0
-    assert "\nCHECKS PASSED: 8 libraries" in capsys.readouterr().out
+    ended = f"\nCHECKS PASSED: 8 of 8 libraries built for {harness.ARCH} in "
+    assert ended in capsys.readouterr().out
     assert (
         freeze.verify(out)["status"] == "verified" and (out / "library-free-audit.json").is_file()
     )
     record = json.loads((out / "zero-shot-job.json").read_text())
     assert [part["share"] for part in record["shards"]["parts"]] == [1, 2]
-    assert record["library_free"]["session"]["violations"] == 0
+    assert record["file_read_audit"]["session"]["violations"] == 0
     # The job exists: no share and no merge is taken for it any more.
     for again in (["--share", "1/2"], ["--merge-shares", "2"]):
         with pytest.raises(SystemExit) as stopped:
