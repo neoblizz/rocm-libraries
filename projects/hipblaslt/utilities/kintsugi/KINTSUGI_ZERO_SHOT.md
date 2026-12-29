@@ -2573,7 +2573,7 @@ order of their names, that passes all of this, read and hashed before anything i
 - every audit, parsed from the bytes that were hashed (no key twice), is the document a guard
   writes, of a guard that allowed the share's tree and denied the job and every root the plan
   denies; and what a record says of its audit and of its helpers' audits (the process, the paths
-  opened, the reads refused, whether the library is library-free) is what those documents hold;
+  opened, the reads refused, whether its file-read audit is clean) is what those documents hold;
 - what the build reads of a record once the job is made (its rows, the gate, the freeze) has the
   kind it is read as, an object or a list of objects, and the job's row of it (`driver._summary`)
   is made here once;
@@ -2655,11 +2655,7 @@ gate, the job record, the freeze and its verification.
 in parallel and the merge once more. Rows a long-lived Python process already holds in memory
 (probed, or read from a cache earlier) are used by a share or a merge run in that process, as by
 any build of it: the command is a process of its own. Every host must resolve JOB to the same path:
-records name the job by it. The late form libraries are built by the merge alone. The merge hands
-the built libraries to the planning of the late forms in plan order; a build on one host hands
-them in the order they finished, so where two built libraries could both admit a form, which
-one serves it there can depend on which finished first (`driver.build_all`: the records are
-collected with `as_completed` and passed to `coverage.accepted_headers` as they are). A merge
+records name the job by it. The late form libraries are built by the merge alone. A merge
 whose command did not end with its verdict line (it failed, or was stopped) may leave JOB behind:
 part of a job, or a job that is frozen and verifies but whose command wrote its session audit
 after that. In either case remove JOB and merge again; the shares are not changed by a merge. A
