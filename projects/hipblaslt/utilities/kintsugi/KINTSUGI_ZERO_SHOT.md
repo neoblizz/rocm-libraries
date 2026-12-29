@@ -2164,8 +2164,11 @@ command, a Python caller, the MCP call, which leaves a named directory to its bu
 directory that is not there by one exclusive step, and is refused where the directory is there and
 has shares beside it, which is where a merge has made it; a command's own directory is its own for
 that build only. Two plain builds that both find one directory empty are not kept apart, as before
-this change. A file a share's tree holds at a path a late form library writes later is written
-over by that library, as on one host. A share is trusted as a whole: an attempt replaced entirely
+this change. Where a share's tree holds a file at a path a late form library writes later, that
+library's record and audit are written over it, and a file at the place of its logic file makes
+that library fail (a logic file is never published over a file); a library of a share leaves
+files in its own directory and under its own audit names only, so this takes a share that was
+altered. A share is trusted as a whole: an attempt replaced entirely
 by a consistent forgery is not told from a real one, and the digest each share's command prints,
 which the job seals as `outcome_sha256`, is what an operator compares. The fingerprint does not
 cover the shared libraries the compiler or the scorer loads, nor the path at which the scorer

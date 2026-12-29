@@ -27,6 +27,8 @@ from kintsugi.advisor.zeroshot import (
     coverage,
     driver,
     freeze,
+    guard,
+    helpers,
     provenance,
     scoring,
     shares,
@@ -1132,6 +1134,79 @@ def test_a_host_reads_its_package_its_generator_and_rocisa_whole():
     for root in roots:
         with pytest.raises(shares.ShareError, match="lies inside"):
             shares.Share(root / "jobs" / "job", 1, 1)
+
+
+def _audited(directory, name, refused=0):
+    """The audit a guard writes after it refused ``refused`` reads, and what its process
+    reports of it: ``(document, summary)``."""
+    rules = guard.LibraryFree(denied_roots=[directory / "denied"], allowed_roots=[directory])
+    rules.violations = [
+        {"event": "open", "path": f"/elsewhere/{number}", "reason": "denied"}
+        for number in range(refused)
+    ]
+    path = directory / "audit" / name
+    summary = {
+        "file": str(path),
+        "sha256": rules.write(path),
+        "violations": refused,
+        "distinct_paths": len(rules.accessed),
+        "library_free": not refused,
+    }
+    return json.loads(path.read_text()), summary
+
+
+def _with_helpers(directory, own=0, refused=(0, 0), exits=(0, 0), expected=2, lost=()):
+    """What a library with two helpers says of its audits, as ``driver._worker`` and
+    ``helpers.fold`` make it from a helper pool's report, with its own audit's document
+    and its helpers' documents by their numbers."""
+    document, mine = _audited(directory, "a_NN.json", own)
+    said = {key: mine[key] for key in ("file", "violations", "distinct_paths", "library_free")}
+    said["pid"] = document["pid"]
+    rows, documents = [], {}
+    for index, (count, code) in enumerate(zip(refused, exits), 1):
+        documents[index], summary = _audited(directory, f"a_NN.helper-{index}.json", count)
+        audit = None if index in lost else summary
+        rows.append({"helper": index, "pid": documents[index]["pid"], "exit": code, "audit": audit})
+    clean = len(rows) == expected and all(
+        row["exit"] == 0 and helpers._clean(row["audit"]) for row in rows
+    )
+    report = {"expected": expected, "helpers": rows, "failed": None, "clean": clean}
+    return helpers.fold(said, report), document, documents
+
+
+def test_what_a_record_says_of_its_audits_is_what_the_build_derives_from_them(tmp_path):
+    """A library with helpers: what the merge derives from the audits of its guard and of
+    its helpers' guards is what the build's own code folds into the record, whatever the
+    helpers did; and a record that says anything else of them is not that record."""
+    for number, case in enumerate(
+        (
+            {},
+            {"own": 2},
+            {"refused": (0, 3)},
+            {"exits": (0, 1)},
+            {"expected": 3},  # a helper that never started
+            {"lost": (2,)},  # a helper that left no audit
+        )
+    ):
+        said, own, documents = _with_helpers(tmp_path / str(number), **case)
+        assert shares._accounted(said, own, documents) is None, case
+    said, own, documents = _with_helpers(tmp_path / "clean")
+    for change in (
+        lambda: said.update(violations=said["violations"] + 1),
+        lambda: said.update(library_free=not said["library_free"]),
+        lambda: said.update(distinct_paths=-1),
+        lambda: said.update(pid=said["pid"] + 1),
+        lambda: said["helpers"][0].update(pid=said["helpers"][0]["pid"] + 1),
+        lambda: said["helpers"][1]["audit"].update(violations=5),
+        lambda: said["helpers"][1]["audit"].update(library_free=False),
+        lambda: said.update(helpers_expected="2"),
+    ):
+        kept = json.loads(json.dumps(said))
+        change()
+        assert shares._accounted(said, own, documents), kept
+        said.clear()
+        said.update(kept)
+    assert shares._accounted(said, own, documents) is None
 
 
 def test_two_values_are_one_by_type_and_by_value():
