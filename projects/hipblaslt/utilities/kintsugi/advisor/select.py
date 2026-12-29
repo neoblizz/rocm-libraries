@@ -3,13 +3,15 @@
 
 """Choose kernels from predicted latencies: one per size, or a set that covers many sizes.
 
-Efficiency is always relative and always names its basis:
+Efficiency is always relative and always names what it is measured against (the request's
+``efficiency_reference``):
 
-- ``pool``: the best kernel the backend scored for that size. With the roofline that is the
-  whole candidate pool; an external backend scores only the roofline's shortlist, so the
-  reference is the best of that shortlist (``Matrix.reference``).
-- ``roofline``: the size's own roofline (``models.ideal_us``). Sizes the pool cannot reach at
-  the target are reported as unattainable rather than counted as failures of the selection.
+- ``best_kernel``: the best kernel the backend scored for that size. With the roofline that is
+  the best of all candidate kernels; an external backend scores only the roofline's shortlist,
+  so the reference is the best of that shortlist (``Matrix.reference``).
+- ``roofline``: the size's own roofline (``models.ideal_us``). Sizes no candidate kernel brings
+  to the target are counted apart (``sizes_unreachable_by_candidates``): the greedy cover does
+  not aim at them, and they still count as below the target.
 """
 
 import itertools
@@ -99,8 +101,8 @@ class Matrix:
         self.complete = scores.complete
         self.prefilter = prefilter
         self.ideal = [ideal_us(size, types, device) for size in problems]
-        # Whether the pool reference covers the whole pool or only the scored shortlist.
-        self.reference = "whole pool" if prefilter is None else "scored shortlist"
+        # Whether the best kernel of a size is the best of all candidates or of its shortlist.
+        self.reference = "all candidate kernels" if prefilter is None else "scored shortlist"
         self.columns = [[] for _ in problems]
         for (row, column), value in sorted(self.latency.items()):
             self.columns[column].append((row, value))
@@ -131,19 +133,24 @@ class Matrix:
     def column(self, column):
         return self.columns[column]
 
-    def efficiencies(self, basis="pool"):
+    def reference_us(self, efficiency_reference):
+        """Per size, the time an efficiency is measured against. KeyError for a name that is
+        not an efficiency reference."""
+        return {"best_kernel": self.best, "roofline": self.ideal}[efficiency_reference]
+
+    def efficiencies(self, efficiency_reference="best_kernel"):
         """``{kernel row: {size column: efficiency}}`` for every scored pair, capped at 1."""
+        reference = self.reference_us(efficiency_reference)
         result = {row: {} for row in range(len(self.kernels))}
         for (row, column), value in self.latency.items():
-            reference = self.best[column] if basis == "pool" else self.ideal[column]
-            result[row][column] = min(1.0, reference / value)
+            result[row][column] = min(1.0, reference[column] / value)
         return result
 
-    def efficiency(self, row, column, basis="pool"):
+    def efficiency(self, row, column, efficiency_reference="best_kernel"):
         value = self.latency.get((row, column))
         if value is None:
             return None
-        reference = self.best[column] if basis == "pool" else self.ideal[column]
+        reference = self.reference_us(efficiency_reference)[column]
         return min(1.0, reference / value) if reference else None
 
 
@@ -160,7 +167,7 @@ def evaluate(
     shortlist=16,
     compute_units=None,
 ):
-    """Score the pool on every size and return a ``Matrix``.
+    """Score the candidate kernels on every size and return a ``Matrix``.
 
     A non-roofline backend scores only the roofline's best ``shortlist`` kernels per size,
     skipping kernels it refuses in advance. Raises ValueError above ``MAX_CELLS`` pairs.
@@ -206,10 +213,9 @@ def evaluate(
         "pairs_scored": len(scores.latency),
         "pairs_unscored": unsupported,
         "pairs_refused_in_advance": sum(skipped.values()),
-        "why": "The pool is too large to score every pair with an external model; the "
-        "roofline ranks the pool and the backend re-scores the best of each size. The pool "
-        "reference of each size is the best scored kernel of its shortlist, not of the whole "
-        "pool.",
+        "why": "The roofline ranks the candidate kernels of each size, and the backend scores "
+        f"the best {shortlist} of them that it does not refuse in advance. The best_kernel "
+        "reference of each size is the best kernel the backend scored for it.",
     }
     for reason, count in first.reasons.items():
         scores.reasons[reason] = scores.reasons.get(reason, 0) + count
@@ -230,7 +236,9 @@ def per_problem(matrix, top=3):
                     {
                         "kernel_index": row,
                         "predicted_us": round(value, 3),
-                        "pool_efficiency": round(matrix.efficiency(row, column, "pool"), 4),
+                        "efficiency_vs_best_kernel": round(
+                            matrix.efficiency(row, column, "best_kernel"), 4
+                        ),
                         "roofline_efficiency": round(matrix.efficiency(row, column, "roofline"), 4),
                     }
                     for row, value in ranked
@@ -240,7 +248,15 @@ def per_problem(matrix, top=3):
     return result
 
 
-def cover(matrix, target=0.8, *, basis="pool", max_kernels=None, deadline=None, polish=0.002):
+def cover(
+    matrix,
+    target=0.8,
+    *,
+    efficiency_reference="best_kernel",
+    max_kernels=None,
+    deadline=None,
+    polish=0.002,
+):
     """Choose kernels by greedy set cover, then refine; return a ``Coverage``.
 
     While some reachable size is below the target, add the kernel that brings the most
@@ -251,7 +267,7 @@ def cover(matrix, target=0.8, *, basis="pool", max_kernels=None, deadline=None, 
     fastest. The deadline stops the search, but never before a first kernel is chosen.
     """
     rows, columns = len(matrix.kernels), len(matrix.problems)
-    table = matrix.efficiencies(basis)
+    table = matrix.efficiencies(efficiency_reference)
     meets = {
         row: {column for column, value in values.items() if value >= target - 1e-12}
         for row, values in table.items()
@@ -310,14 +326,19 @@ def cover(matrix, target=0.8, *, basis="pool", max_kernels=None, deadline=None, 
         )
     if stopped is None and len(chosen) >= limit and not covered >= goal:
         stopped = "kernel limit"
-    return Coverage(matrix, chosen, target, basis, reachable, curve, stopped, covering)
+    return Coverage(
+        matrix, chosen, target, efficiency_reference, reachable, curve, stopped, covering
+    )
 
 
 class Coverage:
     """The kernels ``cover`` chose, in order, and how they serve the matrix's sizes."""
 
-    def __init__(self, matrix, chosen, target, basis, reachable, curve, stopped, covering=None):
-        self.matrix, self.chosen, self.target, self.basis = matrix, chosen, target, basis
+    def __init__(
+        self, matrix, chosen, target, efficiency_reference, reachable, curve, stopped, covering=None
+    ):
+        self.matrix, self.chosen, self.target = matrix, chosen, target
+        self.efficiency_reference = efficiency_reference
         self.reachable, self.curve, self.stopped = reachable, curve, stopped
         self.covering = covering  # kernels in the greedy covering set, None if never covered
 
@@ -339,7 +360,7 @@ class Coverage:
                     size,
                     row,
                     value,
-                    self.matrix.efficiency(row, column, self.basis),
+                    self.matrix.efficiency(row, column, self.efficiency_reference),
                 )
             )
         return result
@@ -367,7 +388,7 @@ class Coverage:
                 len(self.chosen) - self.covering if self.covering is not None else None
             ),
             "target_efficiency": self.target,
-            "basis": self.basis,
+            "efficiency_reference": self.efficiency_reference,
             "reference": self.matrix.reference,
             "sizes": len(picks),
             "sizes_served": len(served),
@@ -375,7 +396,7 @@ class Coverage:
             "sizes_at_target": len(reached),
             "all_sizes_at_target": len(reached) == len(picks),
             "fraction_at_target": len(reached) / max(len(picks), 1),
-            "sizes_unreachable_by_pool": unreachable,
+            "sizes_unreachable_by_candidates": unreachable,
             "statistics_over": "served sizes",
             "mean_efficiency": round(sum(efficiencies) / max(len(efficiencies), 1), 4),
             "min_efficiency": round(min(efficiencies), 4) if efficiencies else None,
@@ -389,7 +410,7 @@ class Coverage:
                 {
                     "problem": size,
                     "reason": (
-                        "no kernel of the pool has a score for this size"
+                        "no candidate kernel has a score for this size"
                         if not self.matrix.columns[column]
                         else "no chosen kernel has a score for this size"
                     ),

@@ -30,7 +30,8 @@ ONE = f"an fp32 Origami library for {ARCH}"
 EVERY = f"an Origami library of every data type for {ARCH}"
 NORMAL_MODE_FIELDS = (
     "target_efficiency",
-    "basis",
+    "efficiency_reference",
+    "basis",  # its former name
     "time_budget_s",
     "max_kernels",
     "backend",
@@ -225,7 +226,15 @@ def test_the_parse_response_is_the_build_representation(tmp_path, monkeypatch):
         assert key not in parsed and key not in parsed["effective_request"], key
     assert parsed["source"] == "zero-shot" and parsed["stated_but_unused"] == {}
     notes = " ".join(parsed["assumptions"])
-    for words in ("600 seconds", "efficiency basis", "pool", "same as the input", "accumulator"):
+    for words in (
+        "600 seconds",
+        "efficiency reference",
+        "efficiency basis",
+        "candidate kernel",
+        "pool",
+        "same as the input",
+        "accumulator",
+    ):
         assert words not in notes, words
     job = _build(server, description=ONE)
     assert job["result"]["effective_request"] == parsed["effective_request"]
@@ -239,7 +248,7 @@ def test_stated_values_are_kept_apart_from_the_effective_request(tmp_path, monke
     assert not parsed["ready"]
     assert parsed["stated_but_unused"] == {
         "target_efficiency": 0.9,
-        "basis": "pool",
+        "efficiency_reference": "best_kernel",
         "time_budget_s": 120.0,
     }
     for key in NORMAL_MODE_FIELDS:
@@ -264,7 +273,7 @@ def test_a_normal_server_keeps_its_defaults(tmp_path):
     parsed = Server(tmp_path).handlers.call(
         "kintsugi_parse_request", {"description": "a bf16 NN library on gfx942"}
     )
-    assert parsed["target_efficiency"] == 0.8 and parsed["basis"] == "pool"
+    assert parsed["target_efficiency"] == 0.8 and parsed["efficiency_reference"] == "best_kernel"
     assert parsed["time_budget_s"] == 600.0 and "stated_but_unused" not in parsed
     assert "source" not in parsed and "effective_request" not in parsed
 

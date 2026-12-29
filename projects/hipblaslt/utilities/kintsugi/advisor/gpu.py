@@ -5,13 +5,15 @@
 
 For each requested size:
 
-1. **Shortlist on the CPU.** The analytical backend ranks the pool, as in ``analytical`` mode.
+1. **Shortlist on the CPU.** The analytical backend ranks the candidate kernels, as in
+   ``analytical`` mode.
 2. **Sweep on the GPU.** ``hipblaslt-bench --algo_method all`` times every kernel the installed
    library holds for the size, with adaptive GPU timing, and writes one JSON record each. A
    record counts only if it describes this size and type on this device, passed the bench's
    own checks, and names its kernel without conflict.
-3. **Choose.** The fastest kernel that is also in the pool becomes the size's exact row, so the
-   written Equality file names a measured winner. A faster kernel outside the pool is reported.
+3. **Choose.** The fastest kernel that is also a candidate kernel becomes the size's exact
+   row, so the written Equality file names a measured winner. A faster kernel that is not
+   one is reported.
 4. **Edit.** If the size is an exact row of a shipped Equality file and the problem type has no
    epilogue, the optimization graph of that file ranks the runtime edits of the row, and
    ``kintsugi run`` measures the first ones against the unchanged kernel. A measured win
@@ -314,7 +316,7 @@ def sweep(
 
 
 def _index(kernels):
-    """Pool positions by SolutionUID, solution name and kernel name."""
+    """Candidate kernel positions by SolutionUID, solution name and kernel name."""
     found = {"uid": {}, "name": {}}
     for row, kernel in enumerate(kernels):
         uid = kernel.solution.get("SolutionUID")
@@ -328,7 +330,7 @@ def _index(kernels):
 
 
 def pool_row(record, index):
-    """The pool row of the kernel a record measured, or None.
+    """The candidate row of the kernel a record measured, or None.
 
     A nonzero UID decides alone: an unknown one never falls back to a name match, since
     another build can reuse a name for a different kernel.
@@ -465,7 +467,7 @@ def measure_edits(
     """Measure the selected runtime edits of a shipped logic file against its incumbents.
 
     ``kintsugi run`` builds the bench arguments, epilogue included, from the shipped file's
-    problem type, which is the problem type of the request's pool.
+    problem type, which is the problem type of the request's candidate kernels.
     """
     overlay = work / "overlay.csv"
     arguments = [
@@ -627,7 +629,9 @@ def optimize(
         measured_rows[column] = in_pool
         if not in_pool:
             entry["chosen"] = None
-            entry["note"] = "No usable timed kernel belongs to the pool of this problem type."
+            entry["note"] = (
+                "No usable timed kernel is one of the candidate kernels of this problem type."
+            )
         logic, row_index = exact_row_of(ctx, size)
         if logic is not None and edits and not plain:
             entry["runtime_edits"] = {
@@ -684,7 +688,7 @@ def optimize(
             comment=note,
             taken_uids=engine.kernel_uids(ctx),
             columns=columns,
-            empty_reason="no usable measured kernel belongs to the pool",
+            empty_reason="no usable measured kernel is one of the candidate kernels",
         )
 
     (chosen, uids), verdict = engine.validated(ctx, compose, target, progress)

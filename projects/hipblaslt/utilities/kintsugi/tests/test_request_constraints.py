@@ -812,7 +812,9 @@ def test_no_gpu_and_mode_are_recorded_without_library_defaults(server):
     stated = result["scope"]["constraints"]
     assert stated["no_gpu"] and stated["mode"] == "library"
     assert result["scope"]["all_types"]
-    assert not {"basis", "time_budget_s", "target_efficiency"}.intersection(stated)
+    assert not {"efficiency_reference", "basis", "time_budget_s", "target_efficiency"}.intersection(
+        stated
+    )
 
 
 def test_all_types_applies_compute_even_when_the_output_matches(server):
