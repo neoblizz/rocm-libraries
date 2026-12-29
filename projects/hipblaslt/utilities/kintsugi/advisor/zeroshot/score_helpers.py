@@ -11,7 +11,7 @@ the request scored in one piece, for any number of helpers.
 
 ``Trials`` computes the trial sets of one greedy step of a MAC library's fallback selection
 side by side and returns them in the kernels' order, for the caller's ordered scan. A helper
-ranks with a scorer of its own, built on the device and launch policy of its library's.
+ranks with a scorer of its own, built once on the device and launch policy of its library's.
 """
 
 from __future__ import annotations
@@ -64,6 +64,11 @@ def blocks(synth, certificates, shapes):
     the scorer's call count, which is added here once every block has answered. A block that
     rebinds an attribute of its synthesis fails the request, in a helper and here; a change
     inside an attribute's value is not detected.
+
+    A helper is sent the request once, complete in itself: the scoring state, the sizes and
+    the kernels of every block, each block a pickle of its own. It loads the kernels of the
+    blocks it is given and keeps its scorer and the sizes for the next request (``_scorer``),
+    so ``_score`` must not change its arguments either.
     """
     pool, scorer = synth.helpers, synth.scorer
     # The pool grows before the request is cut: the blocks are for the helpers that run.
@@ -76,7 +81,8 @@ def blocks(synth, certificates, shapes):
         "score",
         _scorer,
         pickle.dumps(state, _PROTOCOL),
-        pickle.dumps((kernels, shapes), _PROTOCOL),
+        pickle.dumps(shapes, _PROTOCOL),
+        {block: pickle.dumps(kernels[slice(*block)], _PROTOCOL) for block in rows},
     )
 
     def local(block):
@@ -123,25 +129,38 @@ def _summed(tallies):
     return total
 
 
-_STAND_IN = [None, None]  # in a helper: the scoring state last received and its stand-in
+# In a helper: the recipe of the scorer it built last with that scorer, and the pickle of the
+# size list it loaded last with that list.
+_SCORER = [None, None]
+_SIZES = [None, None]
 
 
-def _scorer(state, request):
+def _scorer(state, sizes, kernels):
     """In a helper process: the function that scores one block (first row, end row) of a
-    request."""
-    if _STAND_IN[0] != state:
-        _STAND_IN[:] = state, _stand_in(*pickle.loads(state))
-    synth = _STAND_IN[1]
-    certificates, shapes = pickle.loads(request)
-    return lambda rows: _block(synth, certificates[slice(*rows)], shapes)
+    request.
+
+    ``kernels`` holds the kernels of each block as a pickle, and the helper loads those of
+    the blocks it is asked for. It loads ``sizes`` unless they are the list it loaded last:
+    most requests of a library come in runs on one list.
+    """
+    synth = _stand_in(*pickle.loads(state))
+    if _SIZES[0] != sizes:
+        _SIZES[:] = sizes, pickle.loads(sizes)
+    shapes = _SIZES[1]
+    return lambda rows: _block(synth, pickle.loads(kernels[rows]), shapes)
 
 
 def recipe(scorer):
-    """What a helper builds the equal of ``scorer`` from: its class, architecture, problem
-    type, native module and, when it ranks on a device profile, that profile's record."""
+    """What a helper builds the equal of ``scorer`` from, as a pickle: its class, architecture,
+    problem type, native module and, when it ranks on a device profile, that profile's record.
+
+    Nothing in it changes while a library is built, so two requests of a library carry the
+    same bytes."""
     found = getattr(scorer, "profile", None)
     snapshot = None if found is None else found.snapshot()
-    return type(scorer), scorer.arch, scorer.problem_type, scorer.module_path, snapshot
+    return pickle.dumps(
+        (type(scorer), scorer.arch, scorer.problem_type, scorer.module_path, snapshot), _PROTOCOL
+    )
 
 
 def rebuilt(cls, arch, problem_type, module_path, snapshot):
@@ -157,12 +176,21 @@ def rebuilt(cls, arch, problem_type, module_path, snapshot):
     return scorer
 
 
+def kept(recipe):
+    """In a helper process: its scorer of ``recipe``, built (``rebuilt``) when ``recipe`` is
+    not that of the scorer it built last. So a helper ranks every request and trial set of
+    its library with one scorer; it counts that scorer's calls by difference."""
+    if _SCORER[0] != recipe:
+        _SCORER[:] = recipe, rebuilt(*pickle.loads(recipe))
+    return _SCORER[1]
+
+
 def _stand_in(cls, view, scorer):
-    """A synthesis that can only score: the owner's ``VIEW`` and a scorer built as
-    ``Synthesis`` builds its own (``recipe``)."""
+    """A synthesis that can only score: the owner's ``VIEW`` and this process's scorer of
+    the recipe ``scorer`` (``kept``), built as ``Synthesis`` builds its own."""
     synth = object.__new__(cls)
     vars(synth).update(view, helpers=None)
-    synth.scorer = rebuilt(*scorer)
+    synth.scorer = kept(scorer)
     return synth
 
 
@@ -248,5 +276,5 @@ def _served_block(scorer, order, efficiency, block):
 def _trials(inputs):
     """In a helper process: the function that computes one block of a step's trials."""
     scorer, order, efficiency = pickle.loads(inputs)
-    scorer = rebuilt(*scorer)
+    scorer = kept(scorer)
     return lambda block: _served_block(scorer, order, efficiency, block)
