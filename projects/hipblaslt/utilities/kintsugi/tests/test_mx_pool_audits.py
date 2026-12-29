@@ -41,15 +41,28 @@ class Late(Future):
         return super().result(timeout)
 
 
+class Pending(Future):
+    """The job of a process that is still probing: every wait for it is interrupted."""
+
+    def result(self, timeout=None):
+        raise KeyboardInterrupt
+
+    def exception(self, timeout=None):
+        raise KeyboardInterrupt
+
+
 class Pool(fakes.Pool):
     """``fakes.Pool`` with the answers of a process pool: a probe runs without the guard of
     the process that asked, and its error is its future's. The job of a label of ``late`` is
-    a ``Late`` one."""
+    a ``Late`` one, that of a label of ``pending`` a ``Pending`` one."""
 
     late = ()
+    pending = ()
     waited = []  # the Late jobs of the test, for it to end their timers
 
     def submit(self, function, *args):
+        if args[1] in Pool.pending:
+            return Pending()
         active = guard._STATE["guard"]
         guard._STATE["guard"] = None
         try:
@@ -86,6 +99,7 @@ def pooled(tmp_path, monkeypatch):
     monkeypatch.setattr(mx, "_load", lambda arch, label: None)
     monkeypatch.setattr(mx, "ProcessPoolExecutor", Pool)
     monkeypatch.setattr(Pool, "late", ())
+    monkeypatch.setattr(Pool, "pending", ())
     monkeypatch.setattr(Pool, "waited", [])
     # ``_pooled`` sets the device variable and the cache directory of its process, which is
     # this one: both are put back after the test.
@@ -215,6 +229,27 @@ def test_an_interrupted_wait_counts_the_process_it_waited_for_once_it_answers(po
     assert paths(active) == [str(pooled.denied / "first.yaml"), str(pooled.denied / "third.yaml")]
     assert active.accessed[str(pooled.notes)] == 3
     assert type(error) is KeyboardInterrupt and said == []
+
+
+@needs_generator
+def test_an_interrupt_after_a_failure_still_counts_the_processes_that_answered(pooled, monkeypatch):
+    first, second, third = pooled.labels
+    monkeypatch.setattr(Pool, "pending", (second,))
+    turned = reads_and_is_refused(pooled, {third: "third.yaml"})
+
+    def probe(arch, label):
+        if label == first:
+            raise RuntimeError(BROKE)
+        return turned(arch, label)
+
+    error, active = pooled.run(probe)
+    # The wait for the second process, which is still probing, is interrupted: the third had
+    # answered, and what it read is counted.
+    assert paths(active) == [str(pooled.denied / "third.yaml")]
+    assert active.accessed[str(pooled.notes)] == 1
+    # The interrupt leaves the listing, after the failure it came on top of.
+    assert type(error) is KeyboardInterrupt and type(error.__context__) is RuntimeError
+    assert str(error.__context__) == BROKE
 
 
 @needs_generator
