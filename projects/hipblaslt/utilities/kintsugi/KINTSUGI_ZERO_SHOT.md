@@ -125,6 +125,7 @@ full-architecture claim still needs `scope.all_types=true` and `coverage.scope="
 | `synth.py` | One (arch, type, layout) synthesis: epilogue probe, mode, gene space, sizes, seeds, MAP-Elites, frontier, selection, hole loop, write |
 | `scoring.py` | Origami latency (`RuntimeScorer`), the selection filter (`admits`), the runtime's pick (`picks`), `loader_record`, `probe_native` |
 | `shapes.py` | Log-space Sobol and Halton samples, boundary strata, regime labels, dedupe and exclusion |
+| `floor.py` | The floor of a library: the least its kernels assert of a size (narrowest reads, shallowest loop, smallest macro tiles, buffer loads and stores), asked of the generator; the sizes every floor kernel refuses leave the size domain (§3.4) |
 | `launch.py` | The host's launch-grid task predicate in the dispatch replay, under the handle's summation-order policy |
 | `select.py` | `saturate`, `refine`, `minimum_cover`, `online_bound`/`certificate`, `stats`, `meets`, `certificate_verdict` |
 | `mx.py` | MX block scaling and 4-/6-bit inputs: the catalog of cases, one verdict per stage, the kernel rules, the plan a library is built from, the MX artifact gate and a CLI (§3.1) |
@@ -562,6 +563,9 @@ argument names no type or case.
   - an uncovered required pair or required MX case;
   - a requested label that is not served;
   - an empty `required`.
+- **Sizes without a kernel.** Each library row carries `no_kernel`: what its size domain leaves out
+  (§3.4), with the rule and TensileLite's words. The gate result lists them per accepted library
+  under `no_kernel`. It is information and fails nothing.
 - **In the build.** `outcome = accepted` only if every library is accepted **and** the gate passes.
   Otherwise it is `partial`, or `failed` when no logic file was written. The build computes the gate
   itself.
@@ -963,8 +967,12 @@ to be a gene, a pin with its own reason (`genes.MODEL_PINNED`), a field derived 
   (`Synthesis.placed`) at the smallest depths of the grid that hold a call of its matrix instruction:
   an instruction that sums 128 of K per call derives nothing at 16, 32 or 64 ("LoopIters need to
   greater than 0"), so its narrow seeds sit at 128 and 256 (128 seeds). A narrow read is `grvw`
-  elements of each operand in whole bytes (`Synthesis.narrow_reads`: one 4-bit element becomes two,
-  one 6-bit element four), and it narrows a read width an MX rule pinned.
+  elements of each operand, raised to the narrowest read the floor found TensileLite to derive for
+  it (§3.4; whole bytes for an operand the floor says nothing of: one 4-bit element becomes two),
+  and it narrows a read width an MX rule pinned (`Synthesis.narrow_reads`).
+- Each narrow-read kernel the seeds derive is also asked for in every Stream-K mode the target
+  takes (`Synthesis.narrow_forms`, `narrow_seeds` in the record): M or N of 1 on a launch grid
+  above the host's work-item limit needs a kernel that is both narrow and persistent.
 
 **MAC seeds** (1,680, unchanged): tt ∈ {2,4,8,16}², 10 work groups, du ∈ {8,16,32}, grvw ∈ {1,4} with
 vw = grvw, pgr 1. Gates apply only when min(tt) ≥ 8.
@@ -1044,6 +1052,42 @@ in `sizes` and `certificate.domain` in each frozen library record. The four inte
 give the maximum of each axis with the other three at one. To check a complete problem, call
 `shapes.outside_reason(problem, sizes)`. It returns `None` for a fit and a reason otherwise.
 
+**Sizes without a kernel** (`floor.py`, `Synthesis.kernel_floor`). The hipBLASLt API accepts
+sizes that no kernel TensileLite derives for a library can serve, and such a size is outside
+that library's domain. Two predicates of every kernel decide it: a leading free size is at least
+the kernel's global read width (`LeadingFree0/1SizesGreaterOrEqual`), and the operands lie within
+its 32-bit buffer offsets (`BufferLoadOffsetLimitCheck`, `BufferStoreOffsetLimitCheck`). Both only
+grow with the read width, `DepthU` and the macro tile. Once the mode is chosen, the synthesis asks
+the generator, through its own oracle and pins, for the least of each: every registry read width
+below the default of each operand, as asked; every pair of smaller tiles, from the smallest up;
+every registry depth below the shallowest one derived, on a spread of tiles; and `BufferLoad` and
+`BufferStore` off beside each value of what the generator ties to them (`PrefetchGlobalRead`
+0, 1, 2; the automatic split, `GlobalSplitU` 1, a persistent kernel). What it derives is the
+floor, and its refusals of what is smaller are kept as evidence. No rule of the generator is
+copied and no size is listed by hand.
+
+The floor is a short list of floor kernels in `sizes.floor.kernels`, one per kernel family the
+generator derives: each usable instruction shape with its own shallowest loop, and each smallest
+pair of macro tiles of it (TensileLite derives a 16×32 and a 32×16 tile and no 16×16 one for
+some libraries). All carry the library's narrowest reads and buffer flags. A size is outside
+only when **every** floor kernel refuses it: every derived kernel asserts at least as much as
+one of them, so none serves such a size. The narrowest read of an operand whose leading size is
+free raises that axis's lower bound in `sizes.box`. `shapes.outside_reason` then answers
+`no kernel: <predicate>` from the recorded JSON alone, with the one implementation of the
+predicates (`models.runtime_predicates`). `sizes.floor.no_kernel` lists the sizes left out in
+plain words, each with its rule, TensileLite's own words for why no kernel asserts less, and
+`api: accepted`. `sizes.floor.evidence` holds what was asked and what was refused, per family.
+
+The buffer question is asked of the problem type the library is published with. With
+post-selection patterns that is the search's type plus the patterns shipped logic carries
+(§6.1): TensileLite refuses a kernel without buffer loads for a bias. A family whose smaller
+tiles could not all be asked claims nothing of its tile, and a library without a legal reference
+kernel has no floor. A floor that asserts nothing leaves the domain as it was, key for key, and
+every sample with it. The floor never reads what the search finds. The certificate checks the
+other direction: a kernel the search derived that no floor kernel bounds field by field is
+listed in `certificate.floor_breaches` and fails the certificate, and so does a published type
+for which TensileLite answers the buffer question otherwise (§3.10).
+
 The log-uniform draws use positive M, N, K and batch. K = 0 is inside the domain as the
 `epilogue_only` stratum: the argument checks in `rocblaslt_mat_utils.hpp` state that it is no
 quick return, so the runtime still selects a kernel to apply beta, bias and activation. The
@@ -1081,7 +1125,10 @@ marginal distribution of each axis.
 The training set adds up to 32 draws per boundary stratum. The Halton sequences are also
 scrambled and seeded. The table shows proposal ranges before the joint limits. A stratum whose
 lower bounds already exceed a limit appears in `sizes.excluded_strata` with its reason. When
-only some tiny values fit, the record names the first excluded value.
+only some tiny values fit, the record names the first excluded value. A stratum whose lower
+corner is below the least size a kernel reads is drawn from that size instead, and a tiny value
+below it is named (`tiny_n = 1`) and passed over: the stratum keeps its count on the other
+values.
 
 | Strata | Proposed sizes |
 |---|---|
@@ -1617,6 +1664,12 @@ For round r = 0 … `hole_rounds` (default 4, so at most 5 rounds):
      admitted kernel has a finite score for (`missing_scores` per round, with `missing_scores_by_split`).
      They are reported apart from the uncovered sizes. Adversarial holes are recorded per sample as
      `holes.dense` and `holes.local`.
+
+   After the rounds, two checks of the size domain's floor (§3.4) fail the certificate with a
+   reason that starts `size domain:`: a kernel the search derived that no floor kernel bounds
+   (`certificate.floor_breaches`, empty when there is none), and a library published with a
+   problem type for which TensileLite answers the buffer question otherwise than for the type
+   the floor was asked of.
 5. **Stop labels:**
 
    | Label | Condition |
@@ -2671,6 +2724,9 @@ synchronously, which takes minutes on gfx1201.
   - `provenance.py`: `base`, `collect`, `missing`; `freeze.py`: `freeze`, `verify`; `attest.py`:
     `session`, `attest`, `load`; `challenge.py`: `draw`; `evaluation.py`: `plan`, `record`, `review`,
     `parity`; `promotion.py`: `check`;
+  - `floor.py`: `derive`, `least`, `no_kernel`, `breaches`, `buffers`; in `synth.py`
+    `kernel_floor`, `floor_least`, `derives_without`, `floor_drift`, `floor_breaches`,
+    `narrow_forms`; in `shapes.py` `floored`, `least_sizes`, `no_kernel_reason`;
   - `select.py`, `scoring.py`, `shapes.py`, `guard.py`.
 - `advisor/models.py`: `Roofline`, `ideal_us`, the hardware tables.
 - `advisor/library.py` (`validate`, `publish`), `advisor/jobs.py` (job states, limits), `advisor/spec.py`

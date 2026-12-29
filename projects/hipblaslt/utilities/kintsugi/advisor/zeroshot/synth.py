@@ -69,6 +69,7 @@ DEFAULT_TARGETS = {"worst": 0.05, "p95": 0.03, "flat": 1e-3, "hole_rounds": 4}
 # adversarial samples (104729 + training size count).
 FINAL_TEST_SEED = 1000003
 READ_WIDTHS = ("GlobalReadVectorWidthA", "GlobalReadVectorWidthB")
+NARROW_FORMS = 8  # narrow-read kernels each Stream-K mode is seeded on
 MODE_PROBE = {"m": 1024, "n": 1024, "k": 1024, "batch": 1}
 
 
@@ -823,20 +824,24 @@ class Synthesis:
         return out
 
     def narrow_forms(self):
-        """Each narrow-read kernel derived so far, in every Stream-K mode the target takes.
+        """Every Stream-K mode the target takes on a spread of the narrowest-read kernels
+        derived so far.
 
         A narrow read serves a leading free size below the wide read, and a persistent
         kernel is what the host launches on a grid above its work-item limit: a size that
         is both needs a kernel that is both. The feature seeds put each mode on a spread of
-        the legal kernels, which may hold no narrow one.
+        all the legal kernels, which may hold no narrow one.
         """
         if self.mode != "mi" or self.space is None or "sk" in self.space.inactive:
             return []
         narrow = [c.genome_compact for c in self.kernels if c.genome_compact.get("grvw")]
+        least = min((genome["grvw"] for genome in narrow), default=None)
+        narrow = [genome for genome in narrow if genome["grvw"] == least]
+        picks = narrow[:: max(1, len(narrow) // NARROW_FORMS)][:NARROW_FORMS]
         return [
             dict(genome, sk=mode)
-            for genome in narrow
             for mode in self.space.domains["sk"]
+            for genome in picks
             if mode != gene_module.stream_k(genome)
         ]
 

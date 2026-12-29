@@ -528,16 +528,16 @@ def test_a_depth_or_a_tile_only_some_kernels_take_is_found():
         if request["du"] % 256 and max(request["wt0"], request["wt1"]) < 3:
             return "needs a dimension of at least 3 MFMA tiles per wave"
 
-    found = floor.derive(_search(Generator(deep, tile1=16)), [PROBE])
+    generator = Generator(deep, tile1=16)
+    found = floor.derive(_search(generator), [PROBE])
     assert _extents(found) == [[128, 16, 16]]
     family = found["evidence"]["families"][0]
-    assert family["DepthU"]["derived_at"] == 128 and family["tiles"]["steps"][0]["products"] == [
-        1,
-        1,
-    ]
-    assert set(family["DepthU"]["refused"]) == {deep({"du": 1, "wt0": 1, "wt1": 1}, None)} | {
-        "LoopIters need to greater than 0"
-    }
+    assert family["tiles"]["steps"][0]["products"] == [1, 1]
+    assert family["DepthU"]["default"] == 256 and family["DepthU"]["derived"] == 128
+    # The small tiles were asked at 128 and refused: a tile of the seed lattice derived it.
+    small = [r for r in generator.asked if r["du"] == 128 and max(r["wt0"], r["wt1"]) < 3]
+    assert small and {deep(r, None) for r in small} == {deep({"du": 1, "wt0": 1, "wt1": 1}, None)}
+    assert any(r["du"] == 128 and max(r["wt0"], r["wt1"]) >= 3 for r in generator.asked)
 
     # The 16-wide tile of side 0 takes a read of at most 16 elements of A; the default is 32.
     def coalesced(request, tile):
@@ -683,21 +683,28 @@ def test_narrow_read_seeds_ask_for_the_floors_width():
 
 def test_narrow_read_kernels_are_seeded_in_every_launch_form():
     """M or N of 1 on a launch grid above the host's limit needs a kernel that reads one
-    element and is persistent: each narrow-read kernel is asked for in every Stream-K mode
-    the target takes."""
+    element and is persistent: every Stream-K mode the target takes is asked of a spread of
+    the narrowest-read kernels."""
     search = _bare()
     wide = dict(wt0=1, wt1=1, wg0=1, wg1=1, du=128, pgr=2, lds1=0, sk=0, grvw=0)
-    one, two = dict(wide, grvw=1), dict(wide, grvw=2, sk=4)
-    search.kernels = [SimpleNamespace(genome_compact=genome) for genome in (wide, one, two)]
+    one, two, held = dict(wide, grvw=1), dict(wide, grvw=2), dict(wide, grvw=1, wt0=2, sk=4)
+    search.kernels = [SimpleNamespace(genome_compact=g) for g in (wide, one, two, held)]
     search.space = SimpleNamespace(inactive={}, domains={"sk": (0, 3, 4, 5)})
+    # The kernels that read the narrowest serve every such size: the others are left alone.
     assert search.narrow_forms() == [
+        dict(held, sk=0),
         dict(one, sk=3),
+        dict(held, sk=3),
         dict(one, sk=4),
         dict(one, sk=5),
-        dict(two, sk=0),
-        dict(two, sk=3),
-        dict(two, sk=5),
+        dict(held, sk=5),
     ]
+    # A spread of them, not all: each mode is asked of at most NARROW_FORMS kernels.
+    many = [dict(one, du=128 + index) for index in range(3 * synth.NARROW_FORMS)]
+    search.kernels = [SimpleNamespace(genome_compact=genome) for genome in many]
+    forms = search.narrow_forms()
+    assert len(forms) == 3 * synth.NARROW_FORMS
+    assert {form["du"] for form in forms} == {genome["du"] for genome in many[::3]}
     # A pinned or untaken mode is not searched, and a vector kernel has no narrow form.
     search.space = SimpleNamespace(inactive={"sk": "pinned"}, domains={"sk": (3,)})
     assert search.narrow_forms() == []

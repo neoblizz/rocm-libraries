@@ -39,8 +39,9 @@ MULTIPLES = ("AssertFree0ElementMultiple", "AssertFree1ElementMultiple")
 TILE_GENE = {"mi": "wt", "mac": "tt"}
 REFERENCES = 3  # legal kernels the reads and the buffers are requested on
 TILE_SIDE = 4  # the tile and group products of a side are asked at least up to here
-TILE_REQUESTS = 192  # requests spent on the tiles of a family before it claims nothing
+TILE_REQUESTS = 512  # requests spent on the tiles of a family before it claims nothing
 DEPTH_BATCH = 16  # registry depths asked at once, while all of them are refused
+LATTICE_BATCH = 8  # kernels of the tile lattice asked at once for a power-of-two depth
 # What the generator ties to the buffers: the prefetching read path to loads, the split and
 # persistent execution to stores.
 LOAD_PREFETCH = (0, 1, 2)
@@ -153,16 +154,19 @@ class _Probe:
                     out += [dict(request, du=depth) for depth in depths]
         return out
 
-    def spread(self, genome):
-        """``genome`` at the far corners of the seed lattice of its tile genes: a depth the
-        small tiles refuse may be one the large ones take."""
+    def lattice(self, genome):
+        """``genome`` on the seed lattice of its tile genes, with the smallest groups and with
+        its own: where a search starts, small tiles first."""
         low, high = gene_module.SEED_OCTAVES[self.space.mode][self.tile]
+        sides = [side for side in range(low, high + 1) if side & (side - 1) == 0]
         out = []
-        for tile0, tile1 in ((high, high), (low, high), (high, low)):
-            request = dict(genome)
-            request[f"{self.tile}0"], request[f"{self.tile}1"] = tile0, tile1
-            if self.admits(request):
-                out.append(request)
+        for group0, group1 in _once([(1, 1), (genome["wg0"], genome["wg1"])]):
+            for tile0 in sides:
+                for tile1 in sides:
+                    request = dict(genome, wg0=group0, wg1=group1)
+                    request[f"{self.tile}0"], request[f"{self.tile}1"] = tile0, tile1
+                    if self.admits(request):
+                        out.append(request)
         return out
 
 
@@ -235,13 +239,31 @@ def _reads(probe, references, name, other):
 
 
 def _depth(probe, references, variants):
-    """The shallower loops of a family: every registry depth below the least one derived so
-    far, ascending, on the reference kernels and on the first of them with each of
-    ``variants``, until the generator derives one. Depths are asked a few at once while all
-    are refused."""
-    least = probe.least("DepthU", probe.family(references[0]))
-    entry, refused = {"default": least, "requests": 0}, {}
-    depths = [d for d in probe.space.domains["du"] if least is None or d < least]
+    """The shallower loops of a family, in two passes below the least depth derived so far.
+
+    A depth may be one only some tiles take, so the powers of two are asked first on the
+    whole seed lattice of the tile genes (``references[-1]`` is the family's own reference),
+    a few kernels at once, until one derives. Then every registry depth below, ascending, on
+    the reference kernels, the lattice kernel found, and the first reference with each of
+    ``variants``, a few depths at once while all are refused.
+    """
+    family = probe.family(references[0])
+    entry, refused = {"default": probe.least("DepthU", family), "requests": 0}, {}
+    lattice = probe.lattice(references[-1])
+    for depth in (d for d in probe.space.domains["du"] if d & (d - 1) == 0):
+        if depth >= probe.least("DepthU", family):
+            break
+        for start in range(0, len(lattice), LATTICE_BATCH):
+            batch = [dict(genome, du=depth) for genome in lattice[start : start + LATTICE_BATCH]]
+            found = probe.ask(batch)
+            entry["requests"] += len(found)
+            legal = [genome for genome, c in zip(batch, found) if c.legal]
+            if legal:
+                references, entry["derived_at"] = _once([*references, legal[0]]), depth
+                break
+            _merge(refused, _why(found))
+    least = probe.least("DepthU", family)
+    depths = [d for d in probe.space.domains["du"] if d < least]
     start, count = 0, 1
     while start < len(depths):
         batch = depths[start : start + count]
@@ -341,8 +363,8 @@ def derive(search, references, oracle=None):
     evidence = {}
     for name, other in zip(READS, reversed(READS)):
         evidence[name] = _reads(probe, references, name, other)
-    least = {name: probe.least(name) for name in READS}
-    variants = [{name: least[name]} for name in READS if type(least[name]) is int]
+    narrowest = {name: probe.least(name) for name in READS}
+    variants = [{name: narrowest[name]} for name in READS if type(narrowest[name]) is int]
     if len(variants) == 2:
         variants.append({**variants[0], **variants[1]})
 
@@ -351,8 +373,7 @@ def derive(search, references, oracle=None):
     for family in families:
         family["steps"], tiles = _stairs(probe, family["reference"], variants)
         around = [step["genome"] for step in family["steps"] or []]
-        around = _once(around + [family["reference"]] + probe.spread(family["reference"]))
-        depth = _depth(probe, around, variants)
+        depth = _depth(probe, _once(around + [family["reference"]]), variants)
         depth["derived"] = probe.least("DepthU", probe.family(family["reference"]))
         evidence["families"].append(
             {
@@ -365,10 +386,10 @@ def derive(search, references, oracle=None):
 
     shared, unit = {}, dict.fromkeys(shape_module.AXES, 1)
     for name in READS:
-        evidence[name]["derived"] = least[name]
+        evidence[name]["derived"] = narrowest[name]
         # A read is asserted where it bounds a size: the one implementation says where.
         if models.runtime_predicates({name: 2}, unit, problem_type, models.Types(**types)):
-            shared[name] = least[name]
+            shared[name] = narrowest[name]
     for name in BUFFERS:
         off, evidence[name] = _buffer(probe, references, name, oracle or search.oracle)
         shared[name] = not off
