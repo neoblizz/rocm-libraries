@@ -100,8 +100,8 @@ def test_only_the_scorer_accepts_an_unmarked_record(scorer, monkeypatch):
 def test_the_scheme_and_structure_names_are_the_planners():
     """One definition each, in the planner's schema module, which the benchmarks package
     installs; this package and the planner's structure module take them from there."""
-    assert structure.SCHEMA == planner_schema.STRUCTURE_SCHEMA == "kintsugi.structure/1"
-    assert structure.ID_SCHEME == planner_schema.SOLUTION_SCHEME == "logic-solution-v1"
+    assert structure.SCHEMA is planner_schema.STRUCTURE_SCHEMA == "kintsugi.structure/1"
+    assert structure.ID_SCHEME is planner_schema.SOLUTION_SCHEME == "logic-solution-v1"
     assert planner_schema.ROW_SCHEME == SOURCE["edit_id_scheme"]
     tree = ast.parse((PLANNER / "structure.py").read_text(encoding="utf-8"))
     assigned = {

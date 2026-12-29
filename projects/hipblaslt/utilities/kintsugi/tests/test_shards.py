@@ -16,6 +16,7 @@ import platform
 import signal
 import sys
 import threading
+from concurrent.futures import Future
 
 import pytest
 from kintsugi.advisor.jobs import Cancelled
@@ -323,6 +324,38 @@ def test_a_host_that_wakes_after_its_lease_ran_out_publishes_nothing(
     assert cases.comparable(result) == plain
 
 
+def test_one_reading_of_a_heartbeat_is_no_silence_however_long_the_step_takes(
+    tmp_path, monkeypatch
+):
+    """One reading of a host's heartbeat serves a whole step of the coordinator, and a step
+    that publishes a library over a slow link can take longer than the lease."""
+    cases.install(monkeypatch, LABELS)
+    job = tmp_path / "shards" / "job"
+    with pytest.raises(Cancelled):
+        cases.build(job, cancelled=lambda: True)  # the plan and one complete batch
+    host = shards.Host(job)
+    assert host.refusal(host.plan(0)) is None
+    key = max(host._open())
+    assert host._claim(*key) is True
+    host._live[key] = Future()  # a library that runs
+    host._beat("working")
+    queue = shards.Coordinator(harness.ARCH, job, lease_s=cases.LEASE_S, resume=True)
+    digest = hashlib.sha256((job / "shards" / "tasks" / f"{key[0]}.json").read_bytes())
+    task = shards._Task(key[0], "a", "NN", None, Future(), digest.hexdigest())
+    beats = {}
+    queue._lease(task, beats)
+    assert task.claim["host"] == host.token and host.token in beats
+    later = shards.time.monotonic() + 2 * cases.LEASE_S
+    with monkeypatch.context() as patch:
+        patch.setattr(shards.time, "monotonic", lambda: later)
+        queue._lease(task, beats)  # the step goes on with that reading: no silence
+        assert not (job / "shards" / "outcome" / f"{key[0]}.{key[1]}").exists()
+        queue._lease(task, {})  # a new reading without a new heartbeat: the lease ran out
+    declared = _outcome(job, key)
+    assert declared["by"] == "coordinator" and "renewed nothing for 10 s" in declared["reason"]
+    queue.close("stopped")
+
+
 # --- records that are not believed -------------------------------------------------------------
 
 
@@ -625,6 +658,27 @@ def test_a_coordinator_that_another_took_the_job_from_stops_without_closing_it(
     for key in cases.claims(job):  # its libraries stopped: the new coordinator's to offer
         outcome = _outcome(job, key)
         assert outcome["state"] == "dead" and "another coordinator took" in outcome["reason"]
+
+
+def test_a_coordinator_superseded_during_its_merge_writes_no_job_record(tmp_path, monkeypatch):
+    cases.install(monkeypatch, LABELS)
+    job = tmp_path / "shards" / "job"
+    report, pause = coverage.report, threading.Event()
+
+    def taken(*arguments, **options):
+        # What a coordinator that resumed the job elsewhere leaves, while this one merges.
+        path = job / "shards" / "coordinator.json"
+        other = dict(shards._document(path), token="coordinator-0123456789abcdef", beat=1)
+        while "kintsugi-shard-coordinator" in {thread.name for thread in threading.enumerate()}:
+            path.write_text(json.dumps(other))  # until this one's heartbeat has read it
+            pause.wait(0.05)
+        return report(*arguments, **options)
+
+    monkeypatch.setattr(coverage, "report", taken)
+    with pytest.raises(shards.ShardError, match="another coordinator took"):
+        cases.build(job, lease_s=4.0)
+    assert not (job / "zero-shot-job.json").exists()
+    assert shards._document(job / "shards" / "coordinator.json")["token"].endswith("abcdef")
 
 
 def test_two_builds_that_begin_at_once_in_one_directory_are_one(tmp_path, monkeypatch):

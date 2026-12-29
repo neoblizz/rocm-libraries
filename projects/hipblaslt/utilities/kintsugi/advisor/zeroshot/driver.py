@@ -230,7 +230,7 @@ def _worker(arch, label, layout, out_dir, deny, options):
                 progress=progress,
                 **options,
             )
-        except Exception as error:  # one failed type must not stop the others
+        except (Exception, SystemExit) as error:  # one failed type must not stop the others
             text = f"{type(error).__name__}: {error}"
             if stage:  # before the cut: the text a build without a stage would keep
                 text = text.replace(str(root), str(out_dir))
@@ -1018,9 +1018,12 @@ def build_all(
     result["timing"] = _timing(stages, arch)
     record = out_dir / "zero-shot-job.json"
     data = (json.dumps(result, indent=1, default=str) + "\n").encode()
-    record.write_bytes(data)
-    if queue is not None:
-        queue.finish()  # until its record was written the job had a coordinator at work
+    if queue is None:
+        record.write_bytes(data)
+    else:
+        # Written by the job's coordinator, which is at work until then: ShardError, and no
+        # record of this build, if another one took the job over during the merge.
+        queue.finish(record, data)
     stages.lap("freeze")
     if any(row["logic_file"] for row in built):
         # The last step, so it cannot be skipped: the freeze seals the sha256 of these bytes.
@@ -1065,7 +1068,7 @@ def main(argv=None):
         type=int,
         help="the most CPU slots the build holds at once, for its probes, its libraries and "
         "their helpers together (default, and 0: every CPU the process may use, within "
-        "KINTSUGI_CPU_BUDGET, its Slurm allocation and its memory)",
+        "KINTSUGI_CPU_BUDGET, its Slurm allocation, its memory and its open-file limit)",
     )
     parser.add_argument(
         "--helpers",
@@ -1075,8 +1078,9 @@ def main(argv=None):
         help="helper processes per library that derive candidates and score beside its worker. "
         f"{SPARE} (the default): the CPU slots no library waits for are lent to the running "
         f"libraries, {SPARE_MOST} each at most, until each ends, and the build never runs more "
-        "processes than it has slots. N: exactly N per library, which holds N + 1 slots; "
-        "a count the slots cannot hold still starts, on more CPUs than the build was given. "
+        "processes than it has slots. N: exactly N per library, which asks for N + 1 slots "
+        "and is charged as many of them as the build has: a count the slots cannot hold still "
+        "starts, on more CPUs than the build was given. "
         "The libraries are the same either way",
     )
     parser.add_argument(
