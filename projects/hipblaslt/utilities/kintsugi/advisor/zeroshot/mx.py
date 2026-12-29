@@ -1956,14 +1956,12 @@ def form_label(case):
 def solutions_problem(path, case):
     """None if every solution of the logic file reads a scale layout the case's scale modes
     can use (``MXScaleFormat``, resolved over the file's defaults), else why not."""
-    import yaml
-
     allowed = API["layouts"][need(case)]
     if not allowed:
         return None
     try:
         with open(path) as handle:
-            logic = yaml.safe_load(handle)
+            logic = coverage.load_yaml(handle)
         default = (logic.get("DefaultSolution") or {}).get("MXScaleFormat")
         found = [s.get("MXScaleFormat", default) for s in logic.get("Solutions") or []]
     except Exception as error:  # noqa: BLE001 - an unreadable file is not a library
@@ -1998,7 +1996,9 @@ def _entry(row):
     return {"case": row["case"], "stage": row["stage"], "reason": row["reason"]}
 
 
-def section(arch, found, libraries=None, types=None, out_dir=None, always_on=None, cases=None):
+def section(
+    arch, found, libraries=None, types=None, out_dir=None, always_on=None, cases=None, workers=None
+):
     """The MX part of the coverage report of ``arch`` from ``matrix`` output.
 
     With a job's ``libraries`` (rows that name an ``mx`` case) it is the job's MX gate too:
@@ -2006,7 +2006,8 @@ def section(arch, found, libraries=None, types=None, out_dir=None, always_on=Non
     accepts. ``always_on``: the job's always-on settings, for attached scaling. ``cases``: the
     restriction a job's scope records (``scope_cases``); the cases it excludes are outside the
     scope, so they neither need a library nor fail the job, and a library of one is refused.
-    The counts and ``complete`` are the architecture's whatever the scope.
+    The counts and ``complete`` are the architecture's whatever the scope. ``workers``: where
+    each library's file is checked (``coverage.checked``); the section is the same for any.
     """
     outside = set((cases or {}).get("excluded") or ())
     scoped = {label: v for label, v in found.items() if types is None or label in types}
@@ -2074,6 +2075,22 @@ def section(arch, found, libraries=None, types=None, out_dir=None, always_on=Non
     if libraries is not None:
         by_case = {row["case"]: row for row in in_scope}
         accepted, problems = {}, {}
+        # Each file is read once, in a worker process if ``workers`` says so; the loop
+        # below takes the answers in its own order.
+        calls = [
+            (
+                arch,
+                parse_id(lib["mx"]),
+                lib.get("logic_file"),
+                out_dir,
+                (lib.get("always_on") or {}).get("fields"),
+                (always_on or {}).get("post_selection") or (),
+            )
+            for lib in libraries
+            if lib.get("mx") in by_case and lib.get("outcome") == "accepted" and out_dir is not None
+        ]
+        files = [call[2] for call in calls]
+        checks = iter(coverage.checked(workers, artifact_problem, calls, files))
         for lib in libraries:
             name = lib.get("mx")
             if not name or lib.get("outcome") != "accepted":
@@ -2083,14 +2100,7 @@ def section(arch, found, libraries=None, types=None, out_dir=None, always_on=Non
             elif out_dir is None:
                 problems[name] = "no job directory to check the logic file in"
             else:
-                why = artifact_problem(
-                    arch,
-                    parse_id(name),
-                    lib.get("logic_file"),
-                    out_dir,
-                    (lib.get("always_on") or {}).get("fields"),
-                    (always_on or {}).get("post_selection") or (),
-                )
+                why = next(checks)
                 if why is None and lib.get("logic_file") in accepted.values():
                     why = f"logic file shared with another library: {lib.get('logic_file')}"
                 if why is None:
