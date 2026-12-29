@@ -23,13 +23,19 @@ from .schema import decode, encode, require, sha256
 
 
 def bench_types():
-    """The bench's names of the real storage types, from the default evaluation methodology.
-    A tuning run times a real GEMM: a complex type has no name here."""
-    names = methodology.default()["settings"]["type_names"]["value"]["storage"]
+    """The bench's names of the real storage types, read from the default evaluation
+    methodology on each call. A tuning run times a real GEMM: a complex type has no name."""
+    names = methodology.default_type_names("storage")
     return {char: name for char, name in names.items() if name.endswith("_r")}
 
 
-BENCH_TYPES = bench_types()
+def __getattr__(name):
+    # BENCH_TYPES is ``bench_types()``, read on use: importing this module reads no document.
+    if name == "BENCH_TYPES":
+        return bench_types()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
 # The request the runtime replays a tuning-cache overlay row for: host alpha 1, beta 0, and C
 # and D in the same memory (ValidatedOverlay::matchesProfile of the library's
 # TuningCacheStore.hpp; a test pins both to it). A tuning run measures under that request.
@@ -85,10 +91,12 @@ def _check_extra(extra):
 def problem(problem_type, shape):
     """Only describe the plain GEMM; hipBLASLt resolves the full cache key."""
 
+    names = bench_types()
+
     def data_type(name):
         code = problem_type.get(name, problem_type.get("DataType"))
-        require(code in BENCH_TYPES, f"unsupported TensileLite {name}: {code!r}")
-        return BENCH_TYPES[code]
+        require(code in names, f"unsupported TensileLite {name}: {code!r}")
+        return names[code]
 
     return {
         "m": shape["m"],

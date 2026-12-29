@@ -943,10 +943,25 @@ def default_identity():
     }
 
 
+@functools.lru_cache(maxsize=2)
+def _parsed(text):
+    return json.loads(text)
+
+
+def _shipped():
+    # The shipped document, parsed once for its text. Read here, never changed or handed out.
+    return _parsed(_default_text())
+
+
 def default_parameter(condition, name):
-    """A parameter of a condition in the shipped default: the one default of that input, for
-    every command Kintsugi builds."""
-    return default()["conditions"][condition]["parameters"][name]
+    """A parameter of a condition in the shipped default: the one default of that input."""
+    return _shipped()["conditions"][condition]["parameters"][name]
+
+
+def default_type_names(kind):
+    """A copy of the bench's type names in the shipped default: ``kind`` is storage or
+    compute."""
+    return dict(_shipped()["settings"]["type_names"]["value"][kind])
 
 
 def parse(data, what="the document"):

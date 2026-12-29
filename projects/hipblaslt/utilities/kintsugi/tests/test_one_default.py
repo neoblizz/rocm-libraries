@@ -10,11 +10,12 @@ import csv
 import json
 import re
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from kintsugi import bench_runner, graph, launch
 from kintsugi.advisor import gpu
-from kintsugi.advisor.zeroshot import conditions, methodology
+from kintsugi.advisor.zeroshot import conditions, evaluation, methodology
 from kintsugi.cli import arguments as parsed
 
 from .test_bench_runner import bench, calls, one, plan, replace  # noqa: F401 - two fixtures
@@ -140,14 +141,39 @@ def test_every_bench_command_follows_the_default_document(monkeypatch):
     # the sweep, with the arguments it builds for a real problem
     gpu.sweep("bench", PROBLEM_TYPE, None, SHAPE, arch="gfx942")
     assert _value(sweeps[0], "--workspace") == "3145729"
-    # the names of the real storage types, and the shipped values by name
+    # the names of the real storage types, in the table and in every command built from it
     names = launch.bench_types()
     assert names["S"] == "single_r" and names["Q"] == "quad_r" and "C" not in names
+    assert launch.BENCH_TYPES == names
+    types = ("--a_type", "--b_type", "--c_type", "--d_type", "--compute_type")
+    for command in (common, sweeps[0], graph.bench_arguments(PROBLEM_TYPE, SHAPE)):
+        assert [_value(command, option) for option in types] == ["single_r"] * 5
+    assert launch.problem({**PROBLEM_TYPE, "DataType": "Q"}, SHAPE)["a_type"] == "quad_r"
+    # the shipped values by name
     assert conditions.BASE == {"padding": 0, "alpha": 3, "workspace_bytes": 3145729}
     # the scalars of a tuning request are the runtime's overlay profile: they stay
     for command in (common, sweeps[0]):
         assert (_value(command, "--alpha"), _value(command, "--beta")) == ("1", "0")
         assert command.count("--c_equal_d") == 1
+
+
+def test_the_evaluation_names_types_by_the_same_table(tmp_path, monkeypatch):
+    """The bias type of a condition and the types a dataset is matched by are named by the
+    table the tuning runs read: with another document shipped both follow it."""
+    pytest.importorskip(
+        "tensilelite.Common.DataType", reason="TensileLite's data types are not importable"
+    )
+
+    def edit(document):
+        document["settings"]["type_names"]["value"]["storage"]["S"] = "single_r"
+
+    _ship(monkeypatch, edit)
+    names, char = conditions._type_names()
+    assert names == launch.bench_types() and names["S"] == "single_r" and char(0) == "S"
+    header = dict.fromkeys(evaluation.HEADER_TYPES, 0)  # a frozen header holds type codes
+    monkeypatch.setattr(evaluation, "_library", lambda path: (header, []))
+    published = {("label", "NN"): {"file": "library.yaml"}}
+    assert evaluation._client_types(tmp_path, published) == {("single_r",) * 4: {"label"}}
 
 
 def test_a_request_gives_the_workspace_another_value(monkeypatch):
@@ -238,7 +264,7 @@ def test_the_scalars_of_a_tuning_request_are_the_runtimes_overlay_profile():
 
 def test_a_regenerated_graph_keeps_the_workspace_a_report_was_measured_with():
     """A report made under another workspace, such as the earlier default: the commands its
-    graph offers state that workspace, so they measure and resume as the report did."""
+    graph offers to measure state that workspace."""
     report = measured()
     (record,) = report["measurements"]
     assert all(
@@ -247,7 +273,7 @@ def test_a_regenerated_graph_keeps_the_workspace_a_report_was_measured_with():
     built = graph.build_graph(report)
     assert built["command_template"]["measure"][-2:] == ["--workspace", "268435456"]
     # every command that measures parses, and asks for that workspace
-    measuring = [c["argv"] for c in built["runnable_commands"] if "--receipts" in c["argv"]]
+    measuring = [c["argv"] for c in built["runnable_commands"] if c["requires_gpu"]]
     assert measuring and all(parsed(argv[3:]).workspace == 268435456 for argv in measuring)
     # at the default, as before: the option is left out
     shipped = str(SHIPPED["workspace"]["workspace_bytes"])
@@ -259,6 +285,48 @@ def test_a_regenerated_graph_keeps_the_workspace_a_report_was_measured_with():
     assert "--workspace" not in graph.build_graph(report)["command_template"]["measure"]
     record["commands"] = {}
     assert "--workspace" not in graph.build_graph(report)["command_template"]["measure"]
+
+
+def _measure_arguments(*probes):
+    """What ``graph._arguments`` rebuilds for a report whose bench records hold ``probes``
+    (None: a record that failed before its probe)."""
+    records = [
+        {"verifier": "bench", "commands": {} if probe is None else {"probe": probe}}
+        for probe in probes
+    ]
+    report = {"source": {"logic_file": "logic.yaml"}, "compute_units": None}
+    builder = SimpleNamespace(report=dict(report, measurements=records))
+    graph._Builder._arguments(builder)
+    return builder.measure_arguments[4:]  # after --bench and --receipts
+
+
+def test_a_recorded_workspace_is_one_size_that_every_probe_states():
+    probe = "-m 8 --workspace {} --output_json result.jsonl".format
+    earlier, shipped = "268435456", str(SHIPPED["workspace"]["workspace_bytes"])
+    assert _measure_arguments(probe(earlier).split()) == ["--workspace", earlier]
+    assert _measure_arguments(probe(earlier).split(), probe(earlier).split()) == [
+        "--workspace",
+        earlier,
+    ]
+    assert _measure_arguments(probe("0").split()) == ["--workspace", "0"]  # a value, not none
+    # a record that failed before its probe states nothing, and does not disagree
+    assert _measure_arguments(probe(earlier).split(), None) == ["--workspace", earlier]
+    # the default, two sizes, or no size a launch writes: none is named
+    assert _measure_arguments(probe(shipped).split()) == []
+    assert _measure_arguments(probe(earlier).split(), probe("4096").split()) == []
+    assert _measure_arguments(probe(earlier).split(), probe(shipped).split()) == []
+    for unreadable in ("-1", "+1", "1.5", "x", ""):
+        assert _measure_arguments(probe(unreadable).split()) == [], unreadable
+    twice = [*probe(earlier).split(), "--workspace", "4096"]
+    assert _measure_arguments(twice) == []
+    assert _measure_arguments(["-m", "8", "--workspace"]) == []  # the option without a value
+    assert _measure_arguments(["-m", "8"]) == [] and _measure_arguments(None) == []
+    # containers of another shape than a launch writes
+    for commands in ("probe", ["probe"], {"probe": "--workspace 7"}, {"probe": {"a": 1}}, None):
+        assert graph._workspace_of({"commands": commands}) is None
+    assert graph._workspace_of({}) is None
+    assert graph._workspace_of({"commands": {"probe": ["--workspace", 7]}}) is None
+    assert graph._workspace_of({"commands": {"probe": ["--workspace", "7"]}}) == 7
 
 
 def test_the_earlier_budget_is_a_request_away(bench, plan):  # noqa: F811 - the fixtures
@@ -318,6 +386,12 @@ def test_the_clients_default_request_is_read_from_its_option_table(monkeypatch):
     moved = {**stated, "parameters": {"workspace_bytes": 4096}}
     assert conditions.left_to_base(known["workspace"], moved) is None
     assert conditions.left_to_base(known["workspace"], stated)
+    # nor through the cached option table it reads
+    with pytest.raises(TypeError):
+        conditions.bench_options()["workspace"]["written"] = "4096"
+    with pytest.raises(TypeError):
+        conditions.bench_options()["workspace"] = {"written": "4096", "type": "size_t"}
+    assert conditions.client_defaults() == VALUES
     with pytest.raises(AttributeError):
         conditions.NO_SUCH_NAME
     # the values follow the client: another product, a plain size, another alpha
@@ -329,6 +403,11 @@ def test_the_clients_default_request_is_read_from_its_option_table(monkeypatch):
     assert conditions.client_defaults() == {**VALUES, "workspace_bytes": 2048}
     _client(monkeypatch, ": 128 * 1024 * 1024)", ": 128*1024 *1024)")  # the same product
     assert conditions.client_defaults() == VALUES
+    # one literal is read as written, past the range of an int too
+    _client(monkeypatch, f"default_value({WORKSPACE})", "default_value(4294967296)")
+    assert conditions.client_defaults() == {**VALUES, "workspace_bytes": 1 << 32}
+    _client(monkeypatch, ": 128 * 1024 * 1024)", ": 2047 * 1024 * 1024)")  # inside an int
+    assert conditions.client_defaults() == {**VALUES, "workspace_bytes": 2047 << 20}
     for written, value in (("2.5", 2.5), ("2", 2), ("-1.0", -1), ("0.0", 0)):
         _client(monkeypatch, ALPHA, ALPHA.replace("1.0", written))
         assert conditions.client_defaults() == {**VALUES, "alpha": value}
@@ -352,6 +431,22 @@ def test_the_clients_default_request_is_read_from_its_option_table(monkeypatch):
         (f"default_value({WORKSPACE})", "default_value(-1)", "of --workspace changed"),
         (f"default_value({WORKSPACE})", "default_value(010)", "of --workspace changed"),
         (": 128 * 1024 * 1024)", ": 128 * 1024 /* MiB */ * 1024)", "of --workspace changed"),
+        # a product of int literals past the range of an int, a literal past any integer
+        # type, and an option of another type than the one read here
+        (": 128 * 1024 * 1024)", ": 2048 * 1024 * 1024)", "of --workspace changed"),
+        (": 128 * 1024 * 1024)", ": 1 * 4294967296)", "of --workspace changed"),
+        (f"default_value({WORKSPACE})", "default_value(9223372036854775808)", "of --workspace"),
+        (
+            "value<size_t>(&arg.user_allocated_workspace)",
+            "value<int>(&arg.user_allocated_workspace)",
+            "of --workspace changed",
+        ),
+        ("value<double>(&arg.alpha)", "value<float>(&arg.alpha)", "--alpha has no plain numeric"),
+        (
+            "(&arg.alpha)->default_value(1.0)",
+            f"(&arg.alpha)->default_value(1{'0' * 400}.0)",
+            "--alpha has",
+        ),
         ("(&arg.alpha)->default_value(1.0)", "(&arg.alpha)", "--alpha has no plain numeric"),
         ("(&arg.alpha)->default_value(1.0)", "(&arg.alpha)->default_value(one)", "--alpha has"),
         ("(&arg.alpha)->default_value(1.0)", "(&arg.alpha)->default_value(010)", "--alpha has"),
@@ -462,9 +557,12 @@ def test_the_design_guide_gives_the_values_of_the_default_document():
     assert f"{rule['target_ms']} ms" in rows["Timed iterations"]
     assert f"+ {rule['overhead_us']} µs" in rows["Timed iterations"]
     # the selection and the scalars are words of the shipped timing command
-    (selection,) = _spans(rows["Solution selection, scalars"])
-    assert f" {selection} " in command and " --alpha 1 --beta 0 " in command
-    assert rows["Solution selection, scalars"] == f"`{selection}`, alpha 1, beta 0"
+    words = command.split()
+    stated = {option: _value(words, option) for option in ("--algo_method", "--requested_solution")}
+    assert stated == {"--algo_method": "heuristic", "--requested_solution": "1"}
+    selection = " ".join(f"{option} {value}" for option, value in stated.items())
+    scalars = f"alpha {_value(words, '--alpha')}, beta {_value(words, '--beta')}"
+    assert rows["Solution selection, scalars"] == f"`{selection}`, {scalars}"
     count = settings["condition_sizes"]["value"]
     assert count == 1 and rows["Run-time conditions"].startswith("one fresh size each")
     assert rows["Aggregation"].startswith(settings["aggregation"]["value"])

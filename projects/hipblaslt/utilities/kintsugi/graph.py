@@ -607,12 +607,16 @@ def bench_arguments(problem_type, problem):
 
 
 def _workspace_of(record):
-    """The workspace the probe of a recorded measurement stated, or None."""
-    probe = (record.get("commands") or {}).get("probe") or []
-    try:
-        return int(probe[probe.index("--workspace") + 1])
-    except (ValueError, IndexError, TypeError):
+    """The workspace the probe of a recorded measurement stated: a size it states once, or
+    None for a record without a probe or with another one than a launch writes."""
+    commands = record.get("commands")
+    probe = commands.get("probe") if isinstance(commands, dict) else None
+    if not isinstance(probe, list) or probe.count("--workspace") != 1:
         return None
+    value = probe[probe.index("--workspace") + 1 :][:1]
+    if not value or not isinstance(value[0], str) or not value[0].isdecimal():
+        return None
+    return int(value[0])
 
 
 def _geometry(problem, config, problem_type, split, units):
@@ -1543,7 +1547,8 @@ class _Builder:
             ):
                 if value is not None and value != default:
                     self.measure_arguments += [option, f"{value:g}"]
-            # The workspace its launches stated, when they agree on one that is not the default.
+            # The workspace its launches stated, when it is one size and not the default. A
+            # record without a probe states none; launches of two sizes name no shared one.
             stated = {_workspace_of(record) for record in bench} - {None}
             default = methodology.default_parameter("workspace", "workspace_bytes")
             if len(stated) == 1 and stated != {default}:

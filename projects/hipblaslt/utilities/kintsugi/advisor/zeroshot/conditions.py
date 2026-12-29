@@ -47,6 +47,7 @@ import shlex
 import string
 from dataclasses import dataclass
 from pathlib import Path
+from types import MappingProxyType
 
 SCHEMA = "kintsugi.eval-conditions/2"
 PROJECT = Path(__file__).resolve().parents[4]  # the hipBLASLt project
@@ -211,6 +212,9 @@ MODEL_FIELDS = (
 # A default the client writes as a plain decimal number, which C++ and Python read alike: no
 # leading zero (octal in C++), suffix or exponent. An integer has no sign: a size.
 _INTEGER = r"(?:0|[1-9]\d*)"
+# What a C++ int and a C++ integer literal hold: a product of int literals is defined only
+# inside the first, and a plain literal is read as written only inside the second.
+INT_MAX, LITERAL_MAX = 2**31 - 1, 2**63 - 1
 ALPHA_DEFAULT = re.compile(rf"-?{_INTEGER}(?:\.\d+)?")
 # The default of --workspace as the client's option table writes it: a product of such
 # integers, alone or as what the option takes when the client's tuning mode is off. A timing
@@ -404,7 +408,8 @@ def bench_options():
     option group of the benchmark client. ``flag``: it takes no value. ``list``: it holds
     every value it is given. ``type``: the C++ type of its value, if it has one. ``short``:
     its one-letter spelling, if any. ``default``: its literal default, if any.
-    ``written``: its default as the source writes it, on one line, if it has one."""
+    ``written``: its default as the source writes it, on one line, if it has one. The table
+    and its rows are read-only."""
     text, code = _text("bench"), _code("bench")
     out = {}
     for group in re.finditer(r"\badd_options\(\)", code):
@@ -423,8 +428,8 @@ def bench_options():
             default, written = re.search(r"default_value\(", bare), None
             if default:
                 close = _closing(bare, default.end() - 1, "bench", "()")
+                default = _literal(entry[default.end() : close])
                 written = " ".join(entry[default.end() : close].split())
-                default = _literal(written)
             out[name.group(1)] = {
                 "line": _line(text, position),
                 # The client's parser sets a value<bool> without reading a word, and
@@ -439,7 +444,10 @@ def bench_options():
                 "help": "".join(re.findall(r'"((?:\\.|[^"\\])*)"', entry)[1:]),
             }
             position = end + 1
-    return _need(out, "options", "bench")
+    # Cached and shared: a caller cannot change what the next one reads.
+    return MappingProxyType(
+        {name: MappingProxyType(row) for name, row in _need(out, "options", "bench").items()}
+    )
 
 
 def _codes(option):
@@ -460,21 +468,28 @@ def client_defaults():
     The alpha is the default of ``--alpha`` and the workspace the default of ``--workspace``
     with the tuning mode off, both read from the client's option table. The padding is 0 by
     the layout the client raises a request to (``client_layout``): no option gives it.
-    CatalogError if the table writes one of the two defaults another way.
+    CatalogError if the table gives one of the two options another type, or writes its
+    default in a way whose C++ value is not plainly the number read here.
     """
     options = bench_options()
-    alpha = options.get("alpha", {}).get("written") or ""
-    if not ALPHA_DEFAULT.fullmatch(alpha):
+    alpha, workspace = options.get("alpha", {}), options.get("workspace", {})
+    written = alpha.get("written") or ""
+    plain = alpha.get("type") == "double" and ALPHA_DEFAULT.fullmatch(written)
+    if not plain or not math.isfinite(float(written)):
         raise CatalogError(f"{SOURCES['bench']}: --alpha has no plain numeric default")
-    size = WORKSPACE_DEFAULT.fullmatch(options.get("workspace", {}).get("written") or "")
-    if not size:
+    size = WORKSPACE_DEFAULT.fullmatch(workspace.get("written") or "")
+    factors = [int(factor) for factor in size[1].split("*")] if size else []
+    # One literal is read as written; a product is int arithmetic, defined inside INT_MAX.
+    limit = LITERAL_MAX if len(factors) == 1 else INT_MAX
+    held = factors and max(factors) <= limit and math.prod(factors) <= limit
+    if workspace.get("type") != "size_t" or not held:
         raise CatalogError(f"{SOURCES['bench']}: the default of --workspace changed")
     client_layout()  # CatalogError unless the client raises a request to the packed layout
-    value = float(alpha)
+    value = float(written)
     return {
         "padding": 0,
         "alpha": int(value) if value.is_integer() else value,
-        "workspace_bytes": math.prod(int(factor) for factor in size[1].split("*")),
+        "workspace_bytes": math.prod(factors),
     }
 
 
@@ -620,10 +635,10 @@ def _type_names():
     try:
         from tensilelite.Common.DataType import DataType
 
-        from ...launch import BENCH_TYPES
+        from ...launch import bench_types
     except Exception as error:  # noqa: BLE001 - no generator: the types are unknown
         raise CatalogError(f"the generator's data types: {error}") from None
-    return BENCH_TYPES, lambda code: DataType(code).toChar()
+    return bench_types(), lambda code: DataType(code).toChar()
 
 
 def library_activations(header):
