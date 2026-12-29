@@ -254,6 +254,23 @@ hand.
   process that started with whether its report is complete. An error or a cancelled job kills each
   probe process with everything it had started (its process group); the wait for a probe reports
   every 30 s, which is where a cancelled job stops.
+- **A prepared cache.** The cache directory holds the matrix, the form rows and, per type, the MX cases,
+  each under the key of the architecture, the toolchain, the generator, the Kintsugi sources, the scorer
+  module and its device profile: an entry of another key is a miss. The driver takes the directory as
+  `--coverage-cache DIR` (default `KINTSUGI_COVERAGE_CACHE`), and
+  `python3 -m kintsugi.advisor.zeroshot.driver --arch A --coverage-cache DIR --prepare [--workers N]`
+  fills it and builds nothing (`coverage.prepare`). It probes what the directory does not hold, under a
+  guard with the rules of a build's session, reads every entry back and exits 0 only if each is what was
+  probed, in the cache's own encoding, where a tuple is no list. An entry that is not is removed, and so
+  is every entry of a run in which the guard refused a read. With `--read-only-cache`
+  (`coverage.set_cache_dir(path, read_only=True)`) a build reads the entries and creates or replaces
+  nothing in the directory, not even the directory: what the cache does not hold it probes for itself and
+  does not keep, and the MX probe processes it starts are given no cache. So any number of builds, on any
+  hosts, can plan from one prepared cache, and each plans from the rows it would have probed: the job is
+  the same (`tests/test_prepared_cache.py`). The cache must lie apart from the job's parent directory.
+  What stands beside a job is an earlier job to the build's guard, so every read of it would be refused;
+  the driver refuses such a directory, when the command names it or reads it only, before it makes
+  anything. A build that gives none of these options uses the environment's cache as before.
 - A build probes the forms before it synthesizes any library, so a failure there leaves no library
   without a job record. Each type's forms still run in a process of their own, and one that dies is
   still isolated down to the form that killed it; that process is now a probe process like the
@@ -2423,7 +2440,7 @@ is checked by the driver or the server, and a failed precondition refuses the ne
 
 | Step | Where it lives now | Notes |
 |---|---|---|
-| Type enumeration, all served types | **Code** (`coverage.matrix`, `build_all(types=None)`) | The MCP passes `types=None` for an unrestricted all-types request and explicit labels for a subset; the agent cannot pass a type list. The matrix can be cached on disk (`--coverage-cache`), keyed by arch, toolchain, generator, sources and scorer; a cached matrix is used only if its digest matches and it holds every label and layout of the table with well-formed verdicts |
+| Type enumeration, all served types | **Code** (`coverage.matrix`, `build_all(types=None)`) | The MCP passes `types=None` for an unrestricted all-types request and explicit labels for a subset; the agent cannot pass a type list. The matrix can be cached on disk (`--coverage-cache`), keyed by arch, toolchain, generator, sources and scorer; a cached matrix is used only if its digest matches and it holds every label and layout of the table with well-formed verdicts. The driver's `--prepare` fills the cache with the matrix, the forms and the MX cases and checks that each reads back as probed; `--read-only-cache` reads it and never writes it (§3.1) |
 | Request constraints | **MCP** (`_zero_shot_plan` in parse and build) | Structured or prose. A field must select a supported build or prompt a question. The MCP records the constraints in `effective_request` and `scope` (§8.2). Parse and build return the same `effective_request` and no pool/80 %/600 s defaults; the build seals it in the frozen job record |
 | Scorer check | **MCP** (`capabilities.modes.library.zero_shot_native`, per arch) | Every arch Origami names without `arch`, each with its own reason when it has no profile; `runtime_profile` is `reported` for device properties, `nominal` for a nominal record, else `unknown`. A build refuses an arch whose probe fails |
 | Refusal of logic-tree tools | **MCP** (`_refuse_library_free`) | `find_logic`, `rank_kernels`, `optimize_gemm` |
@@ -3086,8 +3103,8 @@ synchronously, which takes minutes on gfx1201.
 **Code:**
 
 - `advisor/zeroshot/`:
-  - `coverage.py`: `candidates`, `preflight`, `probe`, `_same_kernel`, `variants`, `matrix`, `load_job`,
-    `artifact_problem`, `report`, `main`;
+  - `coverage.py`: `candidates`, `preflight`, `probe`, `_same_kernel`, `variants`, `matrix`, `prepare`,
+    `load_job`, `artifact_problem`, `report`, `main`;
   - `axes.py`: `AXES`, `classification`, `domain`, `requests`, `serves`, `api_mac`, `api_storage`,
     `forms`, `conversions`, `split`, `fields`, `state`, `header_problem`, `admits`, `epilogue`,
     `classes`, `register_owner`; `coverage.py` also has `form_selection`, `plan_forms`, `buildable`,
@@ -3130,8 +3147,8 @@ synchronously, which takes minutes on gfx1201.
   `ThreadTile` must be a multiple of its `VectorWidth`).
 - Tests: `tests/test_zeroshot.py`, `tests/test_coverage.py`, `tests/test_always_on.py`,
   `tests/test_mechanized.py`, `tests/test_trace_audit.py`, `tests/test_certificate_stats.py`,
-  `tests/test_coverage_cache.py`, `tests/test_zero_shot_request.py`, `tests/test_zero_shot_cli.py`
-  and, for these documents, `tests/test_zero_shot_docs.py`.
+  `tests/test_coverage_cache.py`, `tests/test_prepared_cache.py`, `tests/test_zero_shot_request.py`,
+  `tests/test_zero_shot_cli.py` and, for these documents, `tests/test_zero_shot_docs.py`.
 
 [h-2.1]: KINTSUGI_ZERO_SHOT_HISTORY.md#21-runs
 [h-2.2]: KINTSUGI_ZERO_SHOT_HISTORY.md#22-independent-review-findings-run-67-and-resolutions
