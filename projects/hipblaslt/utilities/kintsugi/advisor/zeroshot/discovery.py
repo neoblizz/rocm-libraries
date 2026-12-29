@@ -106,14 +106,18 @@ def stated(workers):
         _STATED.workers = before
 
 
+def named(workers):
+    """``workers``, or for None the count ``stated`` around the call, if any."""
+    return getattr(_STATED, "workers", None) if workers is None else workers
+
+
 @contextlib.contextmanager
 def held(workers):
     """The worker count of one enumeration: ``workers`` itself or, if it is callable, what the
     context manager it returns yields. A budget passes its slot claim this way, so that CPU
     slots are held only while probes run: a memoized or cached result takes none. None is the
     count ``stated`` around the call, if any."""
-    if workers is None:
-        workers = getattr(_STATED, "workers", None)
+    workers = named(workers)
     if callable(workers):
         with workers() as count:
             yield count
@@ -235,12 +239,16 @@ class Probes:
         self.guard = guard.active()
         rules = (self.guard.denied, self.guard.allowed) if self.guard is not None else None
         self.journals = tempfile.mkdtemp(prefix="kintsugi-probes-")
-        self.pool = ProcessPoolExecutor(
-            max_workers=max(1, int(workers)),
-            mp_context=multiprocessing.get_context("spawn"),
-            initializer=_start,
-            initargs=(rules, self.journals, setup, tuple(args)),
-        )
+        try:
+            self.pool = ProcessPoolExecutor(
+                max_workers=max(1, int(workers)),
+                mp_context=multiprocessing.get_context("spawn"),
+                initializer=_start,
+                initargs=(rules, self.journals, setup, tuple(args)),
+            )
+        except BaseException:
+            shutil.rmtree(self.journals, ignore_errors=True)
+            raise
         self.unread = set()  # futures whose audit is not counted yet
         self.counted = {}  # pid -> refusals of the process counted from its results
 

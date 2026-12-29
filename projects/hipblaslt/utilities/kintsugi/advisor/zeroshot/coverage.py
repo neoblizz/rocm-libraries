@@ -574,13 +574,22 @@ _RANK = {"error": 0, "inconclusive": 1, "gap": 2, "served": 3, "excluded": 4}
 
 
 def _row(label, verdicts):
-    """A label's row: its NN details, per-layout verdicts and the most severe status."""
+    """A label's row: the details of one layout, per-layout verdicts and the most severe status.
+
+    The details say how the type is served (``origami_scoreable``, ``seeding``): those of the
+    first served layout Origami scores, so that the row holds a matrix instruction whenever a
+    served layout uses one, else of the first served layout, else NN's. NN is the first layout:
+    a row keeps NN's unless NN is not served, or takes MAC kernels where another layout,
+    probed on its own, takes a matrix instruction."""
     nn = verdicts["NN"]
+    served = [v for v in verdicts.values() if v["served"]]
+    scored = [v for v in served if v.get("origami_scoreable")]
+    details = (scored or served or [nn])[0]
     statuses = {v["status"] for v in verdicts.values()}
     status = min(statuses, key=_RANK.get)
     first = next((v for v in verdicts.values() if v["status"] == status), nn)
     return dict(
-        nn,
+        details,
         layout=None,
         status=status,
         served=any(v["served"] for v in verdicts.values()),
@@ -1353,13 +1362,12 @@ def matrix(arch, progress=None, workers=None):
 
 def mx_matrix(arch, progress=None, workers=None):
     """The MX cases of ``arch`` with their staged verdicts (``mx.matrix``), probed once, also
-    for callers that ask at the same time. ``workers``: as for ``matrix``, held unless the
-    cases are memoized; with none given and none stated, ``mx.matrix`` chooses."""
+    for callers that ask at the same time. ``workers``: as for ``matrix``, claimed only if
+    cases have to be probed; with none given and none stated, ``mx.matrix`` chooses."""
     from . import discovery
 
     def compute():
-        with discovery.held(workers) as count:
-            return mx_module().matrix(arch, progress=progress, workers=count)
+        return mx_module().matrix(arch, progress=progress, workers=discovery.named(workers))
 
     return discovery.once("MX case", _MX, arch, compute, progress, CoverageError)
 

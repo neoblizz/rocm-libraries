@@ -226,6 +226,12 @@ hand.
 - A layout-independent exclusion is copied to every layout.
 - For a type served in NN, each other layout re-derives and assembles NN's kind of kernel
   (`_same_kernel`). It falls back to a full probe only if that fails.
+- A type's row carries the details of **one layout** (`origami_scoreable`, `seeding`): those of the first
+  served layout Origami scores, else of the first served layout, else NN's (NN is the first layout), so
+  the form probes of every layout start from a matrix instruction whenever a served layout uses one; the
+  expanded grid search of a form still takes that one instruction, whatever the other layouts use. The
+  request preview lists a type as `origami_unscoreable` when any served layout of it is not
+  Origami-scoreable.
 - A full `Synthesis` per layout pushed gfx1201 past 20 minutes. The matrix now takes about 8 min of CPU on
   gfx1201 and about 2.5 min on gfx942. It is kept per process, and on disk with `--coverage-cache`.
 - Callers that ask for the same architecture at the same time share one enumeration (`discovery.once`):
@@ -735,24 +741,30 @@ then runs `processKernelSource` with `KernelWriterAssembly` for each kernel, in 
 - `printExit` (`SystemExit`) inside codegen is caught: it once killed an fp64 worker with exit 255.
 
 **Helper processes.** A library's worker can run helper processes (`helpers.HelperPool`) that derive
-candidates and score beside it. `build_all(helpers=N)` and the driver's `--helpers N` give each library
-exactly N: it runs on N + 1 processes and holds as many slots of the CPU budget from its start, and a
-count the budget can never grant is refused before anything is written. `build_all`'s default, 0, does
-everything in the library's process. The driver CLI and the MCP build default to `helpers="spare"`
-(`--helpers spare`), which lends instead:
+candidates and score beside it. `build_all`'s default, 0, does everything in the library's process. The
+driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
 
-- A library starts on one slot with a pool that has no helper. Once the whole batch is submitted, the
-  budget lends the running libraries the slots that no library waits for, the one that holds the fewest
-  first, eleven each at most (`driver.SPARE_MOST`: twelve processes share a generation's 48 candidates
-  four each, and its scoring in four blocks each). Queued work always comes first.
+- A library starts on one slot of the CPU budget with a pool that has no helper. Once the whole batch
+  is submitted, the budget lends the running libraries the slots that no library waits for, the one
+  that holds the fewest first, eleven each at most (`driver.SPARE_MOST`: twelve processes share a
+  generation's 48 candidates four each, and its scoring in four blocks each). Queued work always comes
+  first, so a build never runs more processes than it holds slots.
 - The worker reads what it is lent from an integer it shares with the budget (`budget.lent`). The pool
   grows to it before a derivation batch is shared and before a scoring request is cut into blocks
   (`HelperPool.grow`), and a helper that starts late is given the latest installation of each function.
-  It never shrinks: a lent slot comes back when its library ends, with the library's own, after its
-  worker process has exited. A request that arrives while slots are lent therefore waits for a library
-  to end.
+  It never shrinks: a lent slot comes back when its library ends, with the library's own, once its
+  worker process has exited and nothing is left of what it started. A request that arrives while slots
+  are lent therefore waits for a library to end.
 - A library that was lent no helper has the record and the audit of a library without helpers; one that
-  was lists the helpers that started. A helper that cannot start fails its library.
+  was lists the helpers it set out to start. A helper that cannot start fails its library, and its audit
+  says that one is missing.
+- `build_all(helpers=N)` and the driver's `--helpers N` give each library exactly N instead, from its
+  start. The library asks for N + 1 slots and holds them as far as the budget has them: a count the
+  budget cannot hold still starts, and such a library runs alone, on more processes than slots.
+- A library's record does not say which process computed what. When a helper reports that a candidate
+  or a block raised, the library's process computes it itself and fails with its own error, the one a
+  library without helpers has; only a failure the helper alone has (it died, it could not be set up)
+  names the helper.
 
 - The pool starts once per library, when the epilogue probe and `choose_mode` have settled its oracle
   (`Oracle.use_helpers`). Those probes and always-on attachment (§6.1) use oracles of their own and stay
@@ -796,9 +808,11 @@ everything in the library's process. The driver CLI and the MCP build default to
 - `attest` binds helpers to the external trace: each one a published library's record lists must be
   created by that library's worker, be seen writing its audit and exit within the trace.
 - Cancellation: `build_all(cancelled=...)` reads the caller's flag twice a second (the MCP passes its
-  job's). Once it is set, a library not yet started is skipped, a running one stops at its next progress
-  message or derivation batch, stops its helpers and waits for them, and `build_all` raises. A worker
-  closes its pool however it ends, and a helper whose library process disappears exits by itself.
+  job's). Once it is set, a build that waits for a slot to probe on stops waiting, a library not yet
+  started is skipped, a running one stops at its next progress message or derivation batch, stops its
+  helpers and waits for them, and `build_all` raises. A worker closes its pool however it ends. The
+  helpers of a worker that died are killed with its process group before the library's slots are free;
+  elsewhere a helper whose owner disappears exits by itself.
 
 **Why codegen is in the oracle.** Run 2 libraries passed `_build_and_validate_solution` but failed the
 device build. The causes were VGPRs over 256, bias in a compute type the writer lacks, and MAC
@@ -1901,17 +1915,22 @@ as much as round 0.
 Each one imports fresh, installs its own guard and exits when its library is done, so live workers never
 outnumber the slots and a worker that dies fails its own library only. A slot is one live process of
 any kind: a library's worker, a helper it runs (a helper of an exact count, or one on a lent slot) or a
-discovery probe (§3.1).
+discovery probe (§3.1). A worker leads a process group of its own; when it has exited, whatever is left
+in the group (the helpers and tools of a worker that died) is killed and waited for before its slots
+are free. A library's slots are free before its outcome is handed to the build.
 
 - **Budget.** The CPUs the process may use (affinity mask, cgroup quota), capped by the Slurm allocation
   of its task (`SLURM_CPUS_PER_TASK`, else `SLURM_CPUS_ON_NODE`), by the operator (`--cpu-budget` on the
   server, `--workers` on the driver CLI, `KINTSUGI_CPU_BUDGET`) and by memory at 512 MB per worker
-  (`KINTSUGI_WORKER_MEMORY_MB`; a library's process peaked at 318 to 390 MB in single-library builds).
+  (`KINTSUGI_WORKER_MEMORY_MB`; a library's process peaked at 318 to 390 MB in single-library builds
+  and at up to 690 MB for a matrix-instruction library in a full build, so set the variable to 768 on an
+  allocation with little memory per CPU).
   Memory is the smallest of the machine's, the cgroup's limit (a container, a Slurm step) and Slurm's
   `SLURM_MEM_PER_NODE` / `SLURM_MEM_PER_CPU`. The parent keeps 8 descriptors open per live worker, so
   the open-file limit caps the budget too (112 workers at `ulimit -n 1024`); the server and the driver
   CLI therefore raise their soft limit at start to what a worker on every CPU needs, the hard limit at
-  most. `--workers` and `workers` cap the slots a build holds, helpers included.
+  most. `--workers` and `workers` cap the slots a build holds, for its probes, its libraries and their
+  helpers; 0 is no cap.
 - **Order.** Libraries start longest first as slots come free: matrix-instruction libraries before the
   others (recorded medians: 937 s against 468 s per library), each group in planned order. The job lists
   them in planned order. Builds running at once in one server share the slots: a free slot goes to the
@@ -1924,8 +1943,11 @@ discovery probe (§3.1).
 - **Build checks.** `logic_check` starts a thread per supported ISA (24), so the checks take turns: one at
   a time per 24 CPUs of the budget. A check waits for its turn as long as it takes and none is skipped;
   the slot of a worker that died is free at once (a byte-range lock the kernel releases).
-- **Record.** The job holds `workers` and `cpu_budget` (the slots, each cap and which one bound). Neither
-  changes a library: the same request gives the same records for any number of slots.
+- **Record.** The job holds `workers` and `cpu_budget` (the slots, each cap and which one bound).
+  `workers` is the libraries that run at once when each holds one slot; with an exact helper count
+  fewer do (four libraries on four slots with one helper each run two at a time), which the build's
+  first progress line says beside its slots. Neither changes a library: the same request gives the same
+  records for any number of slots.
 
 The runs in the table below used the earlier rule, `min(tasks, cpu_count // 3)`: 8 workers on the build
 workstation.

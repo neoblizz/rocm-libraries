@@ -268,7 +268,7 @@ def test_the_libraries_of_a_host_that_dies_are_built_by_another(
 
     def kill():
         cases.until(lambda: len(cases.claims(job, doomed.pid)) == 2, "the host to take two")
-        os.killpg(doomed.pid, signal.SIGKILL)
+        cases.stop(doomed)  # with its libraries
 
     join = _meanwhile(kill)
     result = cases.build(job, lease_s=6.0)
@@ -1058,7 +1058,8 @@ def test_a_host_too_small_for_the_helpers_of_the_plan_refuses(tmp_path, monkeypa
     small = hosts(job, cpus=2)
     result = cases.build(job, workers=None, helpers=3)  # four slots a library
     assert small.wait(timeout=120) == 3
-    assert "need 4 slots, and the budget grants 2" in (tmp_path / "host-0.log").read_text()
+    said = (tmp_path / "host-0.log").read_text()
+    assert "this host has 2 CPU slots: a library of the plan needs 4" in said
     assert result["verdict"]["status"] == "complete"
     assert [host["local"] for host in result["shards"]["hosts"]] == [True]
 

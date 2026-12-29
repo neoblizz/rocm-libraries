@@ -275,10 +275,26 @@ def coordinate(job, lease_s, steer=None, log=None):
     return _process(command, _environment(2, steer), log)
 
 
+def _session(leader):
+    """The processes of the session ``leader`` leads (it was started with a session of its
+    own): itself, its libraries, their helpers and tools, whatever group each is in."""
+    found = []
+    for entry in Path("/proc").iterdir():
+        if entry.name.isdigit():
+            with contextlib.suppress(OSError, ValueError, IndexError):
+                # "pid (comm) state ppid pgrp session ...": comm may hold spaces.
+                fields = (entry / "stat").read_text().rsplit(")", 1)[1].split()
+                if int(fields[3]) == leader:
+                    found.append(int(entry.name))
+    return found
+
+
 def stop(process):
-    """End a process started here with everything it started: its whole process group."""
-    with contextlib.suppress(ProcessLookupError, PermissionError):
-        os.killpg(process.pid, signal.SIGKILL)
+    """End a process started here with everything it started: its whole session (a library's
+    worker leads a process group of its own)."""
+    for pid in {process.pid, *_session(process.pid)}:
+        with contextlib.suppress(ProcessLookupError, PermissionError):
+            os.kill(pid, signal.SIGKILL)
     process.wait(timeout=60)
 
 

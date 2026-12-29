@@ -510,12 +510,14 @@ class Host:
         if misplaced:
             return misplaced
         self._plan = plan
-        try:
-            self._capacity()
-        except ValueError as error:  # an exact helper count this host's budget cannot hold
-            return str(error)
         if self.local:
             return None
+        slots, each = self._slots()
+        if each > slots:  # an exact helper count: a library would run more processes
+            return (
+                f"this host has {slots} CPU slots: a library of the plan needs {each}, its "
+                f"own process and {each - 1} helpers"
+            )
         differs = differences(
             manifest(plan["arch"]), plan.get("manifest") or {}, bool(plan.get("mixed_cpus"))
         )
@@ -602,13 +604,19 @@ class Host:
         _names(self.files.root, self.token)
         return self.files.closed.exists()
 
-    def _capacity(self):
-        """Libraries this host starts at once: each on the slots ``driver.helper_slots``
-        gives it (its own, and those of an exact helper count)."""
+    def _slots(self):
+        """``(slots, each)``: the CPU slots this host works on, and those a library of the
+        plan asks for (``driver.helper_slots``: its own, and one for each of an exact helper
+        count)."""
         from . import driver
 
-        each = driver.helper_slots(self._plan.get("helpers") or 0, self.budget, self.limit)
-        return max(1, self.budget.workers(1 << 30, self.limit) // each)
+        slots = min(self.limit or self.budget.cpus, self.budget.cpus)
+        return slots, driver.helper_slots(self._plan.get("helpers") or 0)
+
+    def _capacity(self):
+        """Libraries this host starts at once."""
+        slots, each = self._slots()
+        return max(1, slots // min(each, slots))
 
     def _pool(self):
         """Claim and run libraries in one pool until the job closes or they must stop."""
@@ -1867,6 +1875,7 @@ def _work(args):
     from . import driver
 
     budget_module.limit_threads()  # this process and every library it starts
+    budget_module.raise_file_limit()  # before the budget is detected
     host = Host(
         args.job,
         budget_module.Budget(args.cpus),

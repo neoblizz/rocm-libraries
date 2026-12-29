@@ -40,6 +40,9 @@ KEYS = {name: {"key": [name.split("-")[0].upper()] * 4} for name in NAMES + FAIL
 # every other layout, where ``same_kernel`` would hand out NN's verdict.
 NARROW = "narrow"
 KEYS[NARROW] = {"key": [next(iter(coverage.FAMILY_CAPS))] * 2 + ["NARROW"] * 2}
+# For a test's own candidate table: a gap in NN, served in every other layout.
+LATE = "late"
+KEYS[LATE] = {"key": ["LATE"] * 4}
 LABELS = {name: KEYS[name] for name in NAMES}
 LAYOUTS = ("NN", "NT", "TN", "TT")
 NN_SECONDS = {"slow-served": 0.6, "served": 0.2, "mixed": 0.1}
@@ -132,6 +135,9 @@ def _verdict(arch, label, layout):
     scorer = coverage._SCORER.get(arch) or {"available": True}
     if kind == "gap" or not scorer["available"]:
         return out("gap", f"legal on {arch}, unscored: {scorer.get('detail')}")
+    if kind == LATE and layout == "NN":  # the gap names the instruction that did not assemble
+        seeding = {"mode": "mi", "matrix_instruction": [32, 32, 4, 1]}
+        return out("gap", f"legal on {arch}, not synthesized in NN", seeding=seeding)
     return out(
         "served" if layout == "NN" or kind not in ("mixed", NARROW) else "gap",
         "" if layout == "NN" else f"probed in {layout}",
