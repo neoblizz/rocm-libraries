@@ -34,6 +34,11 @@ from . import stages as stages_module
 # 2: problem-type labels, a recorded scope and out_dir; 3: verdict
 SCHEMA = "kintsugi.zero-shot-job/3"
 VERDICT_STATES = {"complete": "succeeded", "incomplete": "incomplete", "failed": "failed"}
+# The floor failure of a record whose floor does not say which problem type it was asked of.
+UNASKED_FLOOR = (
+    "size domain: the floor does not record the problem type it was asked of "
+    "(evidence.asked_type): what it leaves out is not verified for the published type"
+)
 SEARCH_OPTIONS = ("seed", "generations", "offspring")
 
 
@@ -245,6 +250,12 @@ def _summary(record):
     for breach in certificate.get("floor_breaches") or []:
         if f"size domain: {breach}" not in floor_failures:
             floor_failures.append(f"size domain: {breach}")
+    # A floor is held to the problem type the library is published with by the type it was
+    # asked of. One that does not record that type cannot be: whatever its certificate
+    # says, it is no verified floor, and the certificate does not pass here.
+    unasked = bool(floor) and not (floor.get("evidence") or {}).get("asked_type")
+    if unasked:
+        floor_failures.append(UNASKED_FLOOR)
     return {
         "type": record.get("type"),
         "layout": record.get("layout"),
@@ -261,7 +272,7 @@ def _summary(record):
         "origami_scoreable": (
             (record.get("seeding") or {}).get("mode") == "mi" if record.get("seeding") else None
         ),
-        "certificate_passes": certificate.get("passes"),
+        "certificate_passes": False if unasked else certificate.get("passes"),
         "heldout_worst_regret": certificate.get("heldout_worst"),
         "heldout_p95_regret": certificate.get("heldout_p95"),
         "adversarial_worst_regret": certificate.get("adversarial_worst"),

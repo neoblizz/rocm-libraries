@@ -26,6 +26,8 @@ F8 = _types("F8", "F8")
 TALL, WIDE = {"MacroTile0": 16, "MacroTile1": 32}, {"MacroTile0": 32, "MacroTile1": 16}
 CHALLENGE_CAPS = {"max_mnk": 1 << 40, "max_elements": 1 << 30}
 BOTH = {A: 2, B: 2}  # the least reads of both operands raised
+# The resolved problem type a floor was asked of: a floor a certificate can hold says it.
+ASKED = {"TransposeA": False, "TransposeB": True, "UseBias": 1}
 # name: (the floor, the storage types if not the fixture's, the operand budget, the caps)
 CASES = {
     "reads, 32 KiB": (lambda: _floor(), None, 32 << 10, {}),
@@ -277,7 +279,7 @@ def _disclosed(directory, failed):
     without; ``failed``: the reasons of NT's certificate."""
     half = models.Types("H", "H", "H", "S")
     plain = shapes.domain("test", half, profile=fakes.DEVICE)
-    floored = shapes.floored(plain, _floor(types=half))
+    floored = shapes.floored(plain, _floor(types=half, asked_type=dict(ASKED)))
     certificates = {
         "NN": {"passes": True, "reasons": [], "floor_breaches": [], "domain": plain},
         "NT": {"passes": not failed, "reasons": failed, "floor_breaches": [], "domain": floored},
@@ -543,7 +545,8 @@ def _challenged(directory, monkeypatch, **failed):
     """The challenge manifest of a frozen fixture job whose TN and TT libraries have a floor
     (N of 2 or more); ``failed``: the reasons of a layout's certificate."""
     half = models.Types("H", "H", "H", "S")
-    floored = shapes.domain("gfx1201", half, profile=fakes.DEVICE, floor=_floor(types=half))
+    found = _floor(types=half, asked_type=dict(ASKED))
+    floored = shapes.domain("gfx1201", half, profile=fakes.DEVICE, floor=found)
     overrides = {}
     for layout in ("TN", "TT"):
         record = fakes.shape_record("gfx1201")

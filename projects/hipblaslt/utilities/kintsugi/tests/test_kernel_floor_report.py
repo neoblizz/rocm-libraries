@@ -9,7 +9,7 @@ library's row then says why, and the gate lists what the floor left out apart, a
 import json
 
 import pytest
-from kintsugi.advisor.zeroshot import coverage, driver, shapes, synth
+from kintsugi.advisor.zeroshot import challenge, coverage, driver, evaluation, shapes, synth
 
 from .advisor_cases import needs_generator
 from .test_certificate_stats import _synthesize
@@ -17,6 +17,9 @@ from .test_coverage import row, write_logic
 from .test_kernel_floor import _domain, _floor
 
 ARCH, LABEL = "gfxX", "f16->f16/f32"
+# The resolved problem type a floor was asked of, as its evidence records it: a verified
+# floor says it, whatever it is.
+ASKED = {"TransposeA": False, "TransposeB": True, "UseBias": 1}
 # What a floor leaves out, as its domain records it: entries the report passes on unread.
 LEFT_OUT = [
     {"sizes": "N < 2", "rule": "LeadingFree1SizesGreaterOrEqual 2", "why": "the generator's words"},
@@ -46,6 +49,11 @@ def _failures(breaches=(), drift=None):
     return [f"size domain: {why}" for why in (drift, *breaches) if why]
 
 
+def _recorded_floor(left_out):
+    """A floor as far as a job reads one: what it leaves out, and the type it was asked of."""
+    return {"no_kernel": left_out, "evidence": {"asked_type": dict(ASKED)}}
+
+
 def _record(layout, breaches=(), drift=None, left_out=LEFT_OUT, **fields):
     """The record of an accepted library as far as a job reads its floor: the certificate
     with what the domain's floor leaves out (None: a domain without a floor) and what the
@@ -55,7 +63,7 @@ def _record(layout, breaches=(), drift=None, left_out=LEFT_OUT, **fields):
         "passes": not failures,
         "reasons": failures,
         "floor_breaches": list(breaches),
-        "domain": {} if left_out is None else {shapes.FLOOR: {"no_kernel": left_out}},
+        "domain": {} if left_out is None else {shapes.FLOOR: _recorded_floor(left_out)},
     }
     return dict(type=LABEL, layout=layout, outcome="accepted", certificate=certificate, **fields)
 
@@ -153,7 +161,7 @@ def test_a_library_published_as_another_type_names_the_sizes_in_that_types_words
 def test_the_job_names_the_sizes_without_a_kernel():
     """Over a domain as ``shapes.domain`` records a floor (the fixture of the floor's own
     tests): the row's list is the floor's, and a job lists it per accepted library."""
-    found = _floor()
+    found = _floor(asked_type=dict(ASKED))
     label = "f8xfp4->f32/f32"
     certificate = {"passes": True, "domain": _domain(found)}
     record = {"type": label, "layout": "NT", "outcome": "accepted", "certificate": certificate}
@@ -306,3 +314,60 @@ def test_a_synthesis_fails_its_certificate_on_a_floor_that_does_not_hold(
     assert ("floor_failures" in summary) == bool(failures)
     unpassed = f"certificate {record['type']} {record['layout']}: not passed"
     assert (unpassed in driver.verdict({"libraries": [summary]})["reasons"]) == bool(failures)
+
+
+# --- a floor that does not say which type it was asked of -------------------------------------
+
+
+def test_a_floor_without_its_asked_type_is_no_verified_floor(monkeypatch, tmp_path):
+    """The complete record of a synthesis that passed, with the floor of a record written
+    before a floor said which problem type it was asked of: its certificate passes, lists
+    no breach and names no published type. Nothing holds that floor to the type the library
+    is published with, so the job reads it as failed, everywhere it reads a floor."""
+    record, _ = _synthesize(monkeypatch, tmp_path, final_regret=0.0)
+    found = _floor(asked_of="Cijk_Bias", asked_type=dict(ASKED))
+    domain = _domain(found)
+    record["certificate"]["domain"] = domain
+    record["sizes"].update(domain)
+    pair = (record["type"], record["layout"])
+    listed = {"type": pair[0], "layout": pair[1], "sizes": found["no_kernel"]}
+    unpassed = f"certificate {pair[0]} {pair[1]}: not passed"
+    directory = tmp_path / driver.slug(pair[0])
+    directory.mkdir(exist_ok=True)
+
+    def read():
+        """What the job, the challenge and the evaluation make of the record as it is."""
+        (directory / f"record_{pair[1]}.json").write_text(json.dumps(record, default=str))
+        summary = driver._summary(record)
+        return summary, evaluation._domains(tmp_path, [pair]).failed
+
+    # Asked of a stated type: a floor that holds, as the certificate says.
+    held, failed = read()
+    assert held["certificate_passes"] is True and "floor_failures" not in held
+    assert coverage.no_kernel([held]) == [listed] and not failed
+    assert coverage.no_kernel([held], verified=False) == []
+    assert challenge.floor_failures(record) == []
+    assert unpassed not in driver.verdict({"libraries": [held]})["reasons"]
+    # The same record without the type, or with an empty one.
+    certificate = record["certificate"]
+    for legacy in (None, {}):
+        evidence = domain[shapes.FLOOR]["evidence"]
+        evidence.pop("asked_type")
+        if legacy is not None:
+            evidence["asked_type"] = legacy
+        assert evidence["asked_of"] == "Cijk_Bias"
+        assert certificate["passes"] is True and certificate["reasons"] == []
+        assert certificate["floor_breaches"] == [] and not certificate.get("floor_published")
+        summary, failed = read()
+        reasons = [driver.UNASKED_FLOOR]
+        assert summary == dict(held, certificate_passes=False, floor_failures=reasons)
+        assert summary["no_kernel"] == found["no_kernel"]
+        assert coverage.no_kernel([summary]) == []
+        assert coverage.no_kernel([summary], verified=False) == [dict(listed, reasons=reasons)]
+        assert unpassed in driver.verdict({"libraries": [summary]})["reasons"]
+        assert challenge.floor_failures(record) == reasons and failed == {pair: reasons}
+        evidence["asked_type"] = dict(ASKED)
+    assert driver.UNASKED_FLOOR.startswith("size domain: ")
+    # A library without a floor has none to ask of anything.
+    record["certificate"]["domain"] = _domain()
+    assert "floor_failures" not in driver._summary(record)
