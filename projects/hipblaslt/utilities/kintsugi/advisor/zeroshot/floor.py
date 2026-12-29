@@ -21,15 +21,17 @@ E1. Every exclusion rests on requests made of the generator. Each answer is kept
 E2. The requests, all of the oracle of the problem type the library is published with:
     (a) seeds: every seed the search starts from, as the search asks it
         (``Synthesis.requests``); a narrow-read seed also with every pair of reads a kernel
-        of its family was derived with that is narrower, in an operand, than the family's
-        kernels read unasked, and with the family's least reads;
+        of its family was derived with, and with the family's least read of each operand
+        whose read bounds a size, the other operand at the seed's own width;
     (b) reads, of each operand, family by family: every registry width below the least the
         family derives, alone and, where no kernel derives it alone, beside every registry
         width of the other operand; on every kernel the family was tried on that derives,
-        on its reference, on its smallest tile kernels and, for an operand whose read bounds
-        a size, on every kernel the family's narrow-read seeds are placed on;
-    (c) tiles, family by family, on its reference as the generator reads it by default:
-        every pair of tile and group products from 1 x 1 up to the reference's (at least
+        on its reference, on its smallest tile kernels (the first kernel derived of each of
+        its smallest tile pairs, with the reads it derived with) and, for an operand whose
+        read bounds a size, on every kernel the family's narrow-read seeds are placed on;
+    (c) tiles, family by family, on its reference as the generator reads it by default (a
+        vector genome names its reads: its reference is asked with its own): every pair of
+        tile and group products from 1 x 1 up to the reference's (at least
         ``TILE_SIDE`` a side) that is not above a pair already derived, in every
         factorization the gene space admits; at the reference's depth and twice it, then,
         while none derives, at every depth of the seed lattice (``genes.SEED_OCTAVES``) and
@@ -38,18 +40,22 @@ E2. The requests, all of the oracle of the problem type the library is published
         and both together;
     (d) depth, family by family: the powers of two below the least it derives, on the seed
         lattice of tiles (with the smallest groups the gene space admits and the
-        reference's, at the prefetch of the seeds and at the reference's), until one
-        derives; then every registry depth below the least, on the smallest tile kernels,
-        the reference and the lattice kernel found, and on the first of them with the reads
-        of (c), until one derives;
+        reference's, at every prefetch the seeds carry and at the reference's), until one
+        derives; then every registry depth below the least, on the smallest tile kernels as
+        they derived, the reference and the lattice kernel found, and on the first of them
+        with the reads of (c), until one derives;
     (e) buffers: ``BufferLoad`` and ``BufferStore`` off beside every value of what the
         generator ties to them (``LOAD_PREFETCH``, ``STORE_SPLITS``, a persistent kernel),
         on the kernels of (b) but the seeds': six requests a kernel, all of them made;
     (f) families: every instruction shape of the generator's tables for the types, ranked by
         the search or not, on its probe kernel, the one an MX plan assembled and the others
-        the coverage probe tries (``Synthesis.floor_families``). A shape is no family only
+        the coverage probe tries (``Synthesis.floor_families``). The assembler is asked of
+        those that derive, in that order, until it takes one. A shape is no family only
         when the first refusal is the tables' or, by the assembler, of the instruction
         itself, or when none of its kernels derives and assembles.
+    A request is the genome's parameters after the library's pins, with what the request
+    names set last: a read, or a buffer off and what the generator ties to it. A kernel
+    derived so may not carry a pin; it counts all the same, which can only lower the floor.
     (a) to (e) ask by what was derived so far. They are run again until a round makes no
     request that was not made before, so each list above is whole for the kernels the floor
     is built from. Should that take more than ``ROUNDS`` rounds, nothing is claimed of
@@ -57,17 +63,21 @@ E2. The requests, all of the oracle of the problem type the library is published
 E3. An enumeration that runs out of its request budget claims nothing of its field (a 1 x 1
     tile, a read of one element), and a floor asked before the seeds are known claims
     nothing of reads, tiles and depth.
-E4. One collection. The kernels these requests derive count with every kernel the oracle had
-    derived before, for whoever asked (the mode probes and the gene-space probes of the
-    search). Nothing of the floor is decided while requests are still made: the floor
-    kernels are built once, from all of them, after the last one, and no floor is returned
-    that is above one of them. The certificate holds every kernel the search's oracle
-    derives afterwards, scored or not, and every kernel the library publishes against the
-    floor (``Synthesis.floor_breaches``): one that asserts less than every floor kernel
-    fails it, and the job reports what the floor leaves out as unverified. The domain is not
-    widened after its sizes were drawn. Two kinds of derivation are no kernel, at both
-    times: one of an instruction shape that is no family by (f), and one below the floor
-    that the assembler refuses, whose refusal is kept.
+E4. One collection. The kernels these requests derive count with every kernel the search's
+    oracle and the floor's had derived before, for whoever asked (the mode probes and the
+    gene-space probes of the search): a kernel of the search's type is not one of the
+    published type, and counting it can only lower the floor. Nothing of the floor is
+    decided while requests are still made: the earlier kernels join once the floor's own
+    requests have settled, each held against the floor of those requests, the passes run
+    again where one joins, and the floor kernels are built once, from all of them, after the
+    last request. No floor is returned that is above one of them. The certificate holds
+    every kernel the two oracles derive afterwards, scored or not, and every kernel the
+    library publishes against the floor (``Synthesis.floor_breaches``): one that asserts
+    less than every floor kernel fails it, and the job reports what the floor leaves out as
+    unverified. The domain is not widened after its sizes were drawn. A derivation is
+    judged by itself, at both times: it is no kernel when it is below the floor and the
+    assembler refuses it, and each such refusal is kept. Only a shape whose instruction the
+    assembler does not have is none by its name. What the library publishes is a kernel.
 E5. A library published as another problem type than the floor was asked of fails the same
     way: nothing was asked of that type.
 
@@ -107,7 +117,7 @@ TILE_GENE = {"mi": "wt", "mac": "tt"}
 TILE_SIDE = 4  # the tile and group products of a side are asked at least up to here
 TILE_REQUESTS = 8192  # requests spent on the tiles of a family before it claims nothing
 READ_REQUESTS = 8192  # requests spent on the reads of an operand before it claims nothing
-ROUNDS = 6  # times the passes are run until one round asks nothing new, else nothing is claimed
+ROUNDS = 8  # times the passes are run until one round asks nothing new, else nothing is claimed
 DEPTH_BATCH = 16  # registry depths asked at once, while all of them are refused
 LATTICE_BATCH = 8  # kernels of the tile lattice asked at once for a power-of-two depth
 # What the generator ties to the buffers: the prefetching read path to loads, the split and
@@ -126,6 +136,7 @@ OFFSETS = {
 # The family of the vector kernels TensileLite derived for a matrix-instruction library.
 VECTOR = ("vector",)
 SEEDS = ("seed",)  # the pass that asks the seeds
+UNBUILT = "the assembler does not have the instruction"  # in place of a family's reference
 UNCLAIMED = (
     "the seeds of the search were not given: nothing is claimed of the reads, the tiles and "
     "the depth"
@@ -135,8 +146,8 @@ UNSETTLED = (
     "tiles and the depth"
 )
 SOURCE = (
-    "TensileLite's generator, asked through the library's oracle with its pins "
-    "(advisor/zeroshot/floor.py)"
+    "TensileLite's generator, asked through the library's oracle after its pins, with what "
+    "a request names set last (advisor/zeroshot/floor.py)"
 )
 RULE = (
     "a size is outside only when every one of these kernels refuses it "
@@ -174,7 +185,7 @@ def _once(genomes):
     return [genome for index, genome in enumerate(genomes) if genome not in genomes[:index]]
 
 
-_Answer = collections.namedtuple("_Answer", "family genome extra named certificate")
+_Use = collections.namedtuple("_Use", "family genome extra")
 
 
 class _Probe:
@@ -182,14 +193,15 @@ class _Probe:
     for it. Every request goes to one oracle, that of the problem type the library is
     published with, and is made once: a pass that asks it again is given the answer kept.
 
-    Each answer is kept with what was asked (``answers``) and each pass with the requests it
-    asked (``passes``), so the record of a floor is written from them after the last
-    request, whatever the order the passes ran in. The collection (``kernels``) is every
-    legal answer, and what the oracle had derived before (``_join``). The passes look at it
-    only to choose what to ask next; the floor is read from it once, at the end.
+    The answer to each request is kept (``answers``), and each pass keeps how it asked the
+    requests it made: the genome and what it set on it (``passes``). The record of a floor is
+    written from them after the last request, whatever the order the passes ran in. The
+    collection (``kernels``) is every legal answer, and what the oracles had derived before
+    (``_join``). The passes look at it only to choose what to ask next; the floor is read
+    from it once, at the end.
     """
 
-    def __init__(self, search, oracle=None):
+    def __init__(self, search, oracle=None, seeds=()):
         self.search = search
         self.oracle = oracle or search.oracle
         self.instruction = search.instruction if search.mode == "mi" else None
@@ -197,9 +209,13 @@ class _Probe:
             search.mode, search.arch, wavefront=32 if search.oracle.facts["wave32"] else 64
         )
         self.tile = TILE_GENE[search.mode]
-        self.answers = {}  # request -> _Answer
-        self.passes = {}  # pass -> the requests it asked, in the order it first asked them
-        self.kernels = []  # (family, state, whether its request named a read; None: not ours)
+        self.prefetches = sorted({genome["pgr"] for genome in seeds if "pgr" in genome})
+        self.answers = {}  # request -> certificate
+        self.passes = {}  # pass -> {request: _Use}, in the order it first asked them
+        # request -> [family, state, whether every request for it named a read]; a kernel
+        # the oracles derived before is kept under its certificate, named by none (None).
+        self.kernels = {}
+        self.dropped = set()  # the requests whose kernel is none: the assembler refused it
         self.cut = {}  # pass -> where it ran out of requests: its field claims nothing
 
     @property
@@ -208,7 +224,7 @@ class _Probe:
 
     @property
     def states(self):
-        return [(family, state) for family, state, _ in self.kernels]
+        return [(family, state) for family, state, _ in self.kernels.values()]
 
     def family(self, genome):
         """The kernel family of a genome: its instruction shape, and ``()`` for the search's
@@ -218,41 +234,42 @@ class _Probe:
 
     def base(self, genome):
         """``genome`` as the generator reads it by default: a narrow-read genome of a
-        matrix-instruction library without its read gene."""
+        matrix-instruction library without its read gene. A vector genome names its reads,
+        and keeps them."""
         if self.instruction and genome.get("grvw"):
             return {key: value for key, value in genome.items() if key != "grvw"}
         return genome
 
-    def _made(self, tag, genomes, params, extra=None, limit=None):
-        """The certificates of ``params``, asked for pass ``tag``; None, with nothing asked,
-        when the pass would then have asked more than ``limit`` requests."""
+    def _made(self, tag, genomes, params, extras, limit=None):
+        """The certificates of ``params``, asked for pass ``tag`` (``genomes`` with ``extras``
+        set on them); None, with nothing asked, when the pass would then have asked more
+        than ``limit`` requests."""
         keys = [oracle_module.genome_key(item) for item in params]
         asked = self.passes.setdefault(tag, {})
         if limit is not None and len({*asked, *keys}) > limit:
             return None
         fresh = {key: item for key, item in zip(keys, params) if key not in self.answers}
-        found = dict(zip(fresh, self.oracle.derive_many(list(fresh.values()))))
-        for key, genome in zip(keys, genomes):
-            if key in found and key not in self.answers:
-                named = any(name in (extra or {}) for name in READS)
-                named = named or bool(self.instruction and genome.get("grvw"))
-                answer = _Answer(self.family(genome), genome, extra, named, found[key])
-                self.answers[key] = answer
-                if answer.certificate.legal:
-                    self.kernels.append((answer.family, answer.certificate.state, named))
-        asked.update(dict.fromkeys(keys))
-        return [self.answers[key].certificate for key in keys]
+        self.answers.update(zip(fresh, self.oracle.derive_many(list(fresh.values()))))
+        for key, genome, extra in zip(keys, genomes, extras):
+            use = asked.setdefault(key, _Use(self.family(genome), genome, extra))
+            named = any(name in (extra or {}) for name in READS)
+            named = named or bool(self.instruction and genome.get("grvw"))
+            if self.answers[key].legal and key not in self.dropped:
+                kernel = self.kernels.setdefault(key, [use.family, self.answers[key].state, named])
+                kernel[2] = kernel[2] and named  # derived unasked once, it is a default read
+        return [self.answers[key] for key in keys]
 
     def ask(self, tag, genomes, extra=None, limit=None):
         """Certificates of ``genomes`` with ``extra`` set as asked, after the pins. A genome
-        that names an instruction shape is asked as a kernel of that shape."""
-        params = [
-            self.search.params([genome], genome.get("mi") or self.instruction)[0]
-            for genome in genomes
-        ]
-        if extra:
-            params = [dict(item, **extra) for item in params]
-        return self._made(tag, genomes, params, extra, limit)
+        that names an instruction shape is asked as a kernel of that shape; one given as
+        ``(genome, reads)`` is asked with those reads, which ``extra`` overrides."""
+        pairs = [genome if isinstance(genome, tuple) else (genome, None) for genome in genomes]
+        params, extras = [], []
+        for genome, reads in pairs:
+            item = self.search.params([genome], genome.get("mi") or self.instruction)[0]
+            extras.append({**(reads or {}), **(extra or {})} or None)
+            params.append(dict(item, **extras[-1]) if extras[-1] else item)
+        return self._made(tag, [genome for genome, _ in pairs], params, extras, limit)
 
     def ask_seeds(self, genomes, reads=None):
         """``(genome, certificate)`` of seed genomes, asked as the search asks them
@@ -260,22 +277,24 @@ class _Probe:
         if not genomes:
             return []
         asked, params = self.search.requests(genomes, reads)
-        return list(zip(asked, self._made(SEEDS, asked, params, reads)))
+        return list(zip(asked, self._made(SEEDS, asked, params, [reads] * len(asked))))
 
     def asked(self, tag):
-        """The answers to the requests of a pass, in the order it asked them."""
-        return [self.answers[key] for key in self.passes.get(tag, ())]
+        """``(use, certificate)`` of the requests of a pass, in the order it asked them."""
+        return [(use, self.answers[key]) for key, use in self.passes.get(tag, {}).items()]
 
     def drop(self, family):
-        """Take what derived of a shape that is no family out of the collection."""
-        self.kernels = [kernel for kernel in self.kernels if kernel[0] != family]
+        """Take what derived of a shape out of the collection: the assembler was asked of
+        each of these kernels, and refused it."""
+        self.dropped |= {key for key, kernel in self.kernels.items() if kernel[0] == family}
+        self.kernels = {key: k for key, k in self.kernels.items() if key not in self.dropped}
 
     def least(self, name, family=None, named=None):
         """The least value of a field among the kernels (of one family; ``named`` False:
         among those whose request named no read)."""
         values = [
             state[name]
-            for owner, state, how in self.kernels
+            for owner, state, how in self.kernels.values()
             if type(state.get(name)) is int
             and (family is None or family == owner)
             and (named is None or named is how)
@@ -283,20 +302,13 @@ class _Probe:
         return min(values, default=None)
 
     def pairs(self, family):
-        """Every pair of reads a kernel of ``family`` was derived with that is narrower, in
-        an operand, than its kernels read unasked; in order."""
-        default = [self.least(name, family, named=False) for name in READS]
+        """Every pair of reads a kernel of ``family`` was derived with, in order."""
         found = {
             tuple(state.get(name) for name in READS)
-            for owner, state, _ in self.kernels
+            for owner, state, _ in self.kernels.values()
             if owner == family
         }
-        return sorted(
-            pair
-            for pair in found
-            if all(type(width) is int for width in pair)
-            and any(wide is None or width < wide for width, wide in zip(pair, default))
-        )
+        return sorted(pair for pair in found if all(type(width) is int for width in pair))
 
     def products(self, genome):
         return [genome[f"{self.tile}{side}"] * genome[f"wg{side}"] for side in (0, 1)]
@@ -346,11 +358,11 @@ class _Probe:
 
     def lattice(self, genome):
         """``genome`` on the seed lattice of its tile genes, with the smallest groups and with
-        its own, at its own prefetch and at the seeds': where a search starts, small tiles
-        first."""
+        its own, at every prefetch the seeds given carry and at its own: where a search
+        starts, small tiles first."""
         low, high = gene_module.SEED_OCTAVES[self.space.mode][self.tile]
         sides = [side for side in range(low, high + 1) if side & (side - 1) == 0]
-        prefetches = _once([self.space.seeds()[0]["pgr"], genome["pgr"]])
+        prefetches = _once([*self.prefetches, genome["pgr"]])
         out = []
         for prefetch in prefetches:
             for group0, group1 in _once([*self.groups(), (genome["wg0"], genome["wg1"])]):
@@ -369,9 +381,11 @@ class _Probe:
 def _family(probe, owner, kernels, assembles, final):
     """``(reference, legal, refused)`` of the kernels a family is tried on, in order: the
     first that derives and that the assembler takes (``assembles(certificate)`` is None), the
-    genomes that derive, and ``{reason: count}`` of the others. All are asked, unless the
-    first one's refusal is final (``final(reason, by_assembler)``): the generator's, by its
-    instruction tables, or the assembler's, of the instruction itself."""
+    genomes that derive, and ``{reason: count}`` of the others. The generator is asked of
+    all, unless the first one's refusal is final (``final(reason, by_assembler)``): its own,
+    by its instruction tables, or the assembler's, of the instruction itself. The assembler
+    is asked of those that derive, in their order, until it takes one: ``refused`` holds its
+    words for the ones before that. ``reference`` is ``UNBUILT`` after its final refusal."""
     reference, legal, refused = None, [], {}
     for first, batch in ((True, kernels[:1]), (False, kernels[1:])):
         found = probe.ask(("family", owner), batch) if batch else ()
@@ -387,7 +401,7 @@ def _family(probe, owner, kernels, assembles, final):
             refused[why[:300]] = refused.get(why[:300], 0) + 1
             # Who refused decides what is final: the same words are another matter of the other.
             if first and final and final(why, certificate.legal):
-                return None, legal, refused
+                return UNBUILT if certificate.legal else None, legal, refused
     return reference, legal, refused
 
 
@@ -454,13 +468,13 @@ def _depth(probe, family):
     A depth may be one only some tiles take, so the powers of two are asked first on the
     whole seed lattice of the tile genes (``_Probe.lattice`` of the reference as the
     generator reads it), a few kernels at once, until one derives. Then every registry depth
-    below, ascending: on the family's smallest tile kernels, that reference and the lattice
-    kernel found, and on the first of them with each of ``_variants``; a few depths at once,
-    until one derives.
+    below, ascending: on the family's smallest tile kernels as they derived, that reference
+    and the lattice kernel found, and on the first of them with each of ``_variants``; a few
+    depths at once, until one derives.
     """
     tag, owner = ("depth", family["owner"]), family["owner"]
     base, variants = probe.base(family["reference"]), _variants(probe, family["owner"])
-    references = _once([*(step["genome"] for step in family["steps"] or ()), base])
+    references = _once([*_smallest(family), (base, None)])
     lattice = probe.lattice(base)
     for depth in (d for d in probe.space.domains["du"] if d & (d - 1) == 0):
         if depth >= probe.least("DepthU", owner):
@@ -469,25 +483,35 @@ def _depth(probe, family):
             batch = [dict(genome, du=depth) for genome in lattice[start : start + LATTICE_BATCH]]
             legal = [g for g, c in zip(batch, probe.ask(tag, batch)) if c.legal]
             if legal:
-                references = _once([*references, legal[0]])
+                references = _once([*references, (legal[0], None)])
                 break
     depths = [d for d in probe.space.domains["du"] if d < probe.least("DepthU", owner)]
     start, count = 0, 1
     while start < len(depths):
         batch = depths[start : start + count]
-        found = probe.ask(tag, [dict(genome, du=depth) for depth in batch for genome in references])
+        at = lambda kernels: [  # noqa: E731
+            (dict(genome, du=depth), reads) for depth in batch for genome, reads in kernels
+        ]
+        found = probe.ask(tag, at(references))
         for extra in variants:
-            found += probe.ask(tag, [dict(references[0], du=depth) for depth in batch], extra)
+            found += probe.ask(tag, at(references[:1]), extra)
         if any(certificate.legal for certificate in found):
             break
         start, count = start + count, min(DEPTH_BATCH, 2 * count)
 
 
+def _smallest(family):
+    """The smallest tile kernels of a family, each as it derived: ``(genome, reads)`` of the
+    first kernel derived of each of its smallest tile pairs."""
+    return [(step["genome"], step.get("with")) for step in family.get("steps") or ()]
+
+
 def _targets(family, placed=()):
-    """The kernels of a family that its reads and the buffers are asked on: every kernel it
-    was tried on that derives, its reference, its smallest tile kernels, and ``placed``."""
-    steps = [step["genome"] for step in family.get("steps") or ()]
-    return _once([*family["legal"], family["reference"], *steps, *placed])
+    """The kernels of a family that its reads and the buffers are asked on, as ``(genome,
+    reads it derived with)``: every kernel it was tried on that derives, its reference, its
+    smallest tile kernels, and ``placed``."""
+    tried = [(genome, None) for genome in (*family["legal"], family["reference"], *placed)]
+    return _once([*tried, *_smallest(family)])
 
 
 def _reads(probe, families, name, other, placed):
@@ -525,18 +549,17 @@ def _buffers(probe, families):
     for family in families:
         kernels = _targets(family)
         for prefetch in LOAD_PREFETCH:
-            genomes = [dict(genome, pgr=prefetch) for genome in kernels]
+            genomes = [(dict(genome, pgr=prefetch), reads) for genome, reads in kernels]
             probe.ask(("buffer", "BufferLoad"), genomes, {"BufferLoad": False})
         for split in STORE_SPLITS:
             probe.ask(("buffer", "BufferStore"), kernels, {"BufferStore": False, **split})
-        persistent = [dict(genome, sk=PERSISTENT) for genome in kernels]
+        persistent = [(dict(genome, sk=PERSISTENT), reads) for genome, reads in kernels]
         probe.ask(("buffer", "BufferStore"), persistent, {"BufferStore": False})
 
 
 def _seed_reads(probe, owner, least):
     """The reads the narrow-read seeds of a family are asked with beside their own: every
-    narrow pair of reads a kernel of the family was derived with (``_Probe.pairs``), and
-    its least reads."""
+    pair of reads a kernel of the family was derived with, and its least reads."""
     return [*(dict(zip(READS, pair)) for pair in probe.pairs(owner)), least]
 
 
@@ -602,59 +625,54 @@ def _kernels(probe, reads, families=None):
     return kernels
 
 
-def _join(probe, known, discarded, assembles, kernels):
-    """Count what the oracle derived before this floor was asked, for whoever asked it
-    (``known``: ``(instruction shape, certificate)`` of each kernel), once the floor's own
-    passes have run. ``kernels()``: the floor kernels of the collection as it stands.
+def _join(probe, known, unbuilt, assembles, kernels):
+    """Count what the oracles derived before this floor was asked, for whoever asked it
+    (``known``: ``(instruction shape, certificate)`` of each kernel, and where it is not of
+    the floor's oracle the ``assembles`` of its own), once the floor's own requests have
+    settled. ``kernels``: the floor kernels of those requests, the one floor every kernel
+    here is held against, whatever the order they come in.
 
-    The kernels of a shape that is no family are none (``counted``). A kernel below the
-    floor of everything else counts only if the assembler takes it (``assembles``): one the
-    toolchain cannot build is no kernel, and the refusal is kept. A vector kernel of a
-    matrix-instruction library is a kernel of its type like the others: it is of a family
-    of its own (``VECTOR``), of which nothing further is asked. Returns the record.
+    A kernel is judged by itself: it counts unless it is below that floor and the assembler
+    refuses it, and every such refusal is kept. Only where the assembler does not have the
+    instruction of a shape at all (``unbuilt``) is every kernel of the shape none. A vector
+    kernel of a matrix-instruction library is a kernel of its type like the others: it is
+    of a family of its own (``VECTOR``), of which nothing further is asked. The record.
     """
-    entry, refused, below = {"kernels": 0, "vector": 0, "below": 0}, {}, []
-    floor = {"kernels": _minimal(kernels())}
-    for shape, certificate in counted(discarded, known):
-        vector = not shape and probe.instruction is not None
-        family = VECTOR if vector else probe.family({"mi": shape})
-        if breaches(floor, [certificate.state]):
-            below.append((family, certificate))
-            continue
-        probe.kernels.append((family, certificate.state, None))
-        entry["kernels"] += 1
-        entry["vector"] += vector
-    for family, certificate in below:
-        why = None
-        if assembles and breaches({"kernels": _minimal(kernels())}, [certificate.state]):
-            why = assembles(certificate)
+    entry, refused, floor = {"kernels": 0, "vector": 0, "below": 0}, {}, {"kernels": kernels}
+    for index, (shape, certificate, *judge) in enumerate(counted(unbuilt, known)):
+        below = bool(breaches(floor, [certificate.state]))
+        judge = judge[0] if judge else assembles
+        why = judge(certificate) if below and judge else None
         if why is not None:
             refused[why[:300]] = refused.get(why[:300], 0) + 1
             continue
-        probe.kernels.append((family, certificate.state, None))
+        vector = not shape and probe.instruction is not None
+        family = VECTOR if vector else probe.family({"mi": shape})
+        probe.kernels["known", index] = [family, certificate.state, None]
         entry["kernels"] += 1
-        entry["vector"] += family == VECTOR
-        entry["below"] += 1
-    if refused:
-        entry["not_assembled"] = _top(refused)
+        entry["vector"] += vector
+        entry["below"] += below
+    if refused:  # each kernel left out, by the refusal that leaves it out
+        entry["not_assembled"] = dict(sorted(refused.items()))
     return entry
 
 
 # --- the record: written from what was asked, after the last request ---------------------------
 
 
-def _steps(probe, name, owner=None):
-    """What the read requests of an operand said (of one family's kernels), width by width:
-    how many asked for it, and the request that derived it or the generator's refusals."""
+def _steps(probe, name, owners=None):
+    """What the read requests of an operand said (those of ``owners``' kernels), width by
+    width: how many asked for it, and the request that derived it or the generator's
+    refusals."""
     steps = {}
-    for answer in probe.asked(("read", name)):
-        if owner is None or answer.family == owner:
-            width = answer.extra[name]
+    for use, certificate in probe.asked(("read", name)):
+        if owners is None or use.family in owners:
+            width = use.extra[name]
             step = steps.setdefault(width, {"asked": width, "requests": 0, "refused": {}})
             step["requests"] += 1
-            if answer.certificate.legal and answer.certificate.state.get(name) == width:
-                step.setdefault("derived_with", answer.extra)
-            _merge(step["refused"], _why([answer.certificate]))
+            if certificate.legal and certificate.state.get(name) == width:
+                step.setdefault("derived_with", use.extra)
+            _merge(step["refused"], _why([certificate]))
     for step in steps.values():
         if "derived_with" in step:
             del step["refused"]
@@ -663,22 +681,27 @@ def _steps(probe, name, owner=None):
     return [steps[width] for width in sorted(steps)]
 
 
-def _read_record(probe, name):
-    """The record of one operand's read. ``narrower``: the widths below the least read any
-    kernel derives, each refused by every family, and that least where a read request
-    derived it; what one family was told of the other widths is in its own record."""
+def _read_record(probe, name, owners):
+    """The record of one operand's read. ``default``: the least read of the kernels whose
+    request left the read to the genome, which for a matrix-instruction kernel is the
+    generator's choice and for a vector kernel the genome's own width. ``narrower``: what
+    the families whose least read is the least of all (of ``owners``) were told of the
+    widths below it, and of that least where a read request derived it: the refusals a size
+    left out is explained by are theirs. Every family's own record has all it was told."""
     least, default = probe.least(name), probe.least(name, named=False)
     entry = {"default": default, "requests": len(probe.passes.get(("read", name), ()))}
-    seeds = [a.certificate for a in probe.asked(SEEDS) if a.named and a.certificate.legal]
-    seeds = [certificate.state.get(name) for certificate in seeds]
+    seeds = [
+        c.state.get(name) for use, c in probe.asked(SEEDS) if c.legal and use.genome.get("grvw")
+    ]
     seeds = min((width for width in seeds if type(width) is int), default=None)
-    if seeds is not None and seeds != default:
+    if probe.instruction and seeds is not None and seeds != default:
         entry["narrow_seeds"] = seeds
     if ("read", name) in probe.cut:
         entry["cut_short_at"] = probe.cut["read", name]
+    least_of = [owner for owner in owners if probe.least(name, owner) == least]
     entry["narrower"] = [
         step
-        for step in _steps(probe, name)
+        for step in _steps(probe, name, least_of)
         if least is None
         or step["asked"] < least
         or "derived_with" in step
@@ -689,21 +712,22 @@ def _read_record(probe, name):
 
 
 def _buffer_record(probe, name):
-    answers = probe.asked(("buffer", name))
-    legal = [answer.certificate for answer in answers if answer.certificate.legal]
+    answers = [certificate for _, certificate in probe.asked(("buffer", name))]
+    legal = [certificate for certificate in answers if certificate.legal]
     off = [certificate for certificate in legal if certificate.state.get(name) is False]
     entry = {"asked_of": probe.oracle.problem_name, "requests": len(answers)}
     entry["kept_on"] = len(legal) - len(off)
     if off:  # how the first request that derived a kernel without the buffer asked for it
         asked = off[0].genome
         entry["derived_off_with"] = {key: asked[key] for key in BUFFER_KEYS if key in asked}
-    entry["refused"] = _top(_why(answer.certificate for answer in answers))
+    entry["refused"] = _top(_why(answers))
     return entry
 
 
 def _family_record(probe, family, enumerated=True):
     """The record of one family: where it starts, what it was tried on, and what its tile
-    and depth passes were told."""
+    and depth passes were told. ``tried.refused``: the generator's refusals of its kernels,
+    and the assembler's of those that derived before the one it took."""
     owner = family["owner"]
     entry = {"instruction": family["instruction"], "reference": family["reference"]}
     entry["tried"] = {"kernels": len(family["kernels"]), "derived": len(family["legal"])}
@@ -717,32 +741,32 @@ def _family_record(probe, family, enumerated=True):
             entry["unsearched"] += "; another kernel of it derives"
     if not enumerated:
         return entry
-    tiles, depths = probe.asked(("tile", owner)), probe.asked(("depth", owner))
+    tiles = [certificate for _, certificate in probe.asked(("tile", owner))]
+    depths = [certificate for _, certificate in probe.asked(("depth", owner))]
     entry["tiles"] = {
         "requests": len(tiles),
         "depths": sum(probe.depths(probe.base(family["reference"])), []),
         "steps": family["steps"],
-        "refused": _top(_why(answer.certificate for answer in tiles)),
+        "refused": _top(_why(tiles)),
     }
     if ("tile", owner) in probe.cut:
         entry["tiles"]["cut_short_at"] = probe.cut["tile", owner]
     # The least depth of the family's kernels that another pass asked for, and what the
     # depth pass derived below it.
-    only = set(probe.passes.get(("depth", owner), ()))
+    elsewhere = set()
     for tag, asked in probe.passes.items():
-        only -= set(asked) if tag != ("depth", owner) else set()
+        if tag != ("depth", owner):
+            elsewhere |= {key for key, use in asked.items() if use.family == owner}
     elsewhere = [
-        answer.certificate.state["DepthU"]
-        for key, answer in probe.answers.items()
-        if answer.family == owner and answer.certificate.legal and key not in only
+        probe.answers[key].state["DepthU"] for key in elsewhere if probe.answers[key].legal
     ]
-    found = [a.certificate.state["DepthU"] for a in depths if a.certificate.legal]
+    found = [certificate.state["DepthU"] for certificate in depths if certificate.legal]
     entry["DepthU"] = {"default": min(elsewhere, default=None), "requests": len(depths)}
     if found and (not elsewhere or min(found) < min(elsewhere)):
         entry["DepthU"]["derived_at"] = min(found)
-    entry["DepthU"]["refused"] = _top(_why(answer.certificate for answer in depths))
+    entry["DepthU"]["refused"] = _top(_why(depths))
     entry["DepthU"]["derived"] = probe.least("DepthU", owner)
-    entry["narrower"] = {name: _steps(probe, name, owner) for name in READS}
+    entry["narrower"] = {name: _steps(probe, name, [owner]) for name in READS}
     return entry
 
 
@@ -806,15 +830,16 @@ def derive(
     derived here (``_join``). The floor is computed once, from all of it, after the last
     request, and is checked against all of it before it is returned.
     """
-    probe = _Probe(search, oracle)
+    seeds = seeds or None  # no seed is as none given: nothing is claimed of what they bound
+    probe = _Probe(search, oracle, seeds or ())
     vector = probe.instruction is None
     found = []
     for family in families:
         shape = family.get("instruction") or probe.instruction
         owner = probe.family({"mi": shape})
         reference, legal, refused = _family(probe, owner, family["kernels"], assembles, final)
-        if reference is None and found:  # what derived of a shape that is no family
-            probe.drop(owner)
+        if reference in (None, UNBUILT) and found:
+            probe.drop(owner)  # the assembler was asked of each that derived, and took none
         found.append(dict(family, instruction=shape, owner=owner, legal=legal, refused=refused))
         found[-1]["reference"] = reference
     wide = [genome for genome in seeds or () if vector or not genome.get("grvw")]
@@ -831,10 +856,11 @@ def derive(
             and not (assembles and assembles(certificate))
         )
         found[0]["reference"] = next(fits, None)
-    families, discarded, foreign = [], {}, []
+    families, discarded, foreign, unbuilt = [], {}, [], []
     for family in found:
-        if family["reference"] is None:
+        if family["reference"] in (None, UNBUILT):
             discarded[str(family["instruction"])] = family["refused"]
+            unbuilt += [str(family["instruction"])] * (family["reference"] == UNBUILT)
         elif family.get("foreign"):
             foreign.append(family["instruction"])
         else:
@@ -845,7 +871,7 @@ def derive(
             "TensileLite derives matrix-instruction kernels the search cannot use "
             f"({', '.join(map(str, foreign))}), and the vector kernels do not bound them"
         )
-    elif found[0]["reference"] is None:
+    elif found[0]["reference"] in (None, UNBUILT):
         why = "no kernel of the search's own family derives for the published problem type"
     if why:
         if notes is not None:  # a note, not a certificate reason: nothing has failed
@@ -861,6 +887,7 @@ def derive(
         for name in READS
         if models.runtime_predicates({name: 2}, unit, problem_type, models.Types(**types))
     ]
+    owners = [family["owner"] for family in families]
 
     def held(owner=None):
         """The reads the kernels of one family hold at least (of all families without one),
@@ -878,10 +905,11 @@ def derive(
         matrix-instruction library with every tile they have, at their least depth."""
         return {**{f["owner"]: bool(f.get("steps")) for f in families}, VECTOR: True}
 
+    unclaimed = lambda: _kernels(probe, dict.fromkeys(bounding, 1))  # noqa: E731
     if seeds is None:
         _buffers(probe, families)
-        kernels = lambda: _kernels(probe, dict.fromkeys(bounding, 1))  # noqa: E731
-        joined = _join(probe, known, discarded, assembles, kernels)
+        kernels = unclaimed
+        joined = _join(probe, known, unbuilt, assembles, _minimal(kernels()))
         evidence = {"families": [_family_record(probe, f, False) for f in families]}
         evidence["unclaimed"] = UNCLAIMED
     else:
@@ -907,14 +935,22 @@ def derive(
             for owner, genomes in narrow_of.items():
                 for reads in _seed_reads(probe, owner, held(owner)):
                     probe.ask_seeds(genomes, reads)
+            if probe.requests != before:
+                continue
             if joined is None:
-                joined = _join(probe, known, discarded, assembles, kernels)
-            elif probe.requests == before:
-                settled = True
-                break
+                # The floor's own requests have settled. What the oracles derived before
+                # joins now, each kernel held against that one floor; where any joins, the
+                # passes run again, for it may be one they ask by.
+                joined = _join(probe, known, unbuilt, assembles, _minimal(kernels()))
+                if joined["kernels"]:
+                    continue
+            settled = True
+            break
         if not settled:  # nothing is claimed of reads, tiles and depth
-            kernels = lambda: _kernels(probe, dict.fromkeys(bounding, 1))  # noqa: E731
-        evidence = {name: _read_record(probe, name) for name in READS}
+            kernels = unclaimed
+        if joined is None:
+            joined = _join(probe, known, unbuilt, assembles, _minimal(kernels()))
+        evidence = {name: _read_record(probe, name, owners) for name in READS}
         evidence["families"] = [_family_record(probe, family) for family in families]
         for family, record in zip(families, evidence["families"]):
             owner = family["owner"]
@@ -932,27 +968,32 @@ def derive(
             if needed - {0}:
                 record["seed_reads"] = [options[index - 1] for index in sorted(needed - {0})]
         legal = lambda found: sum(1 for _, certificate in found if certificate.legal)  # noqa: E731
-        named = [answer.certificate.legal for answer in probe.asked(SEEDS) if answer.named]
+        reading = [
+            c.legal for use, c in probe.asked(SEEDS) if use.genome.get("grvw") and not vector
+        ]
         evidence["seeds"] = {
             "asked": len(seeds),
             "derived": legal(probe.ask_seeds(wide)) + legal(probe.ask_seeds(narrow)),
-            "narrow": {"asked": len(narrow), "requests": len(named), "derived": sum(named)},
+            "narrow": {"asked": len(narrow), "requests": len(reading), "derived": sum(reading)},
         }
         evidence["rounds"] = rounds
         if not settled:
             evidence["unclaimed"] = UNSETTLED
     for name in BUFFERS:
         evidence[name] = _buffer_record(probe, name)
-    evidence["references"] = _once([k for family in families for k in _targets(family)])
+    evidence["references"] = _once([k for f in families for k, _ in _targets(f)])
     evidence["derived_before"] = joined
+    if unbuilt:  # the shapes whose instruction the assembler does not have
+        evidence["unbuilt"] = unbuilt
     return _floor(probe, kernels(), problem_type, types, evidence, discarded)
 
 
-def counted(discarded, pairs):
-    """``pairs`` (instruction shape, kernel) without the kernels of a shape that is no family
-    (``discarded``, as a floor's evidence keeps it): no kernel of such a shape was found
-    that the generator derives and the assembler takes."""
-    return [(shape, kernel) for shape, kernel in pairs if str(list(shape)) not in discarded]
+def counted(unbuilt, known):
+    """``known`` (each an instruction shape, then its kernel) without the kernels of a shape
+    whose instruction the assembler does not have (``unbuilt``, as a floor's evidence keeps
+    it): every kernel of such a shape carries the instruction, and is none. A kernel of any
+    other shape is judged by itself."""
+    return [item for item in known if str(list(item[0])) not in unbuilt]
 
 
 def seed_reads(floor, shape):
@@ -1040,8 +1081,9 @@ def breaches(floor, states):
         for name in BUFFERS:
             if first[name] and state.get(name) is False:
                 found[name] = False
-        for read, name in zip(READS, MULTIPLES):
-            # A larger element multiple matters only where the floor shifts the pointer.
+        for read, name in zip(READS, MULTIPLES) if first["BufferLoad"] else ():
+            # A larger element multiple matters only where the floor shifts the pointer: for
+            # a buffer load, of an operand it reads more of at once than the multiple.
             lowest, value = first.get(name), state.get(name)
             shifts = type(first.get(read)) is int and type(lowest) is int and lowest < first[read]
             if shifts and type(value) is int and value > lowest:
