@@ -607,7 +607,7 @@ class Host:
         finally:
             self._ended.set()
             for thread in threads:
-                thread.join()
+                thread.join(plan["lease_s"])  # one that waits in a write that never returns
         if not self.local:
             self.say(f"ended: {self._why or 'the job closed'}")
         return self.status
@@ -1473,6 +1473,8 @@ class Coordinator:
             self._batch += 1
             if not self._state["mine"]:
                 self._own_it()  # a resumed build: its first batch is the stored one
+            if self._resume:
+                self._tidy(mine)
             for task in mine:
                 if self._resume:
                     self._replay(task)
@@ -1485,6 +1487,17 @@ class Coordinator:
                     target=self._watch, name="kintsugi-shards", daemon=True
                 )
                 self._thread.start()
+
+    def _tidy(self, tasks):
+        """Remove the copies a coordinator that stopped while it published left beside
+        their places: only a coordinator makes them, and the job is this one's now."""
+        for directory in {self.files.job / task.slug for task in tasks} | {
+            self.files.job / "audit"
+        }:
+            with contextlib.suppress(OSError):
+                for path in list(directory.glob(".*.part")):
+                    with contextlib.suppress(OSError):
+                        path.unlink()
 
     def _replay(self, task):
         """Take up a task of a resumed build at its latest offered attempt, with what the
@@ -2001,15 +2014,18 @@ class Coordinator:
                 # Only what this attempt's own publication left, in a job that has its journal.
                 if noted is None or target.is_symlink() or _hash(target) != written[name]:
                     raise _Refused(f"{name} is published already, by another library")
+        # A copy lies beside its place: a link within one directory works on every filesystem.
+        beside = {
+            name: target.with_name(f".{target.name}.part") for name, target in targets.items()
+        }
         parts = []
         try:
             for name, target in targets.items():
                 if os.path.lexists(target):
                     continue
                 target.parent.mkdir(parents=True, exist_ok=True)
-                # Beside its place: a link within one directory works on every filesystem.
-                parts.append((target.with_name(f".{target.name}.part"), target))
-                _copy(tree, name, written[name], parts[-1][0])
+                _copy(tree, name, written[name], beside[name])
+                parts.append((beside[name], target))
             if noted is None:
                 note = {
                     "schema": SCHEMA,
@@ -2029,7 +2045,7 @@ class Coordinator:
                         name = target.relative_to(self.files.job).as_posix()
                         raise _Refused(f"{name} is published already, by another library") from None
         finally:
-            for part, _ in parts:
+            for part in beside.values():  # also what a coordinator that stopped here left
                 with contextlib.suppress(OSError):
                     os.unlink(part)
         os.rename(tree, stage / "published")  # in one step: without its tree it is complete
@@ -2121,6 +2137,7 @@ def _copy(tree, name, sha256, part):
                 view = memoryview(chunk)
                 while view:
                     view = view[os.write(target, view) :]
+            os.fsync(target)  # on its filesystem before the journal says it is published
         finally:
             os.close(target)
     finally:

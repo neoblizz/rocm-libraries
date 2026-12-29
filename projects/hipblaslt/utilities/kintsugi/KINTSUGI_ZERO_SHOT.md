@@ -2104,12 +2104,14 @@ text, number, boolean or null does not go: the attempt ends with the value named
   writes (its record, its audit, its numbered helpers' audits, its logic file in its own directory,
   named after the problem type the record states), each with a sha256; each is a regular file under
   real directories of the stage; and no name is taken in the job. The coordinator then copies each
-  file beside its place, hashing what it copies, so that what enters the job is the bytes that were
-  checked, in a file of the coordinator's making, whatever happens to the stage's file later. It notes
-  the publication in the journal, links the copies into place (never in place of a file) and removes
-  the stage's tree last, in one step. A coordinator that stopped anywhere in between left a state the
-  next one completes: an attempt with a journal and no tree is published, one with a tree is taken up
-  where it was. A record that fails a check is `refused`; what its publication had put into the job is
+  file beside its place (`.<name>.part`, in the same directory, so that the link works on every
+  filesystem), hashing what it copies, so that what enters the job is the bytes that were checked, in
+  a file of the coordinator's making, whatever happens to the stage's file later. It notes the
+  publication in the journal, links the copies into place (never in place of a file), removes the
+  copies and removes the stage's tree last, in one step. A coordinator that stopped anywhere in between
+  left a state the next one completes: an attempt with a journal and no tree is published, one with a
+  tree is taken up where it was, and copies left beside their places are removed by the coordinator
+  that resumes the job. A record that fails a check is `refused`; what its publication had put into the job is
   removed before its task is offered again. At the merge, a file two libraries report is sealed for
   neither.
 - **Death and retry.** A library process that dies is published `dead` by its host at once, with the
