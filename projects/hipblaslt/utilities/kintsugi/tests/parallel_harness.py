@@ -386,6 +386,37 @@ VOLATILE = (
 )
 
 
+# What a stage of a ``kintsugi.stages/1`` record measures, and what the record holds of the
+# machine and of the process that made it. Everything else in it is a fact of the run.
+MEASURED = (
+    "wall_s",
+    "cpu_s",
+    "thread_cpu_s",
+    "children_cpu_s",
+    "peak_rss_mb",
+    "children_peak_rss_mb",
+    "processes_started",
+)
+ENVIRONMENT = ("cpus", "discovery", "to_verdict_s")
+
+
+def stage_facts(timing, without=()):
+    """A stage record (a library's or a job's ``timing``) as it must agree between two runs:
+    the stages in order with their names, workers, facts (round, libraries, trials) and
+    counter changes (derivations, scorer calls), and the same of the total. Only ``MEASURED``
+    and ``ENVIRONMENT`` are left out. ``without``: stage keys the compared runs differ in by
+    their request (``workers`` between worker counts)."""
+    dropped = (*MEASURED, *without)
+
+    def facts(entry):
+        return {name: value for name, value in entry.items() if name not in dropped}
+
+    found = {name: value for name, value in timing.items() if name not in ENVIRONMENT}
+    found["stages"] = [facts(stage) for stage in timing["stages"]]
+    found["total"] = facts(timing["total"])
+    return found
+
+
 def _volatile(path):
     for pattern in VOLATILE:
         head, tail = pattern[0], pattern[1:]
