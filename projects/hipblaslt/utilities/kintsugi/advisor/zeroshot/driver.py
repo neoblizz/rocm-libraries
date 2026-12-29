@@ -234,6 +234,13 @@ def _summary(record):
     post = settings.get("post") or {}
     refusals = record.get("refusals") or {}  # set only when every seed was refused
     genes = record.get("genes") or {}
+    # Why the certificate found the floor of the size domain not to hold: its reasons of the
+    # size domain, and a breach it lists without one.
+    reasons = certificate.get("reasons") or []
+    floor_failures = [why for why in reasons if why.startswith("size domain:")]
+    for breach in certificate.get("floor_breaches") or []:
+        if f"size domain: {breach}" not in floor_failures:
+            floor_failures.append(f"size domain: {breach}")
     return {
         "type": record.get("type"),
         "layout": record.get("layout"),
@@ -257,6 +264,8 @@ def _summary(record):
         "residual_holes": certificate.get("residual_holes"),
         # the sizes the hipBLASLt API accepts and no kernel of the library serves, by rule
         "no_kernel": ((certificate.get("domain") or {}).get("floor") or {}).get("no_kernel"),
+        # Only with a floor that does not hold: the sizes above may then have a kernel.
+        **({"floor_failures": floor_failures} if floor_failures else {}),
         "logic_file": record.get("logic_file"),
         "validation": (record.get("validation") or {}).get("status"),
         "library_free": (record.get("library_free_audit") or {}).get("library_free"),
