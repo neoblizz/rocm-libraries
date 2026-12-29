@@ -986,6 +986,13 @@ def test_gfx950_mx_variants_are_legal_and_scoped():
         row = {"type": label, "key": coverage.candidates()[label]["key"]}
         verdict = coverage._variant("gfx950", row, form, "TN", None, fixed_kernel=True)
         assert verdict[0] == "scoped", verdict
+    # The type's own verdict, where an input has four bits, is the staged one of its plain
+    # MX case in the layout asked for (its kernel rules vary by layout).
+    from kintsugi.advisor.zeroshot import mx
+
+    verdict = coverage.probe("gfx950", "fp4->bf16/f32", "TN")
+    assert verdict == mx.base_probe("gfx950", "fp4->bf16/f32", "TN")
+    assert (verdict["type"], verdict["layout"]) == ("fp4->bf16/f32", "TN") and "stage" in verdict
 
 
 @pytest.mark.slow
