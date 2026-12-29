@@ -19,6 +19,9 @@ Every case derives one fork permutation of a benchmark config for gfx950 as a be
 derives it. CPU only: nothing is assembled or run.
 """
 
+import inspect
+import re
+import sys
 from copy import deepcopy
 from pathlib import Path
 
@@ -87,7 +90,7 @@ def _derive(dataType, kernel, capsys, scales=True, **problem):
 
     shared_isa_info_map_or_skip(_ARCH)
     assembler, isaInfoMap = toolchain_for(_ARCH)
-    problemType = dict(_PROBLEM_TYPE, DataType=dataType, **(_MX if scales else {}), **problem)
+    problemType = {**_PROBLEM_TYPE, "DataType": dataType, **(_MX if scales else {}), **problem}
     sizeGroup = {
         "InitialSolutionParameters": None,
         "BenchmarkCommonParameters": [{"KernelLanguage": ["Assembly"]}],
@@ -169,20 +172,174 @@ def test_noreject_does_not_make_the_request_valid(capsys):
     assert _assert_refused("H", kernel, capsys) == []
 
 
-def test_noreject_past_an_earlier_refusal_does_not_make_the_request_valid(capsys):
-    """A is column-major: the rule that refuses that layout for half returns first, silenced."""
-    kernel = {"MatrixInstruction": _mi(16), "LocalReadVectorWidth": 8, "NoReject": True}
-    assert _assert_refused("H", kernel, capsys, TransposeA=False) == []
+# Requests whose scales the geometry does not implement and that another rule refuses first,
+# with a return, somewhere between the construction and the rule: data type, kernel, problem.
+_EARLIER_REFUSALS = {
+    # The constructor, before the derivation.
+    "generated-128x4-scale-format": ("H", {"MXScaleFormat": "HostPreSwizzle128x4"}, {}),
+    # The entry of assignDerivedParameters.
+    "one-sided-scales": ("H", {}, {"MXBlockB": 0}),
+    # assignProblemIndependentDerivedParameters, before the A/B geometry is chosen.
+    "column-major-half": ("H", {}, {"TransposeA": False}),
+    "column-major-fp8": (
+        "F8",
+        {"MatrixInstruction": _mi(32), "DepthU": 256},
+        {"TransposeA": False},
+    ),
+    # assignDerivedParameters, before the scale tensors.
+    "wavefront-32": ("H", {"WavefrontSize": 32}, {}),
+    "odd-wave-tile": ("H", {"MatrixInstruction": [16, 16, 16, 1, 1, 1, 2, 4, 1]}, {}),
+    "interleaved-alpha": ("H", {"InterleaveAlpha": 1}, {}),
+    "flat-load": ("H", {"BufferLoad": False}, {}),
+    "flat-load-prefetch-2": ("H", {"BufferLoad": False, "PrefetchGlobalRead": 2}, {}),
+}
 
 
-def test_noreject_past_a_refusal_that_ends_the_derivation_does_not_make_the_request_valid(capsys):
-    """An odd MIWaveTile: its rule ends the derivation before the scale tensors, silenced."""
-    kernel = {
-        "MatrixInstruction": [16, 16, 16, 1, 1, 1, 2, 4, 1],
-        "LocalReadVectorWidth": 8,
-        "NoReject": True,
-    }
-    assert _assert_refused("H", kernel, capsys) == []
+@pytest.mark.parametrize("noReject", [False, True], ids=["reject", "noreject"])
+@pytest.mark.parametrize("earlier", sorted(_EARLIER_REFUSALS))
+def test_an_earlier_refusal_with_a_return_does_not_leave_the_request_valid(
+    earlier, noReject, capsys
+):
+    """With NoReject the earlier refusal is silent and still returns: the request stays invalid."""
+    dataType, kernel, problem = _EARLIER_REFUSALS[earlier]
+    kernel = dict({"MatrixInstruction": _mi(16), "LocalReadVectorWidth": 8}, **kernel)
+    rejections = _assert_refused(dataType, dict(kernel, NoReject=noReject), capsys, **problem)
+    if noReject:
+        assert rejections == []
+    else:
+        # The earlier rule answers, once.
+        assert len(rejections) == 1
+        assert "MX scale geometry" not in rejections[0] and "MX scales of" not in rejections[0]
+
+
+class _Ended(Exception):
+    """Raised by a tracer to end a derivation function at one of its lines."""
+
+
+def _refusals_with_a_return(function, before=None):
+    """(line, text) of each ``return`` of ``function`` that follows a ``reject(`` in its block.
+
+    The scan stops at the first line that contains ``before``.
+    """
+    lines, first = inspect.getsourcelines(function)
+    found = []
+    for at, text in enumerate(lines):
+        if before is not None and before in text:
+            break
+        if not re.match(r"\s*return\b", text):
+            continue
+        indent = len(text) - len(text.lstrip())
+        block = []
+        for earlier in reversed(lines[:at]):
+            if not earlier.strip():
+                continue
+            if len(earlier) - len(earlier.lstrip()) < indent or len(block) == 12:
+                break
+            block.append(earlier.strip())
+        refusal = " ".join(reversed(block))
+        if "reject(" in refusal:
+            found.append((first + at, refusal))
+    return found
+
+
+def _ended_at(function, line):
+    """``function``, ended without a result when its execution reaches ``line`` or a later line."""
+    code = function.__code__
+
+    def lines(frame, event, arg):
+        if event == "line" and frame.f_lineno >= line:
+            raise _Ended()
+        return lines
+
+    def calls(frame, event, arg):
+        return lines if frame.f_code is code else None
+
+    def ended(*args, **kwargs):
+        previous = sys.gettrace()
+        sys.settrace(calls)
+        try:
+            return function(*args, **kwargs)
+        except _Ended:
+            return None
+        finally:
+            sys.settrace(previous)
+
+    return ended
+
+
+@pytest.mark.parametrize("noReject", [False, True], ids=["reject", "noreject"])
+@pytest.mark.parametrize("scales", ["half", "fp8-16x16x32"])
+def test_no_return_of_the_derivation_leaves_the_request_valid(
+    scales, noReject, monkeypatch, capsys
+):
+    """The derivation ended at each of its refusals with a return: the solution is never valid.
+
+    With NoReject a refusal is silent and its ``return`` still ends the function, so "the
+    derivation ended there" is what a silenced refusal amounts to. The sites are read from the
+    source of the two derivation functions: every ``return`` that follows a ``reject(`` in
+    assignProblemIndependentDerivedParameters (10) and in assignDerivedParameters before the
+    refusal of these scales (94).
+
+    The cases of ``_EARLIER_REFUSALS`` reach nine of them with a request of their own. Most of
+    the others need a second parameter that has nothing to do with the scales (AtomicDest,
+    FusedA2A, a temporal hint, ...), and some no gfx950 request with a 16x16 matrix instruction
+    reaches (the refusals of kernels without a matrix instruction, of WMMA, of f64). The
+    derivation is ended at every one of them all the same, instead of deciding that one by one.
+
+    After the earliest returns of the problem-independent function (ScheduleIterAlg=4,
+    SwInstructionPrefetch=2, WaveSplitK) the rest of the derivation raises KeyError for any
+    request, with or without scales and with or without NoReject: no solution comes out of
+    those either.
+    """
+    import tensilelite.BenchmarkProblems as benchmarkProblems
+    from tensilelite.SolutionStructs.Solution import Solution
+
+    dataType, kernel = {
+        "half": ("H", {"MatrixInstruction": _mi(16), "LocalReadVectorWidth": 8}),
+        "fp8-16x16x32": ("F8", {"MatrixInstruction": _mi(32), "DepthU": 256}),
+    }[scales]
+    # What a step hands to the constructor for the request.
+    handed = []
+    construct = benchmarkProblems.Solution
+
+    def record(config, *args, **kwargs):
+        handed.append(deepcopy(config))
+        return construct(config, *args, **kwargs)
+
+    monkeypatch.setattr(benchmarkProblems, "Solution", record)
+    _assert_refused(dataType, dict(kernel, NoReject=noReject), capsys)
+    monkeypatch.setattr(benchmarkProblems, "Solution", construct)
+    (config,) = handed
+
+    independent = _refusals_with_a_return(Solution.assignProblemIndependentDerivedParameters)
+    dependent = _refusals_with_a_return(
+        Solution.assignDerivedParameters, before="_refuseSubtileMXScalesWithoutGeometry(state"
+    )
+    assert len(independent) >= 10 and len(dependent) >= 90
+
+    assembler, isaInfoMap = toolchain_for(_ARCH)
+    cannotContinue = []
+    for name, sites in (
+        ("assignProblemIndependentDerivedParameters", independent),
+        ("assignDerivedParameters", dependent),
+    ):
+        function = getattr(Solution, name)
+        for line, refusal in sites:
+            monkeypatch.setattr(Solution, name, staticmethod(_ended_at(function, line)))
+            try:
+                with config_harness._isolated_globals_with_isa(isaInfoMap):
+                    solution = Solution(
+                        deepcopy(config), False, False, False, assembler, isaInfoMap
+                    )
+            except KeyError:
+                cannotContinue.append(refusal)
+                continue
+            finally:
+                monkeypatch.setattr(Solution, name, staticmethod(function))
+            assert solution["Valid"] is False, (name, line, refusal)
+    early = re.compile(r"ScheduleIterAlg=4|SwInstructionPrefetch=2|WaveSplitK")
+    assert all(early.search(refusal) for refusal in cannotContinue), cannotContinue
+    assert len(cannotContinue) < len(independent)
 
 
 def test_the_scales_of_each_tensor_are_asked():

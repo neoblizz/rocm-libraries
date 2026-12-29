@@ -1382,6 +1382,9 @@ class Solution(collections.abc.Mapping):
     else:
       # Pre-derived states skip assignDerivedParameters' own check.
       if not validateHostPreSwizzle128x4(self._state, False, printSolutionRejectionReason):
+        # NoReject silences that refusal too; see the same check after the derivation.
+        if self["Valid"]:
+          _refuseSubtileMXScalesWithoutGeometry(self._state, printSolutionRejectionReason)
         return
       savedCustomKernel = self._state.pop("CustomKernel", None) if "CustomKernel" in self._state else None
       Solution.assignDerivedParameters(
@@ -1394,7 +1397,7 @@ class Solution(collections.abc.Mapping):
       )
       # The derivation refuses these scales where it derives the scale tensors. It does not get
       # there for a solution that arrives already derived, or past an earlier refusal that
-      # NoReject silenced.
+      # NoReject silenced: no way out of the derivation leaves such a solution valid.
       if self["Valid"]:
         _refuseSubtileMXScalesWithoutGeometry(self._state, printSolutionRejectionReason)
       if savedCustomKernel:
