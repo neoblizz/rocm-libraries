@@ -685,17 +685,18 @@ def test_every_case_of_the_catalog_has_a_verdict_with_its_evidence(arch, ready, 
     holes = {}
     for (wanted, plan, ranked), directory, record in zip(jobs, directories, records):
         name = plan["case"]
+        assert record["mx"]["case"] == name
         if not ranked:
-            # Origami knows no such instruction: synthesis says so, and builds no library on
-            # a placeholder latency.
+            # Origami knows no such instruction: synthesis says so of the plan's own, and
+            # builds no library on a placeholder latency.
             seeding = record["seeding"]
             assert seeding["mode"] == "mac", (name, seeding)
-            assert any("has no such instruction" in why for why in seeding["refused"]), seeding
+            unranked = [why for why in seeding["refused"] if "has no such instruction" in why]
+            assert unranked and unranked[0].startswith(f"{plan['instruction']}:"), seeding
             assert record["outcome"] == "failed" and not record.get("logic_file"), name
             continue
         assert record["outcome"] == "accepted", (name, record.get("reason") or record["validation"])
         assert record["build_check"]["status"] == "accepted", name
-        assert record["mx"]["case"] == name
         # Every size the library is trained and judged on is on the case's lattice.
         steps = [plan["lattice"][axis] for axis in "mnk"]
         for split, sizes in record["sizes"]["splits"].items():
@@ -873,6 +874,10 @@ def test_uncovered_sizes_no_derived_kernel_can_serve_are_counted_by_what_stops_t
     search.logic_type = {"TransposeA": False, "TransposeB": False}
     far = dict(batches, m=92242306, n=5, k=64, batch=1 << 24)
     assert count([dict(kernel, BufferLoad=False), persistent], [far])[0] == [0, 1, 0]
+    # A narrow kernel beyond B's offsets (80000000 * 128 bytes) and a wide one above M = 8.
+    mixed = {"m": 8, "n": 128, "k": 80000000, "batch": 1}
+    assert count([kernel, dict(narrow, MacroTile1=128)], [mixed])[0] == [0, 0, 1]
+    assert count([kernel, narrow], [mixed])[0] == [0, 0, 0]  # 80000000 * 32 fits: a hole
     assert count([], [loads]) == count([kernel], []) == ([0, 0, 0], {})
     # Without the summation order the host refuses the launch of a linear grid only.
     search.launch = {"uniform_summation_order": False}
