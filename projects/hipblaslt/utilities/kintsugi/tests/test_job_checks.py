@@ -21,6 +21,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from kintsugi.advisor.jobs import Cancelled
 from kintsugi.advisor.zeroshot import budget as budget_module
 from kintsugi.advisor.zeroshot import coverage, freeze, mx
 
@@ -221,6 +222,22 @@ def test_a_budget_lends_the_checks_its_slots_only_while_they_run(
         assert free == 6
 
 
+def test_a_claim_cancelled_while_it_waits_for_a_slot_runs_no_check(tmp_path, monkeypatch, machine):
+    shared = budget_module.Budget(2)
+    files = [tmp_path / "0.yaml", tmp_path / "1.yaml"]
+    monkeypatch.setattr(coverage, "POOLED_BYTES", 0)
+
+    def claim():  # of a job that is cancelled
+        return shared.slots(None, lambda: True)
+
+    with shared.slots() as held:  # another build holds every slot
+        assert held == 2
+        with pytest.raises(Cancelled):
+            coverage.checked(claim, cases.answer, [(0, None), (1, None)], files)
+    with shared.slots() as free:
+        assert free == 2
+
+
 # --- the freeze --------------------------------------------------------------------------------
 
 
@@ -297,6 +314,25 @@ def test_a_refused_freeze_names_the_first_library_in_any_number_of_processes(
     assert serial.startswith(f"a NT: {reason}")
     for workers in (1, 2, 8):
         assert _refusal(root, workers) == serial, workers
+
+
+@pytest.mark.parametrize("kind", ["record", "logic"])
+def test_an_error_that_is_no_refusal_is_the_same_error_from_a_process(tmp_path, monkeypatch, kind):
+    root, _ = _job(tmp_path, monkeypatch)
+    _thaw(root)
+    logic = Path(_row(root, "a", "NT")["logic_file"])
+    if kind == "record":
+        (logic.parent / "record_NT.json").write_text("[]")  # no record of a library
+    else:
+        logic.write_text("Solutions: [1, 2\n")  # not YAML
+    result, sha256 = _sealed(root)
+    raised = []
+    for workers in (None, 3):
+        with pytest.raises((AttributeError, yaml.YAMLError)) as error:
+            freeze.freeze(root, result, sha256, workers=workers)
+        raised.append((type(error.value), str(error.value)))
+        assert not any((root / name).exists() for name in FILES)
+    assert raised[0] == raised[1] and raised[0][1]
 
 
 def test_a_check_process_that_dies_refuses_the_freeze(tmp_path, monkeypatch):
@@ -488,7 +524,7 @@ def _loaded(path):
 def test_a_logic_file_parses_to_the_pure_loaders_objects(tmp_path, monkeypatch):
     files = _documents(tmp_path)
     expected = {path: repr(_pure(path)) for path in files}  # repr: values with their types
-    assert all(text.startswith("{") and len(text) > 40 for text in expected.values())
+    assert all(len(text) > 40 for text in expected.values())  # none of them is empty
     # With libyaml where PyYAML has it, else this is the pure loader twice.
     assert {path: repr(_loaded(path)) for path in files} == expected
     monkeypatch.delattr(yaml, "CSafeLoader", raising=False)

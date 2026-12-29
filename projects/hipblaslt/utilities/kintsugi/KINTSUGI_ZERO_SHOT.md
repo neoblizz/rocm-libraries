@@ -1924,8 +1924,9 @@ as much as round 0.
 **Workers.** One spawn-context process per library, at most one per CPU slot of the budget (`budget.py`).
 Each one imports fresh, installs its own guard and exits when its library is done, so live workers never
 outnumber the slots and a worker that dies fails its own library only. A slot is one live process of
-any kind: a library's worker, a helper it runs (a helper of an exact count, or one on a lent slot) or a
-discovery probe (§3.1). A worker leads a process group of its own, and the kernel ends a helper whose
+any kind: a library's worker, a helper it runs (a helper of an exact count, or one on a lent slot), a
+discovery probe (§3.1) or a process that checks a library's files for the gate or the freeze (the job's
+stages, below). A worker leads a process group of its own, and the kernel ends a helper whose
 worker is gone (the parent-death signal of Linux; elsewhere a helper stops at its next message). When
 a worker has exited, its slots are free once that group is empty, or after ten seconds; nothing is
 signalled by number. A library's slots are free before its outcome is handed to the build.

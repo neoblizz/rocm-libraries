@@ -1633,20 +1633,20 @@ def _checked(count, function, calls, files):
     answers, died = [], False
     try:
         with discovery.Probes(min(count, len(calls))) as pool:
-            futures = [pool.submit(function, *call) for call in calls]
-            # Read in call order: the first error is the one the serial loop raises.
-            for call, future in zip(calls, futures):
-                try:
+            try:
+                futures = [pool.submit(function, *call) for call in calls]
+                # Read in call order: the first error is the one the serial loop raises.
+                for call, future in zip(calls, futures):
                     value, error, refused = pool._count(future)
-                except BrokenProcessPool:
-                    died = True
-                    raise
-                if refused and pool.guard is None:
-                    # No guard here refuses a read: the answer is this process's own.
-                    value, error = function(*call), None
-                if error is not None:
-                    raise error
-                answers.append(value)
+                    if refused and pool.guard is None:
+                        # No guard here refuses a read: the answer is this process's own.
+                        value, error = function(*call), None
+                    if error is not None:
+                        raise error
+                    answers.append(value)
+            except BrokenProcessPool:
+                died = True
+                raise
     except ProbeDied:
         if not died:
             raise
