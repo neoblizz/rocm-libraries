@@ -3932,6 +3932,14 @@ class Solution(collections.abc.Mapping):
       if problemType["MirrorDimsA"] or problemType["MirrorDimsB"]:
         reject(state, printRejectionReason, "BufferLoad=0 does not support MirrorDims (the flat start offset of a mirrored index is wrong and the flat step is not negated)")
         return
+      # A flat epilogue vector load takes a pair of 32-bit offset registers as its address: the
+      # vector's base pointer is never added and a null vector is not suppressed before the load.
+      if problemType["UseScaleAlphaVec"]:
+        reject(state, printRejectionReason, "BufferLoad=0 does not support UseScaleAlphaVec (flat loads have no vector base address and no null suppression)")
+        return
+      if problemType["UseScaleAB"] == "Vector":
+        reject(state, printRejectionReason, "BufferLoad=0 does not support UseScaleAB=Vector (flat loads have no vector base address and no null suppression)")
+        return
 
     #These modes only work under certain conditions, apply them here:
     #  - The "NoLoad" loop is only generated if PrefetchGlobalRead>0

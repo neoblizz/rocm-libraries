@@ -15,6 +15,9 @@ on this path, and its kernel then does not assemble or reads the wrong memory, s
   K ranges.
 - a mirrored index (``MirrorDimsA`` / ``MirrorDimsB``): the flat start offset of a mirrored
   index gets a wrong upper word, and the flat step of a mirrored summation index is not negated.
+- a scale vector in the epilogue (``UseScaleAlphaVec``, ``UseScaleAB: "Vector"``): the flat
+  vector load takes a pair of 32-bit offset registers as its address; the vector's base pointer
+  is never added, and a null vector is not suppressed before the load.
 
 Each refusal test turns one feature on in a flat-load kernel that is valid without it and
 asserts the specific reason, so a kernel refused earlier for another reason fails instead of
@@ -202,3 +205,55 @@ def test_mirrored_index_is_accepted_with_buffer_loads(gp_gfx950, gfx950_iim, ass
     assert (problem_type["IndexUnroll"], problem_type["IndicesFree"]) == (3, [0, 1])
     ((key, mirrored),) = _MIRRORED[index].items()
     assert problem_type[key] == mirrored
+
+
+# ---------------------------------------------------------------------------
+# A scale vector in the epilogue -> rejected. UseScaleAlphaVec 1, 2 and 3 are the vector along
+# M, along N and along both; 5, 6 and 7 add the device scalar and derive on gfx1250 only.
+# ---------------------------------------------------------------------------
+# (problem type, how the reason names it)
+_SCALE_VECTORS = {
+    "UseScaleAlphaVec-1": ({"UseScaleAlphaVec": 1}, "UseScaleAlphaVec"),
+    "UseScaleAlphaVec-2": ({"UseScaleAlphaVec": 2}, "UseScaleAlphaVec"),
+    "UseScaleAlphaVec-3": ({"UseScaleAlphaVec": 3}, "UseScaleAlphaVec"),
+    "UseScaleAB-Vector": ({"UseScaleAB": "Vector"}, "UseScaleAB=Vector"),
+}
+
+# Epilogue features without a vector load: scalars are loaded through their pointers.
+_NO_VECTOR_LOAD = {
+    "UseScaleAB-Scalar": {"UseScaleAB": "Scalar"},
+    "UseScaleCD": {"UseScaleCD": True},
+    "Activation": {"Activation": True, "ActivationType": "hipblaslt_all"},
+    "UseE": {"UseE": True, "Activation": True, "ActivationType": "hipblaslt_all"},
+    "OutputAmaxD": {"OutputAmaxD": True},
+}
+
+
+@pytest.mark.parametrize("scale", list(_SCALE_VECTORS))
+def test_flat_load_rejects_scale_vector(gp_gfx950, gfx950_iim, assembler, capsys, scale):
+    problem_type, name = _SCALE_VECTORS[scale]
+    sol, out = _derive(gfx950_iim, assembler, capsys, ProblemType=problem_type)
+    assert sol.get("Valid") is False
+    assert "BufferLoad=0 does not support " + name in out
+
+
+@pytest.mark.parametrize("scale", list(_SCALE_VECTORS))
+def test_scale_vector_is_accepted_with_buffer_loads(gp_gfx950, gfx950_iim, assembler, capsys,
+                                                    scale):
+    problem_type, _ = _SCALE_VECTORS[scale]
+    sol, out = _derive(gfx950_iim, assembler, capsys, BufferLoad=True, ProblemType=problem_type)
+    assert sol.get("Valid") is True, f"expected accept, rejected with: {out!r}"
+    ((key, value),) = problem_type.items()
+    assert sol["ProblemType"][key] == value
+
+
+@pytest.mark.parametrize("feature", list(_NO_VECTOR_LOAD))
+def test_flat_load_accepts_epilogue_without_vector_load(gp_gfx950, gfx950_iim, assembler, capsys,
+                                                        feature):
+    """A refusal that is too wide would take these kernels away."""
+    problem_type = _NO_VECTOR_LOAD[feature]
+    sol, out = _derive(gfx950_iim, assembler, capsys, ProblemType=problem_type)
+    assert sol.get("Valid") is True, f"expected accept, rejected with: {out!r}"
+    assert sol["BufferLoad"] is False
+    key, value = next(iter(problem_type.items()))
+    assert sol["ProblemType"][key] == value
