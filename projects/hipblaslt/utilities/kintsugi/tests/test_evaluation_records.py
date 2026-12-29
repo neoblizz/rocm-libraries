@@ -133,7 +133,7 @@ def test_a_deleted_plan_is_never_replaced_and_the_first_receipt_stays(tmp_path, 
         _plan_call(server, job, acceptance_criteria=LOWER)
     replaced = evaluation.plan(out, methodology(), acceptance_criteria=LOWER)["plan_sha256"]
     assert replaced != receipt and server.issued_plans[job["job_id"]] == receipt
-    with pytest.raises(InvalidArguments, match="not the receipt this session issued"):
+    with pytest.raises(InvalidArguments, match="not the sha256 of the plan this session issued"):
         _record(server, job, _write(out, _rows(out, replaced)), replaced)
     found = _acceptance(server, job)
     assert found["checks"]["plan"]["status"] == "fail" and not found["passes"]

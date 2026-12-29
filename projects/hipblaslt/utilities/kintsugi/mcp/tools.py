@@ -520,8 +520,9 @@ TOOLS = [
         "description": "The report of python -m kintsugi.advisor.zeroshot.mx (schema "
         "kintsugi.mx-coverage/2): every MX block-scaling and 4-/6-bit case of the architecture "
         "that the hipBLASLt API accepts, with one verdict per stage from the API to "
-        "publication (the launch stage needs a GPU and is never run), counted as served, gap, "
-        "inconclusive, error or excluded; the failing cases one by one, the exclusions grouped "
+        "publication (the launch stage needs a GPU and is never run), counted as served "
+        "(supported), gap (not buildable), inconclusive (undetermined), error (check error) or "
+        "excluded (not supported); the failing cases one by one, the exclusions grouped "
         "by reason, and the catalog's axes with their sources. With types, the cases of those "
         "data types only. With case, the full verdict of that one case, every attempt "
         "included, and nothing else. kintsugi_problem_type_support holds the same section for "
@@ -571,8 +572,9 @@ TOOLS = [
         "title": "Whether two frozen jobs are the same build",
         "description": "What python -m kintsugi.advisor.zeroshot.identity answers, for finished "
         "zero-shot jobs of this session whose freeze verifies. One job: the digest of its "
-        "canonical view (the job record, every library record, the scope, the gate's form "
-        "rows, the freeze record and every published logic file, each SolutionUID replaced by "
+        "canonical view (the job record, every library record, the scope, the variant rows of "
+        "the problem-type coverage check, the freeze record and every published logic file, "
+        "each SolutionUID replaced by "
         "its order of first appearance and only the run-dependent entries normalized). Two "
         "jobs are the same build exactly when their digests are equal, whatever their worker, "
         "helper, CPU and host counts were: keep it to compare with a build of another "
@@ -1839,9 +1841,11 @@ class Handlers:
         except (OSError, ValueError):
             retained = None
         if retained != issued:
+            name = (records.DIRECTORY / records.RECEIPT).as_posix()
             raise InvalidArguments(
-                f"the receipt of the plan this session issued to {job_id} is missing from its "
-                "directory or names another plan; a plan is never replaced"
+                f"{name} of {job_id}, which stores the sha256 of the plan this session issued, "
+                f"is missing, cannot be read, is not a {records.RECEIPT_SCHEMA} record, or "
+                "holds another plan_sha256; a plan is never replaced"
             )
 
     def _issued_plan(self, job_id, plan_sha256=None):
@@ -1850,7 +1854,7 @@ class Handlers:
         issued = getattr(self.server, "issued_plans", {}).get(job_id)
         if issued and plan_sha256 and plan_sha256 != issued:
             raise InvalidArguments(
-                f"plan_sha256 is not the receipt this session issued to {job_id}"
+                f"plan_sha256 is not the sha256 of the plan this session issued to {job_id}"
             )
         return issued or plan_sha256
 
