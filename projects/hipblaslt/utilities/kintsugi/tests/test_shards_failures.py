@@ -123,6 +123,16 @@ def _hosts(job):
     return found
 
 
+def _heartbeat(job):
+    """``{pid: heartbeat count}`` of the hosts that worked on the job."""
+    found = {}
+    for path in (job / "shards" / "hosts").glob("*.json"):
+        if not path.name.endswith(".audit.json"):
+            document = json.loads(path.read_text())
+            found[document["pid"]] = document["beat"]
+    return found
+
+
 def _record(job, name):
     """The record file of a library in a job, or in the stage tree of an attempt."""
     label, layout = name.split()
@@ -297,6 +307,43 @@ def test_what_a_dead_host_was_building_is_built_again_by_another(
             kernel["solution_uid"] for kernel in built.get("kernels", [])
         )
         assert not published & {p.stat().st_ino for p in tree.rglob("*") if p.is_file()}
+    _same(result, plain)
+    assert freeze.verify(job)["status"] == "verified"
+
+
+@pytest.mark.parametrize("every", [False, True], ids=["the-host", "every-process"])
+def test_a_host_that_is_told_to_stop_gives_its_libraries_back_at_once(
+    tmp_path, run, notes, plain, every
+):
+    """SIGTERM to the host, or to every process of it as a scheduler sends it to a cancelled
+    allocation. No lease runs out while the test waits (an hour): the host itself says that
+    its libraries are dead."""
+    release = tmp_path / "release"
+    steer = {"notes": str(notes), "hold": dict.fromkeys(NAMES, "before"), "release": str(release)}
+    job = tmp_path / "shards" / "job"
+    after = dict(steer, hold=dict.fromkeys(NAMES, "after"), release=str(tmp_path / "never"))
+    stopped = run.host(job, steer=after)
+    build = run.coordinate(job, steer=steer, shards={"lease_s": 3600.0})
+    failures.until(
+        lambda: len(failures.held(notes, stopped.pid)) == 2, "the host to hold two libraries"
+    )
+    lost = failures.held(notes, stopped.pid)
+    for pid in [stopped.pid, *(failures.members(stopped.pid) if every else [])]:
+        os.kill(pid, signal.SIGTERM)
+    assert stopped.wait(timeout=120) == 4, stopped.log.read_text()[-400:]
+    failures.until(lambda: not failures.members(stopped.pid), "its libraries to end", 30)
+    release.touch()
+    result = _built(run.finish(build))
+    started = _started_once(job, notes, result)
+    names = {note["library"] for note in lost}
+    assert failures.ran(notes) == {name: 1 + (name in names) for name in NAMES}
+    attempts, token = _attempts(result), _hosts(job)[stopped.pid]
+    for name in names:
+        first, second = attempts.pop(name)
+        assert (first["outcome"], second["outcome"]) == ("dead", "published"), name
+        assert first["host"] == token != second["host"], name
+    assert all(_outcomes(entries) == ["published"] for entries in attempts.values())
+    assert stopped.pid not in {note["session"] for note in started if note not in lost}
     _same(result, plain)
     assert freeze.verify(job)["status"] == "verified"
 
@@ -900,7 +947,8 @@ def test_a_coordinator_that_dies_while_it_publishes_a_library_is_resumed(
     release = tmp_path / "release"
     steer = {"notes": str(notes), "hold": dict.fromkeys(LAST, "before"), "release": str(release)}
     # Its own host builds nothing: the record it publishes is the worker host's.
-    dying = dict(steer, hold=dict.fromkeys(NAMES, "before"), host={"crash": True})
+    crash = {"crash": failures.PUBLICATION}
+    dying = dict(steer, hold=dict.fromkeys(NAMES, "before"), host=crash)
     job = tmp_path / "shards" / "job"
     worker = run.host(job, steer=steer)
     build = run.coordinate(job, steer=dying, shards={"lease_s": LEASE_S})
@@ -915,6 +963,38 @@ def test_a_coordinator_that_dies_while_it_publishes_a_library_is_resumed(
     worker.wait(timeout=120)
     _started_once(job, notes, result)
     assert failures.ran(notes) == {name: 1 + (name in lost) for name in NAMES}
+    _same(result, plain)
+    assert freeze.verify(job)["status"] == "verified"
+
+
+def test_a_coordinator_that_dies_before_its_tasks_are_complete_leaves_nothing_to_build(
+    tmp_path, run, notes, plain
+):
+    """It ends after it wrote six of the twelve tasks: no host takes a task of a batch that
+    is not complete, and the build that resumes the job starts every library once."""
+    steer = {"notes": str(notes)}
+    job = tmp_path / "shards" / "job"
+    worker = run.host(job, steer=steer)
+    dying = dict(steer, host={"crash": "shards/tasks/5.json"})
+    build = run.coordinate(job, steer=dying, shards={"lease_s": LEASE_S})
+    assert build.wait(timeout=120) == failures.CRASHED, build.log.read_text()[-400:]
+    failures.kill(build)
+
+    def beat():
+        return max([0, *(_heartbeat(job).values())])
+
+    # The worker host has the plan and looks for work: two more heartbeats of it pass.
+    failures.until(lambda: beat() > 0, "the host to start working")
+    seen = beat()
+    failures.until(lambda: beat() >= seen + 2, "the host to look for work again")
+    tasks = (job / "shards" / "tasks").glob("[0-9]*.json")
+    assert sorted(path.name for path in tasks) == [f"{number}.json" for number in range(6)]
+    assert not list((job / "shards" / "claims").glob("[0-9]*")) and failures.starts(notes) == []
+    result = _resume(run, job, steer)
+    worker.wait(timeout=120)
+    _started_once(job, notes, result)
+    assert failures.ran(notes) == dict.fromkeys(NAMES, 1)
+    assert all(_outcomes(entries) == ["published"] for entries in _attempts(result).values())
     _same(result, plain)
     assert freeze.verify(job)["status"] == "verified"
 

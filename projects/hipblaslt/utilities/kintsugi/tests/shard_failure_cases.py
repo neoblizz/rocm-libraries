@@ -37,7 +37,7 @@ from . import shard_cases as cases
 # JSON, see ``worker`` and ``_inject``: {"notes": directory, "die_first": [library],
 # "hold": {library: "before" | "after"}, "release": file, "cheat_first": {library: how},
 # "host": {"stale": {directory: "always" | "flaky"}, "garble": [file, how], "unreadable": true,
-# "crash": true, "manifest": "real", "reads": {part: value}}}
+# "crash": file, "manifest": "real", "reads": {part: value}}}
 STEER = "SHARD_FAILURE_CASES"
 MODULE = "kintsugi.tests.shard_failure_cases"
 MANIFEST = shards.manifest  # the module's own: ``cases.install`` puts the stub's in its place
@@ -51,7 +51,8 @@ PLANTED = "planted by a process that must not be believed"
 HOLD_S = 600.0  # a held library that no one releases goes on after this long
 # Exit status of ``build``: the job was built, or what the build raised.
 BUILT, CANCELLED, REFUSED, FAILED = 0, 7, 8, 9
-CRASHED = 70  # of a build that ``STEER`` ends in the middle of a publication
+CRASHED = 70  # of a build that ``STEER["host"]["crash"]`` ends
+PUBLICATION = "a file of a library"  # a value of that ``crash``
 
 
 def steering():
@@ -424,7 +425,8 @@ def _inject(patch, host, steer, job=None):
     ``garble``: ``[file, how]``, the first ``claim`` or ``outcome`` this process writes is not
     the document it should be, or fails (``GARBLE``). ``unreadable``: the first read of an
     outcome by this process fails once. ``crash``: this process, the build of ``job``, ends
-    at once after the first file of a library entered the job (a link from a stage), in the
+    at once after it linked a file into place: the file of that name in the job, or with
+    ``PUBLICATION`` the first file of a library that enters the job from a stage, in the
     middle of that library's publication. ``manifest: "real"``: the manifest is the one
     ``shards.manifest`` computes, with fixed digests for what the stub does not have, and
     ``reads`` gives what this host reads instead of its own Python version, NumPy version,
@@ -473,8 +475,13 @@ def _inject(patch, host, steer, job=None):
         def link(source, target, **options):
             plain_link(source, target, **options)
             found = Path(os.path.abspath(target))
-            if root in found.parents and found.relative_to(root).parts[0] != shards.DIRECTORY:
-                _note(steer, "crashed-build", {"file": found.relative_to(root).as_posix()})
+            if root not in found.parents:
+                return
+            name = found.relative_to(root).as_posix()
+            if name == host["crash"] or (
+                host["crash"] == PUBLICATION and not name.startswith(f"{shards.DIRECTORY}/")
+            ):
+                _note(steer, "crashed-build", {"file": name})
                 os._exit(CRASHED)
 
         patch.setattr(os, "link", link)
