@@ -15,6 +15,7 @@ import dataclasses
 import json
 import multiprocessing
 import os
+import signal
 import sys
 import threading
 import weakref
@@ -984,7 +985,8 @@ def test_nothing_of_a_callers_runs_or_is_let_go_of_under_the_budgets_lock(
             ended = pool.submit(Own("a function", wait=go), Own("an argument"), most=1)
             until(lambda: ("a function: called", False) in ran)
             pool.lend(Own("lending on"))
-            until(lambda: lent[0]() == 1)
+            if lent[0] is not None:  # where a cell can be made: the free slot is lent to it
+                until(lambda: lent[0]() == 1)
             pool.lend(Own("lending off", truth=False))
             go.set()
             assert ended.result(WAIT) == 1
@@ -1081,7 +1083,7 @@ def test_a_dead_workers_quarantine_and_its_end_keep_the_rule_of_the_lock(
 
 @pytest.mark.parametrize("where", ["telling", "queued", "taken"])
 def test_an_interrupted_submission_is_made_or_not_and_never_both(machine, monkeypatch, where):
-    calls, shared, armed, done, closed = Calls(), budget_module.Budget(2), [], [], []
+    calls, shared, armed, done, closed, left = Calls(), budget_module.Budget(2), [], [], [], []
     tell, request = shared._changed.notify_all, shared._request
 
     class Counted(ThreadPoolExecutor):
@@ -1107,7 +1109,11 @@ def test_an_interrupted_submission_is_made_or_not_and_never_both(machine, monkey
         return tell()
 
     def queue(*arguments, **options):  # once the request is in the line for good
-        queued = request(*arguments, **options)
+        try:
+            queued = request(*arguments, **options)
+        except KeyboardInterrupt:  # before anything recovers: the line as the admission left it
+            left.append(len(arguments[0].waiting))
+            raise
         if where != "telling" and interrupt():
             if where == "taken":
                 calls.wait_started(2)  # the starter has taken it, and it runs
@@ -1118,8 +1124,8 @@ def test_an_interrupted_submission_is_made_or_not_and_never_both(machine, monkey
     monkeypatch.setattr(shared, "_request", queue)
 
     def scenario():
-        # One slot for the gate where the request is to wait in the line, two elsewhere.
-        with shared.gate(Counted, 1 if where == "queued" else 2) as pool:
+        # One slot for the gate unless the request is to be started: it waits in the line.
+        with shared.gate(Counted, 2 if where == "taken" else 1) as pool:
             running = pool.submit(calls.run, "a")
             calls.wait_started(1)
             armed.append(threading.current_thread())
@@ -1139,34 +1145,165 @@ def test_an_interrupted_submission_is_made_or_not_and_never_both(machine, monkey
     # made ran, and its own thread ended it; one that was not made never ran.
     assert not thread.is_alive()
     assert done == ([(2, 0), (["a", "b"], 2)] if where == "taken" else [(1, 0), (["a"], 1)])
+    assert left == ([0] if where == "telling" else [])  # the admission itself took it back
     with shared.slots() as free:
         assert free == 2
 
 
-def test_a_withdrawal_lets_what_waited_behind_start_before_it_lets_go_of_its_requests(machine):
+def test_a_withdrawal_lets_what_waited_behind_start_before_it_lets_go_of_its_requests(
+    machine, monkeypatch
+):
     calls, shared, started, seen = Calls(), budget_module.Budget(3), threading.Event(), []
+    look, order = shared._look, []
 
     class Token:
         """An argument of the withdrawn request, with a finalizer."""
+
+    def woken():  # the thread that starts requests is told to look again
+        order.append("woken")
+        return look()
+
+    def let_go():
+        order.append("let go")
+        seen.append(started.wait(5))
 
     with ThreadPoolExecutor(3) as threads, shared.gate(threads) as other:
         first = other.submit(calls.run, "a")
         calls.wait_started(1)
         with shared.gate(threads) as pool:
             token = Token()
-            weakref.finalize(token, lambda: seen.append(started.wait(5)))
+            weakref.finalize(token, let_go)
             wide = pool.submit(len, [token], slots=3)  # waits for every slot
             del token
             behind = other.submit(started.set)  # would fit, but the wide one is first in line
             assert not started.wait(0.3)
+            monkeypatch.setattr(shared, "_look", woken)
         # Leaving the block withdrew the wide request. The one behind it was let start
         # before the request, and with it its argument, was let go of.
+        assert order.index("woken") < order.index("let go") and order.count("let go") == 1
         assert wide.cancelled() and seen == [True]
         assert behind.result(WAIT) is None
         calls.release("a")
         assert first.result(WAIT) == "a"
     with shared.slots() as free:
         assert free == 3
+
+
+def test_a_withdrawal_that_is_interrupted_still_ends_every_call_it_took_out_of_the_line(
+    machine, monkeypatch
+):
+    calls, shared, armed, seen = Calls(), budget_module.Budget(1), [], []
+    look = shared._look
+
+    def interrupted():  # as the withdrawing thread wakes the starter: the line is detached
+        if armed and armed[0] is threading.current_thread():
+            armed.clear()
+            raise KeyboardInterrupt
+        return look()
+
+    def parked():
+        return sum(thread.name == "kintsugi-budget-call" for thread in threading.enumerate())
+
+    monkeypatch.setattr(shared, "_look", interrupted)
+    with ThreadPoolExecutor(1) as threads:
+        pool = shared.gate(threads)
+        running = pool.submit(calls.run, "running")
+        calls.wait_started(1)
+        before = parked()
+        queued = [pool.submit(calls.run, name) for name in "xy"]
+        for future in queued:
+            future.add_done_callback(lambda done: seen.append(done.cancelled()))
+        armed.append(threading.current_thread())
+        with pytest.raises(KeyboardInterrupt):
+            pool.withdraw()
+        # Both had left the line: both are cancelled, here and in their order, whoever
+        # waits for them is told, and their own threads have ended.
+        assert seen == [True, True] and not pool._claim.waiting
+        assert wait_for(queued, timeout=WAIT).not_done == set()
+        until(lambda: parked() <= before)
+        calls.release("running")
+        assert running.result(WAIT) == "running"
+    assert calls.started == ["running"]
+    with shared.slots() as free:
+        assert free == 1
+
+
+def test_the_builds_loop_does_not_enter_the_workers_event(tmp_path, monkeypatch, machine):
+    shared, cancel, looping, found = budget_module.Budget(1), threading.Event(), [], []
+    event = type(multiprocessing.get_context("spawn").Event())
+    is_set = event.is_set
+
+    def entered(self):
+        """The event's entry, interrupted once its lock is taken: nothing gives it back."""
+        if looping and threading.current_thread() is looping[0]:
+            self._cond.acquire()
+            raise KeyboardInterrupt
+        return is_set(self)
+
+    monkeypatch.setattr(event, "is_set", entered)
+
+    def scenario():
+        with shared.slots():  # the one slot: the library waits
+            pool = driver.library_pool(shared, cancelled=cancel.is_set)
+            with pytest.raises(Cancelled), pool as submit:
+                library = submit(ARCH, "a", "NN", tmp_path, (), {})
+                cancel.set()
+                looping.append(threading.current_thread())
+                found.append(list(driver._completed([library], submit.stopped)))
+                looping.clear()
+            found.append(library.cancelled())
+
+    thread = threading.Thread(target=scenario, daemon=True)
+    thread.start()
+    thread.join(2 * WAIT)
+    # The loop saw the cancellation without the event, and the block was left: the thread
+    # that leaves it sets that event, and would wait for its lock for ever.
+    assert not thread.is_alive() and found == [[], True]
+    with shared.slots() as free:
+        assert free == 1
+
+
+def test_an_interrupt_of_the_command_cancels_its_build_and_is_raised_when_it_has_ended(
+    tmp_path, monkeypatch, machine
+):
+    fakes.install(monkeypatch)
+    monkeypatch.setattr(
+        provenance, "base", lambda **_: {"server": provenance.server_mode(True, [])}
+    )
+    made, ran, during, usual = [], [], [], signal.getsignal(signal.SIGINT)
+    plain = fakes.Pool.worker
+
+    class Kept(budget_module.Budget):
+        def __init__(self, *arguments):
+            super().__init__(*arguments)
+            made.append(self)
+
+    def interrupts(arch, label, layout, out_dir, *rest):
+        ran.append(layout)
+        if len(ran) == 1:
+            line = made[0]._claims
+            # The other three are in the line, behind this library's slot: the command waits.
+            until(lambda: sum(len(claim.waiting) for claim in line) == 3)
+            os.kill(os.getpid(), signal.SIGINT)  # Ctrl-C
+            during.append(signal.getsignal(signal.SIGINT))
+            # The build sees its flag and leaves its pool: they leave the line.
+            until(lambda: not line)
+        return plain(arch, label, layout, out_dir, *rest)
+
+    monkeypatch.setattr(budget_module, "raise_file_limit", lambda: None)
+    monkeypatch.setattr(budget_module, "Budget", Kept)
+    monkeypatch.setattr(fakes.Pool, "worker", interrupts)
+    arguments = ["--arch", harness.ARCH, "--out", str(tmp_path / "job"), "--workers", "1"]
+    with pytest.raises(KeyboardInterrupt) as raised:
+        driver.main([*arguments, "--helpers", "0"])
+    # The interrupt did not raise where it arrived: the command had its own handler in, the
+    # build ended as a cancelled one does, with its other libraries never started, and the
+    # interrupt was raised after that, with the usual handler back.
+    assert during[0] is not usual and signal.getsignal(signal.SIGINT) is usual
+    assert isinstance(raised.value.__cause__, Cancelled) and len(ran) == 1
+    assert guard.active() is None
+    with made[0].slots() as free:
+        assert free == 1
 
 
 def test_slots_nothing_confirms_free_are_lost_after_a_bound(machine, monkeypatch):

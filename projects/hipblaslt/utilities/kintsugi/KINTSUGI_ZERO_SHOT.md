@@ -829,7 +829,11 @@ driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
   pool, which cancels the libraries it has not started and waits for the running ones. So the two
   polls add about a second to the flag; on top come the submission of the batch if it is still
   going on, the handling of the outcomes that are already there, the shutdown of the running
-  libraries' executors once they have reacted, and the waits for their process groups. A worker
+  libraries' executors once they have reacted, and the waits for their process groups. The command
+  line takes an interrupt (Ctrl-C) the same way while it builds: as a flag that cancels the build,
+  raised as `KeyboardInterrupt` once the build has ended, so that it cannot land in the middle of a
+  lock or of the build's clean-up; a second interrupt puts the usual handling back, and a third
+  ends the command at once. A worker
   closes its pool however it ends. The
   helpers of a worker that died end within half a second of it unless they are stopped or held in
   native code, and a tool it had started ends when it is done: nothing bounds it any more, since the
