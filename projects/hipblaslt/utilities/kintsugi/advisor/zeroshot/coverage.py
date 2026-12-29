@@ -1444,6 +1444,24 @@ def job_forms(record):
     return form_selection(scope.get("variants")) if isinstance(scope, dict) else None
 
 
+def job_mx_cases(record):
+    """The MX restriction a job record's scope names (``mx.scope_cases``), or None; JobError
+    if it is not two lists of case ids."""
+    job = record.get("result", record) if isinstance(record, dict) else None
+    scope = job.get("scope") if isinstance(job, dict) else None
+    found = scope.get("mx_cases") if isinstance(scope, dict) else None
+    if found is None:
+        return None
+    if (
+        not isinstance(found, dict)
+        or set(found) != {"required", "excluded"}
+        or not all(isinstance(names, list) for names in found.values())
+        or not all(isinstance(name, str) for names in found.values() for name in names)
+    ):
+        raise JobError("scope.mx_cases must be {required: [case ids], excluded: [case ids]}")
+    return found
+
+
 def _header(path):
     """``(ArchitectureName, ProblemType)`` of a logic YAML, reading only its header."""
     import yaml
@@ -1607,6 +1625,7 @@ def report(
     always_on=None,
     forms=None,
     mx_rows=None,
+    mx_cases=None,
 ):
     """The coverage report of ``arch``; with a job's ``libraries``, the gate verdict too.
 
@@ -1618,7 +1637,8 @@ def report(
     (``form_selection``) are those the job's scope names: each one with a kernel, of a type
     in scope, needs an accepted library that admits it. ``mx_rows`` (``mx_matrix``): the MX
     cases, which the report and the gate always include; probed here when omitted, as ``rows``
-    are.
+    are. ``mx_cases``: the MX restriction of the job's scope (``mx.scope_cases``); the cases
+    it excludes are outside the gate, and the architecture is then not complete.
     """
     mx_rows = mx_matrix(arch) if mx_rows is None else mx_rows
     rows = matrix(arch) if rows is None else rows
@@ -1870,8 +1890,12 @@ def report(
                 if mine and name != "unresolved":
                     shown = ", ".join(f"{i['type']}+{i['variant']} {i['layout']}" for i in mine[:3])
                     reasons.append(f"{len(mine)} selected {why}: {shown}"[:400])
-    result["mx"] = mx_module().section(arch, mx_rows, libraries, types, out_dir, always_on)
+    result["mx"] = mx_module().section(
+        arch, mx_rows, libraries, types, out_dir, always_on, cases=mx_cases
+    )
     reasons += result["mx"].pop("reasons")
+    if (mx_cases or {}).get("excluded"):
+        incomplete.append(f"the job's scope excludes {len(mx_cases['excluded'])} MX cases")
     if not result["mx"]["complete"]:
         failing = sum(result["mx"]["counts"][status] for status in FAILING)
         incomplete.append(f"{failing} MX cases are gaps, inconclusive or errors (see mx)")
@@ -1921,7 +1945,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.coverage_cache:
         set_cache_dir(args.coverage_cache)
-    libraries = scope = out_dir = forms = None
+    libraries = scope = out_dir = forms = mx_cases = None
     notes = []
     try:
         if args.job:
@@ -1934,6 +1958,7 @@ def main(argv=None):
                 )
             libraries, scope, out_dir, notes = load_job(record, Path(args.job).parent)
             forms = job_forms(record)
+            mx_cases = job_mx_cases(record)
         probed = args.variants or forms
         matrix(args.arch, workers=args.workers)  # memoized for the report and the listing
         result = report(
@@ -1945,6 +1970,7 @@ def main(argv=None):
             variant_list=variant_rows(args.arch, workers=args.workers) if probed else None,
             forms=forms,
             always_on=job.get("always_on") if args.job else None,
+            mx_cases=mx_cases,
         )
     except (CoverageError, OSError, ValueError) as error:
         print(f"coverage: {error}", file=sys.stderr)

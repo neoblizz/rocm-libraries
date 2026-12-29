@@ -131,6 +131,14 @@ def _value(name, fields, defaults):
     return fields.get(key, (defaults or {}).get(key))
 
 
+def _keys(name):
+    """The ProblemType keys a stated field reads: one, or both operands' for ``mx`` (an MX
+    block on either) and ``swizzle``."""
+    if name in ("mx", "swizzle"):
+        return [{"mx": "MXBlock", "swizzle": "SwizzleTensor"}[name] + side for side in "AB"]
+    return [PROBLEM_FIELDS.get(name, name)]
+
+
 def _holds(name, requested, fields, defaults):
     """Whether a problem type, read over TensileLite's ``defaults``, meets one stated field.
 
@@ -140,7 +148,7 @@ def _holds(name, requested, fields, defaults):
     if not fields:
         return False
     if name in ("mx", "swizzle"):
-        keys = [{"mx": "MXBlock", "swizzle": "SwizzleTensor"}[name] + side for side in "AB"]
+        keys = _keys(name)
         if defaults is None and not set(keys) & fields.keys():
             return False
         return any(_value(key, fields, defaults) for key in keys) is requested
@@ -192,6 +200,8 @@ class Selection:
         self.stated = stated
         self.settings = settings
         self.variants = None
+        self.mx_cases = None  # the MX restriction of the job (mx.scope_cases), once resolved
+        self._mx = {}  # type -> its MX cases the job builds and leaves out
         self.questions = []
         pending = dict(stated)
         # The MCP has already parsed the description and chosen the CPU library path.
@@ -340,9 +350,13 @@ class Selection:
                         forms.setdefault(label, set()).add(name)
                     elif hits:
                         near.append(f"{label}+{name} would include {', '.join(rest)}")
+        try:
+            scaled, unserved = self._mx_matching(served, base, meets, defaults, near)
+        except (LookupError, ValueError, RuntimeError, ImportError, OSError) as error:
+            return [], [], {}, f"the build cannot list its MX cases ({error})"
         if partial:
             return [], [], {}, f"{EVERY_LAYOUT}. {'; '.join(partial[:3])}"
-        chosen = [row for row in served if row["type"] in kept or row["type"] in forms]
+        chosen = [row for row in served if {row["type"]} & {*kept, *forms, *scaled}]
         if self.types:
             excluded = [
                 row
@@ -355,6 +369,16 @@ class Selection:
             return chosen, excluded, forms, None
         if near:
             return [], [], {}, f"{EVERY_LAYOUT}. {'; '.join(near[:3])}"
+        if unserved:
+            # The stage that stopped each case, in the MX report's words.
+            why = "; ".join(
+                f"{row['case']} is {row['status']}"
+                + (f" at the {row['stage']} stage" if row["stage"] else "")
+                + f" ({str(row['reason'])[:200]})"
+                for row in unserved[:3]
+            )
+            stated = ", ".join(f"{name}={value}" for name, value in self.problem.items())
+            return [], [], {}, f"no MX case with {stated} is served. {why}"
         refusals = self._refusals(catalog)
         reason = None if refusals else _problem_reason(self.problem, self.settings)
         missing = [
@@ -369,6 +393,77 @@ class Selection:
             if catalog is None:
                 reason += f". {_sentence(NO_FORMS)}"
         return [], [], {}, reason or "no library the driver builds has these fields together"
+
+    def _mx_matching(self, served, base, meets, defaults, near):
+        """Judge the MX cases of the served types by the stated fields an MX case sets.
+
+        Fills ``self._mx``: per type, the served cases whose library holds those fields (the
+        job builds them) and the cases a job answers for that do not (its scope leaves them
+        out). Returns ``(types, unserved)``: the types with a served case that holds every
+        stated field, built beside the type's base libraries as a form is, and the cases that
+        would hold them all but are not served. A type whose MX or base libraries would
+        contradict a stated field is added to ``near``, as a form's is.
+        """
+        mx = coverage.mx_module()
+        names = [name for name in self.problem if set(_keys(name)) & set(mx.PROBLEM_KEYS)]
+        self._mx = {}
+        if not names:
+            return set(), []
+        found = coverage.mx_matrix(self.request.arch)
+        chosen, unserved = set(), []
+        for row in served:
+            label, every = row["type"], []
+            for verdict in found.get(label, ([], {}))[0]:
+                case = mx.parse_id(verdict["case"])
+                plain = base[label].get(case.layout) or _scheduled(label, case.layout)
+                if plain and not mx.plain(case):
+                    every.append((verdict, {**plain, **mx.problem(case)}))
+            held = [(verdict, fields) for verdict, fields in every if meets(fields, names)]
+            built = [(verdict, fields) for verdict, fields in held if verdict["status"] == "served"]
+            kept = {verdict["case"] for verdict, _ in held}
+            self._mx[label] = {
+                "required": [verdict["case"] for verdict, _ in built],
+                "excluded": [
+                    verdict["case"]
+                    for verdict, _ in every
+                    if verdict["status"] != "excluded" and verdict["case"] not in kept
+                ],
+            }
+            hits = [verdict["case"] for verdict, fields in built if meets(fields)]
+            varying = {
+                key
+                for key in self.problem
+                if len({repr(_value(key, f, defaults)) for f in base[label].values()}) > 1
+            }
+            rest = [verdict["case"] for verdict, fields in built if not meets(fields)]
+            rest += [
+                f"{label} {layout}"
+                for layout, fields in base[label].items()
+                if not meets(fields, varying)
+            ]
+            if hits and not rest:
+                chosen.add(label)
+            elif hits:
+                near.append(f"the MX cases of {label} would include {', '.join(rest[:3])}")
+            else:
+                unserved += [
+                    verdict
+                    for verdict, fields in held
+                    if verdict["status"] != "served" and meets(fields)
+                ]
+        return chosen, unserved
+
+    def _mx_scope(self, served):
+        """The job's MX restriction for the selected types (``mx.scope_cases``), or None: the
+        request states no field an MX case sets, or those types have no MX case to build or
+        to leave out."""
+        found = {"required": [], "excluded": []}
+        for row in served:
+            for name, cases in self._mx.get(row["type"], {}).items():
+                found[name] += cases
+        if not (found["required"] or found["excluded"]):
+            return None
+        return {name: sorted(cases) for name, cases in found.items()}
 
     def _named_reason(self, served):
         """Why a named class or form adds no library to the selected types (None: each does)."""
@@ -391,6 +486,7 @@ class Selection:
         request = self.request
         served, excluded = driver.served_types(request.arch)
         forms = {}
+        self.mx_cases, self._mx = None, {}
         if self.types or self.problem:
             served, excluded, forms, reason = self._matching(served, excluded)
             if reason:
@@ -421,6 +517,7 @@ class Selection:
             # The driver's own normal form, as it records it in the scope.
             normalize = getattr(coverage, "form_selection", lambda value: value)
             self.variants = normalize("all" if everything else sorted(names))
+        self.mx_cases = self._mx_scope(served)
         return served, excluded
 
     def _excluded(self, reason):

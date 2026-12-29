@@ -1063,3 +1063,109 @@ def test_a_problem_class_in_prose_stops_the_shipped_library_tools(tmp_path):
         for tool in ("kintsugi_find_logic", "kintsugi_rank_kernels"):
             answer = server.handlers.call(tool, arguments)
             assert answer["needs_input"][0].startswith(tools.NO_SELECTOR), (tool, answer)
+
+
+# --- MX cases: a request that states an MX field is resolved against the cases built ----------
+
+REAL_REPORT = coverage.report  # the gate itself; ``fakes.install`` replaces it for the builds
+FP4 = "fp4->f32/f32"
+FP4_FIELDS = dict(
+    DataType="F4", DestDataType="S", ComputeDataType="S", HighPrecisionAccumulate=False
+)
+
+
+def mx_cases(server, *rows):
+    """The MX matrix of ``ARCH``: ``rows`` as ``mx.matrix`` gives them (``test_mx.mx_row``)."""
+    found = {}
+    for row in rows:
+        found.setdefault(row["type"], ([], {}))[0].append(row)
+    coverage._MX[ARCH] = found
+    return [row["case"] for row in rows]
+
+
+def _mx_rows():
+    from .test_mx import PRE, case, mx_row
+
+    scaled = mx_row(case(MIXED, "TN", PRE, PRE))
+    swizzled = mx_row(case(FP4, "TN", None, None, "swizzled", "swizzled"))
+    fp4_scaled = mx_row(case(FP4, "TN", PRE, PRE))
+    gap = mx_row(case(FP4, "NN", PRE, PRE), "gap", "scoring", "scoring: no 4-bit type")
+    return scaled, swizzled, fp4_scaled, gap
+
+
+@needs_generator
+def test_a_request_for_mx_builds_the_served_cases_beside_the_base_libraries(server):
+    from kintsugi.advisor.zeroshot import mx
+
+    scaled, _, _, gap = _mx_rows()
+    gap = dict(gap, type=MIXED, case=gap["case"].replace(FP4, MIXED))
+    names = mx_cases(server, scaled, gap)
+    for arguments in ({"a_type": "fp8", "mx": True}, {"description": "fp8 library with MX"}):
+        result = built(server, [MIXED], **arguments)
+        # The served case that holds mx=true, beside the type's base libraries.
+        assert [row["mx"] for row in result["mx_libraries"]] == [names[0]]
+        assert {lib["layout"] for lib in result["libraries"]} == set(coverage.LAYOUTS)
+        recorded = {"required": [names[0]], "excluded": []}
+        assert result["scope"]["mx_cases"] == recorded
+        assert result["effective_request"]["mx_cases"] == recorded
+        for row in result["mx_libraries"]:
+            assert mx.problem(mx.parse_id(row["mx"]))["MXBlockA"]
+        server.jobs.jobs.clear()
+
+
+@needs_generator
+def test_a_request_for_mx_without_a_served_case_is_refused_with_the_stage(server):
+    _, _, _, gap = _mx_rows()
+    gap = dict(gap, type=MIXED, case=gap["case"].replace(FP4, MIXED))
+    mx_cases(server, gap)
+    (question,) = refused(server, "mx", a_type="fp8", mx=True)
+    assert gap["case"] in question and "at the scoring stage" in question
+    assert "no 4-bit type" in question
+
+
+@needs_generator
+def test_mx_false_seals_no_library_with_an_mx_block(server):
+    from kintsugi.advisor.zeroshot import mx
+
+    serve(server, FP4, FP4_FIELDS)
+    scaled, swizzled, fp4_scaled, gap = _mx_rows()
+    mx_cases(server, scaled, swizzled, fp4_scaled, gap)
+    result = built(server, [*FIELDS, FP4], all_types=True, mx=False)
+    saved = fakes.load(Path(result["out_dir"]) / "zero-shot-job.json")
+    # An unscaled case of a 4-bit type has no MX block: it is built (the lead's decision).
+    assert [row["mx"] for row in saved["mx_libraries"]] == [swizzled["case"]]
+    for row in saved["mx_libraries"]:
+        assert not any(key.startswith("MXBlock") for key in mx.problem(mx.parse_id(row["mx"])))
+    assert saved["scope"]["mx_cases"] == {
+        "required": [swizzled["case"]],
+        "excluded": sorted([scaled["case"], fp4_scaled["case"], gap["case"]]),
+    }
+
+
+@needs_generator
+def test_the_gate_replayed_from_the_record_follows_its_mx_scope(server, monkeypatch, tmp_path):
+    serve(server, FP4, FP4_FIELDS)
+    scaled, swizzled, fp4_scaled, gap = _mx_rows()
+    mx_cases(server, scaled, swizzled, fp4_scaled, gap)
+    parsed, job = submit(server, all_types=True, mx=False)
+    assert job["state"] == "succeeded", job
+    result = job["result"]
+    recorded = result["scope"]["mx_cases"]
+    assert gap["case"] in recorded["excluded"]
+    monkeypatch.setattr(coverage, "report", REAL_REPORT)
+    # An unrestricted probe still answers for every MX case of the architecture.
+    probe = coverage.report(ARCH)
+    assert any(gap["case"] in why for why in probe["reasons"])
+    assert not probe["architecture_complete"]
+    output = tmp_path / "gate.json"
+    record = Path(result["out_dir"]) / "zero-shot-job.json"
+    coverage.main(["--arch", ARCH, "--job", str(record), "--output", str(output)])
+    tool = server.handlers.call("kintsugi_type_coverage", {"job_id": job["job_id"]})
+    for gate in (fakes.load(output), tool):
+        assert gate["mx"]["required"] == recorded["required"]
+        assert gate["mx"]["excluded_by_scope"] == recorded["excluded"]
+        # A case the request left out neither needs a library nor fails the job.
+        for name in recorded["excluded"]:
+            assert not any(name in why for why in gate["reasons"]), gate["reasons"]
+        assert not gate["architecture_complete"]
+        assert any("excludes 3 MX cases" in item for item in gate["incomplete"])

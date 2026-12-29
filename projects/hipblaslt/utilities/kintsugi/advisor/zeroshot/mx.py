@@ -526,6 +526,13 @@ def need(case):
     return "Any" if not found else found.pop() if len(found) == 1 else "Conflict"
 
 
+# The ProblemType keys a case can add to its base type (``problem``): what a request that
+# states one of them restricts a job's MX cases by.
+PROBLEM_KEYS = tuple(
+    f"{stem}{side}" for stem in ("MXBlock", "DataTypeMXS", "SwizzleTensor") for side in "AB"
+)
+
+
 def problem(case):
     """The ProblemType fields a case adds to its base type."""
     fields = {}
@@ -1983,16 +1990,20 @@ def _entry(row):
     return {"case": row["case"], "stage": row["stage"], "reason": row["reason"]}
 
 
-def section(arch, found, libraries=None, types=None, out_dir=None, always_on=None):
+def section(arch, found, libraries=None, types=None, out_dir=None, always_on=None, cases=None):
     """The MX part of the coverage report of ``arch`` from ``matrix`` output.
 
     With a job's ``libraries`` (rows that name an ``mx`` case) it is the job's MX gate too:
     every served case of ``types`` needs an accepted library that ``artifact_problem``
-    accepts. ``always_on``: the job's always-on settings, for attached scaling.
+    accepts. ``always_on``: the job's always-on settings, for attached scaling. ``cases``: the
+    restriction a job's scope records (``scope_cases``); the cases it excludes are outside the
+    scope, so they neither need a library nor fail the job, and a library of one is refused.
+    The counts and ``complete`` are the architecture's whatever the scope.
     """
+    outside = set((cases or {}).get("excluded") or ())
     scoped = {label: v for label, v in found.items() if types is None or label in types}
     rows = [row for label in found for row in found[label][0]]
-    in_scope = [row for label in scoped for row in scoped[label][0]]
+    in_scope = [row for label in scoped for row in scoped[label][0] if row["case"] not in outside]
     by_status = collections.Counter(row["status"] for row in rows)
     refused = collections.Counter()
     for _, api_refused in found.values():
@@ -2044,6 +2055,8 @@ def section(arch, found, libraries=None, types=None, out_dir=None, always_on=Non
         "required": required,
         "complete": not failing,
     }
+    if cases is not None:
+        result["excluded_by_scope"] = sorted(outside)
     # A failing plain case is its base (type, layout) pair: the base gate names it.
     reasons = [
         f"{row['status']}: MX {row['case']}: {row['reason']}"[:400]
@@ -2098,18 +2111,54 @@ def section(arch, found, libraries=None, types=None, out_dir=None, always_on=Non
     return result
 
 
-def plans(found, types=None):
+def plans(found, types=None, excluded=()):
     """The plans of the served MX cases of ``types`` in ``matrix`` output: the MX libraries a
-    job must build."""
+    job must build. ``excluded``: the case ids its scope leaves out (``scope_cases``)."""
     out = []
     for label, (rows, _) in found.items():
         if types is not None and label not in types:
             continue
         for row in rows:
             case = parse_id(row["case"])
-            if row["status"] == "served" and not plain(case):
+            if row["status"] == "served" and not plain(case) and row["case"] not in excluded:
                 out.append(_plan(case, row["stages"]["generation"]["kernel"]))
     return out
+
+
+def gated(found, types=None):
+    """The rows of ``matrix`` output a job of ``types`` answers for beside its base pairs: the
+    cases that are served (each needs a library) or are a gap, inconclusive or an error."""
+    return [
+        row
+        for label, (rows, _) in found.items()
+        if types is None or label in types
+        for row in rows
+        if row["status"] != "excluded" and not plain(parse_id(row["case"]))
+    ]
+
+
+def scope_cases(found, types, cases):
+    """A job's MX restriction as its scope records it: ``{"required", "excluded"}``, each a
+    sorted list of case ids of ``gated(found, types)``. ``required`` are the served cases the
+    job builds, ``excluded`` the ones its request leaves out. ValueError if ``cases`` is not
+    that: another shape, a name that is no such case or is in both lists, or a served case
+    that is in neither.
+    """
+    try:
+        required, excluded = (set(cases[name]) for name in ("required", "excluded"))
+    except (KeyError, TypeError):
+        raise ValueError('mx_cases is {"required": [case ids], "excluded": [case ids]}') from None
+    rows = {row["case"]: row for row in gated(found, types)}
+    unknown = sorted((required | excluded) - rows.keys())
+    if unknown:
+        raise ValueError(f"mx_cases names no MX case of the job's scope: {unknown[:3]}")
+    if required & excluded:
+        raise ValueError(f"mx_cases requires and excludes {sorted(required & excluded)[:3]}")
+    served = {name for name, row in rows.items() if row["status"] == "served"}
+    if required != served - excluded:
+        odd = sorted(required ^ (served - excluded))
+        raise ValueError(f"mx_cases must require the served cases it does not exclude: {odd[:3]}")
+    return {"required": sorted(required), "excluded": sorted(excluded)}
 
 
 def main(argv=None):

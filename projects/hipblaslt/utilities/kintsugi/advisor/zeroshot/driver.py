@@ -423,6 +423,7 @@ def build_all(
     attestation=None,
     request=None,
     variants=None,
+    mx_cases=None,
     discovery_workers=1,
 ):
     """Synthesize every served (type, layout) of ``arch`` into ``out_dir``; return the job record.
@@ -445,7 +446,10 @@ def build_all(
     recorded in the job with the scope's types before the freeze seals it. ``variants``: the
     forms to build beside the base types (``coverage.form_selection``: ``"all"`` or class and
     form names; ``coverage.buildable`` lists them). Each named form with a kernel gets a
-    library unless another library of the job admits it. ``stages``: a ``stages.Stages`` the
+    library unless another library of the job admits it. ``mx_cases``: the MX cases of the
+    scope's types a request restricts the job to (``mx.scope_cases``: the served ones it
+    builds and the ones it leaves out); omitted, every served MX case of those types is built.
+    The scope records the restriction and the gate follows it. ``stages``: a ``stages.Stages`` the
     caller started when the request arrived, so the job's ``timing`` counts from there (a new
     one if omitted).
     ``discovery_workers``: processes probing the types when they are not known yet (1: in
@@ -475,6 +479,12 @@ def build_all(
         raise ValueError(f"nothing to build on {arch}: no served type in scope")
     if selection:
         scope["variants"] = selection
+    mx_scope = None if scope["all_types"] else scope["types"]
+    if mx_cases is not None:
+        # ValueError before anything is written, against the cases the job is about to plan.
+        scope["mx_cases"] = mx_module.scope_cases(
+            coverage.mx_matrix(arch, progress, workers), mx_scope, mx_cases
+        )
     # The forms are probed with the job's worker count unless discovery was given its own,
     # and before any library is written: if they cannot be probed, nothing is left behind.
     form_workers = discovery_workers
@@ -517,7 +527,9 @@ def build_all(
     cases = coverage.mx_matrix(arch, progress, workers)
     mx_tasks = [
         (plan["case"].split(" ")[0], plan["case"].split(" ")[1], plan)
-        for plan in mx_module.plans(cases, None if scope["all_types"] else scope["types"])
+        for plan in mx_module.plans(
+            cases, mx_scope, (scope.get("mx_cases") or {}).get("excluded") or ()
+        )
     ]
     probed, served_by, in_scope = [], {}, set(scope["types"])
     if selection:
@@ -661,6 +673,7 @@ def build_all(
         always_on=settings.as_dict(),
         forms=selection,
         mx_rows=cases,
+        **({"mx_cases": scope["mx_cases"]} if "mx_cases" in scope else {}),
     )
     built = rows + mx_rows
     if "forms" in gate:
