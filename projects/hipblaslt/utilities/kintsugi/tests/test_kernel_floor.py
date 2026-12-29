@@ -961,6 +961,34 @@ def test_the_kernel_families_of_a_synthesis(monkeypatch):
     assert row["no_kernel"] is None and "floor_failures" not in row
 
 
+@needs_generator
+def test_a_search_asks_the_parameters_of_its_genomes_as_before():
+    """``Synthesis.add`` calls ``params(genomes, instruction)`` with those two arguments, as
+    it did before a floor existed: a stand-in of two arguments still goes through it. Only
+    the floor's seed passes name the reads to ask for."""
+    state = object.__new__(synth.Synthesis)
+    state.mode, state.instruction, state.pins, state.train = "mac", None, {}, []
+    state.kernels, state.index, state.refused, state.refusals = [], {}, 0, {}
+    state.lat = state.adm = state.can = state.util = np.zeros((0, 0))
+    calls = []
+
+    def params(genomes, instruction):
+        calls.append(instruction)
+        return [dict(genome) for genome in genomes]
+
+    state.params = params
+    state._utility = lambda new, sizes: (np.ones((len(new), 1)),) * 3
+    state._launchable = lambda admitted: admitted
+    state.oracle = Generator()
+    assert state.add([PROBE, dict(PROBE, du=512), dict(PROBE, du=100)]) == [0, 1]
+    assert calls == [None] and state.refused == 1
+    assert [kernel.genome_compact["du"] for kernel in state.kernels] == [256, 512]
+    genomes, requests = state.requests([PROBE])
+    assert genomes == [PROBE] and requests == [PROBE] and calls == [None, None]
+    with pytest.raises(TypeError, match="reads"):
+        state.requests([PROBE], {A: 1})
+
+
 def test_narrow_read_seeds_ask_for_the_floors_width():
     search = _bare()
     a, b = synth.READ_WIDTHS

@@ -918,7 +918,11 @@ class Synthesis:
         if shaping:
             genomes = [gene_module.pinned_genome(g, shaping) for g in genomes]
         instruction = self.instruction if self.mode == "mi" else None
-        params = self.params(genomes, instruction, reads=reads)
+        # A search asks as it always did; only the floor's seed passes name the reads.
+        if reads is None:
+            params = self.params(genomes, instruction)
+        else:
+            params = self.params(genomes, instruction, reads=reads)
         if self.mode == "mi":
             for genome, item in zip(genomes, params):
                 if genome.get("grvw"):
