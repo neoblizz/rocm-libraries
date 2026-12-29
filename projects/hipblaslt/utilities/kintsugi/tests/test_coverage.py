@@ -518,7 +518,7 @@ def test_gfx1201_matrix_serves_mixed_outputs_and_complex_and_excludes_by_capabil
 @needs_generator
 @needs_scorer
 def test_gfx1201_scaled_fp8_and_int8_variants_are_legal_and_scoped():
-    from kintsugi.advisor.zeroshot import axes
+    from kintsugi.advisor.zeroshot import axes, oracle
 
     rows = {item["type"]: item for item in coverage.matrix("gfx1201")}
     for label, name in (
@@ -530,6 +530,12 @@ def test_gfx1201_scaled_fp8_and_int8_variants_are_legal_and_scoped():
         form = axes.form_of(f"{label}+{name}", "NN")
         verdict = coverage._variant("gfx1201", rows[label], form, "NN", instruction)
         assert verdict[0] == "scoped" and form.cls == "scale", verdict
+        # With the kernel the type itself is served with: no other instruction, and no
+        # other tile or depth of the grid, stands in for it.
+        ptype = dict(oracle.problem_type(label, "NN", False), **form.fields)
+        scaled = oracle.Oracle("gfx1201", ptype)
+        found = coverage._search(scaled, [instruction], False, grid=False, pins=form.pins)
+        assert instruction and found["mi"] == instruction, (label, name, found)
 
 
 @needs_generator
