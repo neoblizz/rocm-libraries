@@ -116,7 +116,15 @@ def test_a_floor_raises_the_least_size_and_names_the_rule():
     # What the API itself refuses keeps its own reason, below the floor or not.
     high = domain["box"]["n"][1]
     assert shapes.outside_reason(dict(size, n=0), domain) == f"n outside [2, {high}]"
-    assert shapes.outside_reason(dict(size, n=high + 1), domain) == f"n outside [2, {high}]"
+    assert shapes.outside_reason(dict(size, n=-3), domain) == f"n outside [2, {high}]"
+    assert shapes.outside_reason(dict(size, n=2.0), domain) == f"n outside [2, {high}]"
+    # Past the box a joint limit names the reason if one fails, else the box does.
+    assert "budget" in shapes.outside_reason({"m": 1, "n": high + 1, "k": 1, "batch": 1}, domain)
+    limit = domain["box"]["k"][1]
+    assert limit == shapes.INDEX_MAX
+    assert shapes.outside_reason({"m": 1, "n": 2, "k": limit + 1, "batch": 1}, domain) == (
+        f"k outside [1, {limit}]"
+    )
     assert "m outside [1, " in shapes.outside_reason(dict(size, m=0), domain)
     assert "budget" in shapes.outside_reason(dict(size, m=1 << 28, k=1 << 10, batch=1), domain)
     assert "stride" in shapes.outside_reason(dict(size, m=1 << 28, k=1 << 10), domain)
@@ -146,8 +154,11 @@ def test_sizes_beyond_the_offsets_of_the_floor_have_no_kernel():
     reasons = [shapes.outside_reason(dict(zip(shapes.AXES, size)), flat) for size in cases]
     assert reasons == [None, None, "no kernel: BufferStoreOffsetLimitCheck"]
     # The box is the projection of what is left: with N at its least value of 2, M ends at
-    # the store offset of D (M * 2 * 4 bytes).
+    # the store offset of D (M * 2 * 4 bytes), and one more is the generator's refusal.
     assert plain["box"]["m"][1] > domain["box"]["m"][1] == (0xFFFFF000 - 1) // 8
+    past = {"m": domain["box"]["m"][1] + 1, "n": 2, "k": 1, "batch": 1}
+    assert shapes.outside_reason(past, plain) is None
+    assert shapes.outside_reason(past, domain) == "no kernel: BufferStoreOffsetLimitCheck"
     # The domain is of packed sizes: a field of a request in the dict changes no answer.
     inside = {"m": 64, "n": 32, "k": 64, "batch": 1}
     assert shapes.outside_reason(dict(inside, lda=1 << 26, stratum="x"), domain) is None

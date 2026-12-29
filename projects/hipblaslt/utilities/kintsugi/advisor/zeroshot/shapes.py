@@ -128,18 +128,18 @@ def least_sizes(floor):
 
 def outside_reason(shape, domain):
     """Why a packed problem is outside a live or recorded domain, or None if it fits."""
-    floor, below = domain.get(FLOOR), None
+    floor, beyond = domain.get(FLOOR), None
     for axis in AXES:
         lo, hi = domain["box"][axis]
         value = shape.get(axis)
         if axis == "k" and type(value) is int and value == 0 and EPILOGUE_ONLY in domain:
             continue
         if type(value) is not int or not lo <= value <= hi:
-            if floor is None or type(value) is not int or not 0 < value < lo:
+            if floor is None or type(value) is not int or value <= 0:
                 return f"{axis} outside [{lo}, {hi}]"
-            # Inside the API's limits and below the least size a kernel reads: the floor
-            # names the rule once the other limits hold.
-            below = below or f"{axis} outside [{lo}, {hi}]"
+            # A floored box ends where the kernels do: past it, the joint limits and then
+            # the floor's own predicates name the reason, else the box does.
+            beyond = beyond or f"{axis} outside [{lo}, {hi}]"
     m, n, k, batch = key(shape)
     if batch > 1 and max(m * k, k * n, m * n) > domain["index"]["stride_max"]:
         return "packed batch stride exceeds the kernel index limit"
@@ -153,7 +153,7 @@ def outside_reason(shape, domain):
         refused = no_kernel_reason(shape, floor)
         if refused:
             return f"no kernel: {refused}"
-    return below
+    return beyond
 
 
 def _upper(domain, minimum, axis, high):
