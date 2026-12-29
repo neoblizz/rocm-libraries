@@ -1494,9 +1494,8 @@ class Coordinator:
     def _tidy(self, tasks):
         """Remove the copies a coordinator that stopped while it published left beside
         their places: only a coordinator makes them, and the job is this one's now."""
-        for directory in {self.files.job / task.slug for task in tasks} | {
-            self.files.job / "audit"
-        }:
+        places = {self.files.job / task.slug for task in tasks}
+        for directory in places | {self.files.job / "audit"}:
             with contextlib.suppress(OSError):
                 for path in list(directory.glob(".*.part")):
                     with contextlib.suppress(OSError):
@@ -1637,23 +1636,32 @@ class Coordinator:
     def finish(self, record=None, data=None):
         """End this coordinator's heartbeat, after writing the job record if one is given
         (``record``: its file, which must not exist; ``data``: its bytes). Until then a
-        resume finds a coordinator at work. ShardError if another coordinator took the job
-        over: asked before the record is written and after it, and a record this one wrote
-        meanwhile is removed while it still holds these bytes; another's is never touched."""
+        resume finds a coordinator at work. The record is written whole and linked into
+        place (``schema.atomic_write``), never in place of another's, with the mode the
+        job's scope file has. ShardError if another coordinator took the job over: asked
+        before the record is written and after it, and a record this one wrote meanwhile is
+        removed while it still holds these bytes."""
+        from ...schema import atomic_write
+
         try:
             if record is not None:
                 self._mine(True)
+                record = Path(record)
                 try:
-                    descriptor = os.open(record, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
+                    atomic_write(record, data, overwrite=False)
                 except FileExistsError:
-                    raise _Superseded(f"{self.files.job} has another coordinator's job record")
-                with os.fdopen(descriptor, "wb") as output:
-                    output.write(data)
+                    if record.read_bytes() != data:  # else the answer of a first try was lost
+                        raise _Superseded(
+                            f"{self.files.job} has another coordinator's job record"
+                        ) from None
+                with contextlib.suppress(OSError):  # as a build on one host leaves it
+                    scope = os.stat(self.files.job / "scope.json")
+                    os.chmod(record, stat.S_IMODE(scope.st_mode))
                 try:
                     self._mine(True)
                 except _Superseded:
                     with contextlib.suppress(OSError):
-                        if Path(record).read_bytes() == data:
+                        if record.read_bytes() == data:
                             os.unlink(record)
                     raise
         finally:
