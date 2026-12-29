@@ -493,10 +493,10 @@ def build_all(
     if type(helpers) is not int or helpers < 0:
         raise ValueError("helpers must be a non-negative integer")
     selection = coverage.form_selection(variants)  # ValueError before anything is written
+    budget = budget or budget_module.Budget(workers)  # ValueError before anything is written
     out_dir = Path(out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     search = search_configuration(options)
-    budget = budget or budget_module.Budget(workers)  # ValueError before discovery starts
     options = {name: search[name] for name in SEARCH_OPTIONS}
     if settings:
         options["always_on"] = settings.as_dict()
