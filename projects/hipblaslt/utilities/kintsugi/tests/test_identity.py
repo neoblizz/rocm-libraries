@@ -58,8 +58,9 @@ def gated(out_dir, label, layout):
     started. Each writes its marker before it waits and none goes on before that many
     markers are there, so at that moment that many libraries are in flight. A library that
     waits in vain leaves another marker; nothing is concluded from how long anything took.
-    The markers are in the directory ``gate-<width>`` that the fixture made beside the job."""
-    (directory,) = Path(out_dir).parent.glob("gate-*")
+    The markers are in the directory ``gate-<width>`` that the fixture made one level above
+    the job's own (a job's neighbours are denied to its workers once they are guarded)."""
+    (directory,) = Path(out_dir).parent.parent.glob("gate-*")
     width = int(directory.name.rpartition("-")[2])
     (directory / f"started {label} {layout}").write_text("")
     deadline = time.monotonic() + GATE_S
@@ -112,9 +113,10 @@ def built(tmp_path_factory, monkeypatch):
             place = tmp_path_factory.mktemp("identity")
             gate = place / f"gate-{workers}"
             gate.mkdir()
+            (place / "run").mkdir()
             result = driver.build_all(
                 harness.ARCH,
-                place / "job",
+                place / "run" / "job",
                 workers=workers,
                 helpers=pool,
                 budget=capacity,
