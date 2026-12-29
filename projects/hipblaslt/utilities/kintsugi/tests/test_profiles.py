@@ -274,6 +274,10 @@ def test_python_profiles_every_origami_architecture_from_a_device_record(arch):
         profile.hardware["mem3_perf_ratio"] * profile.hardware["compute_clock_ghz"]
     )
     assert limits.lds_bytes == profile.hardware["lds_capacity"]
+    # The fp16 peak is the roofline's reference: a table without one gives no limits.
+    other = {n: e for n, e in table.items() if models.origami_class(n, e["bits"]) != "f16"}
+    with pytest.raises(ValueError, match=f"Origami lists no fp16 matrix instruction for {arch}"):
+        models.hardware_from_origami(arch, profile.hardware, other)
     # One kernel of the profile's own instruction ranks, with a known instruction.
     (m, n, k), kind = instruction(profile)
     kernel = scoring.one_wave((m, n, k), int(profile.hardware["wavefront_size"]))
@@ -302,6 +306,47 @@ def test_the_probe_says_why_a_profile_is_unavailable(tmp_path, monkeypatch):
     # A stated device is never replaced by a reference one.
     other = next(arch for arch in ARCHS if recorded(arch) is not None)
     assert "0 device records of " + other in scoring.probe_native(arch=other)["detail"]
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ('{"arch": "gfxX", "name": "alone"}', {"arch": "gfxX", "name": "alone"}),
+        (
+            '[{"arch": "gfxY"}, {"arch": "gfxX", "name": "listed"}]',
+            {"arch": "gfxX", "name": "listed"},
+        ),
+        (
+            '{"devices": [{"arch": "gfxX", "name": "named"}, "gfxX"]}',
+            {"arch": "gfxX", "name": "named"},
+        ),
+        (None, "cannot read the device records"),
+        ('{"arch": "gfxX"', "cannot read the device records"),
+        ('[{"arch": "gfxY"}]', "has 0 device records of gfxX; expected exactly one"),
+        (
+            '[{"arch": "gfxX"}, {"arch": "gfxX"}]',
+            "has 2 device records of gfxX; expected exactly one",
+        ),
+    ],
+    ids=["one record", "a list", "devices", "no file", "not JSON", "another device", "two devices"],
+)
+def test_a_device_file_states_exactly_one_record_of_the_architecture(
+    tmp_path, monkeypatch, text, expected
+):
+    """``scoring.device_record`` of the file the environment names: one record, a list of
+    records or ``{"devices": [...]}``. A file that cannot be read, or that holds no record or
+    several of the architecture, is refused: a reference device never stands in for it."""
+    monkeypatch.delenv(scoring.DEVICE_ENV, raising=False)
+    assert scoring.device_record("gfxX") is None  # no stated device: the scorer's reference
+    path = tmp_path / "devices.json"
+    if text is not None:
+        path.write_text(text)
+    monkeypatch.setenv(scoring.DEVICE_ENV, str(path))
+    if isinstance(expected, str):
+        with pytest.raises(ValueError, match=expected):
+            scoring.device_record("gfxX")
+    else:
+        assert scoring.device_record("gfxX") == expected
 
 
 @needs_scorer
@@ -977,6 +1022,9 @@ def test_each_origami_backend_is_offered_where_the_scorer_has_it(monkeypatch):
         if arch not in models.HARDWARE:
             assert limits.compute_units == found["compute_units"] and "Origami" in limits.source
     assert set(models.origami_modeled(backend="formocast")) < set(models.origami_modeled())
+    # Without an architecture there is no device to check: auto is Origami's model wherever
+    # origami-score is installed.
+    assert models.resolve("auto") == "origami-analytical"
     bare = next(a for a in ARCHS if recorded(a) is None and a not in models.HARDWARE)
     with pytest.raises(ValueError, match="no device record"):
         models.hardware(bare)
