@@ -270,6 +270,7 @@ def test_a_zero_shot_build_takes_no_budget_or_cap(tmp_path):
     assert "no kernel cap" in result["needs_input"][0]
 
 
+@pytest.mark.slow
 @needs_generator
 @needs_scorer
 def test_zero_shot_types_come_from_the_generator_and_origami(tmp_path):
@@ -308,6 +309,7 @@ def test_zero_shot_types_come_from_the_generator_and_origami(tmp_path):
     assert parsed["coverage"]["passes"], parsed["coverage"]["reasons"]
 
 
+@pytest.mark.slow
 @needs_generator
 @needs_scorer
 def test_a_small_synthesis_is_library_free_and_loads(tmp_path, monkeypatch):
