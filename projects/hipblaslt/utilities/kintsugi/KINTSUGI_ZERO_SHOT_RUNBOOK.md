@@ -209,11 +209,14 @@ python3 -m kintsugi.advisor.zeroshot.driver --arch ARCH --out <out_dir> --merge-
   library of it was accepted, with 1 when it is complete but a library failed, and leaves no
   `outcome.json` when it was stopped: then run that share again. Nothing of the stopped attempt is
   read, and its directory can be removed.
+- A complete share is taken as it is, failed libraries included, as a build on one host keeps
+  them. To replace one, remove its directory (the share names it) and run that share again: of
+  several complete attempts the merge takes the first by directory name that it can take.
 - The merge names the shares that are missing or cannot be taken, with the reason, and creates
   nothing until every share is whole: build those again and merge again. It refuses an `<out_dir>`
   that exists. If it is stopped while it copies, remove `<out_dir>` and merge again.
 - Each share runs discovery. Point `KINTSUGI_COVERAGE_CACHE` at a directory every host can write,
-  outside `<out_dir>` and `<out_dir>.shares`, to pay for the probes once.
+  outside `<out_dir>` and `<out_dir>.shares` (one inside is refused), to pay for the probes once.
 - `--mixed-cpus` on the merge takes shares built on another CPU model. The job records it; compare
   such a job with one built on a single CPU model before relying on it.
 - The job is checked with steps 6 and 7 like any other, except for the trace review: `attest`

@@ -1996,7 +1996,7 @@ session audit there and, last, `outcome.json`, whole and never in place of anoth
 |---|---|
 | `plan` | The sha256 of the plan in one canonical encoding: the architecture, the job's path, N, the scope, and every library of the first pass in start order with all its worker is given (search settings, pins and attachments, the scorer profile, its form, its MX plan) except what only a host decides (its helpers) |
 | `libraries` | For each library of the share, its number in the plan and the record its worker returned, with the sha256 of every file it wrote (`written`) |
-| `fingerprint` | What the host is (below) |
+| `host`, `fingerprint` | The host's name for itself, and what the host is (below) |
 | `session` | The sha256 of the session audit and its violation count |
 
 A share without `outcome.json` is not complete, and nothing of it is ever read. A library whose
@@ -2005,11 +2005,13 @@ worker died is in the outcome as it is in a build on one host: a failed row with
 **The merge** (`build_all(shares=shares.Merge(JOB, N))`) refuses a JOB that exists before it reads
 anything: a job is made once, by one process. It runs discovery and plans the job itself. For
 every share it takes, of the attempts that have an outcome, in the order of their directory names,
-the first one that is of this job, plan and share, whose host is like this one, and whose every
-file is a regular file under real directories with the sha256 its record states; it reads and hashes
-all of that before it creates anything. A record must name exactly the files such a library writes
+the first one that is of this job, plan and share, whose host is like this one, whose every
+file is a regular file under real directories with the sha256 its record states, and which holds
+no file its outcome does not name; it reads and hashes all of that before it creates anything. A record must name exactly the files such a library writes
 (its record, its audit, its helpers' audits, its logic file in its own directory, named after the
-problem type the record states) and serialize to its record file. If a share has no such attempt
+problem type the record states) and serialize to its record file. A complete attempt stays the
+share until its directory is removed: to replace one (a library of it failed for a reason that is
+gone), remove it and build the share again. If a share has no such attempt
 the merge ends with an error that names every share to build again, with the reason, and has
 created nothing. Otherwise it makes JOB by one exclusive `mkdir`, copies the libraries in plan
 order, checking the bytes it copies against the records once more (a file that changed since ends
@@ -2019,10 +2021,10 @@ accepted libraries and built by the merge's own pool), the audit rule, the gate,
 the freeze and its verification.
 
 - **The job record** of a merged job has one more section, `shards`, sealed with it: the number of
-  shares, the plan's digest, the fingerprint and, per share, the attempt that was taken (the name of
-  its directory, the sha256 of its outcome, what its session's guard recorded, its CPU model, how
-  many complete attempts there were and why any before it was passed over). It names no host.
-  Nothing of `JOB.shares` is inside JOB, so the freeze is unchanged.
+  shares, the plan's digest, the fingerprint and, per share, the attempt that was taken (the host
+  that built it, as it names itself, the name of its directory, the sha256 of its outcome, what its
+  session's guard recorded, its CPU model, how many complete attempts there were and why any before
+  it was passed over). Nothing of `JOB.shares` is inside JOB, so the freeze is unchanged.
 - **The verdict** counts the session of every share beside the merge's own: a share that states no
   session audit, or one with a violation, is a reason.
 - **The fingerprint** (`shares.fingerprint`) states what a record depends on besides its task: the
@@ -2050,8 +2052,8 @@ the freeze and its verification.
   job.
 
 **What it does not do.** Each share runs discovery itself; a coverage cache
-(`KINTSUGI_COVERAGE_CACHE`) outside JOB and `JOB.shares` saves the repeats, and a share writes no
-cache of its own beside the job. Every host must resolve JOB to the same path: records name the
+(`KINTSUGI_COVERAGE_CACHE`) outside JOB and `JOB.shares` saves the repeats, and one inside either
+is refused by a share and by the merge. Every host must resolve JOB to the same path: records name the
 job by it. The late form libraries are built by the merge alone. The merge hands the accepted
 libraries to the planning of the late forms in plan order; a build on one host hands them in the
 order they finished, so where two accepted libraries could both admit a form, which one serves it

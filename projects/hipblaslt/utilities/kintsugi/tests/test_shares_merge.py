@@ -9,10 +9,11 @@ build it; the merge then makes the job.
 
 import hashlib
 import json
+import platform
 from pathlib import Path
 
 import pytest
-from kintsugi.advisor.zeroshot import driver, freeze, provenance, shares
+from kintsugi.advisor.zeroshot import coverage, driver, freeze, provenance, shares
 
 from . import parallel_harness as harness
 from . import test_forms as forms
@@ -35,7 +36,8 @@ HOST = {
     "settings": {},
     "guard": {"deny_paths": [], "logic_root": None},
 }
-CLEAN = {"sha256": None, "violations": 0, "library_free": True}  # a session without violations
+CLEAN = {"violations": 0, "library_free": True}  # what a session without violations states
+SEALED = hashlib.sha256((json.dumps(CLEAN) + "\n").encode()).hexdigest()  # of its audit
 GUARDED = {"status": "guarded", "violations": 0}
 
 
@@ -52,12 +54,18 @@ def stub(monkeypatch):
     _host(monkeypatch)
 
 
-def _share(job, share, of, arch=harness.ARCH, session=CLEAN, **request):
-    """Build one share of ``job`` as its own build does; its attempt and what it says."""
+def _share(job, share, of, arch=harness.ARCH, session=CLEAN, audit=True, **request):
+    """Build one share of ``job`` as its own build does; its attempt and what it says.
+    ``session``: what its session guard recorded, with the ``audit`` it leaves in the share's
+    directory, as the driver's command leaves it; None for a build under no guard."""
     part = shares.Share(job, share, of)
     part.reserve()
     driver.build_all(arch, job, workers=2, progress=lambda _: None, shares=part, **request)
-    return part, part.finish(None if session is None else dict(session))
+    if session is not None and audit:
+        (part.root / shares.AUDIT).write_text(json.dumps(session) + "\n")
+        digest = hashlib.sha256((part.root / shares.AUDIT).read_bytes()).hexdigest()
+        session = dict(session, sha256=digest)
+    return part, part.finish(session)
 
 
 def _merge(job, of, arch=harness.ARCH, mixed_cpus=False, **request):
@@ -125,12 +133,14 @@ def test_shares_and_their_merge_make_the_job_of_one_host(tmp_path, stub, count):
     assert _comparable(result) == _comparable(single)
     assert result["verdict"] == single["verdict"]
     assert freeze.verify(job)["status"] == "verified"
-    # The job says which attempt of each share it was made from, and nothing of a host.
+    # The job says which attempt of each share it was made from, and which host built it.
     said = result["shards"]
     assert (said["schema"], said["shares"], said["mixed_cpus"]) == (shares.SCHEMA, count, False)
     for (part, done), listed in zip(parts, said["parts"]):
         assert (listed["nonce"], listed["outcome_sha256"]) == (part.nonce, done["outcome_sha256"])
-        assert (listed["session"], listed["complete"], listed["passed_over"]) == (CLEAN, 1, [])
+        assert listed["host"] == (platform.node() or None) == _outcome(part)["host"]
+        assert listed["session"] == _outcome(part)["session"] == dict(CLEAN, sha256=SEALED)
+        assert (listed["complete"], listed["passed_over"]) == (1, [])
     assert sum(listed["libraries"] for listed in said["parts"]) == 12
     # Nothing of the shares is in the job, and the shares are as they were.
     assert not (job / "shards").exists() and not list(job.glob("*.shares"))
@@ -211,6 +221,11 @@ def test_a_job_is_merged_only_from_whole_shares_of_its_own_plan(tmp_path, stub, 
     name = logic.relative_to(first.tree).as_posix()
     refused(f"share 1 \\({first.nonce}: {name} is not the bytes its record states\\)")
     logic.write_bytes(kept)
+    # Nor is one that holds a file its outcome does not name: no worker reported writing it.
+    for more in (first.tree / "more.yaml", first.root / "more.txt"):
+        more.write_text("a: 1\n")
+        refused(f"{more.name} is in the share, and its outcome does not name it")
+        more.unlink()
     result = _merge(job, 2)
     assert freeze.verify(job)["status"] == "verified"
     listed = result["shards"]["parts"][1]
@@ -228,12 +243,44 @@ def test_a_job_is_merged_only_from_whole_shares_of_its_own_plan(tmp_path, stub, 
     assert {path: path.read_bytes() for path in job.rglob("*") if path.is_file()} == sealed
 
 
-def test_a_violation_in_the_session_of_a_share_is_a_reason_in_the_verdict(tmp_path, stub):
+def test_the_session_of_every_share_counts_in_the_verdict(tmp_path, stub):
     job = tmp_path / "job"
-    _share(job, 1, 2)
-    _share(job, 2, 2, session={"sha256": None, "violations": 2, "library_free": False})
-    reasons = _merge(job, 2)["verdict"]["reasons"]
+    _share(job, 1, 3)
+    _share(job, 2, 3, session={"violations": 2, "library_free": False})
+    _share(job, 3, 3, audit=False)  # a count, and no audit it is the count of
+    reasons = _merge(job, 3)["verdict"]["reasons"]
     assert "library-free: the session audit of share 2 recorded 2 violations" in reasons
+    assert "library-free: share 3 states no session audit" in reasons
+    assert not any("share 1" in reason for reason in reasons)
+    # An audit that is not the one the outcome states: the share is not taken.
+    other = tmp_path / "other"
+    part, _ = _share(other, 1, 1)
+    (part.root / shares.AUDIT).write_text("{}\n")
+    with pytest.raises(shares.ShareError, match="its session audit is not the bytes"):
+        _merge(other, 1)
+    assert not other.exists()
+
+
+def test_a_share_writes_no_cache_into_the_job_and_no_record_json_cannot_hold(
+    tmp_path, stub, monkeypatch
+):
+    job = tmp_path / "job"
+    for inside in (job / "cache", shares.home(job), shares.home(job) / "1-of-2" / "cache"):
+        monkeypatch.setattr(coverage, "_cache_dir", lambda inside=inside: inside)
+        for make in (lambda: shares.Share(job, 1, 2), lambda: shares.Merge(job, 2)):
+            with pytest.raises(shares.ShareError, match="the coverage cache .* lies inside"):
+                make()
+    monkeypatch.setattr(coverage, "_cache_dir", lambda: tmp_path / "cache")  # beside them
+    part = shares.Share(job, 1, 1)
+    monkeypatch.setattr(coverage, "_cache_dir", lambda: None)
+    part.reserve()
+    driver.build_all(harness.ARCH, job, workers=2, progress=lambda _: None, shares=part)
+    part.records[0][1]["left"] = {1, 2}
+    with pytest.raises(shares.ShareError, match="a record of the share cannot be written"):
+        part.finish()
+    assert not (part.root / shares.OUTCOME).exists() and not job.exists()
+    with pytest.raises(shares.ShareError, match=r"build again share 1 \(no complete attempt\)"):
+        _merge(job, 1)
 
 
 def test_a_share_is_named_k_of_n(tmp_path):
@@ -242,6 +289,9 @@ def test_a_share_is_named_k_of_n(tmp_path):
         with pytest.raises(ValueError, match="a share is K/N"):
             shares.parse(wrong)
     assert shares.home(tmp_path / "job") == tmp_path / "job.shares"
+    (tmp_path / "other.shares").write_text("no directory\n")
+    with pytest.raises(shares.ShareError, match="no directory of the share can be made"):
+        shares.Share(tmp_path / "other", 1, 2).reserve()
     with pytest.raises(ValueError):
         shares.Share(tmp_path / "job", 3, 2)
     with pytest.raises(ValueError):
