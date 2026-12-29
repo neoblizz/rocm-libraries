@@ -2923,6 +2923,16 @@ class Solution(collections.abc.Mapping):
       # The amax workspace/counter indexes dense output tiles within one batch.
       # Publish the corresponding runtime predicate, including for explicit YAML.
       state["BatchSizeEqual"] = 1
+    # MX scales are operands of the matrix instruction: without one no instruction takes them,
+    # and the scale tensors' parameters derive from MIWaveTile and MIInputPerThread.
+    if (state["ProblemType"].get("MXBlockA", 0) or state["ProblemType"].get("MXBlockB", 0)) \
+        and not state.get("EnableMatrixInstruction", True):
+      reject(state, printRejectionReason,
+             "MX scales (MXBlockA=%d, MXBlockB=%d) are implemented only for kernels with a matrix "
+             "instruction: the scales are operands of that instruction, which this kernel does not "
+             "have. Set a MatrixInstruction"
+             % (state["ProblemType"].get("MXBlockA", 0), state["ProblemType"].get("MXBlockB", 0)))
+      return
     # The limit that needs derived state (the decoupled pair) is checked where it exists.
     if _oneSidedMX(state):
       if tuple(state["ISA"])[:2] != (12, 5):
