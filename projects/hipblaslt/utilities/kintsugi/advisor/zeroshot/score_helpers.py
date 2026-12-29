@@ -66,7 +66,7 @@ def blocks(synth, certificates, shapes):
     inside an attribute's value is not detected.
     """
     pool, scorer = synth.helpers, synth.scorer
-    # The pool grows before the request is cut: the blocks are for the helpers that run.
+    # Cut for the helpers that may run: one without a CPU slot leaves its blocks here.
     size = block_rows(len(certificates), len(shapes), pool.grow() + 1)
     rows = [(start, start + size) for start in range(0, len(certificates), size)]
     state = (type(synth), {name: getattr(synth, name) for name in VIEW}, recipe(scorer))
@@ -195,7 +195,7 @@ class Trials:
         """``served`` of ``chosen + [candidate]`` for each candidate, in the candidates' order."""
         sizes = self.efficiency.shape[1]
         large = len(candidates) >= 2 and len(candidates) * sizes >= SPLIT_PAIRS
-        # The helpers running now, counting those the pool may start: the blocks are cut for them.
+        # The helpers that may run now: the blocks are cut for them.
         helpers = self.pool.grow() if self.pool is not None and large else 0
         if not helpers:
             return (

@@ -1279,8 +1279,9 @@ def test_gate_accepts_requested_scaling_attached_to_an_mx_library(tmp_path, monk
     found = {F8: ([mx_row(wanted)], {})}
     rows = [dict(fakes.row(F8), key=coverage.candidates()[F8]["key"])]
     built = dict(type=F8, layout="TN", mx=mx.case_id(wanted), outcome="built", logic_file=logic)
-    libraries = every(root, "gfx950", [F8]) + [dict(built, always_on={"fields": attached})]
-    settings = {"in_process": {}, "post_selection": list(requested)}
+    row = dict(built, required_settings={"fields": attached})
+    libraries = every(root, "gfx950", [F8]) + [row]
+    settings = {"kernel_parameters": {}, "epilogue": list(requested)}
     gate = coverage.report(
         "gfx950", rows, libraries, types=[F8], out_dir=root, always_on=settings, mx_rows=found
     )
@@ -1443,7 +1444,7 @@ def test_probe_workers_run_under_the_guard_of_the_process_that_asked(tmp_path, m
 
     monkeypatch.setattr(fakes.Pool, "worker", pooled)
     with fakes.session(tmp_path) as active:
-        with pytest.raises(coverage.CoverageError, match="library-free guard denies"):
+        with pytest.raises(coverage.CoverageError, match="file-read guard denies"):
             mx.matrix("gfx950", only=labels, workers=2)
     assert [v["path"] for v in active.violations] == [str(denied / "library.yaml")]
     # Unguarded callers probe unguarded; a guarded one's clean probes leave no violation.

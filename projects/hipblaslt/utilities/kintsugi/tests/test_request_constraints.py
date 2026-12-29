@@ -271,11 +271,9 @@ def test_every_request_property_is_effective_or_gets_a_question(server, name):
             storage = FIELDS[row["type"]]
             key = {"a_type": "DataTypeA", "b_type": "DataTypeB"}[name]
             assert storage.get(key, storage["DataType"]) == expected
-    if name == "required_settings":  # what the driver records of them, in its own keys
-        assert result["options"]["always_on"] == {
-            "in_process": {"StreamK": 3},
-            "post_selection": [],
-        }
+    if name == "required_settings":  # what the driver records of them, under the same names
+        assert result["options"]["required_settings"] == expected
+        assert "always_on" not in result["options"] and "always_on" not in result
     agrees(result)
 
 
@@ -619,7 +617,7 @@ def test_a_selector_the_description_assigns_is_never_dropped(server, words):
         return
     assert name in always_on.IN_PROCESS
     result = job["result"]
-    assert result["options"]["always_on"]["in_process"] == {name: 3}
+    assert result["options"]["required_settings"]["kernel_parameters"] == {name: 3}
     assert result["effective_request"]["required_settings"]["kernel_parameters"] == {name: 3}
     assert result["scope"]["constraints"][name] == "3"
 
@@ -630,7 +628,7 @@ def test_a_pin_in_the_description_must_agree_with_the_always_on_field(server):
     refused(server, "StreamK", description="fp16 StreamK=7")
     same = {"kernel_parameters": {"StreamK": 3}}
     parsed, job = submit(server, description="fp16 StreamK=3", required_settings=same)
-    assert job["result"]["options"]["always_on"]["in_process"] == {"StreamK": 3}
+    assert job["result"]["options"]["required_settings"]["kernel_parameters"] == {"StreamK": 3}
 
 
 # --- a stated value is kept, compared and never reversed -----------------------------------------
@@ -812,7 +810,9 @@ def test_no_gpu_and_mode_are_recorded_without_library_defaults(server):
     stated = result["scope"]["constraints"]
     assert stated["no_gpu"] and stated["mode"] == "library"
     assert result["scope"]["all_types"]
-    assert not {"basis", "time_budget_s", "target_efficiency"}.intersection(stated)
+    assert not {"efficiency_reference", "basis", "time_budget_s", "target_efficiency"}.intersection(
+        stated
+    )
 
 
 def test_all_types_applies_compute_even_when_the_output_matches(server):

@@ -20,7 +20,8 @@ bounds; types are left to the server), that library mode is available, and that 
 request is ready and is a library request. Every other check of an answer is the caller's.
 
 When the job ends, the client prints the support table of its record (``support_matrix``: what
-was built for each data type and transA/transB) and then the line that says how the job ended.
+was built for each data type and transA/transB), the directory the server wrote the logic files
+to, and then the line that says how the job ended.
 
 DIR receives ``mcp-transcript.jsonl`` (every message in both directions with its time),
 ``capabilities.json``, ``parsed-request.json``, ``build-result.json`` (the last answer about the
@@ -583,6 +584,14 @@ def _ask(what, questions):
     return 1
 
 
+def _server(info):
+    """``name version`` of the server's ``serverInfo``; anything else as the JSON it is."""
+    words = [info.get(key) for key in ("name", "version")] if isinstance(info, dict) else []
+    if words and all(isinstance(word, str) and word.isprintable() for word in words):
+        return " ".join(words)
+    return json.dumps(info)
+
+
 def _support_table(record):
     """The text of the support table a finished build's record carries (``support_matrix``):
     what was built for each data type and transpose. Empty for a record without one."""
@@ -592,10 +601,17 @@ def _support_table(record):
     return text if isinstance(text, list) and all(isinstance(line, str) for line in text) else []
 
 
+def _directory(record):
+    """Where the server says it wrote the job's logic files (``out_dir``), or None."""
+    result = record.get("result")
+    found = result.get("out_dir") if isinstance(result, dict) else None
+    return found if isinstance(found, str) and found else None
+
+
 def run(session, request, out, *, parse_only=False, poll=600.0, then=()):
     """Take ``request`` through parsing, the build and the ``then`` calls; the exit status."""
     hello = session.start()
-    print("server:", json.dumps(hello.get("serverInfo")))
+    print("server:", _server(hello.get("serverInfo")))
     offered = session.tools()
     # What was renamed is called by the names this server advertises; a record keeps the
     # file name of the tool as it was given.
@@ -629,13 +645,14 @@ def run(session, request, out, *, parse_only=False, poll=600.0, then=()):
     _save(out, RECORDS[PARSE], parsed.document)
     document = _object(parsed, PARSE)
     ready, mode, following = (document.get(key) for key in ("ready", "mode", "next_tool"))
-    print("parsed: ready", ready, "mode", mode, "next tool", following)
     if ready is not True:
+        print("request: not ready to build")
         asked = parsed.questions or _listed(document.get("questions"))
         return _ask(PARSE, asked or ["the request is not ready"])
     if mode != "library" or following != BUILD:
         print(f"{PARSE}: mode {mode}, next tool {following}: this client builds libraries only")
         return 1
+    print(f"request: ready to build (mode {mode}, next tool {following})")
     if parse_only:
         return 0
 
@@ -646,15 +663,21 @@ def run(session, request, out, *, parse_only=False, poll=600.0, then=()):
         _save(out, RECORDS[BUILD], job.document)
         return _ask(BUILD, job.questions)
     job_id = _job(job, BUILD)["job_id"]
-    print("job:", job_id, job.document["state"])
+    print(f"job {job_id}: {job.document['state']}")
     while job.document["state"] == "running":
         job = session.tool(JOB, {"job_id": job_id, "wait_seconds": poll})
         latest = _latest(_job(job, JOB, job_id))
-        print(time.strftime("%H:%M:%S"), "job:", job.document["state"], latest)
+        # The time, the job's state and the last progress line the server kept for it.
+        print(
+            f"{time.strftime('%H:%M:%S')} job {job_id}: {job.document['state']}"
+            + (f"; {latest}" if latest else "")
+        )
     _save(out, RECORDS[BUILD], job.document)
     state = job.document["state"]
     for line in _support_table(job.document):
         print(line)
+    if _directory(job.document):
+        print("logic files:", _directory(job.document), "(on the server's host)")
     print("result:", job.verdict or state)
 
     for later in then:
@@ -694,7 +717,7 @@ def main(argv=None):
     except ClientError as error:
         print(f"mcp_client.py: {error}", file=sys.stderr)
         return 1
-    print("server exit:", code)
+    print("server exit status:", code)
     return status or (1 if code else 0)
 
 

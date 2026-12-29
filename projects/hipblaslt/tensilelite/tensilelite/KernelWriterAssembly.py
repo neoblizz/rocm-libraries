@@ -7315,7 +7315,6 @@ class KernelWriterAssembly(KernelWriter):
         module.addComment1("compute globalReadInc for higher-level loop")
 
         with self.allocTmpSgpr(3, tag="graIncrements_tmpSgprInfo") as tmpSgprInfo:
-          tmpSgpr = tmpSgprInfo.idx
           # Summations always appear in both A and B, can compute number of iterations just once:
           if loopIdxPrev==self.states.unrollIdx:
             loopCounterName= self.loopCounterName(kernel, self.states.unrollIdx)
@@ -15524,10 +15523,11 @@ class KernelWriterAssembly(KernelWriter):
   #   Address + bpeGR * (sum over the group indices of WorkGroup*stride
   #                      + 1 + sum over the matrix indices of (size-1)*stride)
   # A group index is one graFinalOffsetsSingleLoop passes as sgprWorkGroup, so
-  # the end follows the read addresses for any batch stride. With a leading
-  # dimension of at least the rows, a load that starts below this end ends
-  # below it. One batch is work group 0: its batch stride, which the host does
-  # not check, is never used.
+  # the end follows the read addresses for any batch stride. A load that
+  # starts below this end ends below it when the leading dimension is at least
+  # the rows and the rows are at least the load width (selection requires the
+  # latter: LeadingFree0/1SizesGreaterOrEqual). One batch is work group 0: its
+  # batch stride, which the host does not check, is multiplied by 0.
   ##############################################################################
   def flatReadEnd(self, kernel, tP, endSgpr):
     module = Module("flatReadEnd")
