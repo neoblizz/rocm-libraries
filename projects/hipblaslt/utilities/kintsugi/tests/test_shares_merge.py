@@ -220,6 +220,7 @@ def test_shares_and_their_merge_make_the_job_of_one_host(tmp_path, stub, count, 
     # session what their own files hold: the digest of the host's name, the audit's count.
     said = result["shards"]
     assert (said["schema"], said["shares"], said["mixed_cpus"]) == (shares.SCHEMA, count, False)
+    assert len(said["fingerprint_sha256"]) == 64 and "fingerprint" not in said
     host = platform.node()
     for (part, done), listed in zip(parts, said["parts"]):
         assert (listed["nonce"], listed["outcome_sha256"]) == (part.nonce, done["outcome_sha256"])
@@ -331,8 +332,13 @@ def test_a_job_is_merged_only_from_whole_shares_of_its_own_plan(tmp_path, stub, 
     logic.rename(tmp_path / "away")
     refused(f"{name} is listed in its outcome and is not in the share")
     (tmp_path / "away").rename(logic)
-    # A second name of the outcome itself, which its writer leaves if it is killed before
-    # it removes the name it wrote under, is the outcome.
+    # Nor one a file of which has a second name, in another attempt or anywhere: it is not
+    # that share's alone. A second name of the outcome itself inside the share, which its
+    # writer leaves if it is killed before it removes the name it wrote under, is the outcome.
+    for held in (logic, first.root / shares.OUTCOME):
+        os.link(held, tmp_path / "another-name")
+        refused(f"share 1 \\({first.nonce}: .*(has another name|has a name outside the share)")
+        (tmp_path / "another-name").unlink()
     os.link(first.root / shares.OUTCOME, first.root / "tmp-of-the-outcome")
     notes = []
     result = driver.build_all(
@@ -579,6 +585,68 @@ def test_a_share_that_changes_under_the_merge_ends_it(tmp_path, stub, monkeypatc
     assert freeze.verify(Path(_merge(job, 1)["out_dir"]))["status"] == "verified"
 
 
+def test_a_file_no_library_reported_is_in_the_job_as_on_one_host(tmp_path, monkeypatch):
+    """A library that fails after it wrote a logic file leaves the file, in no record. On
+    one host it is in the job, and the freeze refuses the job for it. A share lists it like
+    any other file, the merge puts it into the job, and the freeze gives the same answer."""
+    fakes.install(monkeypatch, labels=("a", "b"))
+    _host(monkeypatch)
+    layout = list(coverage._MATRIX[harness.ARCH][0]["layouts"])[0]
+    failed = fakes.worker(overrides={("b", layout): {"outcome": "failed", "logic_file": None}})
+
+    def leaving(arch, label, layout, out_dir, deny, options):
+        record = failed(arch, label, layout, out_dir, deny, options)
+        if record["outcome"] == "failed":
+            Path(out_dir, driver.slug(label), "left.yaml").write_text("Solutions: []\n")
+        return record
+
+    monkeypatch.setattr(fakes.Pool, "worker", leaving)
+    single = driver.build_all(
+        harness.ARCH, tmp_path / "single", progress=lambda _: None, attestation=lambda: GUARDED
+    )
+    assert single["freeze"]["status"] == "refused" and "b/left.yaml" in single["freeze"]["reason"]
+    monkeypatch.setattr(fakes.Pool, "worker", _staged(leaving))
+    job = tmp_path / "job"
+    for share in (1, 2):
+        _share(job, share, 2)
+    result = _merge(job, 2)
+    assert (job / "b" / "left.yaml").read_text() == "Solutions: []\n"
+    assert result["freeze"] == single["freeze"] and result["verdict"] == single["verdict"]
+
+    def held(root):
+        return sorted(p.relative_to(root).as_posix() for p in Path(root).rglob("*") if p.is_file())
+
+    assert held(job) == held(tmp_path / "single")
+
+
+def test_a_build_does_not_enter_a_directory_that_is_a_merge_s(tmp_path, stub, monkeypatch):
+    """A job with shares beside it is their merge's to make. A build of that directory is
+    refused where the directory is there (a merge has just made it, or was stopped there),
+    and where it is not there the build makes it by one step that only one can take."""
+    job = tmp_path / "job"
+    _share(job, 1, 1)
+    job.mkdir()  # as a merge has just made it
+    with pytest.raises(shares.ShareError, match="has shares beside it"):
+        harness.build(job, 2)
+    assert list(job.iterdir()) == []
+    job.rmdir()
+    # Not there when the build looks, there when it makes it: another build's.
+    real = os.path.lexists
+    monkeypatch.setattr(os.path, "lexists", lambda path: Path(path) != job and real(path))
+    job.mkdir()
+    with pytest.raises(FileExistsError):
+        harness.build(job, 2)
+    monkeypatch.setattr(os.path, "lexists", real)
+    assert list(job.iterdir()) == []
+    job.rmdir()
+    # The merge makes it, and after it no build goes on in it either.
+    _merge(job, 1)
+    kept = {path: path.stat().st_mtime_ns for path in job.rglob("*") if path.is_file()}
+    with pytest.raises(shares.ShareError, match="has shares beside it"):
+        harness.build(job, 2)
+    assert {path: path.stat().st_mtime_ns for path in job.rglob("*") if path.is_file()} == kept
+
+
 def test_the_session_of_every_share_counts_in_the_verdict(tmp_path, stub):
     job = tmp_path / "job"
     _share(job, 1, 3)
@@ -661,13 +729,10 @@ def test_a_share_shares_no_cache_and_writes_no_outcome_a_merge_could_not_take(
     with pytest.raises(shares.ShareError, match="pipe is not a file"):
         part.finish()
     (part.root / "pipe").unlink()
-    # Nor over a logic file, a record or an audit no library reported (its worker died, or
-    # failed after it wrote one): the freeze of a build on one host refuses such a file.
-    for left in (f"{logic.parent.name}/left.yaml", f"{logic.parent.name}/record_left.json"):
-        (part.tree / left).write_text("a: 1\n")
-        with pytest.raises(shares.ShareError, match="no library of it reported writing it"):
-            part.finish()
-        (part.tree / left).unlink()
+    os.link(logic, tmp_path / "another-name")
+    with pytest.raises(shares.ShareError, match="has another name: it is not this share's alone"):
+        part.finish()
+    (tmp_path / "another-name").unlink()
     assert not (part.root / shares.OUTCOME).exists() and not job.exists()
     with pytest.raises(shares.ShareError, match=r"build again share 1 \(no complete attempt\)"):
         _merge(job, 1)
@@ -939,6 +1004,7 @@ def test_the_driver_cli_builds_shares_and_merges_them(tmp_path, monkeypatch, cap
         assert sorted(path.name for path in root.iterdir()) == [
             shares.AUDIT,
             shares.OUTCOME,
+            shares.RECORDS,
             shares.TREE,
         ]
     assert driver.main([*common, "--merge-shares", "2"]) == 0
@@ -983,3 +1049,11 @@ def test_a_plain_build_makes_its_directory_itself_or_not_at_all(tmp_path, monkey
     empty.mkdir()
     assert driver.main(["--arch", harness.ARCH, "--out", str(empty)]) == 0
     assert freeze.verify(empty)["status"] == "verified"
+    # An empty directory with shares beside it is their merge's: the command does not enter.
+    taken = tmp_path / "jobs" / "taken"
+    taken.mkdir()
+    shares.home(taken).mkdir()
+    with pytest.raises(SystemExit) as stopped:
+        driver.main(["--arch", harness.ARCH, "--out", str(taken)])
+    assert stopped.value.code == 2 and "has shares beside it" in capsys.readouterr().err
+    assert list(taken.iterdir()) == []

@@ -98,6 +98,7 @@ def _guard(out_dir, deny, audit_path, stage=None, also=()):
 
 
 _CANCELLED = None  # in a library worker: the event its job sets when it is cancelled
+_MADE = set()  # the job directories the command of this process made for its own build
 
 
 def _start_worker(cancelled, initializer=None, initargs=()):
@@ -511,10 +512,21 @@ def build_all(
     selection = coverage.form_selection(variants)  # ValueError before anything is written
     budget = budget or budget_module.Budget(workers)  # ValueError before anything is written
     out_dir = Path(out_dir).resolve()
-    if shares is None:
-        out_dir.mkdir(parents=True, exist_ok=True)  # else the merge makes it, and it alone
-    elif shares.job != out_dir:
-        raise ValueError(f"shares is of {shares.job}, not of {out_dir}")
+    if shares is not None:  # the merge makes the directory, and it alone
+        if shares.job != out_dir:
+            raise ValueError(f"shares is of {shares.job}, not of {out_dir}")
+    elif out_dir not in _MADE and os.path.lexists(out_dir):
+        if os.path.lexists(shares_module.home(out_dir)):
+            raise shares_module.ShareError(
+                f"{out_dir} has shares beside it ({shares_module.home(out_dir)}): it is "
+                "their merge's to make, not a build's"
+            )
+        out_dir.mkdir(parents=True, exist_ok=True)
+    elif out_dir not in _MADE:
+        # A directory that is not there is this build's to make, and its alone: one that
+        # another build (a merge of shares) makes meanwhile is not entered.
+        out_dir.parent.mkdir(parents=True, exist_ok=True)
+        os.mkdir(out_dir)
     search = search_configuration(options)
     options = {name: search[name] for name in SEARCH_OPTIONS}
     if settings:
@@ -988,6 +1000,13 @@ def main(argv=None):
             part.owned = lambda: setattr(guard, "log_path", audit)
         else:
             if existed:
+                # An empty directory that has shares beside it is their merge's, which has
+                # just made it or was stopped there: no build goes on in it.
+                if os.path.lexists(shares_module.home(out)):
+                    parser.error(
+                        f"--out {out} has shares beside it ({shares_module.home(out)}): it "
+                        "is their merge's to make, not a build's"
+                    )
                 out.mkdir(parents=True, exist_ok=True)
             else:
                 # A directory that was not there is this command's to make, and its alone:
@@ -997,6 +1016,7 @@ def main(argv=None):
                     os.mkdir(out)
                 except FileExistsError:
                     parser.error(f"--out {out} was made by another build meanwhile")
+                _MADE.add(out.resolve())
             # The parent runs under the workers' rules, as an MCP session does under its guard.
             audit = out / "library-free-audit.json"
             guard = _guard(out, deny, audit)

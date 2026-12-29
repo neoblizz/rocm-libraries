@@ -38,7 +38,6 @@ then the job is merged. Nothing waits for anything, so there is no lease, heartb
 from __future__ import annotations
 
 import collections
-import fnmatch
 import hashlib
 import json
 import os
@@ -347,10 +346,12 @@ def _into(anchor, steps):
     return inside
 
 
-def _staged(place, name, most=MOST):
+def _staged(place, name, most=MOST, names=1):
     """The bytes of the regular file ``name`` under ``place``, ``(anchor, steps)`` of a
     directory, ``most`` at most. ShareError unless every directory down to it is a real
-    directory and it is a regular file (never a link; a pipe is not waited for)."""
+    directory and it is a regular file (never a link; a pipe is not waited for) with no
+    more than ``names`` names: a file that is also a file of something else is not the
+    share's alone."""
     steps = name.split("/")
     if any(step in ("", ".", "..") for step in steps):
         raise ShareError(f"{name} is not under real directories of its share")
@@ -361,8 +362,11 @@ def _staged(place, name, most=MOST):
         finally:
             os.close(inside)
         try:
-            if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+            status = os.fstat(descriptor)
+            if not stat.S_ISREG(status.st_mode):
                 raise ShareError(f"{name} is not a file")
+            if status.st_nlink > names:
+                raise ShareError(f"{name} has another name: it is not this share's alone")
             chunks, size = [], 0
             while chunk := os.read(descriptor, 1 << 20):
                 size += len(chunk)
@@ -377,8 +381,8 @@ def _staged(place, name, most=MOST):
 
 
 def _held(place):
-    """``{name: (device, inode)}`` of everything below ``place`` but its real directories;
-    a link to a directory is a name, and no directory is listed through one."""
+    """``{name: (device, inode, names)}`` of everything below ``place`` but its real
+    directories; a link to a directory is a name, and no directory is listed through one."""
     found, left = {}, [""]
     while left:
         inside = left.pop()
@@ -391,7 +395,7 @@ def _held(place):
                         left.append(name)
                     else:
                         status = entry.stat(follow_symlinks=False)
-                        found[name] = (status.st_dev, status.st_ino)
+                        found[name] = (status.st_dev, status.st_ino, status.st_nlink)
         finally:
             os.close(descriptor)
     return found
@@ -413,24 +417,6 @@ def _audit(data, what):
     ):
         raise ShareError(f"{what} is no audit of a guard")
     return document["pid"], len(violations)
-
-
-def _sealed(name):
-    """Whether the freeze of a job holds the file ``name`` of it to what the workers
-    reported: a logic file outside the unfrozen directories, a record, an audit."""
-    from . import freeze
-
-    parts = name.split("/")
-    if parts[0] in freeze.UNFROZEN or parts[0].startswith(".staging-"):
-        return False
-    return (
-        Path(name).suffix in freeze.LOGIC
-        or fnmatch.fnmatchcase(name, "*/record_*.json")
-        and len(parts) == 2
-        or fnmatch.fnmatchcase(name, "audit/*.json")
-        and len(parts) == 2
-        or name == freeze.FORMS
-    )
 
 
 def _dead(record, plan):
@@ -696,11 +682,12 @@ class Share(_Plan):
         share is complete with it. ``session``: what the guard of this process recorded
         (the sha256 of its audit, its violation count), for whoever reads the outcome; a
         merge reads the audit itself. ShareError, and no outcome, if a file of a library is
-        not what its worker reported, if the directory holds a logic file, a record or an
-        audit no library reported (a worker died, or failed after it wrote one: the freeze
-        of a job refuses such a file), anything that is no regular file, a file of more
-        than ``MOST`` bytes, or if the outcome itself would be larger than a merge reads
-        (``MOST_OUTCOME``). Returns ``{share, shares, nonce, directory, outcome_sha256, libraries,
+        not what its worker reported, if the directory holds anything that is no regular
+        file of its own (a link, a pipe, a file with a second name), a file of more than
+        ``MOST`` bytes, or if the outcome itself would be larger than a merge reads
+        (``MOST_OUTCOME``). A file no library reported (what a worker that died or failed
+        left) is listed like the others and goes into the job with them, where the build's
+        own rules meet it as on one host. Returns ``{share, shares, nonce, directory, outcome_sha256, libraries,
         failed}``."""
         from ...schema import atomic_write
         from . import coverage
@@ -742,12 +729,6 @@ class Share(_Plan):
         for name, sha256 in sorted(published.items()):
             if held.get(name) != sha256:
                 raise ShareError(f"{name} is not the file its library reported writing")
-        for name in sorted(held.keys() - published.keys()):
-            if name.startswith(inside) and _sealed(name[len(inside) :]):
-                raise ShareError(
-                    f"{name} is in the share and no library of it reported writing it (its "
-                    "worker died, or failed after it wrote the file): build the share again"
-                )
         document = {
             "schema": SCHEMA,
             "share": self.share,
@@ -812,7 +793,7 @@ class Merge(_Plan):
             os.close(_into(*place))
         except OSError:
             raise ShareError("it is no directory of its own (a link, or a file)") from None
-        data = _staged(place, OUTCOME, MOST_OUTCOME)
+        data = _staged(place, OUTCOME, MOST_OUTCOME, names=2)
         try:
             outcome = json.loads(data, object_pairs_hook=_object)
         except ValueError as error:
@@ -855,8 +836,11 @@ class Merge(_Plan):
         # name it wrote under) is the outcome. Records and audits are kept as they are
         # hashed: what is checked below is what was read here.
         there = _held(place)
-        itself = there.pop(OUTCOME, None)
-        there = {name for name, inode in there.items() if inode != itself}
+        itself = there.pop(OUTCOME, (None, None, 0))
+        second = [name for name, inode in there.items() if inode[:2] == itself[:2]]
+        if itself[2] != 1 + len(second):
+            raise ShareError("its outcome has a name outside the share")
+        there = set(there) - set(second)
         inside, found, audits, kept = f"{TREE}/{self.job.name}/", [], {}, {}
         for name in sorted(there | files.keys()):
             if name not in files:
@@ -915,12 +899,13 @@ class Merge(_Plan):
         }
         if named != {name: entry["sha256"] for name, entry in files.items() if entry["published"]}:
             raise ShareError("its outcome does not mark exactly the files its records name")
-        for name in sorted(files.keys() - named.keys()):
-            if name.startswith(inside) and _sealed(name[len(inside) :]):
-                raise ShareError(
-                    f"{name} is in the share and no record of it names it: the freeze of a "
-                    "job refuses such a file"
-                )
+        # What else the tree holds (a file a worker that died or failed left): it goes into
+        # the job with the libraries, and the build's own rules meet it there as on one host.
+        left = {
+            name[len(inside) :]: entry["sha256"]
+            for name, entry in files.items()
+            if name.startswith(inside) and name not in named
+        }
         # Each library's audit is the audit of the process its record names, and is clean
         # where the record says so.
         for name, (library, said) in sorted(audits.items()):
@@ -949,6 +934,7 @@ class Merge(_Plan):
             "place": place,
             "outcome_sha256": _sha256(data),
             "libraries": found,
+            "left": left,
             "session": session,
             "fingerprint_sha256": _sha256(_canonical(theirs).encode()),
             "cpu": theirs.get("cpu"),
@@ -1008,12 +994,12 @@ class Merge(_Plan):
         names = collections.Counter(
             name
             for found in taken.values()
-            for _, _, written in found["libraries"]
-            for name in written
+            for group in (*(written for _, _, written in found["libraries"]), found["left"])
+            for name in group
         )
         twice = sorted(name for name, count in names.items() if count > 1)
         if twice:
-            raise ShareError(f"{twice[0]} is written by two libraries: no job holds both")
+            raise ShareError(f"{twice[0]} is in the job twice: no job holds both files")
         self._taken = taken
 
     def make(self):
@@ -1030,49 +1016,57 @@ class Merge(_Plan):
             self.owned()
 
     def take(self):
-        """Copy every library's own files into the job, in plan order, and return the
-        records in that order. A file enters the job only with the bytes its record
-        states: it is hashed as it is copied, and a share that changed since it was checked
-        ends the merge (ShareError; the job directory then holds part of a job and is to be
-        removed)."""
+        """Copy the trees of the shares into the job, the libraries in plan order and then
+        what else the trees hold, and return the records in plan order. A file enters the
+        job only with the bytes the share's outcome states: it is hashed as it is copied,
+        and a share that changed since it was checked ends the merge (ShareError; the job
+        directory then holds part of a job and is to be removed)."""
         inside = f"{TREE}/{self.job.name}/"
+
+        def copy(share, place, name, sha256):
+            try:
+                data = _staged(place, inside + name)
+            except ShareError:
+                data = None
+            if data is None or _sha256(data) != sha256:
+                raise ShareError(
+                    f"{name} of share {share} changed while the job was merged: remove "
+                    f"{self.job} and merge again"
+                )
+            target = self.job / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with open(target, "xb") as file:  # never in place of a file
+                file.write(data)
+
         by_task = {
-            number: (found["place"], record, written)
-            for found in self._taken.values()
+            number: (share, found["place"], record, written)
+            for share, found in self._taken.items()
             for number, record, written in found["libraries"]
         }
         records = []
         for number in range(len(self.tasks)):
-            place, record, written = by_task[number]
+            share, place, record, written = by_task[number]
             for name, sha256 in sorted(written.items()):
-                try:
-                    data = _staged(place, inside + name)
-                except ShareError:
-                    data = None
-                if data is None or _sha256(data) != sha256:
-                    raise ShareError(
-                        f"{name} of share {number % self.shares + 1} changed while the job was "
-                        f"merged: remove {self.job} and merge again"
-                    )
-                target = self.job / name
-                target.parent.mkdir(parents=True, exist_ok=True)
-                with open(target, "xb") as file:  # never in place of a file
-                    file.write(data)
+                copy(share, place, name, sha256)
             records.append(record)
+        for share, found in sorted(self._taken.items()):
+            for name, sha256 in sorted(found["left"].items()):
+                copy(share, found["place"], name, sha256)
         return records
 
     def section(self):
-        """The ``shards`` section of the job record: for each share the attempt that was
-        taken (the name of its directory, the sha256 of its outcome, of its host's name
-        and of its fingerprint, what its session's guard recorded as its audit holds it),
-        how many complete attempts there were and which were passed over. It holds no
-        host's name, no path and no text of a share."""
+        """The ``shards`` section of the job record: the sha256 of the fingerprint the merge
+        held the shares to and, for each share, the attempt that was taken (the name of its
+        directory, the sha256 of its outcome, of its host's name and of its fingerprint,
+        what its session's guard recorded as its audit holds it), how many complete
+        attempts there were and which were passed over. It holds no host's name, no path
+        and no text of a share."""
         return {
             "schema": SCHEMA,
             "shares": self.shares,
             "plan": self.digest,
             "mixed_cpus": self.mixed_cpus,
-            "fingerprint": self.fingerprint,
+            "fingerprint_sha256": _sha256(_canonical(self.fingerprint).encode()),
             "parts": [
                 {
                     key: found[key]
