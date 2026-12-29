@@ -42,7 +42,7 @@ from . import shard_cases as cases
 # "hold": {library: "before" | "after" | "deaf"}, "release": file,
 # "cheat_first": {library: how}, "host": {"stale": {directory: "always" | "flaky"},
 # "garble": [file, how], "unreadable": true, "crash": file, "stall": [named, release],
-# "violate": file,
+# "lost": file, "violate": file,
 # "cached": true, "lookups": "noted", "pause": [file, release], "manifest": "real",
 # "reads": {part: value}}}
 STEER = "SHARD_FAILURE_CASES"
@@ -325,6 +325,12 @@ def cheats(directory):
 def produced(directory, attempt):
     """The solution UIDs the library process of ``attempt`` wrote."""
     return {uid for note in ended(directory) if note["attempt"] == attempt for uid in note["uids"]}
+
+
+def lost(directory):
+    """The files, by their names in the job, whose write was made and answered with an
+    error (``lost``)."""
+    return [note["file"] for note in _notes(directory, "lost")]
 
 
 def stalled(directory):
@@ -617,7 +623,9 @@ def _inject(patch, host, steer, job=None):
     ``/``), or with ``PUBLICATION`` the first file that enters the job outside its shard
     directory, in the middle of a library's publication. ``stall``: ``[named,
     release]``, after it gave the file whose name in the job the file ``named`` holds its
-    name, the process waits, once, until the file ``release`` exists. ``violate``: once this
+    name, the process waits, once, until the file ``release`` exists. ``lost``: the write
+    of the file of that name in the job is made whole and is then answered with an I/O
+    error, once, as a write whose answer was lost is. ``violate``: once this
     file exists, the guard of this process records a violation. ``cached``: a lookup under
     the shard directory that finds nothing is remembered, and answered from memory, until
     this process itself changes that directory, as the client of a network filesystem does
@@ -680,6 +688,18 @@ def _inject(patch, host, steer, job=None):
                 _note(steer, f"garble-{found.name}", {"file": what, "attempt": found.name})
 
         patch.setattr(schema, "atomic_write", atomic_write)
+    if host.get("lost"):
+        from kintsugi import schema
+
+        answered, whole_write = Path(os.path.abspath(job)) / host["lost"], schema.atomic_write
+
+        def unanswered(path, data, *, overwrite):
+            whole_write(path, data, overwrite=overwrite)
+            if Path(os.path.abspath(path)) == answered and _first(steer, "lost-answer"):
+                _note(steer, "lost-write", {"file": host["lost"], "pid": os.getpid()})
+                raise OSError(errno.EIO, "injected: the answer to the write was lost", str(path))
+
+        patch.setattr(schema, "atomic_write", unanswered)
     if host.get("crash") or host.get("stall"):
         root, stalled = Path(os.path.abspath(job)), []
 
