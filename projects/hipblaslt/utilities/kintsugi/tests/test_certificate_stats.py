@@ -415,7 +415,7 @@ def _synthesize(monkeypatch, tmp_path, final_regret, build_check=None):
     monkeypatch.setattr(synth.always_on_module, "check_pins", lambda states, pins: None)
     monkeypatch.setattr(synth.advisor_library, "validate", lambda *_: {"status": "accepted"})
     monkeypatch.setattr(synth.advisor_library, "publish", publish)
-    answer = build_check or {"status": "accepted"}
+    answer = {"status": "accepted"} if build_check is None else build_check
     monkeypatch.setattr(synth.oracle_module, "logic_check", lambda *_: dict(answer))
     record = synth.synthesize("gfxX", LABEL, LAYOUT, tmp_path, progress=lambda _message: None)
     return record, calls
