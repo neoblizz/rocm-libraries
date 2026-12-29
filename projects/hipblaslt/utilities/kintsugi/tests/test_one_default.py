@@ -252,6 +252,11 @@ def test_each_type_argument_is_named_by_its_own_table(tmp_path, monkeypatch):
     biased = {"UseBias": 1, "BiasDataTypeList": [0], "DestDataType": 1}
     assert "bf16_r" in conditions._listed("bias_type")
     assert conditions.library_bias_types(biased) == [("bf16_r", "bf16_r")]
+    # and the argument a plan renders for that bias condition
+    (bias,) = [found for found in conditions.conditions(biased) if found.reads == "bias"]
+    values = conditions.case_values(bias, {"m": 2, "n": 3, "k": 4}, "NN", {})
+    rendered = DEFAULT["conditions"]["bias"]["arguments"].format(**values)
+    assert rendered == "--bias_vector --bias_type bf16_r"
 
 
 def test_a_request_gives_the_workspace_another_value(monkeypatch):
@@ -378,12 +383,16 @@ def test_a_regenerated_graph_keeps_the_workspace_a_report_was_measured_with():
     assert "--workspace" not in graph.build_graph(report)["command_template"]["measure"]
 
 
+# A bench measurement that failed before its probe, as ``bench_runner`` leaves it.
+BEFORE_PROBE = {"verifier": "bench", "decision": "error", "incumbent": None, "commands": {}}
+
+
 def _measure_arguments(*probes):
     """``(what graph._arguments rebuilds after --bench and --receipts, its note)`` for a
     report whose bench records hold ``probes`` (None: a record that failed before its
     probe, with the empty commands ``bench_runner`` gives it)."""
     records = [
-        {"verifier": "bench", "commands": {} if probe is None else {"probe": probe}}
+        dict(BEFORE_PROBE) if probe is None else {"verifier": "bench", "commands": {"probe": probe}}
         for probe in probes
     ]
     report = {"source": {"logic_file": "logic.yaml"}, "compute_units": None}
@@ -428,17 +437,29 @@ def test_a_recorded_workspace_is_one_size_that_every_probe_states():
     assert graph._workspace_of({"commands": {"probe": ["--workspace", 7]}}) is None
     assert graph._workspace_of({"commands": {"probe": ["--workspace", "7", 8]}}) is None
     assert graph._workspace_of({"commands": {"probe": ["--workspace", "7"]}}) == 7
-    # only the empty object of a record that failed before its probe says nothing: any
-    # other shape, an empty one too, is no reason to fail and none to trust the others
+    # nor a word a launch would not save, or the option in a second spelling
+    assert graph._workspace_of({"commands": {"probe": ["--workspace", "7", "a\0b"]}}) is None
+    again = ["--workspace", "7", "--workspace=4096"]
+    assert graph._workspace_of({"commands": {"probe": again}}) is None
+    assert graph._workspace_of({"commands": {"probe": ["--workspace=7"]}}) is None
+    # Only a record that failed before its probe says nothing: an error without an incumbent
+    # and with an empty object of commands. A skipped or timed record without commands, an
+    # error that had an incumbent, and any other shape, an empty one too, are no reason to
+    # fail and none to trust the others.
     good = {"commands": {"probe": ["--workspace", "7"]}}
-    assert graph._recorded_workspace([good, {"commands": {}}]) == (7, None)
+    assert graph._recorded_workspace([good, BEFORE_PROBE]) == (7, None)
+    unknown = (None, graph.UNKNOWN_WORKSPACE)
+    for decision in ("skipped", "win", "loss", "unresolved"):
+        assert graph._recorded_workspace([good, dict(BEFORE_PROBE, decision=decision)]) == unknown
+    assert graph._recorded_workspace([good, dict(BEFORE_PROBE, incumbent={})]) == unknown
+    assert graph._recorded_workspace([good, {"commands": {}}]) == unknown
     shapes = ("probe", ["probe"], {"probe": "--workspace 7"}, {"baseline": ["-m", "8"]})
     for commands in (*shapes, [], "", False, 0, None):
-        found = graph._recorded_workspace([good, {"commands": commands}])
-        assert found == (None, graph.UNKNOWN_WORKSPACE), commands
-    assert graph._recorded_workspace([good, {}]) == (None, graph.UNKNOWN_WORKSPACE)
+        found = graph._recorded_workspace([good, dict(BEFORE_PROBE, commands=commands)])
+        assert found == unknown, commands
+    assert graph._recorded_workspace([good, {}]) == unknown
     assert graph._recorded_workspace([]) == (None, None)
-    assert graph._recorded_workspace([{"commands": {}}]) == (None, None)
+    assert graph._recorded_workspace([BEFORE_PROBE]) == (None, None)
 
 
 def test_a_graph_of_several_measurements_keeps_a_workspace_they_share():
@@ -471,8 +492,14 @@ def test_a_graph_of_several_measurements_keeps_a_workspace_they_share():
     assert said and all(title.endswith(f"({graph.UNKNOWN_WORKSPACE})") for title in said)
     # an edit that failed before its probe says nothing
     failed = untimed("error")
-    record_of(failed)["commands"] = {}
+    record_of(failed).update(commands={}, incumbent=None)
     assert offered(together(timed, failed)) == ["--workspace", "268435456"]
+    # a skipped edit has a probe: one without commands leaves the workspace unknown
+    record_of(failed)["decision"] = "skipped"
+    assert offered(together(timed, failed)) == []
+    said = titles(together(timed, failed))
+    assert said and all(title.endswith(f"({graph.UNKNOWN_WORKSPACE})") for title in said)
+    record_of(failed)["decision"] = "error"
     # commands of another shape, or a probe without the option: no crash, and no size
     for commands in (["x"], {"probe": 1}, {"probe": ["-m", "8"]}):
         record_of(failed)["commands"] = commands
@@ -686,6 +713,27 @@ def test_a_client_default_written_another_way_is_refused(monkeypatch, old, new, 
         with pytest.raises(conditions.CatalogError, match=re.escape(problem)):
             conditions.left_to_base(known[name], DEFAULT["conditions"][name])
     assert conditions.BASE == VALUES  # the document's values need no client
+
+
+SECOND_GROUP = (
+    "\n    more.add_options /* again */ ( )\n"
+    '        ("workspace", value<size_t>(&other)->default_value(4096), "second");\n'
+)
+
+
+def test_an_option_declared_in_a_second_group_has_no_default(monkeypatch):
+    """However the second group's call is spaced: which declaration the client takes is not
+    read, so neither default is the client's."""
+    _patched(monkeypatch, {"bench": lambda text: text + SECOND_GROUP})
+    row = conditions.bench_options()["workspace"]
+    assert (row["default"], row["written"]) == (None, None)
+    with pytest.raises(conditions.CatalogError, match="the default of --workspace changed"):
+        conditions.client_defaults()
+    # a group of options the table did not have is found the same way
+    late = '\n    more.add_options\n    ( )\n        ("late_option", bool_switch(&y), "late");\n'
+    _patched(monkeypatch, {"bench": lambda text: text + late})
+    assert conditions.bench_options()["late_option"]["flag"] is True
+    assert conditions.client_defaults() == VALUES
 
 
 def test_only_the_clients_default_leaves_a_condition_to_the_base_cases(monkeypatch):

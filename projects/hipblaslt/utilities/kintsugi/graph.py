@@ -611,8 +611,14 @@ def _workspace_of(record):
     once, else None (no probe as a launch writes it, or no such size in it)."""
     commands = record.get("commands")
     probe = commands.get("probe") if isinstance(commands, dict) else None
-    words = isinstance(probe, list) and all(isinstance(word, str) for word in probe)
-    if not words or probe.count("--workspace") != 1:
+    # Words as a launch saves them (launch.saved_options), with the option stated once and
+    # in no other spelling (--workspace=N).
+    words = isinstance(probe, list) and all(
+        isinstance(word, str) and "\0" not in word for word in probe
+    )
+    if not words or [word.partition("=")[0] for word in probe].count("--workspace") != 1:
+        return None
+    if "--workspace" not in probe:
         return None
     value = probe[probe.index("--workspace") + 1 :][:1]
     if not value or not re.fullmatch(r"[0-9]{1,20}", value[0]):
@@ -628,12 +634,19 @@ def _recorded_workspace(records):
     """``(size, doubt)``: the one workspace the launches of recorded bench measurements
     stated, or None with what is wrong.
 
-    A record that failed before its probe holds an empty object of commands and says
-    nothing. Every other record must state the same readable size (``_workspace_of``): one
-    that states another, or none that can be read, leaves the workspace of the report
-    unknown (``UNKNOWN_WORKSPACE``), and the commands offered then use the current default.
+    A record that failed before its probe says nothing: an error with no incumbent and an
+    empty object of commands, as ``bench_runner`` leaves it. Every other record must state
+    the same readable size (``_workspace_of``): one that states another, or none that can
+    be read (a skipped or timed record without commands too), leaves the workspace of the
+    report unknown (``UNKNOWN_WORKSPACE``), and the commands offered then use the current
+    default.
     """
-    stated = {_workspace_of(record) for record in records if record.get("commands") != {}}
+
+    def before_probe(record):
+        failed = record.get("decision") == "error" and record.get("incumbent") is None
+        return failed and record.get("commands") == {}
+
+    stated = {_workspace_of(record) for record in records if not before_probe(record)}
     if not stated:
         return None, None
     if len(stated) > 1 or None in stated:

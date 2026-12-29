@@ -22,8 +22,13 @@ def _fresh_sources():
 
 
 def _client(monkeypatch, new):
+    """Serve the client's option table with the end of its workspace default replaced, or,
+    for text that starts on a new line, with that text added at its end."""
     assert REAL_TEXT("bench").count(SIZE) == 1
-    _patched(monkeypatch, {"bench": lambda text: text.replace(SIZE, new)})
+    if new.startswith("\n"):
+        _patched(monkeypatch, {"bench": lambda text: text + new})
+    else:
+        _patched(monkeypatch, {"bench": lambda text: text.replace(SIZE, new)})
 
 
 # The generator mark: as in test_default_conditions.py, a plan made from the default names
@@ -36,6 +41,9 @@ def _client(monkeypatch, new):
     [
         ": defaultWorkspace)",  # no number
         ": 128 * 1024 * 1024)->default_value (4096)",  # a later default the reader skips
+        # the option declared again, in a second group
+        "\n    more.add_options ( )\n"
+        '        ("workspace", value<size_t>(&other)->default_value(4096), "second");\n',
     ],
 )
 def test_a_plan_says_that_it_cannot_read_the_clients_default(tmp_path, monkeypatch, written):

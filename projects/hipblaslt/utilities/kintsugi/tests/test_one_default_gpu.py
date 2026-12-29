@@ -29,6 +29,7 @@ def test_the_tool_takes_a_workspace():
     (tool,) = [tool for tool in TOOLS if tool["name"] == "kintsugi_optimize_gemm"]
     field = tool["inputSchema"]["properties"]["workspace_bytes"]
     assert (field["type"], field["minimum"]) == ("integer", 0)
+    assert field["maximum"] == 2**64 - 1  # the bench's size_t
     assert "workspace_bytes" not in tool["inputSchema"]["required"]
     assert SHIPPED == 134217728
 
@@ -80,7 +81,7 @@ def test_the_edits_of_a_row_are_measured_at_the_requests_workspace(tmp_path, mon
     runs = []
 
     def run(arguments, cwd, timeout):
-        runs.append([str(argument) for argument in arguments])
+        runs.append(list(arguments))  # as they are handed over
         return 0, {"measurements": []}, ""
 
     monkeypatch.setattr(gpu, "_kintsugi", run)
@@ -97,6 +98,7 @@ def test_the_edits_of_a_row_are_measured_at_the_requests_workspace(tmp_path, mon
     "given, problem",
     [
         (-1, "arguments.workspace_bytes"),
+        (2**64, "arguments.workspace_bytes"),
         ("268435456", "arguments.workspace_bytes must be of type integer"),
         (1.5, "arguments.workspace_bytes must be of type integer"),
     ],

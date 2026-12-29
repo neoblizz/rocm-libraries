@@ -414,7 +414,7 @@ def bench_options():
     are read-only."""
     text, code = _text("bench"), _code("bench")
     out, repeated = {}, set()
-    for group in re.finditer(r"\badd_options\(\)", code):
+    for group in re.finditer(r"\badd_options\s*\(\s*\)", code):
         position = group.end()
         while True:
             position += len(code[position:]) - len(code[position:].lstrip())

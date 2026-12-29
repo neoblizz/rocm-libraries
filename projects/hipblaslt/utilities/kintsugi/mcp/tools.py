@@ -384,7 +384,7 @@ TOOLS = [
                 "workspace_bytes": {
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 2**63 - 1,
+                    "maximum": 2**64 - 1,  # the bench's size_t, as a recorded workspace is read
                     "description": "Workspace of every bench launch in bytes (gpu mode; "
                     "default: workspace_bytes of the evaluation methodology)",
                 },

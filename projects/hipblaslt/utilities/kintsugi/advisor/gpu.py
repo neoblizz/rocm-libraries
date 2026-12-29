@@ -487,7 +487,7 @@ def measure_edits(
     if devices:
         arguments += ["--devices", devices]
     if workspace is not None:  # else the default of the run, which is the methodology's
-        arguments += ["--workspace", workspace]
+        arguments += ["--workspace", str(workspace)]
     code, payload, stderr = _kintsugi(arguments, work, timeout)
     if not isinstance(payload, dict) or "measurements" not in payload:
         detail = payload.get("error") if isinstance(payload, dict) else stderr.strip()[-400:]
@@ -755,6 +755,8 @@ def _edits(
         selectors = [item["selector"] for item in ranked]
         progress(f"Measuring {', '.join(selectors)} on GPU {device.id}")
         report["ranked_by_graph"] = ranked
+        # A request's workspace is passed on; without one the call is the one it was.
+        given = {} if workspace is None else {"workspace": workspace}
         report["result"] = measure_edits(
             logic,
             selectors,
@@ -762,7 +764,7 @@ def _edits(
             work,
             devices=device.id,
             timeout=_remaining(deadline, MEASURE_TIMEOUT),
-            workspace=workspace,
+            **given,
         )
     except TimedOut as error:
         report["skipped"] = f"time budget: {error}"
