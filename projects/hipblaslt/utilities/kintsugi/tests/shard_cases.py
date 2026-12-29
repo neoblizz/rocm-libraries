@@ -25,7 +25,6 @@ import time
 from pathlib import Path
 
 import pytest
-
 from kintsugi.advisor.zeroshot import driver, shards
 
 from . import budget_wiring_cases as wiring

@@ -20,7 +20,6 @@ import sys
 import threading
 
 import pytest
-
 from kintsugi.advisor.jobs import Cancelled
 from kintsugi.advisor.zeroshot import attest, budget, coverage, driver, freeze, provenance, shards
 
