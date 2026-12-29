@@ -4,6 +4,7 @@
 """Check a zero-shot request at parse, job submission and the frozen job record."""
 
 import importlib
+import json
 import re
 from dataclasses import fields
 from pathlib import Path
@@ -1063,3 +1064,248 @@ def test_a_problem_class_in_prose_stops_the_shipped_library_tools(tmp_path):
         for tool in ("kintsugi_find_logic", "kintsugi_rank_kernels"):
             answer = server.handlers.call(tool, arguments)
             assert answer["needs_input"][0].startswith(tools.NO_SELECTOR), (tool, answer)
+
+
+# --- MX cases: a request that states an MX field is resolved against the cases built ----------
+
+REAL_REPORT = coverage.report  # the gate itself; ``fakes.install`` replaces it for the builds
+REAL_FIELDS = coverage.fields  # a form's fields; the ``server`` fixture reads its table only
+FP4 = "fp4->f32/f32"
+
+
+def mx_cases(*rows):
+    """The MX matrix of ``ARCH``: ``rows`` as ``mx.matrix`` gives them (``test_mx.mx_row``)."""
+    found = {}
+    for row in rows:
+        found.setdefault(row["type"], ([], {}))[0].append(row)
+    coverage._MX[ARCH] = found
+    return [row["case"] for row in rows]
+
+
+def _mx_rows():
+    from .test_mx import PRE, case, mx_row
+
+    scaled = mx_row(case(MIXED, "TN", PRE, PRE))
+    swizzled = mx_row(case(FP4, "TN", None, None, "swizzled", "swizzled"))
+    fp4_scaled = mx_row(case(FP4, "TN", PRE, PRE))
+    gap = mx_row(case(FP4, "NN", PRE, PRE), "gap", "scoring", "scoring: no 4-bit type")
+    return scaled, swizzled, fp4_scaled, gap
+
+
+def real_gate(server, monkeypatch):
+    """The job's own gate, over libraries whose headers are those of their cases; an MX
+    case's label is a form of its type, whose fields the generator's tables give."""
+    from kintsugi.advisor.zeroshot import mx
+
+    from .test_mx import logic_text
+
+    def text(arch, label, layout, plan, uids):
+        wanted = mx.parse_id(plan["case"]) if plan else mx.plain_case(label, layout)
+        return logic_text(arch, wanted, uids)
+
+    table = server.table
+    monkeypatch.setattr(
+        coverage,
+        "fields",
+        lambda label: dict(table[label]) if label in table else REAL_FIELDS(label),
+    )
+    monkeypatch.setattr(coverage, "report", REAL_REPORT)
+    monkeypatch.setattr(fakes.Pool, "worker", fakes.worker(text=text))
+
+
+@needs_generator
+def test_a_request_for_mx_builds_the_served_cases_beside_the_base_libraries(server, monkeypatch):
+    from kintsugi.advisor.zeroshot import mx
+
+    scaled, _, _, _ = _mx_rows()
+    names = mx_cases(scaled)
+    real_gate(server, monkeypatch)
+    for arguments in ({"a_type": "fp8", "mx": True}, {"description": "fp8 library with MX"}):
+        result = built(server, [MIXED], **arguments)
+        # The served case that holds mx=true, beside the type's base libraries.
+        assert [row["mx"] for row in result["mx_libraries"]] == names
+        assert {lib["layout"] for lib in result["libraries"]} == set(coverage.LAYOUTS)
+        recorded = {"required": names, "excluded": []}
+        assert result["scope"]["mx_cases"] == recorded
+        assert result["effective_request"]["mx_cases"] == recorded
+        assert mx.problem(mx.parse_id(names[0]))["MXBlockA"]
+        assert result["verdict"] == {"status": "complete", "reasons": []}, result["verdict"]
+        assert result["coverage"]["mx"]["covered"] == names
+        assert not result["coverage"]["architecture_complete"]
+        server.jobs.jobs.clear()
+
+
+@needs_generator
+def test_a_request_for_mx_without_a_served_case_is_refused_with_the_stage(server):
+    _, _, _, gap = _mx_rows()
+    gap = dict(gap, type=MIXED, case=gap["case"].replace(FP4, MIXED))
+    mx_cases(gap)
+    (question,) = refused(server, "mx", a_type="fp8", mx=True)
+    assert gap["case"] in question and "at the scoring stage" in question
+    assert "no 4-bit type" in question
+
+
+@needs_generator
+def test_mx_false_seals_no_library_with_an_mx_block(server):
+    from kintsugi.advisor.zeroshot import mx
+
+    serve(server, FP4, REAL_FIELDS(FP4))
+    scaled, swizzled, fp4_scaled, gap = _mx_rows()
+    mx_cases(scaled, swizzled, fp4_scaled, gap)
+    result = built(server, [*FIELDS, FP4], all_types=True, mx=False)
+    saved = fakes.load(Path(result["out_dir"]) / "zero-shot-job.json")
+    # An unscaled case of a 4-bit type has no MX block: it is built (the lead's decision).
+    assert [row["mx"] for row in saved["mx_libraries"]] == [swizzled["case"]]
+    for row in saved["mx_libraries"]:
+        assert not any(key.startswith("MXBlock") for key in mx.problem(mx.parse_id(row["mx"])))
+    assert saved["scope"]["mx_cases"] == {
+        "required": [swizzled["case"]],
+        "excluded": sorted([scaled["case"], fp4_scaled["case"], gap["case"]]),
+    }
+
+
+@needs_generator
+def test_a_scale_type_or_free_block_is_held_only_by_an_operand_with_a_block():
+    defaults = constraints._defaults()
+    a_only = {"MXBlockA": 32, "DataTypeMXSA": "E8"}
+    both = dict(a_only, MXBlockB=32, DataTypeMXSB="E8")
+    assert constraints._holds("mx_scale_type_a", "E8", a_only, defaults)
+    assert not constraints._holds("mx_scale_type_b", "E8", a_only, defaults)
+    assert constraints._holds("mx_scale_type_b", "E8", both, defaults)
+    assert not constraints._holds("mx_block_free_b", True, a_only, defaults)
+
+
+@needs_generator
+def test_the_gate_replayed_from_the_record_follows_its_mx_scope(server, monkeypatch, tmp_path):
+    serve(server, FP4, REAL_FIELDS(FP4))
+    scaled, swizzled, fp4_scaled, gap = _mx_rows()
+    mx_cases(scaled, swizzled, fp4_scaled, gap)
+    real_gate(server, monkeypatch)
+    parsed, job = submit(server, a_type="fp4", mx=False)
+    assert job["state"] == "succeeded", job
+    result = job["result"]
+    recorded = result["scope"]["mx_cases"]
+    assert recorded == {
+        "required": [swizzled["case"]],
+        "excluded": sorted([fp4_scaled["case"], gap["case"]]),
+    }
+    assert result["verdict"] == {"status": "complete", "reasons": []}, result["verdict"]
+    # An unrestricted probe still answers for every MX case of the architecture.
+    probe = coverage.report(ARCH)
+    assert any(gap["case"] in why for why in probe["reasons"])
+    assert not probe["architecture_complete"]
+    output = tmp_path / "gate.json"
+    record = Path(result["out_dir"]) / "zero-shot-job.json"
+    assert coverage.main(["--arch", ARCH, "--job", str(record), "--output", str(output)]) == 0
+    tool = server.handlers.call("kintsugi_type_coverage", {"job_id": job["job_id"]})
+    for gate in (fakes.load(output), tool):
+        assert gate["passes"], gate["reasons"]
+        assert gate["mx"]["required"] == gate["mx"]["covered"] == recorded["required"]
+        assert gate["mx"]["excluded_by_scope"] == recorded["excluded"]
+        # A case the request left out neither needs a library nor fails the job.
+        for name in recorded["excluded"]:
+            assert not any(name in why for why in gate["reasons"]), gate["reasons"]
+        assert not gate["architecture_complete"]
+        assert any("restricts its MX cases (2 excluded)" in i for i in gate["incomplete"])
+    # A recorded restriction that is not the matrix's fails the replay with the driver's
+    # validator, through the CLI and the MCP tool; one that is not the request's is malformed.
+    saved = fakes.load(record)
+    for name in ("scope", "effective_request"):
+        saved[name]["mx_cases"]["required"].append("bogus")
+    tampered = record.with_name("tampered.json")
+    tampered.write_text(json.dumps(saved))
+    assert coverage.main(["--arch", ARCH, "--job", str(tampered), "--output", str(output)]) == 1
+    assert any(why.startswith("MX scope: ") for why in fakes.load(output)["reasons"])
+    described = server.jobs.get(job["job_id"]).describe()
+    monkeypatch.setattr(
+        server.jobs.get(job["job_id"]), "describe", lambda: dict(described, result=saved)
+    )
+    tool = server.handlers.call("kintsugi_type_coverage", {"job_id": job["job_id"]})
+    assert not tool["passes"] and any(why.startswith("MX scope: ") for why in tool["reasons"])
+    # A restriction in one of the two places only, either way, is a malformed job.
+    clean = fakes.load(record)
+    for name in ("scope", "effective_request"):
+        broken = json.loads(json.dumps(clean))
+        del broken[name]["mx_cases"]
+        tampered.write_text(json.dumps(broken))
+        assert coverage.main(["--arch", ARCH, "--job", str(tampered)]) == 2
+        monkeypatch.setattr(
+            server.jobs.get(job["job_id"]), "describe", lambda: dict(described, result=broken)
+        )
+        with pytest.raises(tools.InvalidArguments, match="effective request"):
+            server.handlers.call("kintsugi_type_coverage", {"job_id": job["job_id"]})
+
+
+@needs_generator
+def test_an_mx_case_that_contradicts_a_stated_layout_is_refused(server):
+    serve(server, FP4, REAL_FIELDS(FP4))
+    _, swizzled, _, _ = _mx_rows()  # a TN case
+    mx_cases(swizzled)
+    rows = {row["type"]: row for row in coverage.matrix(ARCH)}
+    rows[FP4]["layouts"] = {"NN": {"status": "served"}}
+    question = refused(server, "every served layout", a_type="fp4", mx=False, trans_a=False)
+    assert swizzled["case"] in question[0]
+    result = built(server, [FP4], a_type="fp4", mx=False)
+    assert [row["mx"] for row in result["mx_libraries"]] == [swizzled["case"]]
+    server.jobs.jobs.clear()
+    # The case holds trans_a=true; the base library the job builds beside it does not.
+    question = refused(server, "every served layout", a_type="fp4", mx=False, trans_a=True)
+    assert f"{FP4} NN" in question[0] and swizzled["case"] not in question[0]
+
+
+@needs_generator
+def test_a_stated_b_scale_type_builds_only_the_cases_that_scale_b(server):
+    from .test_mx import PRE, case, mx_row
+
+    a_only, both = mx_row(case(MIXED, "TN", PRE, None)), mx_row(case(MIXED, "TN", PRE, PRE))
+    mx_cases(a_only, both)
+    result = built(server, [MIXED], a_type="fp8", mx_scale_type_b="E8")
+    assert [row["mx"] for row in result["mx_libraries"]] == [both["case"]]
+    assert result["scope"]["mx_cases"] == {"required": [both["case"]], "excluded": [a_only["case"]]}
+
+
+@needs_generator
+def test_a_report_with_an_mx_restriction_is_a_subset_and_never_raises(server):
+    _, swizzled, fp4_scaled, _ = _mx_rows()
+    serve(server, FP4, REAL_FIELDS(FP4))
+    mx_cases(swizzled, fp4_scaled)
+    restricted = {"required": [swizzled["case"]], "excluded": [fp4_scaled["case"]]}
+    report = REAL_REPORT(ARCH, mx_cases=restricted)
+    assert report["scope"] == "subset" and not report["architecture_complete"]
+    assert REAL_REPORT(ARCH)["scope"] == "architecture"
+    malformed = REAL_REPORT(ARCH, mx_cases={"required": [swizzled["case"]]})
+    assert not malformed["passes"]
+    assert any(why.startswith("MX scope: ") for why in malformed["reasons"])
+
+
+def test_a_job_whose_mx_scope_is_not_its_requests_is_malformed():
+    restricted = {"required": ["a"], "excluded": ["b"]}
+    job = {"scope": {"mx_cases": restricted}, "effective_request": {"mx_cases": restricted}}
+    assert coverage.job_mx_cases(job) == restricted
+    job["effective_request"]["mx_cases"] = {"required": ["a"], "excluded": []}
+    with pytest.raises(coverage.JobError, match="effective request"):
+        coverage.job_mx_cases(job)
+    for scope, effective in ((restricted, {}), ({}, restricted)):  # in one of them only
+        job = {
+            "scope": {"mx_cases": scope} if scope else {},
+            "effective_request": {"mx_cases": effective} if effective else {},
+        }
+        with pytest.raises(coverage.JobError, match="effective request"):
+            coverage.job_mx_cases(job)
+    assert coverage.job_mx_cases({"scope": {}, "effective_request": {}}) is None
+    assert coverage.job_mx_cases({"scope": {"mx_cases": restricted}}) == restricted
+    with pytest.raises(coverage.JobError, match="must be"):
+        coverage.job_mx_cases({"scope": {"mx_cases": {"required": ["a"]}}})
+    with pytest.raises(coverage.JobError, match="must be an object"):
+        coverage.job_mx_cases({"scope": {"mx_cases": restricted}, "effective_request": "{}"})
+
+
+@needs_generator
+def test_a_stated_b_free_block_builds_only_the_cases_that_scale_b(server):
+    from .test_mx import PRE, case, mx_row
+
+    a_only, both = mx_row(case(MIXED, "TN", PRE, None)), mx_row(case(MIXED, "TN", PRE, PRE))
+    mx_cases(a_only, both)
+    result = built(server, [MIXED], a_type="fp8", mx_block_free_b=1)
+    assert [row["mx"] for row in result["mx_libraries"]] == [both["case"]]
+    assert result["scope"]["mx_cases"] == {"required": [both["case"]], "excluded": [a_only["case"]]}

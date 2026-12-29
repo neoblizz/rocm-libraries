@@ -1135,6 +1135,7 @@ class Handlers:
                     request.arch,
                     types=selection.labels(served),
                     **_variant_gate(request.arch, selection.variants),
+                    **({"mx_cases": selection.mx_cases} if selection.mx_cases else {}),
                 )
                 result["coverage"] = {
                     key: gate[key]
@@ -1394,6 +1395,7 @@ class Handlers:
                 attestation=getattr(self.server, "session_attestation", None),
                 request=effective,  # sealed in the job record, with the scope's types
                 **({"variants": selection.variants} if selection.variants else {}),
+                **({"mx_cases": selection.mx_cases} if selection.mx_cases else {}),
             )
             result["zero_shot_native"] = native
             result["assumptions"] = request.assumptions
@@ -1406,7 +1408,7 @@ class Handlers:
         from ..advisor.zeroshot import coverage
 
         arch = arguments.get("arch")
-        libraries = types = out_dir = forms = None
+        libraries = types = out_dir = forms = mx_cases = None
         notes = []
         if not arch and not arguments.get("job_id"):
             raise InvalidArguments("give arch, job_id or both")
@@ -1425,6 +1427,7 @@ class Handlers:
                 libraries, types, out_dir, notes = coverage.load_job(result)
                 if hasattr(coverage, "job_forms"):
                     forms = coverage.job_forms(result)
+                mx_cases = coverage.job_mx_cases(result)
             return coverage.report(
                 arch,
                 libraries=libraries,
@@ -1433,6 +1436,7 @@ class Handlers:
                 notes=notes,
                 always_on=result.get("always_on") if arguments.get("job_id") else None,
                 **_variant_gate(arch, forms, arguments.get("variants")),
+                **({"mx_cases": mx_cases} if mx_cases else {}),
             )
         except coverage.CoverageError as error:
             raise InvalidArguments(str(error)) from None
@@ -1742,6 +1746,7 @@ def _effective_request(selection, served):
         "scope": "all types" if selection.architecture else "stated types",
         "types": sorted(row["type"] for row in served),
         **({"variants": selection.variants} if selection.variants else {}),
+        **({"mx_cases": selection.mx_cases} if selection.mx_cases else {}),
         "constraints": selection.stated,
         "layouts": "all served",
         "certificate_targets": constants["targets"],
