@@ -910,6 +910,118 @@ def test_flat_loads_are_searched_exactly_where_the_size_domain_counts_on_them():
     assert fake.space.census["far"]["k"]["reason"] == BIAS  # the census keeps the generator's words
 
 
+@needs_generator
+def test_a_library_published_as_another_type_asks_its_search_type_after_the_floor(monkeypatch):
+    from kintsugi.advisor.zeroshot import genes, synth
+    from kintsugi.advisor.zeroshot.synth import FAR_PENDING, Synthesis
+
+    # patterns planned for the published library: it is then no library of the search's type
+    plans = {"key": {"fields": {"UseBias": {"UseBias": 1}}}, "bare": {"fields": {}}}
+    monkeypatch.setattr(synth.always_on_module, "type_key", lambda state: state)
+    monkeypatch.setattr(synth.always_on_module, "plan", lambda arch, key, names: plans[key])
+    oracle = SimpleNamespace(problem=SimpleNamespace(state="key"))
+    job = SimpleNamespace(arch="gfx950", post_selection=("UseBias",), oracle=oracle)
+    job.planned = lambda: Synthesis.planned(job)
+    assert Synthesis.planned(job) is True
+    job.published_oracle = lambda: object()  # TensileLite takes the type with its patterns
+    assert Synthesis.piecemeal(job) is False
+    job.published_oracle = lambda: oracle  # it refuses that type as a whole
+    assert Synthesis.piecemeal(job) is True
+    for unplanned in (
+        dict(post_selection=()),
+        dict(oracle=SimpleNamespace(problem=SimpleNamespace(state="bare"))),
+    ):
+        other = SimpleNamespace(**{**vars(job), **unplanned})
+        other.planned = lambda other=other: Synthesis.planned(other)
+        assert Synthesis.planned(other) is False and Synthesis.piecemeal(other) is False
+
+    def waiting(record, why=None):
+        """A search whose space was probed with flat loads left out, as ``open_space``
+        leaves them where patterns are planned."""
+        log = []
+        space = genes.Space("mi", shapes=[[16, 16, 16, 1]])
+        space.inactive["far"] = FAR_PENDING
+        seeds = space.seeds()
+        pools = seeds[:: len(seeds) // 8][:8], seeds[:: len(seeds) // 24]
+        derive = _generator(False, log)
+        space.probe(pools[0], derive, lambda _c: None, wider=pools[1])
+        assert space.inactive["far"] == FAR_PENDING and "far" not in space.census
+        entry = space.record()["genes"]["far"]
+        assert entry["searched"] is False and entry["why_not"] == FAR_PENDING
+        fake = SimpleNamespace(space=space, _far=record, _no_far=why, _probe_pools=pools)
+        fake._derive, fake._assembles, fake.far_record = derive, lambda _c: None, lambda: fake._far
+        return fake, log
+
+    # the published type derives a flat kernel: the search's type is asked now, and the gene
+    # is what a probe among the others makes of it
+    record = {"above": {"k": 2000}}
+    fake, log = waiting(record)
+    assert not any(genome.get("far") for genome in log)  # nothing was asked before the floor
+    assert Synthesis.settle_far(fake) is record
+    usual = _probed(genes, "mi", bias=False)
+    assert fake.space.census == usual.census and fake.space.domains == usual.domains
+    assert fake.space.inactive == usual.inactive and fake.space.companions == usual.companions
+    assert fake.space.domains["far"] == (0, "k") and "far" in fake.space.active()
+    assert any(genome.get("far") for genome in log)
+    # it refuses one: the gene is withdrawn in its words, and the search's type, which would
+    # derive a flat kernel, is asked nothing of them
+    why = "published as Cijk_Ailk_Bljk_S_B_Bias: " + BIAS
+    fake, log = waiting(None, why)
+    assert Synthesis.settle_far(fake) is None
+    assert fake.space.domains["far"] == (0,) and fake.space.inactive["far"] == why
+    assert "far" not in fake.space.census and not any(genome.get("far") for genome in log)
+    entry = fake.space.record()["genes"]["far"]
+    assert entry["searched"] is False and entry["why_not"] == why and "probe" not in entry
+    without = lambda table: {k: v for k, v in table.items() if k != "far"}  # noqa: E731
+    assert without(fake.space.census) == without(usual.census)
+    assert without(fake.space.domains) == without(usual.domains)
+
+
+@needs_generator
+@pytest.mark.parametrize("mode", ["mi", "mac"])
+@pytest.mark.parametrize("bias", [False, True])
+def test_a_gene_asked_after_the_others_is_asked_as_among_them(mode, bias):
+    from kintsugi.advisor.zeroshot import genes
+
+    full = []
+    usual = _probed(genes, mode, bias, log=full)
+    log = []
+    space = genes.Space(mode, shapes=[[16, 16, 16, 1]] if mode == "mi" else ())
+    space.inactive["far"] = "asked later"
+    seeds = space.seeds()
+    references, wider = seeds[:: len(seeds) // 8][:8], seeds[:: len(seeds) // 24]
+    derive = _generator(bias, log)
+    space.probe(references, derive, lambda _c: None, wider=wider)
+    assert not any(genome.get("far") for genome in log) and "far" not in space.census
+    # the others are probed as in a space without the gene, and stay as they are afterwards
+    assert log == [genome for genome in full if not genome.get("far")]
+    held = [dict(space.census), dict(space.domains), dict(space.companions)]
+    held += [dict(space.seed_values), {k: v for k, v in space.inactive.items() if k != "far"}]
+    space.fragile.add(("sk", 3))  # what an earlier probe found of another gene is kept
+    first = len(log)
+    assert space.probe_one("far", references, derive, lambda _c: None, wider) is space.census["far"]
+    # (the companions are keyed by gene and value, the other tables by gene)
+    without = lambda table: {k: v for k, v in table.items() if "far" not in (k, k[0])}  # noqa: E731
+    after = [space.census, space.domains, space.companions]
+    assert [without(table) for table in after] == [without(table) for table in held[:3]]
+    assert space.seed_values == held[3] and without(space.inactive) == held[4]
+    assert space.fragile == {("sk", 3)}
+    # the gene itself is what the probe of all genes makes of it
+    assert space.census["far"] == usual.census["far"]
+    assert space.domains["far"] == usual.domains["far"]
+    assert space.inactive.get("far") == usual.inactive.get("far")
+    assert {k: v for k, v in space.companions.items() if k[0] == "far"} == {
+        k: v for k, v in usual.companions.items() if k[0] == "far"
+    }
+    # asked of it: the requests the whole probe makes of it alone, beside its companions and
+    # on the wider kernels, in that order; of the others only the kernels it is set on
+    late = log[first:]
+    flat = [genome for genome in late if genome.get("far")]
+    whole = [genome for genome in full if genome.get("far")]
+    assert flat and flat == whole[: len(flat)]
+    assert all(genome in references or genome in wider for genome in late if not genome.get("far"))
+
+
 # --- vector libraries: arithmetic-intensity bands ---------------------------------------------------
 
 
@@ -1186,11 +1298,20 @@ def test_gfx950_fp64_kernels_take_flat_loads_for_the_sizes_past_their_offsets():
 @pytest.mark.slow
 @needs_generator
 @needs_scorer
-def test_a_library_published_with_a_bias_keeps_it_and_holds_no_flat_load_kernel(tmp_path):
+def test_a_library_published_with_a_bias_keeps_it_and_holds_no_flat_load_kernel(
+    tmp_path, monkeypatch
+):
     if not _has_profile("gfx950"):
         pytest.skip("the scorer has no gfx950 profile")
     from kintsugi.advisor.zeroshot import synth
 
+    held, final = {}, synth.Synthesis.evaluate_final_test
+
+    def keep(self, rows, frontier):  # the job's own synthesis, as it stands at its end
+        held["search"] = self
+        return final(self, rows, frontier)
+
+    monkeypatch.setattr(synth.Synthesis, "evaluate_final_test", keep)
     record = synth.synthesize(
         "gfx950",
         "f32->f32/f32",
@@ -1208,17 +1329,23 @@ def test_a_library_published_with_a_bias_keeps_it_and_holds_no_flat_load_kernel(
     assert post["attached"] == ["UseBias"] and not post["refused"] and record["epilogue"] is True
     header, solutions = _library(record)
     assert header["UseBias"] == 1 and len(solutions) == record["kernel_count"] > 0
-    # the search's own problem type takes flat loads; the published one refuses them, and
-    # the census says so in TensileLite's words
+    # the published problem type refuses flat loads, in TensileLite's words to the floor of
+    # the size domain; the search's own type, which would take them, is not asked
     entry = record["genes"]["genes"]["far"]
     assert entry["searched"] is False and entry["domain"] == [0] and "predicate" not in entry
     assert entry["why_not"] == f"published as {record['problem_type']}: {BIAS}"
+    assert "probe" not in entry
     assert "far" not in record["sizes"] and "far" not in record["certificate"]["domain"]
     assert not any(name.startswith("far_") for name in record["sizes"]["strata"])
-    assert set(entry["probe"]) == {"k"}
-    for probe in entry["probe"].values():
-        assert probe["status"] == "refused" and probe["reason"] == entry["why_not"]
-        assert probe["beside"] == {"pgr": 1} and "PrefetchGlobalRead" in probe["alone"]
+    # a flat kernel of the search's type would count for that floor and bring it down: in
+    # the whole job none was asked for, and the floor keeps its buffer loads
+    search = held["search"]
+    assert search.published_oracle() is not search.oracle
+    assert not any('"BufferLoad":false' in key for key in search.oracle.cache)
+    floor = search.kernel_floor()
+    assert not search.derives_without("BufferLoad")
+    assert all(kernel["BufferLoad"] is True for kernel in floor["kernels"])
+    assert floor["evidence"]["asked_of"] == record["problem_type"]
     # so no kernel of the search, and none of the library, has flat loads
     usage = record["genes"]["usage"]
     for part in ("legal", "selected"):

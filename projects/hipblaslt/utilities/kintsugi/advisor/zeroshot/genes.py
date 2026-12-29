@@ -1389,6 +1389,29 @@ class Space:
                 self.seed_values[key] = item.prefer
         return self.census
 
+    def probe_one(self, key, references, derive, assembles=None, wider=()):
+        """``probe`` of one gene that was left out of it (``inactive`` then), the others
+        staying as they are: it is asked alone, beside its own companions, on the ``wider``
+        genomes and on the other instruction shapes. Returns its census."""
+        others = {
+            name: self.inactive.get(name)
+            for name, item in self.genes.items()
+            if item.feature and name not in ("mi", key)
+        }
+        fragile = set(self.fragile)
+        self.inactive.update(dict.fromkeys(others, "asked before"))
+        self.inactive.pop(key, None)
+        try:
+            self.probe(references, derive, assembles, wider)
+        finally:
+            for name, why in others.items():
+                if why is None:
+                    del self.inactive[name]
+                else:
+                    self.inactive[name] = why
+            self.fragile |= fragile
+        return self.census[key]
+
     def withdraw(self, key, why):
         """Stop searching a gene the probe found taken: only its default stays, and each value
         the census lists as legal is recorded as refused, for ``why``."""

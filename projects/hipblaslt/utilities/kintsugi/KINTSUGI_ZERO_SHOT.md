@@ -1118,7 +1118,7 @@ with a split of 1), so `BufferStoreOffsetLimitCheck` bounds every kernel, flat l
 | gfx950 fp64 NN, TN and TT (built without the epilogue, which the kernel writer refuses for fp64) | k | taken |
 | gfx950 fp64 NT, gfx1201 fp64 NT | not offered | "no operand of this layout is led by the summation size": nothing is asked |
 | gfx950 fp32 NN, searched without the epilogue (an always-on attachment, §6.1), publishing nothing, `Activation` or `UseScaleAlphaVec` | k | taken |
-| the same, publishing `UseBias` or "shipped" | withdrawn | "published as Cijk_Ailk_Bljk_S_B_Bias_UserArgs: BufferLoad=0 does not support UseBias due to no suppress no load." (the probe of the search's own type takes it) |
+| the same, publishing `UseBias` or "shipped" | withdrawn | "published as Cijk_Ailk_Bljk_S_B_Bias_UserArgs: BufferLoad=0 does not support UseBias due to no suppress no load." (TensileLite's words to the floor of the published type; the search's own type, which would take them, is not asked) |
 | gfx1250 fp32 TN without the epilogue, gfx1250 fp64 NN (vector kernels) | k | taken; a vector seed reads one ahead and takes it alone |
 | a vector library without a floor (TensileLite derives matrix-instruction kernels for the type that the search cannot use, §3.4) | withdrawn | "the size domain has no floor to take TensileLite's answer from" |
 | every build with the default epilogue: gfx950 fp32 and fp16 NN, gfx1201 fp16 NN, gfx1201 fp32 NN and NT, gfx1250 fp32 TN, gfx950 fp8×fp4 NN (MX) | not taken | "BufferLoad=0 does not support UseBias due to no suppress no load." |
@@ -1161,6 +1161,15 @@ size it is for (`synth.confined`):
   where the library holds no flat-load kernel (a published type that refuses them, a library
   without a floor, no size past an offset). A library whose probe took no flat loads has no
   record and draws no far stratum.
+- No flat kernel of the search's type is asked for unless the published type derives one. The
+  floor (§3.4) counts every kernel either type derived, so a flat kernel of a search without a
+  bias would turn the buffer loads of the floor off for a library published with one, and keep
+  sizes in its domain that it can serve with no kernel. Where patterns are planned for the
+  published library (`Synthesis.planned`), the gene is therefore left out of the open space's
+  probe (`synth.FAR_PENDING`) and asked after the floor: the published type refusing a flat
+  kernel withdraws it and the search's type is asked nothing, the published type deriving one
+  has the search's type probed then as it is probed elsewhere (`Space.probe_one`). Where no
+  pattern is planned, the two types are one and the probe stays in the open space.
 - The record keeps what the predicates rest on (`sizes.far`, and `predicate` in the gene's row):
   the kernel with its genome, tile, depth and reads, the limit per size (`above`), per size the
   operand's other size and the least value of it that puts the operand past the offset (`beside`),
@@ -2666,7 +2675,8 @@ and `UseScaleCD`; `"shipped"` means all of them.
   only where TensileLite derives a kernel without buffer loads for the problem type the library
   is published with: the search's type plus every pattern the evidence turns on, asked before
   the search (`Synthesis.published_oracle`, `derives_without`). Otherwise the gene is withdrawn
-  and the census says "published as" that type with TensileLite's words. Where TensileLite
+  with "published as" that type and TensileLite's words, and the search's own type is asked
+  nothing of flat loads: a flat kernel of it would lower the floor of the published type. Where TensileLite
   refuses the planned type as a whole, the patterns would be attached one by one and nothing
   says which of them a flat-load kernel would cost, so the gene is withdrawn there too
   (`Synthesis.piecemeal`). A library published with a bias holds no flat-load kernel.
@@ -3281,8 +3291,9 @@ synchronously, which takes minutes on gfx1201.
     `narrow_forms`; in `shapes.py` `floored`, `least_sizes`, `no_kernel_reason`;
   - flat loads: in `genes.py` the gene `far` (`Gene.beside`, `Gene.confined`, `Space.withdraw`);
     in `synth.py` `far_sizes`, `leading_sizes`, `leading_free`, `far_kernel`, `loads`,
-    `far_record`, `settle_far`, `piecemeal`, `far_steps`, `confined`, `stray_loads`,
-    `loose_steps`, `reached`; in `shapes.py` `with_far` and the far strata of `boundary_strata`;
+    `far_record`, `settle_far`, `planned`, `piecemeal`, `far_steps`, `confined`, `stray_loads`,
+    `loose_steps`, `reached`; in `genes.py` `Space.probe_one`; in `shapes.py` `with_far` and the
+    far strata of `boundary_strata`;
   - `identity.py`: `RUN_DEPENDENT`, `view`, `digest`, `compare`, `guard_policy`, `time_limited`, CLI `main`;
   - `select.py`, `scoring.py`, `shapes.py`, `guard.py`.
 - `advisor/models.py`: `Roofline`, `ideal_us`, the hardware tables.

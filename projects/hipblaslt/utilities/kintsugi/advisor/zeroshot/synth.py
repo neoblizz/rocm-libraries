@@ -76,6 +76,10 @@ MODE_PROBE = {"m": 1024, "n": 1024, "k": 1024, "batch": 1}
 SIZE_INDEX = {"m": 0, "n": 1, "batch": 2, "k": 3}
 FREE_SIZES = ("m", "n")
 NO_FAR_SIZE = "no operand of this layout is led by the summation size"
+# Flat loads of a library published as another type than it is searched as: a flat kernel
+# of the search's type would count for the floor of the published one (``known_kernels``)
+# and bring it down, so the search's type is asked only once that floor has answered.
+FAR_PENDING = "asked once the floor of the published problem type is known"
 # What a flat-load kernel never has. TensileLite's flat loads read the split from a register
 # a persistent kernel lacks, and a Stream-K start offset is a 32-bit product; a split the
 # caller sets multiplies the 32-bit step of the reads.
@@ -340,6 +344,7 @@ class Synthesis:
     # is asked. ``_no_far``: why it holds none.
     _far = False
     _no_far = None
+    _probe_pools = ()  # the genomes open_space probed the features on, and the wider ones
 
     def __init__(
         self,
@@ -574,10 +579,13 @@ class Synthesis:
         )
         if len(self.space.domains["far"]) < 2:
             self.space.inactive["far"] = NO_FAR_SIZE
+        elif self.planned():
+            self.space.inactive["far"] = FAR_PENDING  # asked in ``settle_far``
         seeds = self.space.seeds()
         spread = seeds[:: max(1, len(seeds) // (6 * references))]
         legal = [g for g, c in zip(spread, self._derive(spread)) if c.legal]
         picks = legal[:: max(1, len(legal) // references)][:references]
+        self._probe_pools = (picks, legal)
         self.space.probe(picks, self._derive, self.oracle.assembles, wider=legal)
         return self.space.record()
 
@@ -1231,14 +1239,18 @@ class Synthesis:
                 self._no_far = "no size of the index range is past a buffer-load offset"
         return self._far
 
-    def piecemeal(self):
-        """Whether the patterns of the job would be attached one by one: some are planned,
-        and TensileLite refuses the problem type that carries them all."""
+    def planned(self):
+        """Whether patterns are planned for the published library that its search does not
+        carry: it is then published as another problem type than it is searched as."""
         if not self.post_selection:
             return False
         key = always_on_module.type_key(self.oracle.problem.state)
-        planned = always_on_module.plan(self.arch, key, self.post_selection)["fields"]
-        return bool(planned) and self.published_oracle() is self.oracle
+        return bool(always_on_module.plan(self.arch, key, self.post_selection)["fields"])
+
+    def piecemeal(self):
+        """Whether the patterns of the job would be attached one by one: some are planned,
+        and TensileLite refuses the problem type that carries them all."""
+        return self.planned() and self.published_oracle() is self.oracle
 
     def far_gates(self):
         """``{size: limit}`` of the flat-load kernels' size predicates (``far_record``)."""
@@ -1253,10 +1265,20 @@ class Synthesis:
         has no far record. None before the space is open: sizes made first (a tool, a test)
         get no far stratum, and their floor, asked before the seeds, names no tile to take
         limits from, so nothing is settled there.
+
+        Where the gene waited for the floor (``FAR_PENDING``), the search's type is asked
+        now, as ``open_space`` asks it, and only if the published type derives a flat kernel:
+        a library whose published type refuses one has asked nothing of flat loads.
         """
         if self.space is None:
             return None
         record = self.far_record()
+        if self.space.inactive.get("far") == FAR_PENDING:
+            del self.space.inactive["far"]
+            if record:
+                picks, legal = self._probe_pools
+                # ``_assembles``: by now a helper may have derived the kernel to assemble.
+                self.space.probe_one("far", picks, self._derive, self._assembles, legal)
         taken = self.space.domains["far"][1:]
         limits = (record or {}).get("above", {})
         if taken and not any(size in limits for size in taken):
