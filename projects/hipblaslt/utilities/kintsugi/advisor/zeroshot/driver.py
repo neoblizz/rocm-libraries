@@ -404,6 +404,34 @@ def _expected_cost(served):
     return lambda task: modelled.get(tuple(task[:2]), False)
 
 
+@contextlib.contextmanager
+def library_pool(budget, limit=None, cancelled=None, helpers=0):
+    """Run libraries on ``budget``, each in a worker process of its own.
+
+    Yields ``submit(arch, label, layout, out_dir, deny, options)``, which returns a future of
+    the library's record (``_worker``). A library starts when a slot is free; ``limit`` is the
+    most slots the block holds and ``helpers`` the helper processes of each library. Leaving
+    the block waits for the running libraries, and raises ``jobs.Cancelled`` once
+    ``cancelled()``, read twice a second, has turned true.
+    """
+    context = multiprocessing.get_context("spawn")
+    stop = context.Event()
+    start = {
+        "initializer": _start_worker,
+        "initargs": (stop, budget_module.start_worker, budget.pool_options()["initargs"]),
+    }
+
+    def submit(arch, label, layout, out_dir, deny, options):
+        # What a worker is given; the job's recorded options hold the search settings only.
+        mine = dict(options, helpers=helpers) if helpers else options
+        return pool.submit(_worker, arch, label, layout, str(out_dir), list(deny), mine)
+
+    with budget.gate(
+        lambda: ProcessPoolExecutor(max_workers=1, mp_context=context, **start), limit
+    ) as pool, _relay(cancelled, stop):
+        yield submit
+
+
 def build_all(
     arch,
     out_dir,
@@ -546,29 +574,19 @@ def build_all(
     )
     stages.lap("synthesis", workers=workers, libraries=count)
     records = []
-    context = multiprocessing.get_context("spawn")
-    stop = context.Event()
-    start = {
-        "initializer": _start_worker,
-        "initargs": (stop, budget_module.start_worker, budget.pool_options()["initargs"]),
-    }
-    # What each worker is given; the job's recorded options hold the search settings only.
-    dispatch = dict(options, helpers=helpers) if helpers else options
 
     def run(batch):
-        with budget.gate(
-            lambda: ProcessPoolExecutor(max_workers=1, mp_context=context, **start), workers
-        ) as pool, _relay(cancelled, stop):
+        with library_pool(budget, workers, cancelled, helpers) as submit:
             futures = {}
             ordered = budget_module.longest_first(batch, _expected_cost(served))
             for label, layout, *given in ordered:
                 plan = given[0] if given else narrow.get((label, layout))
-                mine = dispatch
+                mine = options
                 if coverage.base(label) != label:
-                    mine = dict(dispatch, form=coverage.task_form(probed, label, layout))
+                    mine = dict(options, form=coverage.task_form(probed, label, layout))
                 if plan:
                     mine = dict(mine, mx=plan)
-                future = pool.submit(_worker, arch, label, layout, str(out_dir), list(deny), mine)
+                future = submit(arch, label, layout, out_dir, deny, mine)
                 futures[future] = (label, layout, plan)
             for done, future in enumerate(as_completed(futures), 1):
                 label, layout, plan = futures[future]
