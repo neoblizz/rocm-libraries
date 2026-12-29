@@ -221,7 +221,9 @@ python3 -m kintsugi.advisor.zeroshot.driver --arch ARCH --out <out_dir> --shards
   such a job with one built on a single CPU model before relying on it.
 - Resume a coordinator only after its process is gone (a resume is refused while its heartbeat still
   changes, which it does until the job record is written), and start its workers again once it runs:
-  the workers of the stopped build left when its heartbeat went quiet or it closed the job.
+  the workers of the stopped build left when its heartbeat went quiet or it closed the job. A resume
+  looks at the heartbeat once more when it takes the job, after discovery: if the coordinator was
+  only held up and has gone on, the resume ends with "has a coordinator at work" and changes nothing.
 - Stop a worker with SIGTERM (what `scancel` sends first): it takes nothing more, reports a library
   that had just finished, publishes the running ones dead at once, ends them and exits with 4, and
   the others take them. A worker that is killed outright is noticed
