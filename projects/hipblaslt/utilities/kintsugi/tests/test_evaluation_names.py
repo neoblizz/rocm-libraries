@@ -9,9 +9,9 @@ import copy
 import json
 
 import pytest
-from kintsugi.advisor.zeroshot import evaluation
+from kintsugi.advisor.zeroshot import acceptance, evaluation
 from kintsugi.advisor.zeroshot import methodology as methodology_module
-from kintsugi.advisor.zeroshot import names, promotion, records
+from kintsugi.advisor.zeroshot import names, records
 
 from . import zeroshot_fakes as fakes
 from .test_mechanized import BAR, HELP, _attested, _planned, _rows, _sha, _write
@@ -137,8 +137,8 @@ def test_a_plan_issued_under_earlier_names_reads_as_the_plan_derived_now(tmp_pat
     recorded = evaluation.record(out, _write(out, _rows(out, digest)), plan_sha256=digest)
     assert recorded["status"] == "checks_passed", recorded["reasons"][:5]
     assert recorded["plan_sha256"] == digest and recorded["label"] == "acceptance"
-    checked = promotion.check(out, digest, result_set_sha256=recorded["result_set_sha256"])
-    assert checked["eligible"], checked["gates"]
+    checked = acceptance.check(out, digest, result_set_sha256=recorded["result_set_sha256"])
+    assert checked["passes"], checked["checks"]
 
 
 def _swap_library_dirs(plan):
@@ -188,7 +188,7 @@ def test_an_earlier_plan_is_held_to_everything_but_its_sentences(tmp_path, monke
     with pytest.raises(evaluation.EvaluationError, match="changed after it was issued") as refused:
         evaluation.check_plan(out, check)
     assert f"differs in {part.strip()})" in str(refused.value)
-    assert promotion.check(out)["gates"]["plan"]["status"] == "fail"
+    assert acceptance.check(out)["checks"]["plan"]["status"] == "fail"
 
 
 @pytest.mark.generator
@@ -301,7 +301,7 @@ def test_result_sets_stored_under_their_earlier_name_read_and_grow_in_place(tmp_
         digest,
         _sha(earlier / "0002.json"),
     ]
-    assert promotion.check(out, receipt, result_set_sha256=second["result_set_sha256"])["eligible"]
+    assert acceptance.check(out, receipt, result_set_sha256=second["result_set_sha256"])["passes"]
     # A record of today's schema is read as it stands: an earlier key in it is not today's.
     mixed = dict(added, ingest=added["result_set"])
     del mixed["result_set"]
@@ -326,8 +326,8 @@ def test_a_job_that_holds_both_directories_of_result_sets_is_refused(tmp_path, m
         evaluation.review(out)
     with pytest.raises(evaluation.EvaluationError, match="holds both evaluation/ingests and"):
         evaluation.record(out, _write(out, _rows(out, receipt), "again"), plan_sha256=receipt)
-    found = promotion.check(out, receipt)
-    assert not found["eligible"] and found["gates"]["results"]["status"] == "fail"
+    found = acceptance.check(out, receipt)
+    assert not found["passes"] and found["checks"]["results"]["status"] == "fail"
 
 
 def _earlier_summary(summary):
@@ -383,15 +383,15 @@ def test_the_summary_of_an_earlier_result_set_is_compared_without_its_sentences(
     assert names.earlier("results", earlier) and not names.earlier("results", derived)
     assert earlier != derived and evaluation.same_summary(out, earlier, derived)
     _rewrite(summary, earlier)
-    assert promotion.check(out, receipt)["eligible"]
+    assert acceptance.check(out, receipt)["passes"]
     # What it measured is still held to the derivation.
     for edit in MEASURED:
         changed = copy.deepcopy(earlier)
         edit(changed)
         assert not evaluation.same_summary(out, changed, derived)
         _rewrite(summary, changed)
-        found = promotion.check(out, receipt)
-        assert not found["eligible"] and found["gates"]["results"]["status"] == "fail"
+        found = acceptance.check(out, receipt)
+        assert not found["passes"] and found["checks"]["results"]["status"] == "fail"
 
 
 @pytest.mark.generator
@@ -402,7 +402,7 @@ def test_the_summary_of_a_result_set_of_today_is_compared_whole(tmp_path, monkey
     evaluation.record(out, _write(out, _rows(out, receipt)), plan_sha256=receipt)
     summary = out / "evaluation/results.json"
     derived = evaluation.review(out)
-    assert json.loads(summary.read_text()) == derived and promotion.check(out, receipt)["eligible"]
+    assert json.loads(summary.read_text()) == derived and acceptance.check(out, receipt)["passes"]
     assert evaluation.same_summary(out, derived, derived)
     without = {
         key: value for key, value in derived.items() if key not in ("reasons", "methodology")
@@ -416,5 +416,5 @@ def test_the_summary_of_a_result_set_of_today_is_compared_whole(tmp_path, monkey
     ):
         assert not evaluation.same_summary(out, changed, derived)
         _rewrite(summary, changed)
-        found = promotion.check(out, receipt)
-        assert not found["eligible"] and found["gates"]["results"]["status"] == "fail"
+        found = acceptance.check(out, receipt)
+        assert not found["passes"] and found["checks"]["results"]["status"] == "fail"

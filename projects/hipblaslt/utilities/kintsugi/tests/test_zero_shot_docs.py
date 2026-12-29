@@ -236,7 +236,7 @@ def test_the_runbook_uses_only_options_its_commands_define(capsys, tmp_path):
         "freeze",
         "challenge",
         "evaluation",
-        "promotion",
+        "acceptance",
     }
     defined, by_module = set(), {}
     for module, arguments in found:
@@ -466,14 +466,14 @@ def test_the_runbook_plans_with_the_default_methodology_as_written(tmp_path, mon
 def test_the_runbook_finishes_as_written(tmp_path, monkeypatch, capsys):
     """Every command of steps 6 to 11 as the runbook gives it, after the server has exited:
     the offline gate, the trace review, the freeze check, one plan with the bar the runbook
-    shows and a dataset the session was denied, the record and the promotion check."""
+    shows and a dataset the session was denied, the record and the acceptance check."""
     out, values, bar = _finished_job(tmp_path, monkeypatch, HELP)
     ran = []
     for module, written in commands("Step 6."):
         name = _named(module, written)
-        if name in ("evaluation record", "promotion"):
+        if name in ("evaluation record", "acceptance"):
             assert "--plan-sha256 <plan_sha256>" in written, written
-        if name == "promotion":
+        if name == "acceptance":
             assert "--result-set-sha256 <result_set_sha256>" in written, written
         if "<results dir>" in written and "<results dir>" not in values:
             # Step 10, the GPU run: one result row per planned step, as arrays in three files.
@@ -514,7 +514,7 @@ def test_the_runbook_finishes_as_written(tmp_path, monkeypatch, capsys):
         "challenge",
         "evaluation plan",
         "evaluation record",
-        "promotion",
+        "acceptance",
     ]
     plan = fakes.load(out / "evaluation/plan.json")
     assert plan["label"] == "acceptance" and plan["flags_validated"] is True
