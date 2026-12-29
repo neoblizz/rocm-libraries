@@ -976,6 +976,27 @@ def test_a_narrow_read_narrows_a_pinned_read_width():
     assert search.params([dict(seed, grvw=1)], search.instruction)[0][b] == 16
 
 
+@needs_generator
+def test_a_persistent_kernel_is_not_held_to_a_pinned_split():
+    """An MX rule pins GlobalSplitU to 1 for a subtile kernel "without persistence". A
+    persistent kernel has no split, and the generator derives 0 for it: the pin does not
+    refuse it. Without its persistent kernels a library serves no size above the work-item
+    limit of a launch grid."""
+    from kintsugi.advisor.zeroshot import synth
+
+    search = bare(("F8", "F4"), "TN", pins={"UseSubtileImpl": True, "GlobalSplitU": 1})
+    seed = synth.mi_probe_genome(search.instruction)
+    stream = {"UseSubtileImpl": True, "GlobalSplitU": 0, "TileProcessingStrategy": "StreamK"}
+    assert search.dropped_pins(dict(seed, sk=3), stream) == []
+    assert search.dropped_pins(dict(seed, sk=3), dict(stream, UseSubtileImpl=False)) == [
+        "UseSubtileImpl"
+    ]
+    # A kernel that does split keeps the pin.
+    split = {"UseSubtileImpl": True, "GlobalSplitU": 0, "TileProcessingStrategy": "None"}
+    assert search.dropped_pins(seed, split) == ["GlobalSplitU"]
+    assert search.dropped_pins(seed, dict(split, GlobalSplitU=1)) == []
+
+
 def test_a_narrow_read_limit_is_a_whole_number_of_elements():
     """A 4- or 6-bit element is a fraction of a byte; TensileLite takes a size limit as an
     integer only."""
