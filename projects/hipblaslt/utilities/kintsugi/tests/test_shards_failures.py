@@ -1318,18 +1318,26 @@ def test_a_coordinator_that_dies_before_its_tasks_are_complete_leaves_nothing_to
     assert freeze.verify(job)["status"] == "verified"
 
 
-def test_a_resume_with_another_request_is_refused_before_the_first_batch_too(tmp_path, run, notes):
-    """The coordinator ended after the plan and six of its twelve tasks, before any batch
-    was complete: what it stored of its request is the scope, and that decides."""
+@pytest.mark.parametrize(
+    "last, asked",
+    [("shards/tasks/5.json", {"types": ["a"]}), ("shards/plan.json", {"options": {"seed": 7}})],
+    ids=["other-types-after-six-tasks", "other-options-after-the-plan"],
+)
+def test_a_resume_with_another_request_is_refused_before_the_first_batch_too(
+    tmp_path, run, notes, last, asked
+):
+    """The coordinator ended after the plan and six of its twelve tasks, or after the plan
+    alone, before any batch was complete: what it stored of its request decides."""
     steer = {"notes": str(notes)}
     job = tmp_path / "shards" / "job"
-    dying = dict(steer, host={"crash": "shards/tasks/5.json"})
+    dying = dict(steer, host={"crash": last})
     build = run.coordinate(job, steer=dying, shards={"lease_s": LEASE_S})
     assert build.wait(timeout=120) == failures.CRASHED, build.log.read_text()[-400:]
     failures.kill(build)
+    assert failures.crashed(notes) == [last]
     before = failures.snapshot(job)
     resumed = {"lease_s": LEASE_S, "resume": True}
-    second = run.coordinate(job, steer=steer, types=["a"], shards=resumed)
+    second = run.coordinate(job, steer=steer, shards=resumed, **asked)
     result = run.finish(second)
     assert second.returncode == failures.REFUSED, result.get("verdict") or result
     assert "another build" in result["raised"][1]
