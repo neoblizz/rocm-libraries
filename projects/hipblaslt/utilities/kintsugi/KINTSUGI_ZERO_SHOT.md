@@ -2205,11 +2205,16 @@ text, number, boolean or null does not go: the attempt ends with the value named
   host still costs only its own libraries a retry. Continuing a stopped build is left to a
   follow-up change.
 - **Manifest.** `shards.manifest(arch)` states what a record depends on besides its task: the toolchain
-  record of the provenance, the generator digest, the source digest, a digest of every file of the
+  record of the provenance and the compiler it is probed with (the name and sha256 of the file the
+  generator's loader resolves, through its links: two compilers can answer the probes alike), the
+  generator digest, the source digest, a digest of every file of the
   package (data files included), the scorer module and what its probe says of the architecture, the
-  Python, NumPy and SciPy versions, the CPU model, and the sha256 of every `KINTSUGI_*` variable except
+  Python, NumPy and SciPy versions, the CPU model, the sha256 of every `KINTSUGI_*` variable except
   those that only say what one host may use (`KINTSUGI_CPU_BUDGET`, `KINTSUGI_WORKER_MEMORY_MB`,
-  `KINTSUGI_COVERAGE_CACHE`, `KINTSUGI_MX_WORKERS`, `KINTSUGI_CACHE_DIR`). The coordinator refuses to
+  `KINTSUGI_COVERAGE_CACHE`, `KINTSUGI_MX_WORKERS`, `KINTSUGI_CACHE_DIR`), and what the host's guards
+  deny as the host resolves it (`KINTSUGI_DENY_PATHS` and the logic root as absolute paths: the same
+  relative text names another directory where a host runs elsewhere). The deny roots of the plan
+  are absolute paths, as the coordinator resolved them. The coordinator refuses to
   start if a part cannot be read or there is no scorer. A worker whose manifest differs refuses to work
   and names the parts, a variable by its name. `--mixed-cpus` on the coordinator leaves the CPU model
   out for every host; the job records it, and identical results across CPU models are not claimed.

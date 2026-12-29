@@ -16,6 +16,7 @@ import platform
 import signal
 import sys
 import threading
+import types
 from concurrent.futures import Future
 
 import pytest
@@ -976,6 +977,8 @@ def test_the_manifest_states_every_part_and_none_may_be_missing(tmp_path, monkey
     monkeypatch.setattr(coverage, "generator_digest", lambda: "b" * 64)
     monkeypatch.setattr(coverage, "scorer_digest", lambda arch: "c" * 64)
     monkeypatch.setattr(coverage, "profile_digest", lambda arch: "d" * 64)
+    resolved, compiler = shards._compiler, {"name": "the-compiler", "sha256": "e" * 64}
+    monkeypatch.setattr(shards, "_compiler", lambda: compiler)
     for name in list(os.environ):
         if name.startswith("KINTSUGI_"):
             monkeypatch.delenv(name)
@@ -991,6 +994,7 @@ def test_the_manifest_states_every_part_and_none_may_be_missing(tmp_path, monkey
     found = shards.manifest("gfxX")
     assert found == {
         "toolchain": {"status": "ok", "sha256": "a" * 64, "fp8_encodings": ["ocp"]},
+        "compiler": compiler,
         "generator": "b" * 64,
         "sources": provenance.sources()["sha256"],
         "package": found["package"],
@@ -1005,6 +1009,7 @@ def test_the_manifest_states_every_part_and_none_may_be_missing(tmp_path, monkey
             "KINTSUGI_OPERAND_BUDGET_BYTES": hashlib.sha256(b"5").hexdigest(),
             "KINTSUGI_SCORER": hashlib.sha256(b"/somewhere/origami-score").hexdigest(),
         },
+        "guard": {"deny_paths": [], "logic_root": None},
     }
     assert len(found["package"]) == 64 and found["numpy"] and found["scipy"] and found["cpu"]
     assert shards.differences(found, found) == []
@@ -1016,6 +1021,39 @@ def test_the_manifest_states_every_part_and_none_may_be_missing(tmp_path, monkey
         "settings: KINTSUGI_SCORER",
     ]
     assert "cpu" not in shards.differences(found, other, mixed_cpus=True)
+    # What a guard denies is compared as the host resolves it: one text, two directories.
+    monkeypatch.setenv("KINTSUGI_DENY_PATHS", os.pathsep.join(["logic", "/elsewhere/logic"]))
+    monkeypatch.setenv("KINTSUGI_LOGIC_ROOT", "trees/logic")
+    (tmp_path / "here").mkdir()
+    (tmp_path / "there").mkdir()
+    monkeypatch.chdir(tmp_path / "here")
+    here = shards.manifest("gfxX")
+    assert here["guard"] == {
+        "deny_paths": ["/elsewhere/logic", str(tmp_path / "here" / "logic")],
+        "logic_root": str(tmp_path / "here" / "trees" / "logic"),
+    }
+    monkeypatch.chdir(tmp_path / "there")
+    assert shards.differences(here, shards.manifest("gfxX")) == ["guard"]
+    monkeypatch.delenv("KINTSUGI_DENY_PATHS")
+    monkeypatch.delenv("KINTSUGI_LOGIC_ROOT")
+    # The compiler is the file the generator's loader resolves, through its links.
+    real = tmp_path / "bin" / "clang-99"
+    real.parent.mkdir()
+    real.write_bytes(b"a compiler")
+    (tmp_path / "the-driver").symlink_to(real)
+    loader = types.ModuleType("tensilelite.Kintsugi.logic_loader")
+    loader.ToolchainDefaults = types.SimpleNamespace(CXX_COMPILER="the-driver")
+    loader.validateToolchain = lambda name: str(tmp_path / name)
+    generator = types.ModuleType("tensilelite.Kintsugi")
+    generator.logic_loader = loader
+    with monkeypatch.context() as patch:
+        patch.setitem(sys.modules, "tensilelite", types.ModuleType("tensilelite"))
+        patch.setitem(sys.modules, "tensilelite.Kintsugi", generator)
+        patch.setitem(sys.modules, "tensilelite.Kintsugi.logic_loader", loader)
+        assert resolved() == {
+            "name": "clang-99",
+            "sha256": hashlib.sha256(b"a compiler").hexdigest(),
+        }
     # A part that cannot be read, or no scorer: no host could be compared with this one.
     monkeypatch.setattr(coverage, "generator_digest", lambda: None)
     monkeypatch.setattr(coverage, "scorer_digest", lambda arch: "unavailable")

@@ -363,6 +363,31 @@ def _package_digest():
     return digest.hexdigest()
 
 
+def _compiler():
+    """The ROCm compiler TensileLite derives and assembles kernels with, as this host
+    resolves it: the name and the sha256 of the file it is, through any link. Two compilers
+    can answer the capability probes alike and still take different kernels."""
+    from tensilelite.Kintsugi import logic_loader
+
+    from .provenance import sha256_file
+
+    found = logic_loader.validateToolchain(logic_loader.ToolchainDefaults.CXX_COMPILER)
+    path = os.path.realpath(found)
+    return {"name": os.path.basename(path), "sha256": sha256_file(path)}
+
+
+def _denied():
+    """What the guards of this host deny besides the roots of the plan, as they resolve it
+    (``guard.LibraryFree``, ``_work``): a path that is not absolute names another directory
+    on a host that runs elsewhere."""
+    extra = os.environ.get("KINTSUGI_DENY_PATHS", "")
+    logic = os.environ.get("KINTSUGI_LOGIC_ROOT")
+    return {
+        "deny_paths": sorted({os.path.abspath(path) for path in extra.split(os.pathsep) if path}),
+        "logic_root": os.path.abspath(logic) if logic else None,
+    }
+
+
 def host_settings():
     """The ``KINTSUGI_*`` variables that only say what one host may use (its CPUs, its
     memory per worker, where its caches are): they change no library."""
@@ -380,11 +405,12 @@ def host_settings():
 def manifest(arch):
     """What a library's record depends on besides its task, as this host has it.
 
-    ``{part: value}``: the toolchain (``provenance.toolchain``), the generator, the Kintsugi
-    sources and every other file of the package, the scorer module and what its probe says of
-    ``arch``, the Python, NumPy and SciPy versions, the CPU model, and the sha256 of every
-    ``KINTSUGI_*`` variable but ``host_settings``. A part that cannot be read, a missing
-    scorer included, is None.
+    ``{part: value}``: the toolchain (``provenance.toolchain``) and the compiler it is
+    probed with (``_compiler``), the generator, the Kintsugi sources and every other file of
+    the package, the scorer module and what its probe says of ``arch``, the Python, NumPy and
+    SciPy versions, the CPU model, the sha256 of every ``KINTSUGI_*`` variable but
+    ``host_settings``, and what this host's guards deny (``_denied``). A part that cannot be
+    read, a missing scorer included, is None.
     """
     from importlib import metadata
 
@@ -407,6 +433,7 @@ def manifest(arch):
     skipped = host_settings()
     found = {
         "toolchain": toolchain if toolchain.get("status") == "ok" else None,
+        "compiler": part(_compiler),
         "generator": part(coverage.generator_digest),
         "sources": part(coverage.source_digest),
         "package": part(_package_digest),
@@ -421,6 +448,7 @@ def manifest(arch):
             for name, value in sorted(os.environ.items())
             if name.startswith("KINTSUGI_") and name not in skipped
         },
+        "guard": _denied(),
     }
     return json.loads(json.dumps(found))
 
@@ -1265,7 +1293,8 @@ class Coordinator:
                     "schema": SCHEMA,
                     "arch": arch,
                     "job": str(self.files.job),
-                    "deny": [os.fspath(root) for root in deny],
+                    # As this process resolves them: every host denies these directories.
+                    "deny": [os.path.abspath(os.fspath(root)) for root in deny],
                     "manifest": found,
                     "mixed_cpus": bool(mixed_cpus),
                     "lease_s": float(lease_s),
@@ -1390,7 +1419,7 @@ class Coordinator:
                 label,
                 layout,
                 os.fspath(out_dir),
-                [os.fspath(root) for root in deny],
+                [os.path.abspath(os.fspath(root)) for root in deny],
                 options,
             ]
             plan = options.get("mx")
