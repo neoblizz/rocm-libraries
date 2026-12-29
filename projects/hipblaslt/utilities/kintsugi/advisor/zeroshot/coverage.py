@@ -90,7 +90,7 @@ VARIANT_SCOPE = (
     "refuses the problem type, or the target does not compute a storage type's encoding; "
     "'unreachable': the public API cannot request it in that layout; 'unresolved': no kernel "
     "assembled in the probe's search and nothing refused the form, so the architecture is "
-    "not complete. A form counts as covered only by an accepted library the runtime's "
+    "not complete. A form counts as covered only by a built library the runtime's "
     "predicates admit it to"
 )
 # TensileLite's printExit while it writes a kernel (oracle.Oracle._codegen).
@@ -1924,7 +1924,7 @@ def report(
             "count": len(unserved),
             "examples": unserved[:20],
             "reason": (
-                "a kernel assembles for the form, and no accepted library of the job admits it"
+                "a kernel assembles for the form, and no built library of the job admits it"
                 if libraries is not None
                 else "a kernel assembles for the form; a probe has no library to admit it"
             )

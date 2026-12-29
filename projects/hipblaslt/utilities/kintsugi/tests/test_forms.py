@@ -184,7 +184,7 @@ def test_a_missing_form_library_fails_the_gate(tmp_path, monkeypatch):
     assert result["verdict"]["status"] == "checks_failed" and result["outcome"] == "partial"
     gate = result["coverage"]
     assert gate["forms"]["uncovered"] == [{"type": amax, "layout": "TN", "outcome": "failed"}]
-    assert f"uncovered form: {amax} TN: failed; no accepted library admits it" in gate["reasons"]
+    assert f"uncovered form: {amax} TN: failed; no built library admits it" in gate["reasons"]
     assert gate["counts"]["covered_forms"] == 1 and gate["counts"]["uncovered_forms"] == 1
     assert not gate["architecture_complete"]
     # A library of the wrong problem type under the form's label is no library either.
