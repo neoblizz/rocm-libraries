@@ -17,7 +17,8 @@ A call's slots are free when nothing it started still runs: its executor has clo
 the executor can tell (``left``), what its worker left behind is gone. Until then they stay
 charged to the budget (``Budget.quarantined``), though the call's outcome is published. If
 nothing confirms it within ``QUARANTINE_S`` they are lost: never given out again, and a
-request they leave no room for fails instead of waiting.
+request they leave no room for fails instead of waiting. Code that holds slots for a plain
+worker count (``Budget.slots``) says itself what its processes left running (``quarantine``).
 
 A rule of this module, for what a caller submits (a call's function and arguments) and sets
 (counts, limits, flags). The budget's own statements do not let go of it, call, compare, hash
@@ -296,6 +297,64 @@ def let_go(process):
             process.close()
 
 
+def occupied(group):
+    """Whether process group ``group``, whose leader has exited and been waited for, is not
+    known to be empty. It is empty only if the kernel says that no such group exists. A
+    query that succeeds, is refused or fails otherwise confirms nothing: a process of the
+    group may run, hidden or stopped by someone else, or the number may be another group's
+    by now. Nothing is signalled."""
+    try:
+        os.killpg(group, 0)  # asks only whether one is
+    except ProcessLookupError:
+        return False
+    except OSError:
+        pass
+    return True
+
+
+class Spawned:
+    """A spawn context that keeps the processes made with it: the handles with which the
+    owner of an executor ends the workers a failed close or submit leaves behind, and by
+    which it knows the groups they led whatever the executor still knows."""
+
+    def __init__(self, context):
+        self._context, self.processes = context, []
+
+    def __getattr__(self, name):
+        return getattr(self._context, name)
+
+    def Process(self, *arguments, **options):
+        process = self._context.Process(*arguments, **options)
+        self.processes.append(process)
+        return process
+
+
+_COUNTED = []  # the budgets that hold slots for a plain worker count now, one entry a block
+_COUNTED_LOCK = threading.Lock()
+
+
+def quarantine(slots, gone):
+    """Charge ``slots`` slots for something that still runs though what started it is over:
+    what a probe process that died had started, say. Whoever runs processes on a plain
+    worker count cannot say which ``Budget.slots`` block the count came from (the count is
+    a number, and the processes may be another thread's), so every budget that holds slots
+    in such a block at this moment is charged, on top of what the block holds. A budget
+    charged for something it did not start only withholds slots it could have given out:
+    nothing runs on more slots for it. The slots stay charged (``Budget.quarantined``)
+    until ``gone()``, asked every ``QUARANTINE_POLL_S``, says that nothing of it runs any
+    more. If it raises, if nothing can watch it, or after ``QUARANTINE_S``, they are lost:
+    a request that waited for them and cannot fit without them fails then, so none waits
+    longer than that for a charge. Returns whether a budget was charged: False if no such
+    block is open. ValueError unless ``slots`` is a positive integer."""
+    if type(slots) is not int or slots < 1:
+        raise ValueError("slots must be a positive integer")
+    with _COUNTED_LOCK:
+        budgets = list(dict.fromkeys(_COUNTED))
+    for budget in budgets:
+        budget._charge(slots, gone)
+    return bool(budgets)
+
+
 def limit_threads():
     """Give the math libraries of this process, and of every process it starts, ``THREADS``
     threads each. Call it before they are imported: the server and the driver CLI do at
@@ -486,7 +545,8 @@ class Budget:
     @property
     def quarantined(self):
         """Slots still charged for calls that have ended: what they started may still run,
-        or nothing confirmed that it ended (``_quarantine``; the lost ones are among them)."""
+        or nothing confirmed that it ended (``_quarantine``; the lost ones are among them).
+        Those ``quarantine`` charged are among them too."""
         with self._lock:
             return self._quarantined
 
@@ -534,12 +594,28 @@ class Budget:
                 raise Cancelled("the job was cancelled")
             if claim.error is not None:  # the request can never start
                 raise claim.error
-            yield claim.held
+            with _COUNTED_LOCK:
+                _COUNTED.append(self)  # ``quarantine`` charges the budgets it finds here
+            try:
+                yield claim.held
+            finally:
+                with _COUNTED_LOCK:
+                    _COUNTED.remove(self)
         finally:
             try:
                 self._withdraw(claim)
             finally:
                 self._release(claim, claim.held)
+
+    def _charge(self, slots, gone):
+        """Charge ``slots`` quarantined slots that are no claim's (``quarantine``) and have
+        them watched: free once ``gone()`` says so, else lost (``_watch``). Until the block
+        that started what they are charged for has ended, more slots can be charged than
+        the budget has; nothing starts meanwhile."""
+        with self._lock:
+            self._used += slots
+            self._quarantined += slots
+        self._watched((slots, None), gone)
 
     def _fit(self, claim, slots):
         """``slots`` cut to what the budget, and the claim's limit, can ever grant."""
