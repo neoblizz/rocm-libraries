@@ -798,7 +798,7 @@ class Merge(_Plan):
         library the plan has there, built with the settings the plan gave it; every audit
         an audit of the process its record names. What the job will say of the share's
         session is read from the session audit itself. ShareError says what is not."""
-        from . import coverage, driver
+        from . import coverage, driver, freeze
 
         place = self._steps(share, nonce)
         try:
@@ -918,6 +918,21 @@ class Merge(_Plan):
             for name, entry in files.items()
             if name.startswith(inside) and name not in named
         }
+        own = {
+            "scope.json",
+            AUDIT,
+            freeze.JOB,
+            freeze.FORMS,
+            freeze.LIST,
+            freeze.RECORD,
+            freeze.MARK,
+        }
+        for name in sorted(left):
+            if name in own or name.split("/")[0] in freeze.UNFROZEN:
+                raise ShareError(
+                    f"{inside}{name} has the name of a file the build itself writes in the "
+                    "job: no library leaves one"
+                )
         # Each library's audit is the audit of the process its record names, and is clean
         # where the record says so.
         for name, (library, said) in sorted(audits.items()):

@@ -617,6 +617,18 @@ def test_a_file_no_library_reported_is_in_the_job_as_on_one_host(tmp_path, monke
         return sorted(p.relative_to(root).as_posix() for p in Path(root).rglob("*") if p.is_file())
 
     assert held(job) == held(tmp_path / "single")
+    # What a tree may not hold is a file under a name the build itself writes in the job.
+    other = tmp_path / "other"
+    part = shares.Share(other, 1, 1)
+    part.reserve()
+    driver.build_all(harness.ARCH, other, progress=lambda _: None, shares=part)
+    for name in ("scope.json", "freeze.json", "withdrawn-audit/kept.yaml"):
+        (part.tree / name).parent.mkdir(exist_ok=True)
+        (part.tree / name).write_text("{}\n")
+    part.finish()
+    with pytest.raises(shares.ShareError, match="has the name of a file the build itself writes"):
+        _merge(other, 1)
+    assert not other.exists()
 
 
 def test_a_build_does_not_enter_a_directory_that_is_a_merge_s(tmp_path, stub, monkeypatch):
