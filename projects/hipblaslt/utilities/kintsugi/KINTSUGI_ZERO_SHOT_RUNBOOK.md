@@ -287,10 +287,14 @@ python3 -P -m kintsugi.advisor.zeroshot.evaluation plan <out_dir> \
 - The command prints a `diagnostic:` line for each reason the plan is only diagnostic. An
   incomplete freeze (step 7 prints its verdict) is one, and is planned only when `--acknowledge`
   gives the JSON list of the verdict's reasons, verbatim. A run-time condition the libraries
-  admit and the methodology does not state is another: the default methodology leaves a few
-  conditions unstated (the README's "Evaluation methodology" section lists them), so a plan made
-  from it alone is diagnostic until an override states them. Nothing in a diagnostic plan is
-  promotable.
+  admit and the methodology does not state is another. The default methodology states every
+  condition of a stock library: it keeps the host alpha and the paddings at the product
+  dashboard's values and the workspace at the bench's default. A library's base cases time
+  those values, so the plan adds no case for them (without a batched base case nothing times
+  a strided batch, and the plan's row says so); a base case that does not issue the
+  library's base request is a `diagnostic:` line of its own, and the conditions are then
+  named too. The README's "Evaluation methodology" section lists the values and how an
+  override times another one. Nothing in a diagnostic plan is promotable.
 
 ---
 
