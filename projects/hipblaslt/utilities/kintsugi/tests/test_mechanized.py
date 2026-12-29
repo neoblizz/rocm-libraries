@@ -942,8 +942,9 @@ def test_challenge_refuses_a_tampered_job_or_an_edited_set(tmp_path, monkeypatch
     with pytest.raises(InvalidArguments, match="edited"):
         _challenge(server, job)
     # Nothing is planned over the edited set either: a plan draws it again to compare.
-    edited = (
-        "evaluation sizes: the existing evaluation sizes were edited: sizes.json does not match"
+    edited = re.escape(
+        "evaluation sizes: evaluation/challenge/manifest.json or sizes.json was edited: sizes.json "
+        "does not match"
     )
     with pytest.raises(InvalidArguments, match=edited):
         _plan_call(server, job)

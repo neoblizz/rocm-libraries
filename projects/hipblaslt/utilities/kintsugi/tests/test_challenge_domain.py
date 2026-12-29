@@ -4,6 +4,7 @@
 """Challenge evidence from the frozen job, with adaptive search and known failing sizes."""
 
 import json
+import re
 
 import pytest
 from kintsugi.advisor.zeroshot import challenge, driver, shapes
@@ -225,13 +226,17 @@ def test_a_concurrent_draw_never_yields_a_second_set(tmp_path, monkeypatch, othe
 @pytest.mark.parametrize(
     "stored, words",
     [
-        ("another freeze", "the existing evaluation sizes belong to another freeze"),
-        ("another protocol", "the existing evaluation sizes use a different sampling protocol"),
+        ("another freeze", "evaluation/challenge/manifest.json states another freeze, or none"),
+        (
+            "another protocol",
+            "evaluation/challenge/manifest.json states another sampling protocol, or none",
+        ),
         (
             "no manifest object",
-            "the existing evaluation sizes are unreadable: not a manifest and sizes",
+            "evaluation/challenge/manifest.json or sizes.json is unreadable: not a manifest and "
+            "sizes",
         ),
-        ("a cut manifest", "the existing evaluation sizes are unreadable: "),
+        ("a cut manifest", "evaluation/challenge/manifest.json or sizes.json is unreadable: "),
         ("no manifest", "the evaluation sizes could not be published"),
     ],
 )
@@ -253,7 +258,7 @@ def test_a_stored_set_that_is_not_this_draw_is_neither_served_nor_replaced(
     else:
         manifest.unlink()
     kept = {path.name: path.read_bytes() for path in directory.iterdir()}
-    with pytest.raises(challenge.ChallengeError, match=words):
+    with pytest.raises(challenge.ChallengeError, match=re.escape(words)):
         challenge.draw(tmp_path)
     assert {path.name: path.read_bytes() for path in directory.iterdir()} == kept
     assert sorted(p.name for p in directory.parent.iterdir()) == [directory.name]
@@ -271,8 +276,8 @@ def test_the_command_line_draws_once_and_then_checks_the_stored_set(tmp_path, mo
     assert challenge.main([str(tmp_path)]) == 1  # with other parameters: never redrawn
     refused = capsys.readouterr()
     assert refused.out == "" and refused.err == (
-        f"challenge: evaluation sizes exist with parameters {printed['parameters']}; they are "
-        "never redrawn\n"
+        "challenge: the parameters in evaluation/challenge/manifest.json are "
+        f"{printed['parameters']}, not the ones given; evaluation sizes are never redrawn\n"
     )
 
 
