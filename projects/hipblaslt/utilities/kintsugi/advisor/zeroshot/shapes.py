@@ -139,9 +139,12 @@ def outside_reason(shape, domain):
     kernel refuses (``no_kernel_reason``), and nothing else. A positive size below a lower
     bound the floor raised is one of the latter: its reason is the floor's.
     """
+    # The box is read first: of a recorded domain that is no object it raises the TypeError
+    # the readers of records take for a record without a domain.
+    box = domain["box"]
     floor, below = domain.get(FLOOR), None
     for axis in AXES:
-        lo, hi = domain["box"][axis]
+        lo, hi = box[axis]
         value = shape.get(axis)
         if axis == "k" and type(value) is int and value == 0 and EPILOGUE_ONLY in domain:
             continue

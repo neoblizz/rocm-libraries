@@ -7,6 +7,7 @@ else. A domain without a floor takes its random numbers as the reference draw do
 challenge and the evaluation read a recorded floor as strictly as the predicates do."""
 
 import collections
+import copy
 import itertools
 import json
 import math
@@ -607,25 +608,29 @@ def test_a_box_that_starts_above_one_without_a_floor_draws_its_primes_as_it_did(
 # --- a failed floor in the challenge ----------------------------------------------------------
 
 
-def _challenged(directory, monkeypatch, caps=None, found=None, **failed):
+def _challenged(directory, monkeypatch, caps=None, found=None, edit=None, **failed):
     """The challenge manifest of a frozen fixture job whose TN and TT libraries have a floor
     (N of 2 or more, or ``found``); ``failed``: the reasons of a layout's certificate;
-    ``caps``: the challenge's own."""
+    ``caps``: the challenge's own; ``edit(layout, record)`` changes a record, whose domain
+    is then its own copy, before the job is built."""
     half = models.Types("H", "H", "H", "S")
     found = found or _floor(types=half, asked_type=dict(ASKED))
     floored = shapes.domain("gfx1201", half, profile=fakes.DEVICE, floor=found)
     overrides = {}
     for layout in ("TN", "TT"):
         record = fakes.shape_record("gfx1201")
-        record["sizes"].update(floored)
+        domain = copy.deepcopy(floored) if edit else floored
+        record["sizes"].update(domain)
         reasons = failed.get(layout, [])
         record["certificate"] = dict(
-            domain=floored,
+            domain=domain,
             passes=not reasons,
             reasons=reasons,
             floor_breaches=[],
             floor_published=None,
         )
+        if edit:
+            edit(layout, record)
         overrides[("a", layout)] = record
     fakes.install(monkeypatch, overrides=overrides)
     driver.build_all("gfx1201", directory, progress=lambda _: None)
@@ -877,3 +882,75 @@ def test_a_sampled_floor_that_is_not_the_certificates_is_disclosed_as_unverified
             }
         ],
     }
+
+
+# --- three records that state no failure and prove no floor ----------------------------------
+
+DRIFT = "the size domain's floor was asked of Cijk_Bias; the library is published as Cijk"
+NAMED = {"asked_of": "Cijk_Bias", "published_as": "Cijk", "differs": ["UseBias"], "drift": DRIFT}
+
+
+def _drifted(layout, record, where="NT"):
+    """A drift on record whose reason is gone from the certificate that failed on it."""
+    if layout == where:
+        record["certificate"].update(passes=False, reasons=[], floor_published=dict(NAMED))
+
+
+def _undomained(layout, record, where="NT"):
+    """A certificate without its domain, beside sizes that hold the floor."""
+    if layout == where:
+        del record["certificate"]["domain"]
+
+
+def _untyped(layout, record, where="NT"):
+    """``true`` for the type the floor was asked of, in both recorded copies."""
+    if layout == where:
+        for holder in (record["sizes"], record["certificate"]["domain"]):
+            holder[shapes.FLOOR]["evidence"]["asked_type"] = True
+
+
+UNPROVED = {
+    "a drift without its reason": (_drifted, [f"size domain: {DRIFT}"]),
+    "no certified domain": (_undomained, [driver.UNLIKE_FLOORS]),
+    "true for the asked type": (_untyped, [driver.UNASKED_FLOOR]),
+}
+
+
+@pytest.mark.parametrize("name", UNPROVED)
+def test_a_floor_that_is_not_proved_is_disclosed_as_unverified(tmp_path, name):
+    """Each record keeps a certificate with a verdict, both check results and typed floors
+    that agree where both are there, and lists no failure of the size domain in its
+    reasons. None proves its floor: the disclosure marks NT's row, and says why."""
+    edit, reasons = UNPROVED[name]
+    found = _disclosed(tmp_path, [], edit=edit)
+    assert found["reasons"]["unverified: no kernel: BufferStoreOffsetLimitCheck"] == 1
+    assert found["reasons"]["no kernel: BufferStoreOffsetLimitCheck"] == 1  # TN holds
+    assert found["unverified"] == {
+        "rows": 1,
+        "floors": [{"type": LABEL, "layout": "NT", "reasons": reasons}],
+    }
+
+
+@pytest.mark.parametrize("name", ["a drift without its reason", "true for the asked type"])
+def test_a_challenge_marks_what_a_floor_that_is_not_proved_leaves_out(tmp_path, monkeypatch, name):
+    """The same records in the challenge of a frozen job: what TT's floor leaves out is no
+    fact, and the manifest says why; TN's, whose floor is proved, is one."""
+    edit, reasons = UNPROVED[name]
+    rule = "no kernel: LeadingFree1SizesGreaterOrEqual 2"
+    manifest = _challenged(
+        tmp_path, monkeypatch, edit=lambda layout, record: edit(layout, record, where="TT")
+    )
+    assert manifest["unverified_floors"] == {"a TT": reasons}
+    assert _infeasible(manifest, "a TT")["tiny_n = 1"] == f"unverified: {rule}"
+    assert _infeasible(manifest, "a TN")["tiny_n = 1"] == rule
+
+
+def test_a_challenge_draws_nothing_for_a_certificate_without_its_domain(tmp_path, monkeypatch):
+    """The challenge draws from the certificate's domain: without it there is no library
+    record to draw for, and it says so instead of taking the sampled floor for verified."""
+    with pytest.raises(challenge.ChallengeError, match="a TT: incomplete or invalid recorded"):
+        _challenged(
+            tmp_path,
+            monkeypatch,
+            edit=lambda layout, record: _undomained(layout, record, where="TT"),
+        )
