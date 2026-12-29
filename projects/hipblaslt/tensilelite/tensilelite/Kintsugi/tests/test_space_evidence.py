@@ -407,7 +407,7 @@ def test_joins_find_records_by_slot_subject_alias_and_query_move(document):
     assert set(found["subjects"][subject["id"]]) == {records[0]["id"], alias["id"]}
     matched = found["queries"]
     assert matched[fixed["id"]]["mode"] == "fixed"
-    assert matched[fixed["id"]]["result"] == "dfd2726b07852873d9d3cda2be80e2fa"
+    assert matched[fixed["id"]]["result"] == "43dc65f77d21dab14d4a3d37b207bafd"
     assert matched[released["id"]]["mode"] == "released"
     assert matched[released["id"]]["closure"]
     assert matched[refused["id"]]["state"] == "refused"
