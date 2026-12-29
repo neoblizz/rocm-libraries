@@ -19,6 +19,10 @@ mappings, ``a[]`` every item of the list ``a``, ``a{}`` every value of the mappi
 tuple of paths stands for each of them. Rules apply in order, subject by subject, so a path
 uses the names that are current when its rule runs: rename a section first, then what is
 inside it. Free text (reasons, progress lines) is never rewritten.
+
+A record that already has today's names must read as itself, however often it is read. So at
+one place no rule may give a name that another rule takes away: such a chain (``a`` to ``b``,
+``b`` to ``c``) is refused, for keys and for the values of one key alike.
 """
 
 from __future__ import annotations
@@ -98,7 +102,7 @@ def _mappings(node, path):
 
 def _apply(document, rule):
     where, key, new = rule
-    for path in (where,) if isinstance(where, str) else where:
+    for path in _places(where):
         for mapping in _mappings(document, path):
             if isinstance(new, dict):
                 value = mapping.get(key)
@@ -111,13 +115,68 @@ def _apply(document, rule):
                 mapping.update(items)
 
 
+_ATOMS = (str, int, float, bool, type(None))
+
+
+def _copy(document):
+    """A copy of a parsed JSON document, made without recursion: a record nested deeper than
+    the interpreter's stack is copied like any other. A container met twice is copied once.
+    What JSON does not have is copied by ``copy.deepcopy``."""
+    top, copies = [None], {}
+    pending = [(document, top, 0)]
+    while pending:
+        value, holder, at = pending.pop()
+        if isinstance(value, _ATOMS):
+            holder[at] = value
+        elif id(value) in copies:
+            holder[at] = copies[id(value)]
+        elif isinstance(value, dict):
+            holder[at] = copies[id(value)] = found = dict.fromkeys(value)
+            pending.extend((item, found, key) for key, item in value.items())
+        elif isinstance(value, list):
+            holder[at] = copies[id(value)] = found = [None] * len(value)
+            pending.extend((item, found, index) for index, item in enumerate(value))
+        else:
+            holder[at] = copy.deepcopy(value)
+    return top[0]
+
+
+def _places(where):
+    return (where,) if isinstance(where, str) else tuple(where)
+
+
+def check(rules):
+    """ValueError for rules that could change a record on a second reading: at one place, a
+    key that one rule gives and another takes away, or a value of one key that one rule
+    gives and another replaces."""
+    taken, given = {}, {}
+    for where, key, new in rules:
+        for path in _places(where):
+            if isinstance(new, dict):
+                place, old_names, new_names = (path, key), set(new), set(new.values())
+            else:
+                place, old_names, new_names = path, {key}, {new}
+            taken.setdefault(place, set()).update(old_names)
+            given.setdefault(place, set()).update(new_names)
+    for place, names_ in taken.items():
+        chained = sorted(names_ & given[place])
+        if chained:
+            at = repr(place) if isinstance(place, str) else f"{place[0]!r}, values of {place[1]!r}"
+            raise ValueError(
+                f"the rules at {at} both give and take away {', '.join(chained)}: a second "
+                "reading of a record would change it"
+            )
+
+
 def translate(document, rules):
-    """A deep copy of ``document`` with ``rules`` applied in order. Anything that is not a
-    mapping is returned as it is; a part of the document that has another shape than a rule
-    expects is left alone."""
+    """A copy of ``document``, a mapping, with ``rules`` applied in order; nothing of the
+    document is shared with it. Anything that is not a mapping is returned as it is, the
+    same object; a part of the document that has another shape than a rule expects is left
+    alone. ValueError for rules that ``check`` refuses."""
+    check(rules)
     if not isinstance(document, dict):
         return document
-    found = copy.deepcopy(document)
+    found = _copy(document)
     for rule in rules:
         _apply(found, rule)
     return found
@@ -132,5 +191,6 @@ def rules(kind):
 
 def current(kind, document):
     """``document``, a parsed record of ``kind`` (one of ``KINDS``), with today's keys and
-    values: a deep copy, equal to the document when it already has them."""
+    values (``translate`` with the rules of the kind): a copy that shares nothing with the
+    document and is equal to it when it already has today's names."""
     return translate(document, rules(kind))
