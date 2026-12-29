@@ -92,8 +92,9 @@ def library_line(row):
     """What a build says when a library ends, from its row of the job record: its data type
     and transA/transB (an MX library: its case), whether it was built, and for a built one
     the kernel count and what its selection check found. The two numbers of that check are
-    read under the keys the driver writes now (``heldout_worst_regret``, ``residual_holes``)
-    and under the ones they are being renamed to, so the line is right whichever lands first."""
+    read under their row keys (``unseen_worst_loss``, ``sizes_above_limit``) and under the
+    earlier ones (``heldout_worst_regret``, ``residual_holes``) of a row written before the
+    statistics were renamed."""
     name = row.get("mx") or f"{row.get('type')} {row.get('layout')}"
     state = _library_state(row, False)
     if state == "failed":
