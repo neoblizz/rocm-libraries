@@ -20,6 +20,7 @@ import contextlib
 import functools
 import hashlib
 import io
+import itertools
 import json
 import re
 from copy import deepcopy
@@ -32,6 +33,12 @@ from . import axes, coverage
 # activations and a per-row alpha vector, with the user-argument (grouped) entry. Each is a
 # runtime switch of the kernel; a feature the generator refuses for a type is dropped for it.
 EPILOGUE = dict(UseBias=1, Activation=True, ActivationType="hipblaslt_all", UseScaleAlphaVec=1)
+# What a helper is sent before a genome it is to assemble, not derive for its certificate, and
+# what stands for the assembler's verdict on a kernel where there is none: a constant, made of
+# nothing the failure that left none could break.
+ASSEMBLE = "assemble"
+UNANSWERED = ("unanswered",)
+_NOT_GIVEN = object()  # in a batch of kernels: one no helper was given
 
 
 class ToolError(RuntimeError):
@@ -40,6 +47,12 @@ class ToolError(RuntimeError):
 
 class ProblemRefused(ValueError):
     """TensileLite's ProblemType refused the problem type (its own words)."""
+
+
+def answered(verdict):
+    """Whether ``verdict`` is the assembler's on a kernel (None: it assembles; else its words)
+    and not ``UNANSWERED``."""
+    return verdict is None or type(verdict) is str
 
 
 @functools.lru_cache(maxsize=None)
@@ -187,7 +200,7 @@ class Oracle:
         """Derive the uncached genomes of each later batch with ``pool`` (``helpers.HelperPool``)
         beside this process. Certificates, cache and counters are the same as without it, except
         that a certificate a helper derived carries no ``solution``, so ``assembles`` refuses
-        it: derive what is to be assembled before this call.
+        it: a helper assembles its kernel (``assemble_many``), or it is derived again first.
 
         The helpers take this oracle's toolchain and ISA data, so they do not probe the
         assembler again.
@@ -372,6 +385,62 @@ class Oracle:
                     return f"{lines[0]}: {code}"[:200]
         return None
 
+    def assemble_many(self, certificates):
+        """What the helpers say of each of ``certificates``, in their order: the assembler's
+        verdict on its kernel as ``assembles`` gives it (None, or its words), or
+        ``UNANSWERED`` where there is none (``answered`` tells them apart).
+
+        The helpers that may run now assemble the kernels side by side, each kernel once
+        however often it is listed. A helper derives the genome again to have its Solution,
+        which no counter counts. This only fills verdicts ahead of a loop that assembles
+        (``Space.probe``'s, ``Synthesis.add``'s): it raises nothing of the tool or the
+        generator, changes no counter and no cache, and a helper's failure of any kind is no
+        verdict. This process assembles nothing here, and waits for no helper that has no
+        CPU slot: where there is no verdict, the loop makes the library's own attempt at its
+        own point, as without helpers.
+        """
+        certificates = list(certificates)
+        keys = [genome_key(certificate.genome) for certificate in certificates]
+        unique = dict(zip(keys, certificates))
+        verdicts = dict.fromkeys(unique, UNANSWERED)
+        waiting = list(unique)  # the kernels no helper was given yet
+        # The pool is asked, before each batch, how many helpers the batch has.
+        while waiting and self._helpers is not None and self._helpers.grow():
+            # A pool computes with its owner what its helpers do not take. This owner answers
+            # such a call with nothing: it is one more than there are kernels (its last, which
+            # no helper is given), and the calls a helper hands back for want of a CPU slot.
+            requests = [(ASSEMBLE, unique[key].genome) for key in waiting] + [(ASSEMBLE, None)]
+            found = self._helpers.map("derive", requests, local=lambda _request: _NOT_GIVEN)
+            given = {key: said for key, said in zip(waiting, found) if said is not _NOT_GIVEN}
+            if not given:  # no helper took a kernel: the rest is the loops'
+                break
+            verdicts.update(given)
+            waiting = [key for key in waiting if key not in given]
+        return [verdicts[key] for key in keys]
+
+    def in_order(self, start, genomes):
+        """Put the certificates cached after the first ``start`` in the order ``derive_many``
+        caches them when it is asked for ``genomes`` one request at a time.
+
+        Requests grouped for the helpers are made in another order than one at a time. What
+        was derived is the same; ``cache`` lists it in the order of a process that asks one at
+        a time, which is the order its kernels are read in (``Synthesis.derived_kernels``).
+        """
+        late = set(itertools.islice(self.cache, start, None))
+        for key in map(genome_key, genomes):
+            if key in late:
+                late.remove(key)
+                self.cache[key] = self.cache.pop(key)
+
+    def rewind(self, start, counters):
+        """Go back to the first ``start`` certificates and to ``counters`` (``derived``,
+        ``codegens``), and derive without helpers from here on: where a request that failed
+        while it was answered in batches is asked again from, by this process alone."""
+        for key in list(itertools.islice(self.cache, start, None)):
+            del self.cache[key]
+        self.derived, self.codegens = counters
+        self._helpers = None
+
     def instruction(self, shape, mx_block=0):
         """``(mnemonic, refusal)`` of the matrix instruction ``shape`` emits for these types
         (the scaled one of an MX block of ``mx_block`` elements).
@@ -424,14 +493,27 @@ class Oracle:
 def _helper(cls, arch, ptype, toolchain, isa_data):
     """In a helper process: the function that derives one genome for the owner's oracle and
     returns what synthesis reads of a certificate, ``(legal, reasons, state, digest, codegens)``.
+    Given ``(ASSEMBLE, genome)`` it derives the genome and returns what ``assembles`` says of
+    it: one oracle, and one kernel writer, serve both. Whatever fails here on the way is no
+    verdict (``UNANSWERED``), never the owner's failure (``Oracle.assemble_many``).
 
     The oracle is set up from the owner's toolchain and ISA data, and nothing is cached: the
-    owner asks for each genome once.
+    owner keeps every answer.
     """
     cls._load_isa(isa_data)
     oracle = cls(arch, ptype, toolchain=toolchain)
 
     def derive(genome):
+        if type(genome) is tuple:
+            tag, genome = genome
+            if tag != ASSEMBLE:
+                raise ValueError(f"a helper of an oracle has no request {tag!r}")
+            try:
+                with oracle._generator():
+                    found = oracle._derive(genome)
+                return oracle.assembles(found)
+            except (Exception, SystemExit):  # the tool, its files, the generator: no verdict
+                return UNANSWERED  # nothing of the error: reading it can fail in its turn
         before = oracle.codegens
         with oracle._generator():
             found = oracle._derive(genome)

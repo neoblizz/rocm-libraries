@@ -56,10 +56,12 @@ import numpy as np
 
 from .. import library as advisor_library
 from .. import models
+from ..jobs import Cancelled
 from . import always_on as always_on_module
 from . import axes, coverage
 from . import floor as floor_module
 from . import genes as gene_module
+from . import helpers as helpers_module
 from . import launch as launch_module
 from . import oracle as oracle_module
 from . import score_helpers
@@ -457,7 +459,9 @@ class Synthesis:
         )
         if not certificate.legal:
             return {"status": "refused", "reason": str(certificate.reasons[:1])[:160]}
-        why = self.oracle.assembles(certificate)
+        # With helpers a certificate may be one a helper derived, without its Solution.
+        assembles = self.oracle.assembles if self.helpers is None else self._assembles
+        why = assembles(certificate)
         if why is not None:
             return {"status": "not assembled", "reason": why}
         result = self.scorer.probe(runtime_fields(self._stored(certificate)), dict(MODE_PROBE))
@@ -503,8 +507,92 @@ class Synthesis:
         spread = seeds[:: max(1, len(seeds) // (6 * references))]
         legal = [g for g, c in zip(spread, self._derive(spread)) if c.legal]
         picks = legal[:: max(1, len(legal) // references)][:references]
-        self.space.probe(picks, self._derive, self.oracle.assembles, wider=legal)
+        self._probe_space(picks, legal)
         return self.space.record()
+
+    # With helpers, the loops of the probe and of ``add`` run exactly as without helpers: same
+    # order, same points, same counters, caches and exceptions, produced by the same code. The
+    # only difference is at an assembly point: where a helper has a verdict for that kernel (it
+    # assembles, or it does not), the loop takes it instead of running the assembler; where
+    # there is none, the loop makes the library's own attempt there, as without helpers. A
+    # batch sent to helpers ahead of a loop only fills those verdicts: it raises nothing,
+    # changes no counter and no cache, and a helper's failure of any kind is no verdict.
+
+    def _attempt(self, certificate):
+        """This process's own attempt at a kernel (``_assembles``). It counts nothing,
+        whatever it raises: a certificate derived again for its Solution is not counted."""
+        counts = self.oracle.derived, self.oracle.codegens
+        try:
+            return self._assembles(certificate)
+        finally:
+            self.oracle.derived, self.oracle.codegens = counts
+
+    def _probe_space(self, references, wider):
+        """``Space.probe`` of this search's space: asked one request at a time or, with
+        helpers, with its requests derived and its kernels asked of the helpers ahead of its
+        loops (the rule above; a verdict is taken once, by one request that carries the
+        kernel).
+
+        Derived ahead, a probe that fails has derived more than a probe asked one request at
+        a time derives before the same failure. So it is asked again that way by this process
+        alone, with the oracle and the space as they were before it, and is given at each
+        assembly point what that point gave before, in turn: no kernel is assembled a second
+        time, and it fails with the error, and after the derivations, of a library without
+        helpers. A failure of the helpers themselves and the end of the job are not asked
+        again.
+        """
+        oracle, space = self.oracle, self.space
+        if self.helpers is None:
+            space.probe(references, self._derive, oracle.assembles, wider=wider)
+            return
+        start, counters = len(oracle.cache), (oracle.derived, oracle.codegens)
+        census, companions = dict(space.census), dict(space.companions)
+        instruction = self.instruction if self.mode == "mi" else None
+        ahead = {}  # kernel -> the verdicts helpers gave for it, one for each time it was asked
+        gave = {}  # kernel -> what each assembly point gave for it, in turn: said, or raised
+        turn = {}  # kernel -> how many of those the probe now running has been given
+
+        def many(certificates):
+            said = oracle.assemble_many(certificates)
+            for certificate, verdict in zip(certificates, said):
+                if oracle_module.answered(verdict):
+                    key = oracle_module.genome_key(certificate.genome)
+                    ahead.setdefault(key, []).append(verdict)
+            return said
+
+        def assembles(certificate):
+            """An assembly point of the probe's loops."""
+            key = oracle_module.genome_key(certificate.genome)
+            given = gave.setdefault(key, [])
+            turn[key] = turn.get(key, 0) + 1
+            if turn[key] > len(given):
+                if ahead.get(key):
+                    given.append((ahead[key].pop(0), None))
+                else:
+                    try:
+                        given.append((self._attempt(certificate), None))
+                    except (Exception, SystemExit) as error:
+                        given.append((None, error))
+            verdict, error = given[turn[key] - 1]
+            if error is not None:
+                raise error
+            return verdict
+
+        def settle(genomes):
+            """What the batches derived, in the order a probe that asks one request at a
+            time caches it."""
+            oracle.in_order(start, self.params(genomes, instruction, search=True))
+
+        try:
+            space.probe(references, self._derive, assembles, wider=wider, settle=settle, many=many)
+        except (helpers_module.HelperError, Cancelled):
+            raise
+        except (Exception, SystemExit):  # an exit of the generator fails like an error
+            oracle.rewind(start, counters)
+            space.census, space.companions = census, companions
+            turn.clear()
+            space.probe(references, self._derive, assembles, wider=wider)
+            raise
 
     def audit_pins(self, references=2, sizes=32, names=None, isolate=False):
         """``genes.audit_pins`` on this target: every other value of each pinned parameter on
@@ -1073,12 +1161,35 @@ class Synthesis:
         """Derive ``genomes``; score the new legal ones on the training sizes. Returns rows."""
         genomes, params = self.requests(genomes)
         certificates = self.oracle.derive_many(params)
+        assembles = self._assembles
+        if self.helpers is not None and self.space is not None and self.space.fragile:
+            # Ahead of the loop below, the helpers are asked for the kernels it has assembled
+            # (``wanted`` collects them). The loop is the same (the rule above ``_attempt``):
+            # at a kernel it takes a verdict a helper gave, one for each time the kernel is
+            # listed, and where there is none it assembles the kernel itself, there.
+            wanted = []
+            try:
+                for certificate in certificates:
+                    if certificate.legal:
+                        self.space.unassembled(certificate, wanted.append)
+            except (Exception, SystemExit):  # ahead of the loop nothing is raised: it is the
+                wanted = []  # loop that meets this, at its own point, and no helper is asked
+            ahead = {}
+            for certificate, verdict in zip(wanted, self.oracle.assemble_many(wanted)):
+                if oracle_module.answered(verdict):
+                    ahead.setdefault(id(certificate), []).append(verdict)
+
+            def taken(certificate):
+                given = ahead.get(id(certificate))
+                return given.pop(0) if given else self._attempt(certificate)
+
+            assembles = taken
         new, rows = [], []
         for genome, certificate in zip(genomes, certificates):
             reasons = certificate.reasons
             unassembled = None
             if certificate.legal and self.space is not None and self.space.fragile:
-                unassembled = self.space.unassembled(certificate, self._assembles)
+                unassembled = self.space.unassembled(certificate, assembles)
             if unassembled:
                 self.refused += 1
                 self.refusals[unassembled[:90]] = self.refusals.get(unassembled[:90], 0) + 1
@@ -1747,9 +1858,9 @@ def synthesize(
 ):
     """Synthesize, verify and write one library. Returns the result record (JSON-ready).
 
-    ``helpers`` (``helpers.HelperPool``): processes that derive candidates and score large
-    requests (``score_helpers``) beside this one once the library's oracle is settled. The
-    record is the same with or without them; the caller closes the pool.
+    ``helpers`` (``helpers.HelperPool``): processes that derive and assemble candidates and
+    score large requests (``score_helpers``) beside this one once the library's oracle is
+    settled. The record is the same with or without them; the caller closes the pool.
 
     ``always_on`` (``always_on.parse``), the required settings: ``kernel_parameters`` are set
     on every candidate; with ``epilogue`` the type is synthesized without it and the features
@@ -1876,13 +1987,12 @@ def _synthesize(
     record["kernel_family"] = synth.choose_mode()
     stages.lap("sizes")
     # The search space and the starting kernels come before the sizes: the floor of the size
-    # domain asks the starting kernels themselves, so none is below it. The space's probe assembles
-    # kernels, which needs their Solutions: it runs before helpers derive (a helper's
-    # certificate carries none).
-    genes = synth.open_space()
+    # domain asks the starting kernels themselves, so none is below it. The helpers come before
+    # the space: its probe asks them in batches, and they assemble the kernels it has assembled.
     if helpers is not None:
         synth.oracle.use_helpers(helpers)
         synth.helpers = helpers
+    genes = synth.open_space()
     synth.seeds = seeds = synth.starting_seeds()
     synth.make_sizes()
     record["sizes"] = {
