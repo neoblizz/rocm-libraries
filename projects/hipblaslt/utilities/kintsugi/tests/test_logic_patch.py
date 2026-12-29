@@ -3,13 +3,14 @@
 
 """A structural edit rewrites only the lines of its fields, in the file's own layout."""
 
-import shutil
 import subprocess
+import sys
+from copy import deepcopy
 
 import pytest
 
 from .. import logic_patch
-from ..logic_patch import CONTEXT, LogicText, new_uid, parse, uid_operation, unified_diff
+from ..logic_patch import CONTEXT, LogicText, canonical, new_uid, parse, uid_operation, unified_diff
 from ..schema import SchemaError
 from .cases import STRUCTURAL_LOGIC, logic_text
 
@@ -56,6 +57,7 @@ def test_edit_rewrites_inserts_and_drops_like_the_writer(logic):
         "PrefetchGlobalRead": 1,
         "PrefetchLocalRead": 2,
         "NewDerivedField": {"nested": [1, 2]},
+        "_staggerStrideShift": 3,  # sorts after every stored field
     }
     assign, drop = logic.edit(0, changes, ["VectorWidthA", "NeverStored"])
     if logic.layout == "dict":
@@ -80,6 +82,7 @@ def test_edit_rewrites_inserts_and_drops_like_the_writer(logic):
     assert names[: len(lead)] == lead
     tail = [name for name in names if name not in ("KernelNameMin", "SolutionNameMin", *lead)]
     assert tail == sorted(tail)
+    assert tail[-1] == "_staggerStrideShift" and entry["_staggerStrideShift"] == 3
     # The same edit, rendered again from the patched text, changes nothing more.
     again = LogicText(data)
     assert again.operations(0, changes, ["VectorWidthA", "NeverStored"]) == []
@@ -153,8 +156,6 @@ def test_unified_diff_applies_with_git_and_patch(logic, tmp_path):
     patch = tmp_path / "edit.patch"
     patch.write_text(diff)
     for tool in (["git", "apply", "edit.patch"], ["patch", "-p1", "-i", "edit.patch"]):
-        if not shutil.which(tool[0]):
-            continue
         target.write_bytes(logic.data)
         if tool[0] == "git":
             subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
@@ -188,21 +189,41 @@ def test_new_uid_replaces_only_the_uid_line(logic):
     assert len(operations) == 2 and operation in operations
     with pytest.raises(SchemaError, match="unsupported extra"):
         logic.patched(1, {"DepthU": 128}, extra=[(operation[0], 2, ["a", "b"])])
+    # A solution that stores no UID reserves none and has no UID line to replace.
+    document = deepcopy(STRUCTURAL_LOGIC)
+    del document["Solutions"][0]["SolutionUID"]
+    bare = LogicText(logic_text(document, layout=logic.layout))
+    assert new_uid(bare).startswith("0u")
+    with pytest.raises(SchemaError, match="stores no SolutionUID"):
+        uid_operation(bare, 0, uid)
 
 
-def test_patch_that_does_not_parse_to_the_edit_is_refused(logic, monkeypatch):
+def test_patch_of_no_solution_or_of_an_unwritable_field_is_refused(logic):
     with pytest.raises(SchemaError, match="no solution 7"):
         logic.patched(7, {"DepthU": 16})
     with pytest.raises(SchemaError, match="cannot patch field"):
         logic.patched(0, {"Bad Key": 1})
+
+
+@pytest.mark.parametrize(
+    "written, changes, error, message",
+    [
+        ("99", {"DepthU": 16}, SchemaError, "does not parse to the requested edit"),
+        ("[", {"DepthU": 16}, ValueError, "invalid YAML"),
+        # ``1`` where ``True`` was asked.
+        ("1", {"PrefetchGlobalRead": True}, SchemaError, "does not parse to the requested edit"),
+    ],
+)
+def test_patch_that_does_not_parse_to_the_edit_is_refused(
+    logic, monkeypatch, written, changes, error, message
+):
+    """A renderer that writes another value, or text that is not YAML, never reaches a file."""
     lines = list(logic.lines)
-    # A renderer that writes another value, or text that is not YAML, never reaches a file.
-    monkeypatch.setattr(logic_patch, "_rendered", lambda layout, key, frozen: (f"{key}: 99",))
-    with pytest.raises(SchemaError, match="does not parse to the requested edit"):
-        logic.patched(0, {"DepthU": 16})
-    monkeypatch.setattr(logic_patch, "_rendered", lambda layout, key, frozen: (f"{key}: [",))
-    with pytest.raises(ValueError, match="invalid YAML"):
-        logic.patched(0, {"DepthU": 16})
+    monkeypatch.setattr(
+        logic_patch, "_rendered", lambda layout, key, frozen: (f"{key}: {written}",)
+    )
+    with pytest.raises(error, match=message):
+        logic.patched(0, changes)
     assert logic.lines == lines
 
 
@@ -229,6 +250,7 @@ def test_context_gives_a_viewer_the_lines_around_a_solution(logic):
     assert context["before"] == logic.lines[block.start - CONTEXT : block.start]
     assert context["after"] == logic.lines[block.end : block.end + CONTEXT]
     operations = logic.operations(1, {"DepthU": 128})
+    assert operations  # the stored 64 changes, so the comparison below is not of two empty lists
     assert logic.relative(1, operations) == [
         [first - block.start, count, added] for first, count, added in operations
     ]
@@ -274,6 +296,10 @@ def test_typed_comparison_reaches_map_keys_and_the_render_cache():
     assert not logic_patch._same({1: 64}, {"1": 64})
     assert logic_patch._same({1: [2, 8]}, {1: (2, 8)})
     assert logic_patch._same({1: 2, "1": 3}, {"1": 3, 1: 2})  # mixed keys: no TypeError
+    # A value of any other YAML type keeps its type and its value: a date is not its text.
+    day = parse(b"2026-01-02")
+    assert canonical(day) != canonical("2026-01-02")
+    assert canonical(day) != canonical(parse(b"2026-01-03"))
     assert logic_patch._Frozen({1: 64}) != logic_patch._Frozen({"1": 64})
     assert logic_patch._Frozen({1: 64}) != logic_patch._Frozen({True: 64})
     assert logic_patch._rendered("dict", "AssertSizeEqual", logic_patch._Frozen({1: 64})) != (
@@ -281,8 +307,7 @@ def test_typed_comparison_reaches_map_keys_and_the_render_cache():
     )
 
 
-def test_readback_refuses_a_flag_rendered_as_a_number(logic, monkeypatch):
-    """A renderer that writes ``1`` where ``True`` was asked never reaches a file."""
-    monkeypatch.setattr(logic_patch, "_rendered", lambda layout, key, frozen: (f"{key}: 1",))
-    with pytest.raises(SchemaError, match="does not parse to the requested edit"):
-        logic.patched(0, {"PrefetchGlobalRead": True})
+def test_reading_a_logic_file_names_the_package_it_needs(monkeypatch):
+    monkeypatch.setitem(sys.modules, "yaml", None)  # as where PyYAML is not installed
+    with pytest.raises(ValueError, match="Reading a logic file requires PyYAML"):
+        parse(b"DepthU: 8\n")

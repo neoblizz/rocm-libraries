@@ -166,51 +166,64 @@ def test_preserve_an_unknown_key_column_without_copying_search_settings():
 
 
 @pytest.mark.parametrize(
-    "invalid", [{"verifier": "fixture"}, {"decision": "loss"}, {"bitwise_ok": False}]
-)
-def test_refuse_unmeasured_or_failed_rows(invalid):
-    report = measured()
-    report["measurements"][0].update(invalid)
-    with pytest.raises(SchemaError):
-        format_row(report)
-
-
-@pytest.mark.parametrize(
-    "column,invalid",
+    "where, name, invalid",
     [
-        ("git_version", "other"),
-        ("gcnArchName", "gfx950"),
-        ("CUs", "1"),
-        ("m", "1"),
-        ("solution_index", "17"),
-        ("kernel_name", "other"),
-        ("required_workspace", "-1"),
+        # The record is not the bench's, or its decision is not the one its timings give.
+        ("record", "verifier", "fixture"),
+        ("record", "decision", "loss"),
+        ("record", "bitwise_ok", False),
+        # The cache row of the probe is not the one the edit was bound to.
+        ("row", "git_version", "other"),
+        ("row", "gcnArchName", "gfx950"),
+        ("row", "CUs", "1"),
+        ("row", "m", "1"),
+        ("row", "solution_index", "17"),
+        ("row", "kernel_name", "other"),
+        ("row", "required_workspace", "-1"),
+        # The incumbent the probe selected cannot be replayed.
+        ("incumbent", "solution_uid", None),
+        ("incumbent", "solution_index", None),
+        ("incumbent", "kernel_names", None),
     ],
 )
-def test_reject_mismatched_probe(column, invalid):
+def test_refuse_rows_that_do_not_replay_a_measured_win(where, name, invalid):
     report = measured()
-    incumbent = report["measurements"][0]["incumbent"]
-    incumbent["values"][incumbent["columns"].index(column)] = invalid
+    record = report["measurements"][0]
+    incumbent = record["incumbent"]
+    if where == "row":
+        incumbent["values"][incumbent["columns"].index(name)] = invalid
+    else:
+        (record if where == "record" else incumbent)[name] = invalid
     with pytest.raises(SchemaError):
         format_row(report)
+
+
+@pytest.mark.parametrize("bitwise_ok", [None, False])
+def test_a_measured_loss_replays_and_exports_nothing(bitwise_ok):
+    """Above, a decision that its timings contradict is refused. A loss that replays is left out."""
+    report = measured()
+    record = report["measurements"][0]
+    if bitwise_ok is None:
+        for pair in record["pairs_us"]:
+            pair["edited"] = 11.0
+    record.update(
+        decision.decide(record["pairs_us"], record["noise_floor_pct"], bitwise_ok),
+        bitwise_ok=bitwise_ok,
+    )
+    assert record["decision"] == "loss"
+    assert prepare_export([report]) == 3 and not report["exported"]
 
 
 def test_cache_rejects_corrupt_or_ambiguous_values():
     row = format_row(measured())
     with pytest.raises(SchemaError, match="changed cache row"):
         cache_bytes([dict(row, solution_index="0")])
+    with pytest.raises(SchemaError, match="a bitwise failure cannot be exported"):
+        cache_bytes([dict(row, bitwise_ok=False)])
     row["solution_name"] = "wrong,field"
     row["overlay_checksum"] = row_checksum(row)
     with pytest.raises(SchemaError, match="invalid cache cell"):
         cache_bytes([row])
-
-
-@pytest.mark.parametrize("field", ["solution_uid", "solution_index", "kernel_names"])
-def test_cannot_replay_a_different_incumbent(field):
-    report = measured()
-    report["measurements"][0]["incumbent"][field] = None
-    with pytest.raises(SchemaError):
-        format_row(report)
 
 
 @pytest.mark.parametrize(
@@ -330,6 +343,10 @@ def test_replay_and_publish_only_one_win_per_full_key(tmp_path):
     assert prepare_export(replayed) == 0
     write_overlay(again, replayed)
     assert again.read_bytes() == destination.read_bytes()
+    # Two wins of one queue on the same key: the first in queue order is the row.
+    queue = together(measured(), measured(NON_DIRECTIONAL))
+    assert prepare_export([queue]) == 0
+    assert cache_bytes(queue["exported"]) == GOLDEN.read_bytes()
 
 
 def test_replay_does_not_trust_derived_metrics():
@@ -392,20 +409,25 @@ def test_export_replays_the_recorded_spread_limit(series):
         prepare_export([report])
 
 
-@pytest.mark.parametrize("reason", ["noisy launch", "bimodal series"])
+@pytest.mark.parametrize(
+    "reason", ["noisy launch", "bimodal series", "noisy launch of a bimodal series"]
+)
 @pytest.mark.parametrize("separate", [True, False], ids=["two reports", "one queue"])
 def test_unstable_edit_does_not_hide_an_independent_win(tmp_path, capsys, reason, separate):
     unstable = measured(NON_DIRECTIONAL)
     record = unstable["measurements"][0]
-    if reason == "noisy launch":
+    if "noisy" in reason:
         record["timing_status"] = dict(converged=9, stable=0, noisy=1)
-    else:
+    if "bimodal" in reason:
         pairs = record["pairs_us"]
         for pair, baseline in zip(pairs, (20, 10, 20, 10, 20), strict=True):
             pair["baseline"] = baseline
     record.update(decision.replay(record))
     assert abs(record["ln_ratio"]) > record["dispersion_log"]
     assert record["decision"] == "unresolved" and record["detail"]
+    # Each cause is named, and neither replaces the other.
+    assert ("did not converge" in record["detail"]) == ("noisy" in reason)
+    assert ("too unstable to compare" in record["detail"]) == ("bimodal" in reason)
     reports = [measured(), unstable] if separate else [together(measured(), unstable)]
     overlay = tmp_path / "overlay.csv"
     command = ["export", "--overlay", str(overlay)]
