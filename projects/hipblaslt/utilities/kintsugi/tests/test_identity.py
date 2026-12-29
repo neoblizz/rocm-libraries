@@ -887,6 +887,7 @@ def test_the_build_check_is_compared_by_its_summary_whatever_progress_it_drew(bu
         "redrawn": (cleared + summary, drawn + done.format("00:01<00:00,  3.08it/s") + "\n"),
         "no bar": (cleared + summary, ""),
         "fallback first": (fallback + cleared + summary, ""),
+        "fallback alone": (fallback + summary, ""),
         "slow": ("\rValidating library logic... 5s elapsed    " + cleared + summary, ""),
         "blank": (cleared + summary + "\n", "\n" + drawn + "\n"),
     }
@@ -899,7 +900,8 @@ def test_the_build_check_is_compared_by_its_summary_whatever_progress_it_drew(bu
         "",
     ]
     assert tails["redrawn"][0] == "Keep   3 solutions" and len(tails["no bar"]) == 3
-    assert tails["fallback first"][0].startswith("[#") and tails["slow"][0].startswith("Validating")
+    assert tails["fallback first"][0] == "\b*" and tails["slow"][0].startswith("Validating")
+    assert tails["fallback alone"][1] == "[##########] 100% (0.3 secs elapsed)"
     assert len({tuple(tail) for tail in tails.values()}) == len(tails)
 
     def checked(tail, **counts):
