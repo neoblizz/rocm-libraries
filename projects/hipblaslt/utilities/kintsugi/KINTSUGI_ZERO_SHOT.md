@@ -2240,7 +2240,9 @@ text, number, boolean or null does not go: the attempt ends with the value named
   hosts are awaited; those of dead hosts expire. A library stopped because the earlier build closed is
   offered again without counting as a death.
 - **Cancellation.** A cancelled build writes `closed`; every host stops its libraries as a build on one
-  host does, and `jobs.Cancelled` is raised. The coordinator stops its own host in process.
+  host does, and `jobs.Cancelled` is raised. The coordinator stops its own host in process. A
+  coordinator writes `closed` only after it asked the owner files once more: the hosts of a
+  coordinator that took the job from it go on.
 - **The job record** of such a build has one more section, `shards`, which the freeze seals with the
   record: per task its attempts with host, outcome (`published`, `dead`, `refused`) and reason, a
   published one with what its host's guard had recorded when it published; and each host that took an
@@ -2256,7 +2258,8 @@ text, number, boolean or null does not go: the attempt ends with the value named
   schedules: each library ran in a process of its own, under a guard whose audit is sealed with it, so
   a violation of the host after a library was published cannot have reached that library, and one
   before it is in the count the outcome carries. What the guard recorded by the host's end is listed
-  when the host lived to say it, and a violation there is a reason in the verdict if a library of that
+  when the host lived to say it (it tries to write its last heartbeat for the lease), and a
+  violation there is a reason in the verdict if a library of that
   host is in the job. A host that ended without saying so (a killed node, the own host of a coordinator
   that was stopped) is listed as `lost`, and is no reason: its libraries stand on their own audits. A
   coordinator's own host (`local`) runs under the session's guard, which the job records for the

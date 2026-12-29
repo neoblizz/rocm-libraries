@@ -880,6 +880,38 @@ def test_a_heartbeat_written_after_the_job_passed_on_gives_no_leave(tmp_path, mo
     assert not (job / "shards" / "closed").exists()  # the job is not its own to close
 
 
+def test_a_coordinator_that_lost_its_job_unnoticed_does_not_close_it(tmp_path, monkeypatch):
+    """``closed`` stops the hosts of a job: those of the coordinator that took it go on."""
+    cases.install(monkeypatch, LABELS)
+    job = tmp_path / "shards" / "job"
+    first = shards.Coordinator(harness.ARCH, job, lease_s=600.0)  # its heartbeat looks late
+    taken = {"schema": shards.SCHEMA, "coordinator": "coordinator-0123456789abcdef"}
+    assert shards._publish(job / "shards" / "owner.1", taken)
+    first.close("cancelled")
+    assert not (job / "shards" / "closed").exists()
+
+
+def test_the_last_heartbeat_of_a_host_is_written_again_until_it_is_there(tmp_path, monkeypatch):
+    """It says what the host's guard had recorded by its end: one failed write must not
+    make a host with a violation a lost one."""
+    host = shards.Host(tmp_path / "job")
+    host._plan, host._digest = {"lease_s": 5.0}, "0" * 64
+    beat, failed = host._beat, []
+
+    def late(*arguments):
+        if not failed:
+            failed.append(arguments)
+            raise OSError(errno.EIO, "no answer")
+        return beat(*arguments)
+
+    monkeypatch.setattr(host, "_beat", late)
+    audit = {"sha256": "1" * 64, "violations": 2, "library_free": False}
+    host.finish(audit)
+    found = shards._document(host.files.host(host.token))
+    assert failed and found["state"] == "ended" and found["audit"] == audit
+    assert found["guard"] == {"status": "guarded", "violations": 2}
+
+
 def test_a_link_to_a_directory_in_a_job_is_not_entered(tmp_path):
     """Neither the freeze nor the withdrawal of unreported files enters one, as neither did
     before a sharded job's transport was left out of them."""

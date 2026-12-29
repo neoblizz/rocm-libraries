@@ -639,13 +639,22 @@ class Host:
 
     def finish(self, audit=None):
         """Write this host's last heartbeat: how it ended and, for a host with a guard of its
-        own, the audit that guard wrote (``audit``: its file, sha256 and violation count)."""
+        own, the audit that guard wrote (``audit``: its file, sha256 and violation count).
+        Tried for the lease: it says what that guard had recorded by the host's end."""
         if self._plan is None:
             return
         states = {0: "ended", 3: "refused", 5: "orphaned"}
-        with contextlib.suppress(OSError, ShardError):
-            _private(self.files.hosts)
-            self._beat(states.get(self.status, "stopped"), self._why, audit)
+        lease_s = self._plan["lease_s"]
+        deadline = time.monotonic() + lease_s
+        while True:
+            try:
+                _private(self.files.hosts)
+                self._beat(states.get(self.status, "stopped"), self._why, audit)
+                return
+            except (OSError, ShardError):
+                if time.monotonic() >= deadline:
+                    return
+                time.sleep(_poll_s(lease_s))
 
     def _over(self):
         if self._quit.is_set() or self._closing.is_set():
@@ -1765,9 +1774,11 @@ class Coordinator:
             superseded = _Superseded(f"another coordinator took {self.files.job} over")
         self._state["closed"] = True
         built = reason is None and bool(tasks) and not unfinished
-        if built and superseded is None and self._state["mine"]:
+        if superseded is None and self._state["mine"]:
             try:
-                self._mine(True)  # the merge changes the job: asked anew before it begins
+                # Asked anew: the merge changes the job, and ``closed`` stops its hosts,
+                # which are another coordinator's if that took the job unnoticed.
+                self._mine(True)
             except _Superseded as error:
                 superseded = error
             except OSError:
@@ -1966,6 +1977,7 @@ class Coordinator:
                 if self._cancelled is not None and self._cancelled():
                     self._end(None)
                     with contextlib.suppress(OSError, ShardError):  # the hosts stop at once
+                        self._mine(True)  # those of a coordinator that took the job go on
                         _publish(
                             self.files.closed,
                             {
