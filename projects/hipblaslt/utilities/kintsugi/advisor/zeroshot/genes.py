@@ -96,7 +96,13 @@ SELECT = {
     "generator derives, the assembler accepts and Origami's hardware profile knows",
     "tiles": "macro tiles per side below which the kernel is not admitted (a size predicate "
     "Kintsugi writes; the catalog's domain is open)",
+    "sizes": "0 keeps the registry's default. A size (m, n or k) takes its other value for the "
+    "requests whose size is above the 32-bit load offsets of every buffer-load kernel of the "
+    "library (a size predicate Kintsugi writes); a layout offers the sizes that lead the "
+    "stored shape of A or B",
 }
+# The sizes that can lead the stored shape of an operand, and so its buffer-load offset.
+FLAT_SIZES = ("m", "n", "k")
 # How mutation moves a gene. ``tile``, ``group`` and ``scale`` are the catalog's own probe
 # policies (wave_tile, wave_group, scale of structural_parameters.json).
 STEPS = ("any", "adjacent", "scale", "tile", "group")
@@ -124,6 +130,8 @@ class Gene:
     feature: bool = False  # probed per target and seeded on legal parents
     prefer: object = None  # preferred where the cost model cannot tell the values apart
     why: str = ""
+    beside: tuple = ()  # (gene, value) pairs a value refused alone is requested beside
+    confined: bool = False  # its kernels serve sizes of their own, by a predicate of Synthesis.add
 
 
 GENES = (
@@ -247,6 +255,25 @@ GENES = (
         why="no cost model reads it. TensileLite's registry documents the dual-issue form as "
         "twice the FMA issue rate (Common/ValidParameters.py, UseDualFMAC), so it is requested "
         "wherever the generator keeps it",
+    ),
+    Gene(
+        "flat",
+        MODES,
+        ("BufferLoad", "AssertSizeGreaterThan"),
+        "sizes",
+        "any",
+        0,
+        "BufferLoad",
+        feature=True,
+        why="a buffer load addresses an operand through a 32-bit offset "
+        "(BufferLoadOffsetLimitCheck), so no buffer-load kernel is admitted to a request past "
+        "it. A flat-load kernel (BufferLoad off) has no such limit and carries "
+        "AssertSizeGreaterThan on the size it is for, at the largest value the library's "
+        "smallest buffer-load kernel still addresses: it serves only requests no buffer-load "
+        "kernel can. The generator refuses flat loads beside a read-ahead of 2 or more, so the "
+        "value is requested beside a read-ahead of 1",
+        beside=(("pgr", 1),),
+        confined=True,
     ),
 )
 # Size gates of a vector kernel, in macro tiles per side.
@@ -417,7 +444,6 @@ _PINNED_FAMILIES = {
     "address": (
         "WaveSeparateGlobalReadA",
         "WaveSeparateGlobalReadB",
-        "BufferLoad",
         "UseInstOffsetForGRO",
         "Use64bShadowLimit",
         "MIArchVgpr",
@@ -514,10 +540,9 @@ MODEL_PINNED = {
     "GlobalSplitUCoalesced": "orders the workgroups of a fixed split; the split is automatic",
     "GlobalSplitUWorkGroupMappingRoundRobin": "orders the workgroups of a fixed split; the "
     "split is automatic",
-    "BufferLoad": "buffer loads are required by the prefetching read path the genes use (the "
-    "generator refuses BufferLoad off with PrefetchGlobalRead 2)",
-    "BufferStore": "buffer stores are required by the split workspace (the generator refuses "
-    "BufferStore off with a split)",
+    "BufferStore": "the generator keeps buffer stores: it refuses BufferStore off with the "
+    "automatic split and with a split of 1 (GlobalSplitU requires BufferStore: flat store "
+    "workspace addressing not supported), so BufferStoreOffsetLimitCheck bounds every kernel",
     "WorkGroupMapping": "a launch parameter (catalog facet launch): hipBLASLt can override it "
     "per request, so the stored value is the generator's default",
     "WorkGroupMappingXCC": "the generator's default of 1; the automatic value needs "
@@ -832,6 +857,8 @@ def feature_params(genome, mode):
         value = genome.get(key, item.default)
         if value != item.default:
             params[item.parameters[0]] = value
+    if genome.get("flat"):  # the size it is for is a predicate, set by Synthesis.add
+        params["BufferLoad"] = False
     return params
 
 
@@ -917,6 +944,8 @@ class Space:
             return tuple(tuple(shape) for shape in self.shapes)
         if item.select == "tiles":
             return GATES
+        if item.select == "sizes":
+            return (item.default, *FLAT_SIZES)
         if item.select in ("positive", "waves", "threads"):
             return None
         values = registry(item.parameters[0], self.arch)
@@ -966,10 +995,16 @@ class Space:
         else:
             genome[item.key] = value
 
-    def read(self, item, state):
-        """The value of a gene in effect in a derived ``state`` (None if no field shows it)."""
+    def read(self, item, state, asked=None):
+        """The value of a gene in effect in a derived ``state`` (None if no field shows it).
+
+        The field of a ``sizes`` gene shows whether the registry's other value is in effect,
+        not the size it was asked for: in effect, it reads as ``asked``."""
         if not item.reads:
             return None
+        if item.select == "sizes":
+            usual = default_of(item.reads, self.arch)
+            return item.default if state.get(item.reads, usual) == usual else asked
         if item.key == "sk":
             from .scoring import runtime_fields
 
@@ -1174,8 +1209,25 @@ class Space:
             item = self.genes[key]
             for value in self.feature_values(item) if item.feature else ():
                 companions = self.companions.get((key, value), ())
-                out += [self.beside(parent, item, value, companions) for parent in picks]
+                found = picks
+                if item.confined:
+                    # The sizes of its own can have a leading size below a wide read.
+                    found = picks + [
+                        p for p in self.narrowest(parents, per_value) if p not in picks
+                    ]
+                out += [self.beside(parent, item, value, companions) for parent in found]
         return out
+
+    def narrowest(self, parents, count):
+        """Up to ``count`` of ``parents`` that ask for the narrowest global read, spread over
+        them by the golden ratio: a stride falls in step with the seed grid (every third
+        narrow seed has the same depth)."""
+        width = min(value for value in self.domains["grvw"] if value > 0)
+        found = [parent for parent in parents if parent.get("grvw") == width]
+        if len(found) <= count:
+            return found
+        golden = (5**0.5 - 1) / 2
+        return [found[i] for i in sorted({int(i * golden % 1 * len(found)) for i in range(count)})]
 
     # --- what the target takes -------------------------------------------------------------------
 
@@ -1185,10 +1237,12 @@ class Space:
         Each value is requested on the ``references`` genomes; ``derive(genomes)`` returns their
         certificates. A value is kept when the generator derives a kernel that carries it and,
         with ``assembles``, the assembler accepts such a kernel. A value no reference takes is
-        requested on the ``wider`` genomes (a feature can need a deep loop or a wide tile), then
-        beside other features and on the other instruction shapes (the subtile implementation
-        needs a persistent kernel, and assembles for some instructions only); it is kept with
-        those companions. Only then is it recorded as not taken, with TensileLite's reason.
+        requested beside the companions its gene names (``Gene.beside``), which then go with
+        every later request of it; then on the ``wider`` genomes (a feature can need a deep
+        loop or a wide tile), then beside other features and on the other instruction shapes
+        (the subtile implementation needs a persistent kernel, and assembles for some
+        instructions only); it is kept with those companions. Only then is it recorded as not
+        taken, with TensileLite's reason.
         A value some carriers assemble with and others do not is ``fragile``: TensileLite
         generates code the assembler refuses, so each kernel that carries it is assembled.
         """
@@ -1200,7 +1254,9 @@ class Space:
                 digests[id(pool)] = [c.digest for c in derive(pool)]
             base = digests[id(pool)]
             certificates = derive([self.beside(genome, item, value, companions) for genome in pool])
-            carried = [c for c in certificates if c.legal and self.read(item, c.state) == value]
+            carried = [
+                c for c in certificates if c.legal and self.read(item, c.state, value) == value
+            ]
             entry = {"tried": len(certificates), "carried": len(carried)}
             if carried and all(c.legal and c.digest == d for c, d in zip(certificates, base)):
                 entry.update(status="same kernel", reason="it is what the default resolves to")
@@ -1234,33 +1290,56 @@ class Space:
             if self.genes[key].feature and key != "mi" and key not in self.inactive
         ]
         kept = {key: [self.genes[key].default] for key in probed}
-        for key in probed:
-            self.census[key] = {}
-            for value in self.domains[key]:
-                if value not in kept[key]:
-                    entry = self.census[key][str(value)] = ask(self.genes[key], value)
-                    if entry["status"] == "legal":
-                        kept[key].append(value)
         untaken = lambda entry: entry.get("status") in (
             "refused",
             "dropped",
             "not assembled",
         )  # noqa: E731
+        named = lambda companions: {  # noqa: E731
+            k: list(v) if k == "mi" else v for k, v in companions
+        }
+        for key in probed:
+            self.census[key] = {}
+            own = self.genes[key].beside
+            for value in self.domains[key]:
+                if value not in kept[key]:
+                    entry = self.census[key][str(value)] = ask(self.genes[key], value)
+                    if own and untaken(entry):
+                        # the verdict that counts is the one beside the gene's own companions
+                        again = ask(self.genes[key], value, own)
+                        again.update(beside=named(own), alone=entry.get("reason", entry["status"]))
+                        entry = self.census[key][str(value)] = again
+                        if entry["status"] == "legal":
+                            self.companions[(key, value)] = own
+                    if entry["status"] == "legal":
+                        kept[key].append(value)
         wider, fewer = list(wider), list(references[::2])
         for key in probed if wider else ():
+            own = self.genes[key].beside
             for value in self.domains[key]:
-                if untaken(self.census[key].get(str(value), {})):
-                    again = ask(self.genes[key], value, pool=wider)
+                entry = self.census[key].get(str(value), {})
+                if untaken(entry):
+                    again = ask(self.genes[key], value, own, pool=wider)
+                    if own:
+                        again.update(beside=entry["beside"], alone=entry["alone"])
                     if not untaken(again):
                         self.census[key][str(value)] = again
                     if again["status"] == "legal":
                         kept[key].append(value)
-        # beside the first value each other gene takes alone, on each other shape, then both
-        alone = [(key, kept[key][1]) for key in probed if len(kept[key]) > 1]
+                        if own:
+                            self.companions[(key, value)] = own
+        # beside the first value each other gene takes alone, on each other shape, then both;
+        # a gene confined to sizes of its own is no companion
+        alone = [
+            (key, kept[key][1])
+            for key in probed
+            if len(kept[key]) > 1 and not self.genes[key].confined
+        ]
         shapes = [("mi", shape) for shape in (self.domains.get("mi") or ())[1:]]
         besides = [(c,) for c in alone] + [(m,) for m in shapes]
         besides += [(m, c) for m in shapes for c in alone]
         for key in probed:
+            own = self.genes[key].beside
             for value in self.domains[key]:
                 entry = self.census[key].get(str(value), {})
                 if not untaken(entry):
@@ -1268,10 +1347,11 @@ class Space:
                 for companions in besides:
                     if any(other == key for other, _ in companions):
                         continue
+                    companions = (*own, *companions)
                     again = ask(self.genes[key], value, companions, fewer)
                     if again["status"] == "legal":
-                        again["beside"] = {k: list(v) if k == "mi" else v for k, v in companions}
-                        again["alone"] = entry.get("reason", entry["status"])
+                        again["beside"] = named(companions)
+                        again["alone"] = entry.get("alone", entry.get("reason", entry["status"]))
                         self.census[key][str(value)] = again
                         self.companions[(key, value)] = companions
                         kept[key].append(value)
@@ -1279,7 +1359,7 @@ class Space:
                     if again["status"] == "not assembled" and "not_assembled_beside" not in entry:
                         # TensileLite generated a kernel the assembler refuses
                         entry["not_assembled_beside"] = {
-                            **{k: list(v) if k == "mi" else v for k, v in companions},
+                            **named(companions),
                             "reason": again["reason"],
                         }
         for key in probed:
@@ -1291,10 +1371,24 @@ class Space:
                 self.seed_values[key] = item.prefer
         return self.census
 
+    def withdraw(self, key, why):
+        """Stop searching a gene the probe found taken: only its default stays, and each value
+        the census lists as legal is recorded as refused, for ``why``."""
+        item = self.genes[key]
+        for value in self.domains[key]:
+            self.companions.pop((key, value), None)
+            self.fragile.discard((key, value))
+        for entry in self.census.get(key, {}).values():
+            if entry.get("status") == "legal":
+                entry.update(status="refused", reason=why)
+        self.domains[key] = (item.default,)
+        self.inactive[key] = why
+        self.seed_values.pop(key, None)
+
     def unassembled(self, certificate, assembles):
         """Why the assembler refuses a kernel that carries a fragile feature value, else None."""
         for key, value in sorted(self.fragile, key=str):
-            if self.read(self.genes[key], certificate.state) == value:
+            if self.read(self.genes[key], certificate.state, value) == value:
                 why = assembles(certificate)
                 return None if why is None else f"assembler: {why}"
         return None
@@ -1358,7 +1452,7 @@ class Space:
             requested, derived = {}, {}
             for certificate in certificates:
                 asked = self.get(certificate.genome_compact, item)
-                got = self.read(item, certificate.state)
+                got = self.read(item, certificate.state, asked)
                 for counts, value in ((requested, asked), (derived, asked if got is None else got)):
                     counts[text(value)] = counts.get(text(value), 0) + 1
             out[key] = {

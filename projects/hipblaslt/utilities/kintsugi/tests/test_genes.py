@@ -116,6 +116,12 @@ def test_pinned_values_and_gene_domains_are_registry_values(genes):
             if domain is None or item.select in ("shapes", "tiles"):
                 continue
             known = genes.registry(item.parameters[0])
+            if item.select == "sizes":
+                # 0 is the registry's default; each size stands for its one other value
+                assert domain == (0, *genes.FLAT_SIZES), (mode, key)
+                assert sorted(known) == [False, True], (mode, key)
+                assert genes.default_of(item.parameters[0]) is True, (mode, key)
+                continue
             if item.select == "sides":
                 known = {pair[0] for pair in known}
             elif item.select == "third":
@@ -456,7 +462,7 @@ def test_gfx1201_fp16_takes_stream_k_modes_direct_to_vgpr_and_source_swap():
 
 @needs_scorer
 def test_no_pinned_model_input_has_a_value_the_model_ranks_higher(genes):
-    search, _ = _opened("gfx1201", "f16->f16/f32")
+    search, record = _opened("gfx1201", "f16->f16/f32")
     roles = genes.classify()
     sources = {source for found in genes.MODEL_DERIVED.values() for source in found}
     names = {name for name in set(genes.MODEL_PINNED) | sources if roles[name]["role"] == "pinned"}
@@ -467,17 +473,31 @@ def test_no_pinned_model_input_has_a_value_the_model_ranks_higher(genes):
     better = {name: e for name, e in report.items() for v in e.values() if "gain" in v}
     assert not better, f"the model ranks another value above a pin: make it a gene: {better}"
     # the facts some pins rest on, in TensileLite's words
-    assert "PrefetchGlobalRead" in report["BufferLoad"]["False"]["reason"]
     assert report["TDMInst"]["1"]["verdict"] == "refused"
+    assert "GlobalSplitU requires BufferStore" in report["BufferStore"]["False"]["reason"]
+    # buffer loads are a gene: what their pin rested on is the gene's census on this target
+    flat = record["genes"]["flat"]
+    assert "BufferLoad" not in report and roles["BufferLoad"]["role"] == "gene"
+    assert flat["searched"] is False and flat["domain"] == [0]
+    assert set(flat["probe"]) == {"m", "k"}  # NN: M leads A and K leads B
+    for entry in flat["probe"].values():
+        assert entry["status"] == "refused" and "PrefetchGlobalRead" in entry["alone"]
+        assert entry["beside"] == {"pgr": 1} and "UseBias" in entry["reason"]
 
 
 @needs_scorer
 def test_the_vector_roofline_prefers_only_the_pins_that_say_so(genes):
-    search, _ = _opened("gfx1201", "f32->f32/f32")
-    names = set(genes.ROOFLINE_ONLY) | {"ScheduleIterAlg", "StoreVectorWidth", "BufferLoad"}
+    search, record = _opened("gfx1201", "f32->f32/f32")
+    names = set(genes.ROOFLINE_ONLY) | {"ScheduleIterAlg", "StoreVectorWidth", "BufferStore"}
     report = search.audit_pins(names=names | {"ClusterDim", "WavefrontSize", "PrefetchLocalRead"})
     better = {name for name, entry in report.items() for v in entry.values() if "gain" in v}
     assert better <= set(genes.ROOFLINE_ONLY), better
+    # buffer loads are a gene, and a vector kernel with a bias takes no flat loads: the
+    # roofline is given none to rank, and the generator keeps the buffer stores
+    flat = record["genes"]["flat"]
+    assert flat["searched"] is False and flat["domain"] == [0]
+    assert all("UseBias" in entry["reason"] for entry in flat["probe"].values())
+    assert report["BufferStore"]["False"]["verdict"] == "refused"
     # the generator refuses the matrix-instruction schedules on a vector kernel: the pin's reason
     assert "MatrixInstruction" in report["ScheduleIterAlg"]["3"]["reason"]
     split = genes.classify()["GlobalSplitU"]

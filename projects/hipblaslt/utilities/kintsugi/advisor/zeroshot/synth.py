@@ -69,6 +69,14 @@ DEFAULT_TARGETS = {"worst": 0.05, "p95": 0.03, "flat": 1e-3, "hole_rounds": 4}
 FINAL_TEST_SEED = 1000003
 READ_WIDTHS = ("GlobalReadVectorWidthA", "GlobalReadVectorWidthB")
 MODE_PROBE = {"m": 1024, "n": 1024, "k": 1024, "batch": 1}
+# TensileLite's index of each size in a size predicate: the free indices, the batch, the sum.
+SIZE_INDEX = {"m": 0, "n": 1, "batch": 2, "k": 3}
+# The extents of a kernel that its buffer-load offsets grow with (models.offset_limit): its
+# depth and tile, and the read widths that can shift a pointer.
+TILE_EXTENTS = ("DepthU", "MacroTile0", "MacroTile1")
+LOAD_EXTENTS = (*TILE_EXTENTS, *READ_WIDTHS)
+# A size multiple a kernel asserts frees a leading size of the pointer shift of its read.
+LOAD_MULTIPLES = ("AssertFree0ElementMultiple", "AssertFree1ElementMultiple")
 
 
 def split_sizes(seed, domain, excluded=None):
@@ -176,6 +184,53 @@ def seed_genomes(mode):
     return gene_module.base_space(mode).seeds()
 
 
+def leading_sizes(problem_type):
+    """``{operand: size}``: the size (m, n or k) that leads the stored shape of A and of B,
+    which is the stride its buffer-load offset grows with."""
+    shape = models.stored_shape(
+        *gene_module.FLAT_SIZES,
+        bool(problem_type.get("TransposeA")),
+        bool(problem_type.get("TransposeB")),
+    )
+    return {operand: shape[operand][0] for operand in "ab"}
+
+
+def far_sizes(floor, problem_type, types):
+    """``{size: limit}``: where a flat-load kernel serves, per size that leads A or B.
+
+    ``floor`` holds the least extents of the library's buffer-load kernels, named as a stored
+    solution names them (``LOAD_EXTENTS``, ``LOAD_MULTIPLES``). ``limit`` is the largest value
+    of the size at which a buffer-load kernel with those extents still addresses the operands
+    the size leads, whatever the other sizes are (``models.offset_limit``, the runtime's
+    BufferLoadOffsetLimitCheck). A flat-load kernel asserts its size above the limit
+    (AssertSizeGreaterThan), so at or below it the request is left to the buffer-load kernels.
+    A size no request of the index range takes past the offsets has no limit.
+    """
+    kernel, top = dict(floor, BufferLoad=True), int(shape_module.INDEX_MAX)
+
+    def addressed(operand, size, value):
+        # The other sizes at their largest; a leading dimension of 1 takes the other operand
+        # out of the predicate.
+        other = "b" if operand == "a" else "a"
+        problem = {**dict.fromkeys(gene_module.FLAT_SIZES, top), size: value, f"ld{other}": 1}
+        found = models.offset_limit(kernel, problem, problem_type, types)
+        return found != f"BufferLoadOffsetLimitCheck {operand.upper()}"
+
+    limits = {}
+    for operand, size in leading_sizes(problem_type).items():
+        if addressed(operand, size, top):
+            continue
+        low, high = 0, top  # addressed at low, not at high
+        while high - low > 1:
+            middle = (low + high) // 2
+            if addressed(operand, size, middle):
+                low = middle
+            else:
+                high = middle
+        limits[size] = min(low, limits.get(size, low))
+    return limits
+
+
 def __getattr__(name):
     if name == "GENES":  # the gene tables of the base registry, by family
         return gene_module.tables()
@@ -215,6 +270,8 @@ class Synthesis:
     lattice = {}
     form = None  # the form a variant label names; a base label has none
     types = None  # models.Types of the problem type, once the oracle has resolved it
+    attach = ()  # the patterns the job attaches to the library after selection (always_on)
+    _far = None  # far_sizes of this library, once it has a buffer-load kernel
 
     def __init__(
         self,
@@ -230,12 +287,15 @@ class Synthesis:
         mx=None,
         observed=None,
         profile=None,
+        attach=(),
     ):
         """``profile``: the job's recorded device and launch policy (``Profile.snapshot``);
-        omitted, the scorer resolves them here."""
+        omitted, the scorer resolves them here. ``attach``: the patterns the job attaches after
+        selection; a kernel feature that would cost the library one of them is not searched."""
         # Every size given to the scorer, in order: what the challenge must never reuse.
         self.observed = {} if observed is None else observed
         self.arch, self.label, self.layout = arch, label, layout
+        self.attach = tuple(attach)
         self.pins = dict(pins or {})  # always-on parameters set on every candidate
         # An MX plan (``mx.plan``): its problem fields, the parameters its kernels need, its
         # probe kernel and the size lattice its kernels assert.
@@ -442,12 +502,58 @@ class Synthesis:
             if key in gene_module.frozen(self.pins):  # the pin is the whole domain
                 self.space.domains[key] = (value,)
                 self.space.inactive[key] = "pinned"
+        # Flat loads are for the sizes that lead an operand of this layout.
+        leads = set(leading_sizes(self.logic_type).values())
+        self.space.domains["flat"] = tuple(
+            value for value in self.space.domains["flat"] if not value or value in leads
+        )
         seeds = self.space.seeds()
         spread = seeds[:: max(1, len(seeds) // (6 * references))]
         legal = [g for g, c in zip(spread, self._derive(spread)) if c.legal]
         picks = legal[:: max(1, len(legal) // references)][:references]
         self.space.probe(picks, self._derive, self.oracle.assembles, wider=legal)
+        self.keep_patterns(picks + [genome for genome in legal if genome not in picks])
         return self.space.record()
+
+    def keep_patterns(self, references, pairs=4):
+        """Withdraw flat loads where they would cost the library a pattern it attaches.
+
+        ``always_on.attach`` drops a pattern from the whole library when TensileLite refuses
+        it for one selected kernel, and a flat-load kernel takes no bias. So ``pairs`` legal
+        ``references`` are attached as a library of their own, then with their flat-load
+        forms: a pattern only the first keeps is the one flat loads would cost.
+        """
+        space, item = self.space, self.space.genes["flat"]
+        taken = [value for value in space.domains["flat"] if value != item.default]
+        if not self.attach or not taken:
+            return
+        value, plain, flat = taken[0], [], []  # every size asks the generator the same
+        companions = space.companions.get(("flat", value), ())
+        for genome in references:
+            usual, other = self._derive([genome, space.beside(genome, item, value, companions)])
+            if usual.legal and other.legal and space.read(item, other.state, value) == value:
+                plain.append(usual)
+                flat.append(other)
+            if len(plain) == pairs:
+                break
+        if not flat:
+            space.withdraw("flat", f"no reference kernel to attach {', '.join(self.attach)} to")
+            return
+        _, derived, both = always_on_module.attach(
+            self.arch, self.oracle, plain + flat, self.attach
+        )
+        if both["refused"]:
+            _, _, alone = always_on_module.attach(self.arch, self.oracle, plain, self.attach)
+            lost = [name for name in alone["attached"] if name not in both["attached"]]
+            if lost:
+                space.withdraw("flat", f"published with {lost[0]}: {both['refused'][lost[0]]}")
+                return
+        if any(space.read(item, c.state, value) != value for c in (derived or ())[len(plain) :]):
+            space.withdraw(
+                "flat",
+                f"published with {', '.join(both['attached'])}: the generator derives the "
+                "kernel without the value",
+            )
 
     def audit_pins(self, references=2, sizes=32, names=None, isolate=False):
         """``genes.audit_pins`` on this target: every other value of each pinned parameter on
@@ -723,6 +829,80 @@ class Synthesis:
             out.append(genome)
         return out
 
+    def load_floor(self):
+        """The extents of the smallest buffer-load kernel found so far, named as a stored
+        solution names them; None without such a kernel.
+
+        They are one kernel's tile and depth, not the least of each: a request at or below
+        every limit of ``far_sizes`` is then addressed by that kernel. Of the kernels with the
+        smallest MacroTile1 (the store offset, which flat loads do not lift, grows with it),
+        it is the one that addresses the most: the largest limits, the smallest first. Taken
+        once the seeds are in, it is the smallest buffer-load kernel of the seed grid.
+        """
+        found = [c.state for c in self.kernels if c.state.get("BufferLoad") is True]
+        if not found:
+            return None
+        tile, groups = min(state["MacroTile1"] for state in found), {}
+        for state in found:
+            if state["MacroTile1"] == tile:
+                groups.setdefault(tuple(state[name] for name in TILE_EXTENTS), []).append(state)
+        floors = []
+        for extents, members in sorted(groups.items()):
+            floor = dict(zip(TILE_EXTENTS, extents))
+            # the narrowest read and the widest size multiple: the least pointer shift
+            floor.update({name: min(state[name] for state in members) for name in READ_WIDTHS})
+            floor.update(
+                {name: max(state.get(name, 1) for state in members) for name in LOAD_MULTIPLES}
+            )
+            floors.append(floor)
+        sizes, top = set(leading_sizes(self.logic_type).values()), int(shape_module.INDEX_MAX)
+
+        def reach(floor):
+            limits = far_sizes(floor, self.logic_type, self.types)
+            return sorted(limits.get(size, top) for size in sizes)
+
+        return max(floors, key=reach)
+
+    def far_gates(self):
+        """``far_sizes`` of this library: the size predicates of its flat-load kernels."""
+        if self._far is None:
+            floor = self.load_floor()
+            if floor is None:
+                return {}
+            self._far = far_sizes(floor, self.logic_type, self.types)
+        return self._far
+
+    def confined(self, genomes, params):
+        """``(genomes, params)`` with the size predicate of each flat-load request set.
+
+        A flat-load kernel is for requests no buffer-load kernel of the library can address:
+        it asserts the size it is for above ``far_gates`` (AssertSizeGreaterThan, joined with
+        a vector kernel's own gate). A request whose predicates no size passes is not derived;
+        it is counted as refused.
+        """
+        if not any(genome.get("flat") for genome in genomes):
+            return genomes, params
+        gates, kept = self.far_gates(), []
+        for genome, item in zip(genomes, params):
+            size, why = genome.get("flat"), None
+            if size and size not in gates:
+                why = f"flat loads: no buffer-load offset to be past on {size}"
+            elif size:
+                index, limit = SIZE_INDEX[size], gates[size]
+                below = item.get("AssertAnySizeLessThan") or {}
+                if below and all(i == index and width <= limit + 1 for i, width in below.items()):
+                    why = f"flat loads: no {size} is above {limit} and below a narrow read"
+                else:
+                    above = dict(item.get("AssertSizeGreaterThan") or {})
+                    above[index] = max(limit, above.get(index, limit))
+                    item["AssertSizeGreaterThan"] = above
+            if why:
+                self.refused += 1
+                self.refusals[why] = self.refusals.get(why, 0) + 1
+            else:
+                kept.append((genome, item))
+        return [genome for genome, _ in kept], [item for _, item in kept]
+
     def dropped_pins(self, genome, state):
         """The pins the derived ``state`` of ``genome`` does not carry. Two are not dropped:
         a pinned read width by a narrow-read genome, which asks for a narrower one, and a
@@ -747,6 +927,7 @@ class Synthesis:
             for genome, item in zip(genomes, params):
                 if genome.get("grvw"):
                     item["AssertAnySizeLessThan"] = self.narrow_limits()
+        genomes, params = self.confined(genomes, params)
         certificates = self.oracle.derive_many(params)
         new, rows = [], []
         for genome, certificate in zip(genomes, certificates):
@@ -1496,6 +1677,7 @@ def _synthesize(
         mx=mx,
         observed=observed,
         profile=profile,
+        attach=settings.post_selection,
     )
     record = {
         "schema": SCHEMA,
