@@ -26,7 +26,7 @@ from pathlib import Path
 
 import pytest
 
-from kintsugi.advisor.zeroshot import coverage, driver, guard, provenance
+from kintsugi.advisor.zeroshot import always_on, coverage, driver, guard, provenance
 
 from . import parallel_harness as harness
 
@@ -104,7 +104,8 @@ def _waited(release, parent=None):
 
 
 def worker(arch, label, layout, out_dir, deny, options):
-    """``harness.worker`` in a library process, steered by the ``STEER`` of its command: a
+    """``harness.worker`` in a library process, whose record also states the always-on
+    settings it was given, as a real library's does; steered by the ``STEER`` of its command: a
     note per start (``starts``); a library of ``hold`` waits, before it synthesizes, until
     the test releases it (the file ``release``, or that name with ``-label-layout``) or
     its command is gone (``held``, ``unheld``); a library of ``leftover`` leaves, beside
@@ -128,20 +129,20 @@ def worker(arch, label, layout, out_dir, deny, options):
             time.sleep(0.02)
         _note(steer, f"unheld-{mark}", dict(mine, why=why))
     root = Path(options.get("stage") or out_dir)  # where this library's files go
-    if steer.get("large"):
 
-        def synthesize(*arguments, **given):
-            made = harness.synthesize(*arguments, **given)
+    def synthesize(*arguments, **given):
+        made = harness.synthesize(*arguments, **given)
+        # As a library of the real generator states them: the settings it was built with.
+        made["always_on"] = always_on.parse(given.get("always_on")).as_dict()
+        if steer.get("large"):
             made["notes"] = [
                 hashlib.sha256(f"{name}/{line}".encode()).hexdigest()
                 for line in range(steer["large"] << 14)  # 64 characters each
             ]
-            return made
+        return made
 
-        harness.synth.synthesize = synthesize
-        record = harness.REAL_WORKER(arch, label, layout, out_dir, deny, options)
-    else:
-        record = harness.worker(arch, label, layout, out_dir, deny, options)
+    harness.synth.synthesize = synthesize
+    record = harness.REAL_WORKER(arch, label, layout, out_dir, deny, options)
     if name in steer.get("leftover", ()):
         # A logic file no record reports, as a library leaves that failed after it wrote one.
         left = root / driver.slug(label) / f"{arch}_left_{layout}.yaml"
