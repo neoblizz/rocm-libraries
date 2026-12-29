@@ -465,12 +465,20 @@ GROUP_WAIT_S = 10.0  # how long closing a library waits for what its worker left
 WORKER_END_S = 5.0  # how long a worker its executor left behind is given to end, twice
 
 
+def _listed():
+    """Whether /proc lists the processes this one sees: its own entry is there."""
+    try:
+        return os.readlink("/proc/self") == str(os.getpid())
+    except OSError:
+        return False
+
+
 def _occupied(group):
     """Whether a process is still in process group ``group``, whose leader has exited and
     been waited for. Nothing is signalled. A process that has the leader's number now, or
     one in the group that is not ours to signal, shows that the number is another's: it
     is given out again only once the group it named is empty."""
-    if os.path.exists(f"/proc/{group}"):
+    if _listed() and os.path.exists(f"/proc/{group}"):
         return False
     try:
         os.killpg(group, 0)  # asks only whether one is
