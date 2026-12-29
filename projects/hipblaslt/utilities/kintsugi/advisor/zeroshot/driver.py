@@ -344,6 +344,34 @@ def _tag(layout, plan):
     return mx_module.tag(layout, None if not plan or plan.get("base") else plan["case"])
 
 
+def _narrow_plan(arch, label, layout):
+    """The MX plan that the base library of ``label``, a type with a 4- or 6-bit input, is
+    built from in ``layout``: what ``mx.plan`` makes of the staged verdict of its plain case.
+
+    The type's matrix row calls the pair served on that verdict (``mx.base_probe``), as the
+    process that probed the types found it. This process asks for it once, which probes the
+    pair unless it holds its stages. CoverageError unless the verdict is served here too (a
+    probe that failed is not): the library is not built by other rules than those its pair
+    was found served under."""
+    case = mx_module.plain_case(label, layout)
+    found = mx_module.verdict(arch, case)
+    kernel = found["stages"]["generation"].get("kernel")
+    if found["status"] == "served" and kernel:
+        # ``mx.plan`` of this verdict. Asked again, ``mx`` may answer with the verdict another
+        # build of this process kept meanwhile.
+        return mx_module._plan(case, kernel)
+    stage = found["stage"]
+    why = found["stages"][stage]["reason"] if stage else found["reason"]
+    if found["status"] == "served":
+        why = "its generation stage holds no kernel"
+    raise coverage.CoverageError(
+        f"{label} {layout} was found served, but the MX plan its base library is built from "
+        f"cannot be made in this process: {found['case']} is {found['status']}"
+        + (f" at the {stage} stage" if stage else "")
+        + (f" ({str(why)[:300]})" if why else "")
+    )
+
+
 def _recorded_floors(record):
     """``{"sampled": floor, "certified": floor}``: the floor recorded with the sizes a search
     sampled and the one of its selection check's domain, each named only where it is there."""
@@ -1065,9 +1093,7 @@ def build_all(
     # A base library of a type with a 4- or 6-bit input is built from its MX plan (its kernel
     # rules); an MX case is a task of its own: (type, layout, plan).
     narrow = {
-        (verdict["type"], layout): mx_module.plan(
-            arch, mx_module.plain_case(verdict["type"], layout)
-        )
+        (verdict["type"], layout): _narrow_plan(arch, verdict["type"], layout)
         for verdict in served
         if mx_module.narrow(verdict["key"])
         for layout, v in verdict["layouts"].items()

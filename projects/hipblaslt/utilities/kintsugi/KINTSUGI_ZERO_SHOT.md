@@ -442,7 +442,12 @@ fields, the pins are set on every candidate, `choose_mode` starts from the plan'
 sampled size is moved onto the lattice (a moved size that repeats one is dropped, so the splits stay
 disjoint). `build_all` builds one library per served MX case of the scope that the request does not
 exclude (`scope.mx_cases`, §8.2) and lists them as `mx_libraries`, each naming its case; a base library
-of a type with a 4- or 6-bit input is built from its plan as well. `mx.plan(arch, case, scored=False)`
+of a type with a 4- or 6-bit input is built from its plan as well. The build takes that plan from the
+staged verdict its own process has of the pair, which probes the pair unless the process holds its
+stages already (it does when it probed the types itself). If that verdict is not served (a probe that
+failed, say), the build stops before synthesis with a `CoverageError` that names the pair and what
+stopped its case: no library is built by other rules than those its pair was found served under.
+`mx.plan(arch, case, scored=False)`
 gives the plan of any case whose kernel assembled, for building a library the scoring stage has not
 accepted.
 
