@@ -299,3 +299,100 @@ def test_the_build_writes_the_served_layouts_of_types_served_outside_nn(server):
     assert len(pairs) == 8 and result["effective_request"]["types"] == [BF16, FP16, FP32]
     _, pairs = built(description="library", arch=ARCH, a_type="fp16")
     assert pairs == [(FP16, "TN"), (FP16, "TT")]
+
+
+# --- served layouts that differ in mode ------------------------------------------------------
+
+# NN fails, so NT and TN are probed on their own: NT's kernel, TN's kernel and the layout
+# whose details the row takes.
+MODES = {
+    "MAC, then a matrix instruction": (mac, mi, "TN"),
+    "a matrix instruction, then MAC": (mi, mac, "NT"),
+    "MAC alone": (mac, mac, "NT"),
+}
+
+
+def modes(label, case):
+    nt, tn, _ = MODES[case]
+    return {
+        "NN": NOT_SERVED["error"](label, "NN"),
+        "NT": nt(label, "NT"),
+        "TN": tn(label, "TN"),
+        "TT": NOT_SERVED["gap"](label, "TT"),
+    }
+
+
+@pytest.mark.parametrize("case", MODES)
+def test_a_row_served_outside_nn_has_the_matrix_instruction_a_served_layout_uses(case):
+    verdicts = modes(FP32, case)
+    source, scored = verdicts[MODES[case][2]], case != "MAC alone"
+    row = coverage._row(FP32, verdicts)
+    assert row.get("origami_scoreable") is scored
+    assert row["seeding"]["matrix_instruction"] == (OWN if scored else None)
+    details = {key: value for key, value in row.items() if key not in SUMMARY}
+    assert details == {key: value for key, value in source.items() if key not in SUMMARY}
+    # The summary and each layout's own verdict are those of any row.
+    assert (row["status"], row["served"]) == ("error", True)
+    assert row["reason"] == verdicts["NN"]["reason"]
+    assert row["layouts"] == layout_verdicts(verdicts)
+
+
+@pytest.mark.parametrize("case", MODES)
+def test_the_forms_of_every_served_layout_are_tried_with_that_instruction(monkeypatch, case):
+    tried = []
+
+    def variant(arch, row, form, layout, instruction, fixed_kernel=False):
+        tried.append((layout, instruction))
+        return "scoped", "legal", None
+
+    monkeypatch.setattr(coverage, "_variant", variant)
+    row = coverage._row(FP32, modes(FP32, case))
+    form = axes.Form("UseScaleCD", "scale", {"UseScaleCD": True})
+    forms = {layout: [form] for layout, v in row["layouts"].items() if v["status"] == "served"}
+    coverage._variants_of(ARCH, row, forms, evidence=False)
+    instruction = None if case == "MAC alone" else OWN
+    assert tried == [("NT", instruction), ("TN", instruction)]
+
+
+@pytest.mark.parametrize("case", MODES)
+def test_the_preview_lists_a_type_with_a_served_layout_origami_does_not_score(server, case):
+    coverage._MATRIX[ARCH][-1] = coverage._row(FP32, modes(FP32, case))
+    types = _parse(server, **EVERY)["data_types"]
+    assert types["served"] == [BF16, FP16, FP32] and types["origami_unscoreable"] == [FP32]
+
+
+def test_the_preview_lists_a_type_served_in_nn_with_such_a_layout(server):
+    # NN's matrix instruction does not assemble in TT, whose own probe finds MAC kernels.
+    verdicts = dict(_nn_everywhere(), TT=mac(BF16, "TT"))
+    coverage._MATRIX[ARCH][0] = coverage._row(BF16, verdicts)
+    types = _parse(server, **EVERY)["data_types"]
+    assert types["served"] == [BF16, FP16, FP32] and types["origami_unscoreable"] == [BF16, FP32]
+
+
+def _mac_everywhere():
+    nn = mac(FP32, "NN")
+    return {"NN": nn, **{layout: inherited(nn, layout) for layout in LAYOUTS[1:]}}
+
+
+# Rows whose served layouts all have the row's flag, or carry none (the fakes' rows).
+AGREEING = {
+    "NN's verdict in every layout": lambda: [
+        coverage._row(BF16, _nn_everywhere()),
+        coverage._row(FP32, _mac_everywhere()),
+    ],
+    "no flag in the layout verdicts": lambda: [
+        fakes.row(BF16),
+        dict(fakes.row(FP32), origami_scoreable=False),
+    ],
+}
+
+
+@pytest.mark.parametrize("case", AGREEING)
+def test_the_preview_follows_the_row_s_flag_where_the_served_layouts_agree(server, case):
+    rows = AGREEING[case]()
+    coverage._MATRIX[ARCH][:] = rows
+    types = _parse(server, **EVERY)["data_types"]
+    assert types["served"] == [BF16, FP32]
+    # As before: the types whose row is not Origami-scoreable.
+    assert types["origami_unscoreable"] == [r["type"] for r in rows if not r["origami_scoreable"]]
+    assert types["origami_unscoreable"] == [FP32]

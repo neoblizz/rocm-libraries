@@ -574,13 +574,16 @@ _RANK = {"error": 0, "inconclusive": 1, "gap": 2, "served": 3, "excluded": 4}
 
 
 def _row(label, verdicts):
-    """A label's row: the details of its first served layout (NN's if NN is served or no
-    layout is), per-layout verdicts and the most severe status.
+    """A label's row: the details of one layout, per-layout verdicts and the most severe status.
 
-    The details say how the type is served (``origami_scoreable``, ``seeding``): a served
-    row never carries those of a layout that is not."""
+    The details say how the type is served (``origami_scoreable``, ``seeding``). They are NN's
+    if NN is served or no layout is. Otherwise the served layouts were probed on their own and
+    may differ in kind: the details are those of the first one Origami scores, so that the row
+    holds a matrix instruction whenever a served layout uses one, else of the first served."""
     nn = verdicts["NN"]
-    details = next((v for v in verdicts.values() if v["served"]), nn)
+    served = [nn] if nn["served"] else [v for v in verdicts.values() if v["served"]]
+    scored = [v for v in served if v.get("origami_scoreable")]
+    details = (scored or served or [nn])[0]
     statuses = {v["status"] for v in verdicts.values()}
     status = min(statuses, key=_RANK.get)
     first = next((v for v in verdicts.values() if v["status"] == status), nn)
