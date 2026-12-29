@@ -225,7 +225,7 @@ class HelperPool:
             self._start()
         return len(self._helpers)
 
-    def map(self, name, arguments, local=None, replay=None):
+    def map(self, name, arguments, local=None):
         """The results of ``name`` for each of ``arguments``, in their order.
 
         ``local`` computes one argument in this process, as the helpers' function does; with it
@@ -238,12 +238,14 @@ class HelperPool:
         up to the argument that raised, and the first error it meets is the one raised. Only
         if it meets none is a helper's report the helper's own failure (``HelperError``).
 
-        ``replay`` takes the place of that: the caller's whole request as this process alone
-        computes it, counters included, called when a call has raised. What it raises is what
-        the ``map`` raises, so a failed request leaves what it leaves without helpers. A
-        helper that died is its own failure: nothing is computed again for it.
+        ``local.replay``, a function ``local`` may carry, takes the place of that: the caller's
+        whole request as this process alone computes it, counters included, called when a call
+        has raised. What it raises is what the ``map`` raises, so a failed request leaves what
+        it leaves without helpers. A helper that died is its own failure: nothing is computed
+        again for it.
         """
         self._usable()
+        replay = getattr(local, "replay", None)
         if name not in self._installed:
             raise ValueError(f"no helper function {name!r} is installed")
         if not self._helpers and local is None:

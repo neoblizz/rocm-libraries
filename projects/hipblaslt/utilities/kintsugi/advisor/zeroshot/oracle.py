@@ -223,9 +223,11 @@ class Oracle:
                         if key not in self.cache:
                             self.cache[key] = self._derive(genome)
 
-                found = self._helpers.map(
-                    "derive", list(unique.values()), local=self._derive, replay=alone
-                )
+                def local(genome):
+                    return self._derive(genome)
+
+                local.replay = alone
+                found = self._helpers.map("derive", list(unique.values()), local=local)
             else:  # nothing to share, or no helper to share it with
                 found = [self._derive(genome) for genome in unique.values()]
         for (key, genome), result in zip(unique.items(), found):

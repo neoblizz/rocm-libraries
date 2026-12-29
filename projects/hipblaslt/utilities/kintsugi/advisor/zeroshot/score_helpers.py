@@ -96,7 +96,8 @@ def blocks(synth, certificates, shapes):
         synth._score(certificates, shapes)
         scorer.calls = before
 
-    found = pool.map("score", rows, local=local, replay=alone)
+    local.replay = alone
+    found = pool.map("score", rows, local=local)
     scorer.calls += sum(calls for _, _, calls in found)
     arrays = tuple(np.vstack(parts) for parts in zip(*(item[0] for item in found)))
     return arrays, tuple(_summed(parts) for parts in zip(*(item[1] for item in found)))
@@ -219,7 +220,11 @@ class Trials:
                 served(self.scorer, self.order, self.efficiency, chosen + [candidate])
             self.scorer.calls = before
 
-        found = self.pool.map("trial", blocks, local=self._block, replay=alone)
+        def local(block):
+            return self._block(block)
+
+        local.replay = alone
+        found = self.pool.map("trial", blocks, local=local)
         # The scorer's call count is that of the trials ranked in one process.
         self.scorer.calls += sum(calls for _, calls in found)
         return [row for rows, _ in found for row in rows]
