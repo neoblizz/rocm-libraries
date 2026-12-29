@@ -392,6 +392,13 @@ def test_a_budget_lends_the_checks_its_slots_only_while_they_run(
     monkeypatch.setattr(coverage, "POOLED_BYTES", 0)
     assert coverage.checked(lambda most, _: shared.slots(1), cases.answer, calls, files) == here
     assert grants[4] == [1, 1, 1, 0] and stages_module.launched() == started
+
+    @contextlib.contextmanager
+    def lost(most, cancelled=None):  # a budget whose slots never come back
+        raise RuntimeError("6 CPU slots stay held for calls whose end could not be confirmed")
+        yield
+
+    assert coverage.checked(lost, cases.answer, calls, files) == here
     with shared.slots() as free:
         assert free == 6
 

@@ -1638,11 +1638,19 @@ def checked(workers, function, calls, files=()):
 
 
 def _ahead(workers, cancelled, function, calls, files, trusted=None):
+    from ..jobs import Cancelled
+
     if not callable(workers):
         return _handed(workers, cancelled, function, calls, files, trusted)
     if len(calls) < 2 or _bytes(files) < POOLED_BYTES:
         return function
-    with workers(len(calls), cancelled) as count:
+    with contextlib.ExitStack() as held:
+        try:
+            count = held.enter_context(workers(len(calls), cancelled))
+        except Cancelled:
+            raise
+        except RuntimeError:  # a budget that can grant no slot any more: the caller checks
+            return function
         return _handed(count, cancelled, function, calls, files, trusted)
 
 
