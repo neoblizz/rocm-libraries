@@ -279,9 +279,10 @@ BLIND_RULE = (
     "Kernels whose model inputs agree on every training size (latency, admission, utility, "
     "macro tile and occupancy) form one class. The search uses a class's first-derived member, "
     "so it does not depend on which variants of a kernel exist. The library holds the member "
-    "with the fewest searched parameters away from their preferred value (the generator's "
-    "default unless the parameter's entry names another with its source). The choice is made "
-    "on the training sizes, before the final test sample is evaluated."
+    "with the fewest searched kernel-feature parameters away from their preferred value (the "
+    "generator's default unless the parameter's entry names another with its source; the matrix "
+    "instruction is not counted). The choice is made on the training sizes, before the final "
+    "test sample is evaluated."
 )
 
 
@@ -518,8 +519,8 @@ MODEL_PINNED = {
     "GlobalSplitUCoalesced": "orders the workgroups of a fixed split; the split is automatic",
     "GlobalSplitUWorkGroupMappingRoundRobin": "orders the workgroups of a fixed split; the "
     "split is automatic",
-    "BufferLoad": "buffer loads are required by the prefetching read path the searched kernels "
-    "use (the generator refuses BufferLoad off with PrefetchGlobalRead 2)",
+    "BufferLoad": "buffer loads are required by PrefetchGlobalRead 2, a value the search tries "
+    "(the generator refuses BufferLoad off with it)",
     "BufferStore": "buffer stores are required by the split workspace (the generator refuses "
     "BufferStore off with a split)",
     "WorkGroupMapping": "a launch parameter (catalog facet launch): hipBLASLt can override it "

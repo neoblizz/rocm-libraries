@@ -895,11 +895,11 @@ def test_a_probe_says_what_stopped_it(monkeypatch):
     assert all(verdict["refusals"][str(shape)][0] == "tensilelite" for shape in tables)
     assert verdict["refusals"]["MAC"] == (
         "inconclusive",
-        f"no MAC kernel of {seeds} starting kernels: ['ThreadTile too wide']",
+        f"none of {seeds} starting MAC kernels is legal and assembles: ['ThreadTile too wide']",
     )
     assert verdict["reason"].endswith(
-        f"no capability rule explains 1 of them; MAC: no MAC kernel of {seeds} starting kernels: "
-        "['ThreadTile too wide']"
+        f"no capability rule explains 1 of them; MAC: none of {seeds} starting MAC kernels is legal "
+        "and assembles: ['ThreadTile too wide']"
     )
     # A kernel assembles, and the scorer cannot rank for the target: a gap, not a served type.
     with monkeypatch.context() as patch:
