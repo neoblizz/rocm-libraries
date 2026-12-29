@@ -3897,6 +3897,16 @@ class Solution(collections.abc.Mapping):
       if state["TDMInst"]:
         reject(state, printRejectionReason, "BufferLoad=0 does not support TDMInst")
         return
+      # The flat address setup reads split registers, which only a kernel with GlobalSplitU
+      # defines, and the flat Stream-K start offset is a 32-bit product.
+      if isPersistent(state):
+        reject(state, printRejectionReason, "BufferLoad=0 does not support a persistent TileProcessingStrategy (flat loads read split registers a persistent kernel does not define)")
+        return
+      # The flat start offset of a split is GSUSumIdx*DepthU whatever the coalesced bit says,
+      # while the flat step follows the bit: the splits would walk overlapping K ranges.
+      if state["GlobalSplitUCoalesced"]:
+        reject(state, printRejectionReason, "BufferLoad=0 does not support GlobalSplitUCoalesced (the flat start offset of a split ignores it)")
+        return
 
     #These modes only work under certain conditions, apply them here:
     #  - The "NoLoad" loop is only generated if PrefetchGlobalRead>0

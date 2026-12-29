@@ -1746,8 +1746,8 @@ namespace TensileLite
                                      static_cast<uint32_t>(problem.boundSize(0)),
                                      problem.groupedGemm(),
                                      problem.groupedGemmCount()};
-        auto const&     threads = sizeMapping.workGroupSize;
-        AutoGSU::Kernel kernel{static_cast<uint32_t>(sizeMapping.macroTile.x),
+        auto const&            threads = sizeMapping.workGroupSize;
+        AutoGSU::Kernel        kernel{static_cast<uint32_t>(sizeMapping.macroTile.x),
                                static_cast<uint32_t>(sizeMapping.macroTile.y),
                                static_cast<uint32_t>(sizeMapping.depthU),
                                static_cast<uint32_t>(threads.x * threads.y * threads.z),
