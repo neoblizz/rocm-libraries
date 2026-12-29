@@ -104,6 +104,7 @@ from .Utilities import TDM_PAD_INTERVAL_LIMIT, isSubtileIterateMode, reject, rou
 from .Validators.MXScaleFormat import validateHostPreSwizzle128x4, validateMXScaleFormatCombination
 from .Validators.Subtile import (subtileStackForTLU1, subtileTLU1StackReason,
                                  validateSubtileGRKPartition)
+from .Validators.WorkGroup import validateWorkGroup
 from ..Common.Utilities import isMxf4SubtilePath, isSubtileSwizzledTensor, plsinFp8Operand, plsinStoreDataTypes, swizzleTensorMaxDepthU, SWIZZLE_BLOCK_ROWS
 
 
@@ -5033,6 +5034,16 @@ class Solution(collections.abc.Mapping):
 
     # Capability, fully derived like SupportOccupancyProbe (overrides the solution YAML).
     state["InternalSupportParams"]["SupportPureGemmArgBit"] = _supportPureGemmArgBit(state)
+
+    # A 9-item MatrixInstruction replaces the requested WorkGroup with the one its wave
+    # group gives (matrixInstructionToMIParameters), so the registry checked the request
+    # only. The library logic check holds the stored WorkGroup to this validator. The rule
+    # is the last one and for a kernel no other rule refused: that kernel is derived in full.
+    if state["Valid"]:
+      try:
+        validateWorkGroup(state)
+      except AssertionError:
+        reject(state, printRejectionReason, f"WorkGroup {state.get('WorkGroup')} ({state['NumThreads']} threads) is not a valid WorkGroup")
 
   @staticmethod
   def rapMaxResidentKTiles(state, problemType, isa, isaInfoMap, packedC0, packedC1):
