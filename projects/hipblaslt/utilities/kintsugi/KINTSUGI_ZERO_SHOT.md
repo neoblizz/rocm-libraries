@@ -753,6 +753,10 @@ driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
   are spare slots, and all only as far as memory has room for worker processes (`budget.processes`;
   one for each slot where no memory limit is known). The count is the budget's, apart from its CPU
   slots; a lent process is counted until its library ends, once the library's worker has exited.
+  An allocation gets two processes a CPU when it has twice the worker memory a CPU (1 GB at the
+  default 512 MB a worker); with less it gets what fits, one a CPU at least. A build's own cap
+  (`--workers`) below its budget's CPUs bounds its libraries and their helper processes together;
+  a cap at the budget's CPUs bounds the slots, and leaves the helper processes to memory.
 - CPU slots: the slots no library holds itself are spare. The budget publishes their number (one
   integer in its unnamed file, lowered before a library that takes a slot starts), and a helper takes
   a slot below that number itself, by locking its byte without waiting, before any work: a function's

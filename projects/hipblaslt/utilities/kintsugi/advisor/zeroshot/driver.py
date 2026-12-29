@@ -577,7 +577,8 @@ def library_pool(budget, limit=None, cancelled=None, helpers=0):
 
     Yields ``submit(arch, label, layout, out_dir, deny, options)``, which returns a future of
     the library's record (``_worker``). A library starts when its slots are free; ``limit`` is
-    the most slots the block holds, helpers included (None or 0: the budget's). ``helpers``
+    the most slots the block holds, helpers included (None or 0: the budget's; below the
+    budget's CPUs it bounds the lent helper processes too, ``budget``). ``helpers``
     is the helper processes of each library, whatever ``options`` say: a count or ``SPARE``
     (a worker without helpers is given no such option).
 

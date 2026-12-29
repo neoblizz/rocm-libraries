@@ -17,6 +17,10 @@ many it may run (``lent``). It holds a CPU only while it computes: the slots no 
 itself are spare, the budget publishes how many there are, and a helper takes one itself
 before it computes and gives it back when it has nothing to compute (``Spare``). So the
 helpers of a library that has work compute on the CPUs another library's helpers leave idle.
+A gate's limit below the budget's CPUs bounds its calls' slots and helper processes together,
+and so the CPUs they use. A limit at the budget's CPUs or above bounds what the budget's own
+slots already do, and leaves the helper processes to memory: a build told to use every CPU
+of its budget is lent as many as a build told nothing.
 
 The processes that compute do not outnumber the slots, with these exceptions. A call that
 starts while helpers compute on the spare slots takes slots from them: the number published
@@ -616,7 +620,8 @@ class Budget:
 
     def gate(self, pool, limit=None):
         """Calls behind this budget (``Gate``); ``limit`` is the most slots they may hold
-        (``cap``: None or 0 for no limit of its own)."""
+        (``cap``: None or 0 for no limit of its own). Below the budget's CPUs it bounds the
+        helper processes they are lent as well (``_lend``)."""
         return Gate(self, pool, limit)
 
     @contextlib.contextmanager
