@@ -381,12 +381,15 @@ class Synthesis:
         observed=None,
         profile=None,
         post_selection=(),
+        attach_in_search=0,
     ):
         """``profile`` is the job's recorded device and launch policy (``Profile.snapshot``);
         without it the scorer resolves them here. ``post_selection`` lists the epilogue features
         the library is published with (a required setting), which the search itself does not
-        carry."""
+        carry unless ``attach_in_search`` is set (``_search_attached``)."""
         self.post_selection = tuple(post_selection)
+        # The required epilogue features the search itself derives every candidate with.
+        self.searched_with = ()
         # Every size given to the scorer, in order, which the challenge must never reuse.
         self.observed = {} if observed is None else observed
         self.arch, self.label, self.layout = arch, label, layout
@@ -461,6 +464,8 @@ class Synthesis:
                     )
                     self.epilogue = False
                     self.oracle = plain
+        if attach_in_search and self.post_selection and not self.epilogue:
+            self._search_attached()
         self.logic_type = oracle_module.logic(arch, self.oracle, [])[0]["ProblemType"]
         self.types = models.Types.of(self.logic_type)
         self.scorer = RuntimeScorer(arch, self.logic_type, snapshot=profile)
@@ -501,6 +506,56 @@ class Synthesis:
                     "fp64 peak assumed 1/32 of fp32 (Origami lists no fp64 matrix instruction)"
                 )
         return device
+
+    def _search_attached(self):
+        """Search under the problem type the library is published with.
+
+        The required epilogue features that the shipped evidence turns on for this type are set
+        on the problem type of the search, all together, as the attachment tries them first.
+        Every candidate is then derived with them, so a kernel that cannot carry them is no
+        candidate, and the attachment after selection finds every kernel legal. They are taken
+        all or none, like the default epilogue: where TensileLite refuses the type, or every
+        probe kernel, with them, the search stays without them and the attachment after
+        selection decides feature by feature as before."""
+        plain = self.oracle
+        planned = always_on_module.plan(
+            self.arch, always_on_module.type_key(plain.problem.state), self.post_selection
+        )
+        if not planned["fields"]:
+            return
+        fields = dict(plain.requested_type)
+        for name in planned["fields"]:
+            fields.update(planned["fields"][name])
+        try:
+            attached = oracle_module.Oracle(self.arch, fields)
+        except Exception as error:  # the generator refused the features for this type
+            self.notes.append(
+                f"required epilogue features refused by TensileLite for the search ({error}); "
+                "attached after selection"
+            )
+            return
+        shapes = coverage.mi_shapes(coverage.fields(self.label))
+        with_features = self._probe(attached, shapes)
+        if not any(certificate.legal for certificate in with_features[: len(shapes)]):
+            without = self._probe(plain, shapes)
+            mi_legal = any(certificate.legal for certificate in without[: len(shapes)])
+            part = slice(0, len(shapes)) if mi_legal else slice(None)
+            pairs = list(zip(with_features[part], without[part]))
+            if not any(refused.legal for refused, _ in pairs) and any(
+                legal.legal for _, legal in pairs
+            ):
+                self.notes.append(
+                    "required epilogue features refused by TensileLite's kernel writer for "
+                    "every probe kernel that is legal without them; the search runs without "
+                    "them and they are attached after selection"
+                )
+                return
+        self.oracle = attached
+        self.searched_with = tuple(planned["fields"])
+        self.notes.append(
+            "epilogue: the search derives every candidate with the required features "
+            f"{', '.join(self.searched_with)}"
+        )
 
     def _problem_type(self, epilogue):
         fields = oracle_module.problem_type(self.label, self.layout, epilogue)
@@ -1971,6 +2026,7 @@ def synthesize(
     generations=40,
     offspring=48,
     open_ended=0,
+    attach_in_search=0,
     taken_uids=(),
     always_on=None,
     profile=None,
@@ -1987,6 +2043,10 @@ def synthesize(
     parameter sets (the ``shortlist_parameters`` of earlier records of this library) that join
     the starting kernels, each derived and certified again here, so a search goes on where an
     earlier one stopped. Nothing else of an earlier search is taken.
+
+    ``attach_in_search`` (0 or 1), with required epilogue features, makes the search itself
+    run under the problem type the library is published with (``Synthesis._search_attached``),
+    so that no selected kernel refuses a feature at the attachment.
 
     ``helpers`` (``helpers.HelperPool``) are processes that derive and assemble candidates and
     score large requests (``score_helpers``) beside this one once the library's oracle is
@@ -2026,6 +2086,7 @@ def synthesize(
             stages,
             open_ended,
             carry,
+            attach_in_search,
         )
     except (Exception, SystemExit) as error:
         sizes = {"axes": list(shape_module.AXES), "observed": [list(size) for size in observed]}
@@ -2067,9 +2128,12 @@ def _synthesize(
     stages,
     open_ended=0,
     carry=None,
+    attach_in_search=0,
 ):
     if open_ended not in (0, 1):
         raise ValueError("open_ended is 0 or 1")
+    if attach_in_search not in (0, 1):
+        raise ValueError("attach_in_search is 0 or 1")
     started = time.monotonic()
     stages.lap("setup")
     say = lambda message: progress(f"{label} {layout}: {message}")  # noqa: E731
@@ -2087,6 +2151,7 @@ def _synthesize(
         observed=observed,
         profile=profile,
         post_selection=settings.post_selection,
+        attach_in_search=attach_in_search,
     )
     record = {
         "schema": SCHEMA,
@@ -2105,10 +2170,13 @@ def _synthesize(
             "generations": generations,
             "offspring": offspring,
             "open_ended": open_ended,
+            "attach_in_search": attach_in_search,
         },
         "notes": synth.notes,
         "required_settings": settings.as_dict(),
     }
+    if synth.searched_with:
+        record["searched_with_epilogue"] = list(synth.searched_with)
     if mx:
         record["mx"] = {key: mx.get(key) for key in ("case", "problem", "pins", "lattice")}
     # Every selected kernel must carry the required kernel parameters and the form's own.

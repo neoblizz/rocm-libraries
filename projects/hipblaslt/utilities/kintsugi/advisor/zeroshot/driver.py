@@ -80,7 +80,7 @@ UNASKED_FLOOR = (
     "(evidence.asked_type): what it leaves out is not verified for the published type"
 )
 UNREADABLE_FLOOR = "size domain: the selection check cannot be read ({})"
-SEARCH_OPTIONS = ("seed", "generations", "offspring", "open_ended")
+SEARCH_OPTIONS = ("seed", "generations", "offspring", "open_ended", "attach_in_search")
 # What the command line says of each result of the freeze verification (``checked_verdict``).
 FREEZE_CHECKS = {
     "verified": "freeze verified",
@@ -128,8 +128,8 @@ def search_configuration(options=None):
             )
         if type(value) is not int or value < 0:
             raise ValueError(f"option {name} must be a non-negative integer")
-        if name == "open_ended" and value > 1:
-            raise ValueError("option open_ended is 0 or 1")
+        if name in ("open_ended", "attach_in_search") and value > 1:
+            raise ValueError(f"option {name} is 0 or 1")
         configuration[name] = value
     return configuration
 
@@ -1644,6 +1644,14 @@ def main(argv=None):
         "is then written from what the search holds",
     )
     parser.add_argument(
+        "--attach-in-search",
+        action="store_true",
+        help="with --attach: search under the problem type the library is published with, the "
+        "required epilogue features the shipped evidence turns on for the type set on every "
+        "candidate, so that no selected kernel refuses one at the attachment (all or none: "
+        "a type whose probe kernels refuse them is searched without, as before)",
+    )
+    parser.add_argument(
         "--carry",
         metavar="DIR",
         help="start every library also from the searched parameters that earlier searches of "
@@ -1713,6 +1721,7 @@ def main(argv=None):
             ("generations", args.generations),
             ("offspring", args.offspring),
             ("open_ended", 1 if args.open_ended else None),
+            ("attach_in_search", 1 if args.attach_in_search else None),
         )
         if value is not None
     }
