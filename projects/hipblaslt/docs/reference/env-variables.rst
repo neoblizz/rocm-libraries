@@ -90,9 +90,10 @@ For more information, see :doc:`Use hipBLASLt offline tuning <../how-to/how-to-u
 Runtime tuning
 ==============
 
-Runtime tuning is opt-in and off by default. ``HIPBLASLT_TUNING_MODE`` and
-``HIPBLASLT_TUNING_CACHE_PATH`` are read the first time they are needed in a process, so set them
-before the first hipBLASLt call. The scratch cap is read on the first scratch allocation. A process
+Runtime tuning is opt-in and off by default. ``HIPBLASLT_TUNING_MODE``,
+``HIPBLASLT_TUNING_CACHE_PATH`` and ``HIPBLASLT_TUNING_OVERLAY`` are read the first time they are
+needed in a process, so set them before the first hipBLASLt call. The scratch cap is read on the
+first scratch allocation. A process
 running in a secure execution context (set-user-ID, set-group-ID, or another credential-changing exec
 such as file capabilities) ignores every variable in this section, so tuning stays off. For more
 information, see :doc:`Use hipBLASLt offline tuning <../how-to/how-to-use-hipblaslt-offline-tuning>`.
@@ -198,6 +199,15 @@ notices go depends on logging:
         | Specifies the runtime cache file.
       - | Path to a tuning file
         | Required for ``cache``, ``tune``, and ``online`` modes
+
+    * - | ``HIPBLASLT_TUNING_OVERLAY``
+        | Applies the measured parameter changes of a :ref:`Kintsugi overlay <kintsugi-overlay>`
+          to single GEMMs of the C++ extension. ``algoGetHeuristic`` approves a change for one
+          GEMM instance, problem and solution. ``initialize`` on that instance then applies it to
+          that solution for that problem, whichever call returned the algorithm, unless the
+          caller passes a ``GemmTuning``. Read only in ``cache`` mode with a cache path.
+      - | 1: Apply the parameter changes
+        | Unset or any other value: Replay the cache without them (default)
 
     * - | ``HIPBLASLT_TUNING_ALL_KERNELS``
         | Selects exhaustive or ranked-prefix candidate enumeration.

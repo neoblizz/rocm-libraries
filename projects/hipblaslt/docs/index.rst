@@ -38,6 +38,7 @@ The hipBLASLt public repository is located at `<https://github.com/ROCm/rocm-lib
 
     * :doc:`Use the hipBLASLt tuning utility <./how-to/how-to-use-hipblaslt-tuning-utility>`
     * :doc:`Use hipBLASLt offline tuning <./how-to/how-to-use-hipblaslt-offline-tuning>`
+    * :doc:`Use Kintsugi with hipBLASLt <./how-to/how-to-use-kintsugi>`
     * :doc:`Use logging and heuristics <./how-to/use-logging-heuristics>`
     * :doc:`Use Stream-K with hipBLASLt <./how-to/how-to-use-streamk>`
     * :doc:`Use FP32/FP64 fixed-point emulation <./how-to/fp-emulation>`
