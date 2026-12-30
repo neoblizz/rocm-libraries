@@ -34,7 +34,7 @@ from kintsugi.advisor.zeroshot import coverage, driver, freeze, guard, helpers, 
 from . import job_check_cases as cases
 from . import parallel_harness as harness
 from . import zeroshot_fakes as fakes
-from .test_job_checks import FILES, WAIT, _notes, _state, _stating, _thaw, _threads, pooled
+from .test_job_checks import FILES, WAIT, _notes, _state, _stating, _thaw, _threads, _until, pooled
 
 ARCH = harness.ARCH
 LAYOUTS = ("NN", "NT", "TN", "TT")
@@ -43,6 +43,9 @@ MX_LABEL = "f8->b8/f32"
 MX_MODE = "BLOCK"
 PID = 4200  # the helpers of a library are the processes PID + 1, PID + 2, ...
 UNACCOUNTED = "a helper's file-read audit is missing or not clean"
+# Where the kernel tells the system call a thread of this process is blocked in: the call's
+# number, then its arguments in hexadecimal ("running" of a thread that is not blocked).
+SYSCALL = "/proc/self/task/{}/syscall"
 
 
 @pytest.fixture(autouse=True)
@@ -255,6 +258,21 @@ def _noting(tmp_path, monkeypatch):
     return notes
 
 
+def _of_job(active, job):
+    """``{path: how often}`` of everything in the job's directory that a session's audit
+    holds: what this process opened or listed there, and what a check process did."""
+    inside = str(job.root)
+    return {path: count for path, count in active.accessed.items() if guard._inside(path, inside)}
+
+
+def _opening(thread, flags):
+    """Whether ``thread`` is blocked in a system call that opens a file with ``flags``, as
+    the kernel tells it (``SYSCALL``): of such a call the arguments are the directory the
+    name is relative to, the name and the flags."""
+    told = Path(SYSCALL.format(thread.native_id)).read_text().split()
+    return len(told) > 3 and int(told[3], 16) == flags
+
+
 # --- parsed beside the loop ----------------------------------------------------------------
 
 
@@ -264,7 +282,8 @@ def test_the_logic_files_of_a_job_built_with_helpers_are_parsed_by_check_process
 ):
     job = _job(tmp_path, MANY)  # every library was built with two helpers
     count, notes = len(job.names), _noting(tmp_path, monkeypatch)
-    plain = _frozen(job, None)
+    with fakes.session(tmp_path) as alone:
+        plain = _frozen(job, None)
     assert plain[0]["status"] == "frozen" and plain[0]["libraries"] == count == 48
     assert _parses(notes) == {os.getpid(): count}
     sealed = json.loads(plain[1][freeze.RECORD])["records"]
@@ -284,6 +303,9 @@ def test_the_logic_files_of_a_job_built_with_helpers_are_parsed_by_check_process
         assert {active.accessed.get(str(job.root / name)) for name in sealed} == {2}
         logic = [job.files[name][0] for name in job.names]
         assert {active.accessed.get(str(job.root / name)) for name in logic} == {1}
+        # The same for every file of the job, its record and the freeze's files too: the
+        # session's audit holds each as often as that of the freeze without check processes.
+        assert _of_job(active, job) == _of_job(alone, job) and _of_job(alone, job)
     assert taken == [True] * (2 * count)
 
 
@@ -533,6 +555,87 @@ def test_a_helper_s_audit_that_was_another_one_while_it_was_read_ahead_is_not_se
     assert freeze.verify(job.root)["status"] == "verified"
 
 
+@pooled
+@pytest.mark.parametrize("which", ["record", "audit"])
+def test_a_worker_s_file_judged_under_the_name_of_a_helper_s_audit_is_not_hidden_by_it(
+    tmp_path, monkeypatch, which
+):
+    job = _job(tmp_path)
+    row = job.files["a TN"]  # the third row
+    stored = job.root / row[1 if which == "record" else 2]  # its worker's record, or audit
+    helper = job.root / row[3]  # the audit of its first helper
+    name = helper.relative_to(job.root).as_posix()
+    kept = stored.read_bytes()
+    # Another record, or audit, that a freeze accepts of that library.
+    other = json.dumps(dict(json.loads(kept), note="another")).encode()
+    asked = helpers.unaccounted
+
+    def unaccounted(audit, owner=None, text=None):
+        # The row's own files have been read, the worker's as the other one. As its helpers
+        # are asked after, that file becomes a link to the audit of the first of them: the
+        # freeze then names the helper's audit for it when the row is judged.
+        if owner == job.root / row[2] and not stored.is_symlink():
+            stored.unlink()
+            stored.symlink_to(helper)
+        return asked(audit, owner, text)
+
+    def restored():  # the file its worker wrote, before the freeze lists the records
+        stored.unlink()
+        stored.write_bytes(kept)
+
+    monkeypatch.setattr(helpers, "unaccounted", unaccounted)
+    found = {}
+    for workers in (None, 3):
+        stored.write_bytes(other)
+        with _watched(tmp_path, job, monkeypatch, {"a TT": restored}):
+            found[workers] = _refused(job, workers)
+        assert stored.read_bytes() == kept and not stored.is_symlink()
+    # The hash of what was judged as the worker's file stands under the name of the helper's
+    # audit, and the audit's own hash does not take its place: the freeze is refused, with
+    # and without check processes. The worker's file on disk is one it never judged.
+    refusal = f"{name}: not the bytes its worker wrote"
+    assert found == {None: refusal, 3: refusal}
+
+
+@pooled
+def test_a_helper_s_audit_that_was_another_one_is_not_hidden_by_a_file_judged_under_its_name(
+    tmp_path, monkeypatch
+):
+    job = _job(tmp_path)
+    row = job.files["a TN"]  # the third row
+    audit, helper = job.root / row[2], job.root / row[3]  # its worker's, its first helper's
+    name = helper.relative_to(job.root).as_posix()
+    kept, clean = audit.read_bytes(), helper.read_bytes()
+    # Another audit a freeze accepts of that helper: clean, and of the same process.
+    other = json.dumps(dict(json.loads(clean), note="another")).encode()
+    asked, swapped = helpers.unaccounted, []
+
+    def unaccounted(found, owner=None, text=None):
+        # The row's own files have been read, the helper's audit as the worker's. As the
+        # helpers are asked after, the helper's audit is the other one.
+        if owner == audit and not swapped:
+            swapped.append(helper.write_bytes(other))
+        return asked(found, owner, text)
+
+    def restored():  # the files their workers wrote, before the freeze lists the records
+        audit.unlink()
+        audit.write_bytes(kept)
+        helper.write_bytes(clean)
+
+    monkeypatch.setattr(helpers, "unaccounted", unaccounted)
+    # The worker's audit is a link to the helper's while the row is read and judged: the
+    # freeze reads the helper's audit, which is clean, for it, and names it for it.
+    audit.unlink()
+    audit.symlink_to(helper)
+    with _watched(tmp_path, job, monkeypatch, {"a TT": restored}):
+        refusal = _refused(job, 3)
+    # The helper's audit was judged ahead as the other one, and as the worker's audit under
+    # that same name with the bytes its worker wrote: the second hash does not take the
+    # place of the first, and the freeze is refused.
+    assert swapped and refusal == f"{name}: not the bytes its worker wrote"
+    assert audit.read_bytes() == kept and helper.read_bytes() == clean
+
+
 # --- what could keep a reader waiting ------------------------------------------------------
 
 
@@ -596,31 +699,60 @@ def test_a_writer_waiting_on_a_helper_s_audit_is_answered_once_as_by_the_plain_l
     tmp_path, monkeypatch, taken
 ):
     job = _job(tmp_path)
-    helper = job.root / job.files["b NN"][3]  # the first helper of the fifth row
+    names, row = job.names, job.files["b NN"]  # the fifth row
+    helper = job.root / row[3]  # the audit of its first helper
+    # What the writer writes: a clean audit, of another process than the helper.
+    other = json.dumps(dict(json.loads(helper.read_text()), pid=PID)).encode()
     helper.unlink()
     os.mkfifo(helper)
-    found = {}
+    found, watched, wrote, reasons = {}, {}, [], []
+    asked = helpers.unaccounted
+
+    def unaccounted(audit, owner=None, text=None):
+        why = asked(audit, owner, text)
+        if owner == job.root / row[2]:  # what the row's helpers were found to be
+            reasons.append(why)
+        return why
 
     def writer():  # waits in its open until the audit is opened for reading; writes once
-        with open(helper, "w") as audit:
-            audit.write("{")
+        with open(os.open(helper, os.O_WRONLY), "wb") as audit:
+            audit.write(other)
+        wrote.append(len(other))
 
     def frozen(workers):
         found[workers] = _refused(job, workers)
 
+    monkeypatch.setattr(helpers, "unaccounted", unaccounted)
     for workers in (None, 3):
         with _threads(writer, functools.partial(frozen, workers)) as (writing, freezing):
             writing.start()  # first: an open made only to ask what the audit is would find it
-            freezing.start()
-            freezing.join(WAIT)
-            waits = freezing.is_alive()
-            if waits:  # let it go: it waits for a writer that was answered and has gone
-                os.close(os.open(helper, os.O_WRONLY | os.O_NONBLOCK))
+            # The writer waits in its open before the freeze starts: its thread is blocked
+            # in that system call, by what the kernel tells of it.
+            assert _until(lambda: _opening(writing, os.O_WRONLY | os.O_CLOEXEC))
+            with _watched(tmp_path, job, monkeypatch) as watched[workers]:
+                freezing.start()
+                freezing.join(WAIT)
+                waits = freezing.is_alive()
+                if waits:  # let it go: it waits for a writer that was answered and has gone
+                    os.close(os.open(helper, os.O_WRONLY | os.O_NONBLOCK))
+                    freezing.join(WAIT)
         assert not waits, "the freeze waits for a writer its question answered"
     # The writer's one open was met by the read of the row's turn, with and without check
-    # processes: what it wrote is no audit, and the row is refused.
+    # processes: what it wrote is no audit of the row's helper, and the row is refused.
     assert found == {None: f"b NN: {UNACCOUNTED}", 3: f"b NN: {UNACCOUNTED}"}
     assert taken == [True] * 4
+    # What it wrote was read there, each time: the writer wrote all of it and left, and the
+    # helper was found to be what those bytes say, not one without a readable audit.
+    assert wrote == [len(other)] * 2
+    assert reasons == ["the audit of helper 1 is of another process"] * 2
+    # The pipe was opened once by each loop, where the plain loop opens it: with check
+    # processes in the row's turn, when the four rows before it had been judged and no
+    # check process was left, and not before, to ask what it is.
+    plain, ahead = watched[None], watched[3]
+    assert _opens(plain) == [path for name in names[:4] for path in job.files[name]] + row[:4]
+    assert _opens(ahead) == _opens(plain)
+    assert ahead.seen == _stopped(job, names[:4], "b NN", 3, 3) + [("open", row[3])]
+    assert all(ahead.alive[:4]) and ahead.alive[4:] == [0]
 
 
 @pooled
