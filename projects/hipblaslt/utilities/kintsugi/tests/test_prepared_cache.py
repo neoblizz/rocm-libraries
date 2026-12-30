@@ -184,6 +184,16 @@ def target(tmp_path, monkeypatch):
     monkeypatch.setattr(coverage, "probe", probe)
     monkeypatch.setattr(coverage, "_same_kernel", lambda *args: None)
     monkeypatch.setattr(coverage, "variants", variants)
+    # What that stand-in is asked: one form, in each layout the matrix serves.
+    monkeypatch.setattr(
+        coverage,
+        "_forms_of",
+        lambda row: {
+            name: [axes.Form("v", "c", {})]
+            for name, verdict in row["layouts"].items()
+            if verdict["status"] == "served"
+        },
+    )
     monkeypatch.setattr(coverage, "asm_caps", lambda arch: {"HasX": True})
     monkeypatch.setattr(coverage, "fp8_encodings", lambda arch: frozenset({"OCP"}))
     for part in ("scorer", "generator", "source"):  # the profile's digest is the real one
