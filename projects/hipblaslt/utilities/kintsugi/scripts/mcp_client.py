@@ -7,16 +7,21 @@
 Usage: mcp_client.py --out DIR (--request TEXT | --request-file FILE) [options] -- SERVER COMMAND...
 
 The client starts SERVER COMMAND (for example ``mcp-server.sh --work-dir DIR/work``) and asks
-``kintsugi_capabilities`` what the server can do. It sends the request, without the white space
-around it and with no structured override, to ``kintsugi_parse_request`` and
-``kintsugi_build_library``, polls ``kintsugi_job`` until the job ends, then calls each ``--then``
-tool for that job. Nothing of Kintsugi is imported: the library is produced only through the
-server's tools.
+``kintsugi_capabilities`` what the server can do. It prints the answer in words: the request
+modes the server offers, with the server's reason for one it does not, and its scoring backends.
+It sends the request, without the white space around it and with no structured override, to
+``kintsugi_parse_request`` and ``kintsugi_build_library``, polls ``kintsugi_job`` until the job
+ends, then calls each ``--then`` tool for that job. Nothing of Kintsugi is imported: the library
+is produced only through the server's tools.
 
 Before it builds, the client checks that the server offers every tool it will call, that each
 planned call fits the schema the tool advertises (argument names, required arguments and number
 bounds; types are left to the server), that library mode is available, and that the parsed
 request is ready and is a library request. Every other check of an answer is the caller's.
+
+When the job ends, the client prints the support table of its record (``support_matrix``: what
+was built for each data type and transA/transB), the directory the server wrote the logic files
+to, and then the line that says how the job ended.
 
 DIR receives ``mcp-transcript.jsonl`` (every message in both directions with its time),
 ``capabilities.json``, ``parsed-request.json``, ``build-result.json`` (the last answer about the
@@ -35,6 +40,7 @@ import math
 import re
 import subprocess
 import sys
+import textwrap
 import threading
 import time
 from pathlib import Path
@@ -55,6 +61,7 @@ RECORDS = {
     BUILD: "build-result.json",
 }
 BUILD_WAIT = 30  # seconds the build call waits, so that the job's ID is known early
+WIDTH = 116  # columns of a printed capability line; a longer one continues indented
 EXIT_WAIT = 120  # seconds the server gets to stop once its input is closed
 
 
@@ -74,8 +81,8 @@ class Answer(NamedTuple):
     """What a tool returned.
 
     ``document`` is its JSON document, ``failed`` the tool's own error flag (``isError``) and
-    ``verdict`` the leading text block of a finished zero-shot job (``COMPLETE``,
-    ``INCOMPLETE: reasons`` or ``FAILED: reasons``), else None.
+    ``verdict`` the leading text block of a finished zero-shot job (``CHECKS PASSED``,
+    ``CHECKS FAILED: reasons`` or ``FAILED: reasons``), else None.
     """
 
     document: object
@@ -438,6 +445,109 @@ def _latest(record):
     return last.get("message", "") if isinstance(last, dict) else ""
 
 
+def _text(value):
+    """A string of the server as one line that is safe to print, or None for anything else.
+
+    Characters that are not printable (a terminal escape, a lone surrogate) and characters the
+    output's encoding lacks are written as backslash escapes.
+    """
+    if not isinstance(value, str):
+        return None
+    text = " ".join(value.split())
+    text = "".join(c if c.isprintable() else c.encode("unicode_escape").decode() for c in text)
+    encoding = getattr(sys.stdout, "encoding", None) or "utf-8"
+    return text.encode(encoding, "backslashreplace").decode(encoding) or None
+
+
+def _names(values):
+    """The strings of a list, joined by commas; an empty string for anything else."""
+    return ", ".join(filter(None, map(_text, values))) if isinstance(values, list) else ""
+
+
+def _availability(entry):
+    """True or False as a mode or backend states it, else None: nothing is read as "no"."""
+    stated = entry.get("available") if isinstance(entry, dict) else None
+    return stated if isinstance(stated, bool) else None
+
+
+def _reasons(entry):
+    """Why the server says a mode or backend is not available: only what its entry states."""
+    reasons = []
+    needs = _text(entry.get("needs"))
+    if needs:
+        reasons.append(f"it needs {needs}")
+    # The GPU backend: device nodes the server found, variables that hide GPUs, the bench.
+    if entry.get("device_nodes") == []:
+        reasons.append("no GPU device node")
+    masks = _names(entry.get("masked_by"))
+    if masks:
+        reasons.append(f"masked by {masks}")
+    if "bench" in entry and entry["bench"] is None:
+        source = _text(entry.get("bench_source"))
+        reasons.append("no bench program" + (f" ({source})" if source else ""))
+    return reasons
+
+
+def _unavailable(kind, name, entry):
+    """The lines for a mode or backend that is not available: one per reason the server gives."""
+    said = f"{kind}: {name} is not available"
+    return [f"{said}: {reason}" for reason in _reasons(entry)] or [said]
+
+
+def _offered(kind, entries):
+    """One line per stated fact about the server's modes or backends, the available ones first."""
+    entries = entries if isinstance(entries, dict) else {}
+    lines = []
+    for name, entry in sorted(entries.items(), key=lambda item: _availability(item[1]) is not True):
+        name, available = _text(name) or "(unnamed)", _availability(entry)
+        stated = entry if isinstance(entry, dict) else {}
+        # An entry that is a rule, not a backend: ``auto`` says which backend it picks, and when
+        # (``resolves_to`` is the former name of ``uses``).
+        rule = _text(stated.get("detail"))
+        choice = _text(stated.get("uses")) or _text(stated.get("resolves_to"))
+        if available is True:
+            archs = _names(stated.get("archs"))
+            lines.append(f"{kind}: {name} is available" + (f" for {archs}" if archs else ""))
+        elif available is False:
+            lines += _unavailable(kind, name, stated)
+        elif rule:
+            lines.append(f"{kind}: {name} is {rule}")
+        elif choice:
+            lines.append(f"{kind}: {name} uses {choice}")
+        else:
+            lines.append(f"{kind}: {name} is listed without an availability")
+    return lines
+
+
+def _described(capabilities):
+    """What a server's capabilities say, as lines a person can read.
+
+    Modes are the kinds of request the server takes (``analytical``, ``gpu``, ``library``);
+    backends are what scores a kernel, such as Origami's analytical model. Only what the
+    document states is printed: a field it lacks is left out, never read as "no".
+    """
+    capabilities = capabilities if isinstance(capabilities, dict) else {}
+    tree = capabilities.get("logic_tree")
+    detail = _text(tree.get("detail")) if isinstance(tree, dict) else None
+    # ``library_free``: the field's former name, which an older server still reports.
+    unread = capabilities.get("no_existing_logic", capabilities.get("library_free"))
+    if unread is True:
+        lines = [f"capabilities: {detail or 'this server reads no existing logic'}"]
+    elif unread is False:
+        lines = ["capabilities: this server reads existing logic"]
+    else:
+        lines = ["capabilities: the server does not say whether it reads existing logic"]
+    lines += _offered("mode", capabilities.get("modes"))
+    lines += _offered("backend", capabilities.get("backends"))
+    note = _text(capabilities.get("note"))
+    if note:
+        lines.append(f"note: {note}")
+    wrap = textwrap.TextWrapper(
+        width=WIDTH, subsequent_indent="  ", break_long_words=False, break_on_hyphens=False
+    )
+    return [part for line in lines for part in wrap.wrap(line)]
+
+
 def _ask(what, questions):
     print(f"{what}: the server asks:")
     for question in questions:
@@ -445,10 +555,34 @@ def _ask(what, questions):
     return 1
 
 
+def _server(info):
+    """``name version`` of the server's ``serverInfo``; anything else as the JSON it is."""
+    words = [info.get(key) for key in ("name", "version")] if isinstance(info, dict) else []
+    if words and all(isinstance(word, str) and word.isprintable() for word in words):
+        return " ".join(words)
+    return json.dumps(info)
+
+
+def _support_table(record):
+    """The text of the support table a finished build's record carries (``support_matrix``):
+    what was built for each data type and transpose. Empty for a record without one."""
+    result = record.get("result")
+    table = result.get("support_matrix") if isinstance(result, dict) else None
+    text = table.get("text") if isinstance(table, dict) else None
+    return text if isinstance(text, list) and all(isinstance(line, str) for line in text) else []
+
+
+def _directory(record):
+    """Where the server says it wrote the job's logic files (``out_dir``), or None."""
+    result = record.get("result")
+    found = result.get("out_dir") if isinstance(result, dict) else None
+    return found if isinstance(found, str) and found else None
+
+
 def run(session, request, out, *, parse_only=False, poll=600.0, then=()):
     """Take ``request`` through parsing, the build and the ``then`` calls; the exit status."""
     hello = session.start()
-    print("server:", json.dumps(hello.get("serverInfo")))
+    print("server:", _server(hello.get("serverInfo")))
     offered = session.tools()
     planned = [
         (CAPABILITIES, {}),
@@ -470,12 +604,8 @@ def run(session, request, out, *, parse_only=False, poll=600.0, then=()):
     _save(out, RECORDS[CAPABILITIES], capabilities.document)
     modes = _object(capabilities, CAPABILITIES).get("modes")
     modes = modes if isinstance(modes, dict) else {}
-    available = {
-        name: mode.get("available") if isinstance(mode, dict) else None
-        for name, mode in modes.items()
-    }
-    print("capabilities: library_free", capabilities.document.get("library_free", False), available)
-    if available.get("library") is not True:
+    print("\n".join(_described(capabilities.document)))
+    if _availability(modes.get("library")) is not True:
         print(f"{CAPABILITIES}: library mode is not available: {json.dumps(modes.get('library'))}")
         return 1
 
@@ -483,13 +613,14 @@ def run(session, request, out, *, parse_only=False, poll=600.0, then=()):
     _save(out, RECORDS[PARSE], parsed.document)
     document = _object(parsed, PARSE)
     ready, mode, following = (document.get(key) for key in ("ready", "mode", "next_tool"))
-    print("parsed: ready", ready, "mode", mode, "next tool", following)
     if ready is not True:
+        print("request: not ready to build")
         asked = parsed.questions or _listed(document.get("questions"))
         return _ask(PARSE, asked or ["the request is not ready"])
     if mode != "library" or following != BUILD:
         print(f"{PARSE}: mode {mode}, next tool {following}: this client builds libraries only")
         return 1
+    print(f"request: ready to build (mode {mode}, next tool {following})")
     if parse_only:
         return 0
 
@@ -500,13 +631,21 @@ def run(session, request, out, *, parse_only=False, poll=600.0, then=()):
         _save(out, RECORDS[BUILD], job.document)
         return _ask(BUILD, job.questions)
     job_id = _job(job, BUILD)["job_id"]
-    print("job:", job_id, job.document["state"])
+    print(f"job {job_id}: {job.document['state']}")
     while job.document["state"] == "running":
         job = session.tool(JOB, {"job_id": job_id, "wait_seconds": poll})
         latest = _latest(_job(job, JOB, job_id))
-        print(time.strftime("%H:%M:%S"), "job:", job.document["state"], latest)
+        # The time, the job's state and the last progress line the server kept for it.
+        print(
+            f"{time.strftime('%H:%M:%S')} job {job_id}: {job.document['state']}"
+            + (f"; {latest}" if latest else "")
+        )
     _save(out, RECORDS[BUILD], job.document)
     state = job.document["state"]
+    for line in _support_table(job.document):
+        print(line)
+    if _directory(job.document):
+        print("logic files:", _directory(job.document), "(on the server's host)")
     print("result:", job.verdict or state)
 
     for later in then:
@@ -546,7 +685,7 @@ def main(argv=None):
     except ClientError as error:
         print(f"mcp_client.py: {error}", file=sys.stderr)
         return 1
-    print("server exit:", code)
+    print("server exit status:", code)
     return status or (1 if code else 0)
 
 

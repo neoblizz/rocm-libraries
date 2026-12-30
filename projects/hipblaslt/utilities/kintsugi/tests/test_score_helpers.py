@@ -114,10 +114,10 @@ def test_undecided_selection_clauses_are_counted_the_same_with_helpers(every_req
     order they first appeared, as it does without helpers."""
     kernels, sizes = cases.kernels(TILES), cases.sizes(90)
     # Three requests that hold every kernel once; the last is one kernel, scored in this process.
-    frontiers = range(5), range(5, 22), [22]
+    shortlists = range(5), range(5, 22), [22]
     plain = cases.UndecidedSynthesis()
-    plain.kernels, plain.validation = kernels, sizes
-    efficiency = [plain.validation_efficiency(frontier) for frontier in frontiers]
+    plain.kernels, plain.routing = kernels, sizes
+    efficiency = [plain.routing_efficiency(shortlist) for shortlist in shortlists]
     counted = list(plain.scorer.undecided.items())
     assert [clause for clause, _ in counted] == ["clause 1", "clause 0", "clause 2"]
     assert all(count > 100 for _, count in counted)
@@ -127,8 +127,8 @@ def test_undecided_selection_clauses_are_counted_the_same_with_helpers(every_req
     pool = helpers.HelperPool(2)
     try:
         shared = cases.UndecidedSynthesis(pool)
-        shared.kernels, shared.validation = kernels, sizes
-        found = [shared.validation_efficiency(frontier) for frontier in frontiers]
+        shared.kernels, shared.routing = kernels, sizes
+        found = [shared.routing_efficiency(shortlist) for shortlist in shortlists]
     finally:
         report = pool.close()
     assert report["clean"] and list(shared.scorer.undecided.items()) == counted
@@ -407,7 +407,7 @@ def test_real_requests_score_the_same_under_the_library_guard(
     try:
         with owner:
             synthesis = synth.Synthesis(ARCH, label, layout, progress=lambda _message: None)
-            assert synthesis.choose_mode()["mode"] == mode
+            assert synthesis.choose_mode()["family"] == mode
             synthesis.make_sizes()
             synthesis.add(synth.seed_genomes(mode)[::40])
             kernels = synthesis.kernels
@@ -416,7 +416,7 @@ def test_real_requests_score_the_same_under_the_library_guard(
                 {"m": 1 << 21, "n": 1 << 21, "k": 64, "batch": batch, "stratum": "huge"}
                 for batch in (64, 128)
             ]
-            sizes = synthesis.train + synthesis.heldout[:100] + synthesis._annotate(huge)
+            sizes = synthesis.train + synthesis.unseen[:100] + synthesis._annotate(huge)
             assert len(kernels) > 8
             start = (
                 dict(synthesis.refusals),
@@ -472,11 +472,11 @@ def library(out, label, layout, rounds, count):
                 helpers=pool,
                 generations=2,
                 offspring=8,
-                targets={"hole_rounds": rounds},
+                limits={"extra_rounds": rounds},
             )
     finally:
         report = pool.close() if pool else None
-    assert not owner.violations and record["outcome"] == "accepted", record.get("validation")
+    assert not owner.violations and record["outcome"] == "built", record.get("loader_check")
     text = Path(record["logic_file"]).read_text()
     uids = [str(kernel.pop("solution_uid")) for kernel in record["kernels"]]
     # every kernel's UID is on its solution, in the record's order, before the UIDs are masked
@@ -486,7 +486,7 @@ def library(out, label, layout, rounds, count):
     # The stage record stays, without what it measured: the stages in order, their facts and
     # the derivations and scorer calls of each.
     record["timing"] = stage_facts(record["timing"])
-    record["validation"].pop("sha256")  # covers the solution UIDs
+    record["loader_check"].pop("sha256")  # covers the solution UIDs
     record["build_check"].pop("tail")  # the checker's progress bar prints a rate
     record = json.loads(json.dumps(record, default=str).replace(str(out), "OUT"))
     return record, re.sub(r"SolutionUID: \S+", "SolutionUID: X", text), report

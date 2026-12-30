@@ -12,6 +12,7 @@ from functools import partial
 from pathlib import Path
 
 from . import binding, decision, launch
+from .advisor.zeroshot import methodology
 from .schema import SchemaError, decode, edit_id, encode, require, sha256
 
 
@@ -66,11 +67,13 @@ def add_arguments(parser):
         default=decision.DEFAULT_MAX_SPREAD_PCT,
         help="maximum sample standard deviation of either log timing series in percent (default: 5)",
     )
+    # The one default of the workspace, as the evaluation plan has it.
+    workspace = methodology.default_parameter("workspace", "workspace_bytes")
     control(
         "--workspace",
         type=int,
-        default=256 * 1024 * 1024,
-        help="workspace bytes (default: 268435456)",
+        default=workspace,
+        help=f"workspace bytes (default: {workspace}, the evaluation methodology's)",
     )
     control("--timeout", type=float, default=60, help="seconds per bench process (default: 60)")
     control(

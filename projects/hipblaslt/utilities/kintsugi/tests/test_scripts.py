@@ -29,7 +29,7 @@ HIPBLASLT = UTILITIES.parent
 LAUNCHER = PACKAGE / "scripts" / "mcp-server.sh"
 CLIENT = PACKAGE / "scripts" / "mcp_client.py"
 MASKS = ("HIP_VISIBLE_DEVICES", "ROCR_VISIBLE_DEVICES", "CUDA_VISIBLE_DEVICES")
-SERVER = ["-m", "kintsugi.mcp", "--library-free"]
+SERVER = ["-m", "kintsugi.mcp", "--no-existing-logic"]
 TRACE = ["-f", "-y", "-e", "trace=%file,%process,chdir,fchdir", "-o"]
 
 
@@ -428,10 +428,11 @@ TOOLS = {
     "kintsugi_build_library": schema("description", description=TEXT, wait_seconds=WAIT),
     "kintsugi_job": schema("job_id", job_id=TEXT, wait_seconds=WAIT),
     "kintsugi_freeze_check": schema("job_id", job_id=TEXT),
-    "kintsugi_challenge_sizes": schema("job_id", job_id=TEXT, draws={"type": "integer"}),
+    "kintsugi_evaluation_sizes": schema("job_id", job_id=TEXT, draws={"type": "integer"}),
     "kintsugi_evaluation_plan": schema("job_id", "methodology", job_id=TEXT, methodology={}),
 }
-COMPLETE = {"document": {**JOB, "state": "succeeded"}, "verdict": "COMPLETE"}
+# The answer for a job whose checks passed: its document and the verdict line before it.
+PASSED = {"document": {**JOB, "state": "succeeded"}, "verdict": "CHECKS PASSED"}
 READY = {"ready": True, "mode": "library", "next_tool": "kintsugi_build_library", "questions": []}
 ANSWERS = {
     "kintsugi_capabilities": [
@@ -441,10 +442,10 @@ ANSWERS = {
     "kintsugi_build_library": [{"document": {**JOB, "state": "running"}}],
     "kintsugi_job": [
         {"document": {**JOB, "state": "running", "progress": [{"t": 1.0, "message": "[1/2]"}]}},
-        COMPLETE,
+        PASSED,
     ],
     "kintsugi_freeze_check": [{"document": {"verified": True}}],
-    "kintsugi_challenge_sizes": [{"document": {**JOB, "cases": 16}}],
+    "kintsugi_evaluation_sizes": [{"document": {**JOB, "cases": 16}}],
     "kintsugi_evaluation_plan": [{"document": {"plan_sha256": "0" * 64}}],
 }
 START = [
@@ -509,7 +510,7 @@ def test_client_builds_polls_and_calls_the_later_tools(tmp_path):
         "--then",
         "kintsugi_freeze_check",
         "--then",
-        'kintsugi_challenge_sizes={"draws": 16}',
+        'kintsugi_evaluation_sizes={"draws": 16}',
         "--then",
         "kintsugi_capabilities",
     )
@@ -520,15 +521,16 @@ def test_client_builds_polls_and_calls_the_later_tools(tmp_path):
         poll,
         poll,
         CHECK,
-        ("kintsugi_challenge_sizes", {"job_id": "library-1", "draws": 16}),
+        ("kintsugi_evaluation_sizes", {"job_id": "library-1", "draws": 16}),
         ("kintsugi_capabilities", {}),  # takes no job_id, so none is added
     ]
     assert run.saved("capabilities.json")["library_free"] is True
     assert run.saved("parsed-request.json")["ready"] is True
-    assert run.saved("build-result.json") == COMPLETE["document"]
+    assert run.saved("build-result.json") == PASSED["document"]
     assert run.saved("kintsugi_freeze_check.json") == {"verified": True}
-    assert run.saved("kintsugi_challenge_sizes.json") == {**JOB, "cases": 16}
-    for line in ("progress: started", "job: library-1 running", "result: COMPLETE"):
+    assert run.saved("kintsugi_evaluation_sizes.json") == {**JOB, "cases": 16}
+    # The job's first line stands alone; a poll's line starts with its time.
+    for line in ("progress: started", "\njob library-1: running\n", "result: CHECKS PASSED"):
         assert line in run.stdout
     transcript = run.transcript()
     assert {m["dir"] for m in transcript} == {"client->server", "server->client", "meta"}
@@ -551,8 +553,11 @@ def test_client_builds_polls_and_calls_the_later_tools(tmp_path):
     "last, line",
     [
         (
-            {"document": {**JOB, "state": "incomplete"}, "verdict": "INCOMPLETE: gate: fp16 NN"},
-            "result: INCOMPLETE: gate: fp16 NN",
+            {
+                "document": {**JOB, "state": "checks_failed"},
+                "verdict": "CHECKS FAILED: problem-type coverage: uncovered: f16->f16/f32 NN",
+            },
+            "result: CHECKS FAILED: problem-type coverage: uncovered: f16->f16/f32 NN",
         ),
         (
             {"document": {**JOB, "state": "failed"}, "verdict": "FAILED: no file", "failed": True},
@@ -560,7 +565,7 @@ def test_client_builds_polls_and_calls_the_later_tools(tmp_path):
         ),
         ({"document": {**JOB, "state": "succeeded"}}, "result: succeeded"),
         # An empty line before the answer is skipped, not read as a message.
-        ({**COMPLETE, "blank": True}, "result: COMPLETE"),
+        ({**PASSED, "blank": True}, "result: CHECKS PASSED"),
     ],
 )
 def test_client_reports_how_the_job_ended(tmp_path, last, line):
@@ -572,9 +577,97 @@ def test_client_reports_how_the_job_ended(tmp_path, last, line):
 
 
 def test_a_job_that_ends_within_the_build_call_is_not_polled(tmp_path):
-    run = Run(tmp_path, kintsugi_build_library=[COMPLETE])
+    run = Run(tmp_path, kintsugi_build_library=[PASSED])
     assert run.status == 0 and run.calls() == START
-    assert run.saved("build-result.json") == COMPLETE["document"]
+    assert run.saved("build-result.json") == PASSED["document"]
+
+
+def test_client_lines_say_what_each_step_found(tmp_path):
+    run = Run(tmp_path)
+    lines = run.stdout.splitlines()
+    assert run.status == 0, run.stderr
+    assert lines[0] == "server: stand-in 0"
+    assert "request: ready to build (mode library, next tool kintsugi_build_library)" in lines
+    start = lines.index("job library-1: running")
+    # Each poll: the time, the job with its state and the last progress line the server kept.
+    polls = lines[start + 1 : start + 3]
+    assert [line.split(" ", 1)[1] for line in polls] == [
+        "job library-1: running; [1/2]",
+        "job library-1: succeeded",
+    ]
+    assert all(re.fullmatch(r"\d\d:\d\d:\d\d", line.split(" ")[0]) for line in polls)
+    assert lines[start + 3] == "result: CHECKS PASSED" and lines[-1] == "server exit status: 0"
+
+
+def test_client_says_that_a_request_is_not_ready(tmp_path):
+    answer = {"document": {"ready": False, "mode": "library", "questions": ["Which type?"]}}
+    run = Run(tmp_path, kintsugi_parse_request=[answer])
+    lines = run.stdout.splitlines()
+    at = lines.index("request: not ready to build")
+    assert lines[at + 1 : at + 3] == ["kintsugi_parse_request: the server asks:", "  - Which type?"]
+
+
+def test_client_calls_a_request_ready_to_build_only_when_it_builds_it(tmp_path):
+    """A request the server is ready to serve with another tool is not this client's to build."""
+    other = {"ready": True, "mode": "analytical", "next_tool": "kintsugi_optimize_gemm"}
+    run = Run(tmp_path, kintsugi_parse_request=[{"document": other}])
+    assert run.status == 1 and "ready to build" not in run.stdout
+    assert "this client builds libraries only" in run.stdout
+
+
+TABLE = [
+    "gfxX: 1 of 2 libraries built (0 passed the selection check), 1 failed; 4 kernels",
+    "data type     NN       NT",
+    "f16->f16/f32  built 4  failed",
+]
+
+
+def test_client_prints_the_support_table_then_how_the_job_ended(tmp_path):
+    """The table is the server's: the text lines of the job record, as the record has them."""
+    result = {"support_matrix": {"text": TABLE, "rows": []}}
+    document = {**JOB, "state": "checks_failed", "result": result}
+    answer = {"document": document, "verdict": "CHECKS FAILED: one failed"}
+    run = Run(tmp_path, kintsugi_job=[answer])
+    lines = run.stdout.splitlines()
+    end = lines.index("result: CHECKS FAILED: one failed")
+    assert lines[end - len(TABLE) : end] == TABLE
+    assert " job library-1: checks_failed" in lines[end - len(TABLE) - 1]  # the last poll
+    assert run.status == 1 and run.saved("build-result.json") == document
+
+
+@pytest.mark.parametrize("stated", ["/work/library-1", None, "", 7])
+def test_client_says_where_the_server_wrote_the_logic_files(tmp_path, stated):
+    result = {"support_matrix": {"text": TABLE}, "out_dir": stated}
+    document = {**JOB, "state": "succeeded", "result": result}
+    run = Run(tmp_path, kintsugi_job=[{"document": document, "verdict": "CHECKS PASSED"}])
+    lines = run.stdout.splitlines()
+    end = lines.index("result: CHECKS PASSED")
+    where = "logic files: /work/library-1 (on the server's host)"
+    if stated == "/work/library-1":
+        assert lines[end - 1] == where and lines[end - 1 - len(TABLE) : end - 1] == TABLE
+    else:  # no directory stated: no line, and the table still ends right before the result
+        assert lines[end - len(TABLE) : end] == TABLE
+        assert not any(line.startswith("logic files:") for line in lines)
+
+
+@pytest.mark.parametrize(
+    "result",
+    [
+        None,
+        "text",
+        {},
+        {"support_matrix": None},
+        {"support_matrix": {"rows": []}},
+        {"support_matrix": {"text": "one string"}},
+        {"support_matrix": {"text": ["a line", 1]}},
+    ],
+)
+def test_client_prints_no_table_for_a_record_without_its_text(tmp_path, result):
+    document = {**JOB, "state": "succeeded", **({} if result is None else {"result": result})}
+    run = Run(tmp_path, kintsugi_job=[{"document": document, "verdict": "CHECKS PASSED"}])
+    lines = run.stdout.splitlines()
+    assert run.status == 0, run.stderr
+    assert " job library-1: succeeded" in lines[lines.index("result: CHECKS PASSED") - 1]
 
 
 @pytest.mark.parametrize(
@@ -676,6 +769,348 @@ def test_client_reads_the_request_from_a_file_and_can_stop_after_parsing(tmp_pat
     assert not (run.out / "build-result.json").exists()
 
 
+# What the server offers, in the client's words. The payloads have the shapes that
+# ``capabilities`` of mcp/tools.py answers with; their paths and architectures are made up.
+BENCH_SOURCE = "server option --bench or KINTSUGI_BENCH"
+NO_GPU = {
+    "available": False,
+    "does": "a measurement: hipblaslt-bench times the kernel on a GPU",
+    "bench": None,
+    "bench_source": BENCH_SOURCE,
+    "device_nodes": [],
+    "masked_by": list(MASKS),
+    "likely_available": False,
+}
+A_GPU = {**NO_GPU, "available": True, "bench": "/opt/rocm/bin/hipblaslt-bench"}
+A_GPU.update(device_nodes=["/dev/kfd"], masked_by=[], likely_available=True)
+SCORER = {"available": True, "executable": "origami-score", "does": "Origami's model"}
+NO_SCORER = {**SCORER, "available": False, "archs": []}
+AUTO = (
+    "origami-analytical for the archs origami-score models when it is installed, roofline otherwise"
+)
+ROOFLINE = {"available": True, "does": "a bound on a kernel's time", "kind": "analytical"}
+BACKENDS = {
+    "roofline": {**ROOFLINE, "archs": ["gfx1201", "gfx90a", "gfx942"]},
+    "origami-analytical": {**SCORER, "archs": ["gfx1201", "gfx942", "gfx950"]},
+    "formocast": {**SCORER, "archs": ["gfx942", "gfx950"]},
+    "gpu": NO_GPU,
+    "auto": {"uses": "origami-analytical", "does": "picks a backend", "detail": AUTO},
+}
+SAID_OF_BACKENDS = [
+    "backend: roofline is available for gfx1201, gfx90a, gfx942",
+    "backend: origami-analytical is available for gfx1201, gfx942, gfx950",
+    "backend: formocast is available for gfx942, gfx950",
+]
+SAID_OF_NO_GPU = [
+    "backend: gpu is not available: no GPU device node",
+    "backend: gpu is not available: masked by HIP_VISIBLE_DEVICES, ROCR_VISIBLE_DEVICES, "
+    "CUDA_VISIBLE_DEVICES",
+    f"backend: gpu is not available: no bench program ({BENCH_SOURCE})",
+]
+EDITS_NEED = "hipblaslt-bench, a GPU, origami-score and TensileLite's loader"
+LIBRARY_NEEDS = (
+    "TensileLite's generator and origami-score's ranking module for the architecture "
+    "(origami_ranking). The acceptance check after a GPU evaluation needs a CPU replay"
+)
+TREE = "this server reads no logic tree or built library (--no-existing-logic)"
+UNREAD = "the logic tree, which this server does not read (--no-existing-logic)"
+# A server that reads no existing logic, on a CPU node: the two modes that read the logic tree
+# are off, the Origami backend is on, and the GPUs are hidden.
+NO_EXISTING_LOGIC = {
+    "no_existing_logic": True,
+    "modes": {
+        "analytical": {"available": False, "does": "chooses a kernel", "needs": UNREAD},
+        "gpu": {"available": False, "does": "times the installed kernels", "needs": UNREAD},
+        "library": {
+            "available": True,
+            "does": "builds an Origami (Prediction) library. Here the build is zero-shot",
+            "origami_ranking": {"gfx1201": {"available": True, "module": "m.so", "detail": ""}},
+            "source": "zero-shot",
+            "needs": LIBRARY_NEEDS,
+            "writes": "Origami (Prediction) logic YAML",
+            "required_settings": {"server_default": {}, "kernel_parameters": {}, "epilogue": {}},
+        },
+    },
+    "backends": BACKENDS,
+    "logic_tree": {"no_existing_logic": True, "detail": TREE},
+    "tensilelite_loader": {"available": True},
+}
+# A server that reads a logic tree, on a GPU host.
+GPU_MODE = {
+    "available": True,
+    "does": "times the installed kernels on a GPU",
+    "kernel_timing": {"available": True, "needs": "hipblaslt-bench and a GPU"},
+    "runtime_edits": {"available": True, "needs": EDITS_NEED},
+    "writes": "Equality logic YAML of measured winners",
+}
+WITH_A_TREE = {
+    "no_existing_logic": False,
+    "modes": {
+        "analytical": {"available": True, "does": "chooses a kernel", "writes": "Equality"},
+        "library": {"available": True, "does": "builds a library", "writes": "Origami"},
+        "gpu": GPU_MODE,
+    },
+    "backends": {**BACKENDS, "gpu": A_GPU},
+    "logic_tree": {"root": "/logic", "files": 12, "unreadable_files": 0, "architectures": {}},
+    "tensilelite_loader": {"available": True},
+}
+# The same host without origami-score: the GPU mode times kernels, but cannot measure edits.
+WITHOUT_A_SCORER = {
+    **WITH_A_TREE,
+    "modes": {
+        **WITH_A_TREE["modes"],
+        "gpu": {**GPU_MODE, "runtime_edits": {"available": False, "needs": EDITS_NEED}},
+    },
+    "backends": {
+        "roofline": BACKENDS["roofline"],
+        "origami-analytical": NO_SCORER,
+        "formocast": NO_SCORER,
+        "gpu": A_GPU,
+        "auto": {"uses": "roofline", "does": "picks a backend", "detail": AUTO},
+    },
+}
+# A logic-tree host without a GPU: the GPU mode is off and says what it needs.
+GPU_MODE_OFF = {
+    **GPU_MODE,
+    "available": False,
+    "kernel_timing": {"available": False, "needs": "hipblaslt-bench and a GPU"},
+    "runtime_edits": {"available": False, "needs": EDITS_NEED},
+}
+WITHOUT_A_GPU = {
+    **WITH_A_TREE,
+    "modes": {
+        **WITH_A_TREE["modes"],
+        "gpu": {**GPU_MODE_OFF, "needs": "hipblaslt-bench and a GPU"},
+    },
+    "backends": {**BACKENDS, "gpu": {**A_GPU, "available": False, "device_nodes": []}},
+}
+
+
+@pytest.mark.parametrize(
+    "capabilities, said",
+    [
+        (
+            NO_EXISTING_LOGIC,
+            [
+                f"capabilities: {TREE}",
+                "mode: library is available",
+                f"mode: analytical is not available: it needs {UNREAD}",
+                f"mode: gpu is not available: it needs {UNREAD}",
+                *SAID_OF_BACKENDS,
+                *SAID_OF_NO_GPU,
+                f"backend: auto is {AUTO}",
+            ],
+        ),
+        (
+            WITH_A_TREE,
+            [
+                "capabilities: this server reads existing logic",
+                "mode: analytical is available",
+                "mode: library is available",
+                "mode: gpu is available",
+                *SAID_OF_BACKENDS,
+                "backend: gpu is available",
+                f"backend: auto is {AUTO}",
+            ],
+        ),
+        # A part of a mode is not a mode: the GPU mode's runtime edits are not reported.
+        (
+            WITHOUT_A_SCORER,
+            [
+                "capabilities: this server reads existing logic",
+                "mode: analytical is available",
+                "mode: library is available",
+                "mode: gpu is available",
+                "backend: roofline is available for gfx1201, gfx90a, gfx942",
+                "backend: gpu is available",
+                "backend: origami-analytical is not available",
+                "backend: formocast is not available",
+                f"backend: auto is {AUTO}",
+            ],
+        ),
+        (
+            WITHOUT_A_GPU,
+            [
+                "capabilities: this server reads existing logic",
+                "mode: analytical is available",
+                "mode: library is available",
+                "mode: gpu is not available: it needs hipblaslt-bench and a GPU",
+                *SAID_OF_BACKENDS,
+                "backend: gpu is not available: no GPU device node",
+                f"backend: auto is {AUTO}",
+            ],
+        ),
+        # A server of before the fields were renamed (``library_free``, ``resolves_to``, no rule
+        # for ``auto``), with a GPU it sees but cannot use: each reason it states is one line.
+        (
+            {
+                "library_free": True,
+                "modes": {"library": {"available": True}},
+                "backends": {
+                    "gpu": {**A_GPU, "available": False, "masked_by": ["HIP_VISIBLE_DEVICES"]},
+                    "second-gpu": {"available": False, "bench": None, "device_nodes": ["/dev/dxg"]},
+                    "auto": {"resolves_to": "roofline"},
+                },
+            },
+            [
+                "capabilities: this server reads no existing logic",
+                "mode: library is available",
+                "backend: gpu is not available: masked by HIP_VISIBLE_DEVICES",
+                "backend: second-gpu is not available: no bench program",
+                "backend: auto uses roofline",
+            ],
+        ),
+        # The new field wins over the former one; ``auto`` without its rule says what it uses.
+        (
+            {
+                "no_existing_logic": False,
+                "library_free": True,
+                "modes": {"library": {"available": True}},
+                "backends": {"auto": {"uses": "origami-analytical", "resolves_to": "roofline"}},
+            },
+            [
+                "capabilities: this server reads existing logic",
+                "mode: library is available",
+                "backend: auto uses origami-analytical",
+            ],
+        ),
+        # An odd server: what it does not state is left out, never read as "no".
+        (
+            {
+                "library_free": "yes",
+                "modes": {
+                    "analytical": {"available": "no"},
+                    "gpu": None,
+                    "sweep": {"available": False, "needs": 3, "masked_by": "all", "bench": 0},
+                    "": {"available": False, "needs": " a  name\nof its own "},
+                    "library": {"available": True, "archs": "gfx942"},
+                },
+                "backends": ["roofline"],
+                "note": ["no text"],
+            },
+            [
+                "capabilities: the server does not say whether it reads existing logic",
+                "mode: library is available",
+                "mode: analytical is listed without an availability",
+                "mode: gpu is listed without an availability",
+                "mode: sweep is not available",
+                "mode: (unnamed) is not available: it needs a name of its own",
+            ],
+        ),
+        (
+            {"modes": {"library": {"available": True}}},
+            [
+                "capabilities: the server does not say whether it reads existing logic",
+                "mode: library is available",
+            ],
+        ),
+    ],
+    ids=["no-logic", "logic-tree", "no-scorer", "no-gpu", "before", "both-names", "odd", "sparse"],
+)
+def test_client_says_what_the_server_offers(tmp_path, capabilities, said):
+    """Modes and backends in words, the available ones first, with the server's own reasons."""
+    run = Run(tmp_path, "--parse-only", kintsugi_capabilities=[{"document": capabilities}])
+    assert run.status == 0, run.stderr
+    lines = run.stdout.splitlines()
+    assert lines == [
+        "server: stand-in 0",
+        *said,
+        "request: ready to build (mode library, next tool kintsugi_build_library)",
+        "server exit status: 0",
+    ]
+    assert not [line for line in lines[1:-2] if len(line) > 116]
+    assert "False" not in run.stdout and "None" not in "".join(lines[1:-2])
+
+
+NO_GENERATOR = {**NO_EXISTING_LOGIC["modes"]["library"], "available": False}
+NO_FILE = "a logic tree with a readable logic file"
+NO_LOGIC = {"available": False, "does": "builds a library", "writes": "Origami", "needs": NO_FILE}
+
+
+@pytest.mark.parametrize(
+    "capabilities, said",
+    [
+        # No generator on a server that reads no existing logic: the long reason continues
+        # indented.
+        (
+            {
+                **NO_EXISTING_LOGIC,
+                "modes": {**NO_EXISTING_LOGIC["modes"], "library": NO_GENERATOR},
+                "tensilelite_loader": {"available": False, "detail": "ModuleNotFoundError"},
+            },
+            [
+                f"capabilities: {TREE}",
+                f"mode: analytical is not available: it needs {UNREAD}",
+                f"mode: gpu is not available: it needs {UNREAD}",
+                "mode: library is not available: it needs TensileLite's generator and "
+                "origami-score's ranking module for the",
+                "  architecture (origami_ranking). The acceptance check after a GPU evaluation "
+                "needs a CPU replay",
+                *SAID_OF_BACKENDS,
+                *SAID_OF_NO_GPU,
+                f"backend: auto is {AUTO}",
+                "kintsugi_capabilities: library mode is not available: " + json.dumps(NO_GENERATOR),
+            ],
+        ),
+        # A logic tree without a readable file, on a host that has the GPU, the bench and the
+        # scorer: every mode says the one thing it needs, and the server's note follows.
+        (
+            {
+                **WITH_A_TREE,
+                "modes": {
+                    "analytical": {**NO_LOGIC, "does": "chooses a kernel", "writes": "Equality"},
+                    "library": NO_LOGIC,
+                    "gpu": {**GPU_MODE_OFF, "needs": NO_FILE},
+                },
+                "note": "The logic tree has no readable logic file: no mode can run.",
+            },
+            [
+                "capabilities: this server reads existing logic",
+                f"mode: analytical is not available: it needs {NO_FILE}",
+                f"mode: library is not available: it needs {NO_FILE}",
+                f"mode: gpu is not available: it needs {NO_FILE}",
+                *SAID_OF_BACKENDS,
+                "backend: gpu is available",
+                f"backend: auto is {AUTO}",
+                "note: The logic tree has no readable logic file: no mode can run.",
+                "kintsugi_capabilities: library mode is not available: " + json.dumps(NO_LOGIC),
+            ],
+        ),
+    ],
+    ids=["no-generator", "no-logic-file"],
+)
+def test_client_says_why_it_cannot_build_before_it_stops(tmp_path, capabilities, said):
+    """A server without library mode: what it states, then the line the client stops with."""
+    run = Run(tmp_path, kintsugi_capabilities=[{"document": capabilities}])
+    assert run.status == 1 and run.calls() == START[:1]
+    assert run.stdout.splitlines()[1:] == [*said, "server exit status: 0"]
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "ascii"])
+def test_client_can_always_print_what_the_server_says(tmp_path, monkeypatch, encoding):
+    """A terminal escape, a lone surrogate and a character the output's encoding lacks are
+    written as escapes: the server's text neither moves the cursor nor stops the client."""
+    monkeypatch.setenv("PYTHONIOENCODING", encoding)
+    modes = {
+        "gpu\x1b[2J": {"available": False, "needs": "a \ud800 GPU"},
+        "library": {"available": True},
+    }
+    note = {"note": "caf\u00e9"} if encoding == "ascii" else {}
+    capabilities = {"modes": modes, **note}
+    run = Run(tmp_path, "--parse-only", kintsugi_capabilities=[{"document": capabilities}])
+    assert run.status == 0, run.stderr
+    assert run.stdout.splitlines() == [
+        "server: stand-in 0",
+        "capabilities: the server does not say whether it reads existing logic",
+        "mode: library is available",
+        "mode: gpu\\x1b[2J is not available: it needs a \\ud800 GPU",
+        *(["note: caf\\xe9"] if note else []),
+        "request: ready to build (mode library, next tool kintsugi_build_library)",
+        "server exit status: 0",
+    ]
+    assert run.saved("capabilities.json") == capabilities  # the record keeps the text as sent
+
+
 OTHER = {**JOB, "job_id": "library-2", "state": "succeeded"}
 STUCK = {"code": -32603, "message": "stuck"}
 
@@ -691,7 +1126,7 @@ STUCK = {"code": -32603, "message": "stuck"}
                 ]
             },
             0,
-            "result: COMPLETE",
+            "result: CHECKS PASSED",
             'tools/call: {"code": -32602, "message": "bad property"}',
         ),
         (
@@ -707,7 +1142,7 @@ STUCK = {"code": -32603, "message": "stuck"}
                 ]
             },
             0,
-            "result: COMPLETE",
+            "result: CHECKS PASSED",
             'tools/call: {"code": -32602, "message": "bad property"}',
         ),
         (
@@ -724,7 +1159,7 @@ STUCK = {"code": -32603, "message": "stuck"}
         (
             {"kintsugi_job": [{"reply": {"id": 99, "result": {"content": []}}}]},
             0,
-            "job: library-1 running",
+            "\njob library-1: running\n",
             "tools/call: not an answer to request 6",
         ),
         ({"kintsugi_job": [{"reply": {"id": "same"}}]}, 0, "", "not an answer to request 6"),
@@ -755,7 +1190,12 @@ STUCK = {"code": -32603, "message": "stuck"}
             "kintsugi_capabilities failed",
         ),
         # No server, or a line that is no message.
-        ({"kintsugi_job": [{"exit": 3}]}, 3, "job: library-1 running", "no reply to tools/call"),
+        (
+            {"kintsugi_job": [{"exit": 3}]},
+            3,
+            "\njob library-1: running\n",
+            "no reply to tools/call",
+        ),
         ({"kintsugi_job": [{"line": "a diagnostic"}]}, 0, "", "not a message: 'a diagnostic"),
         # An answer about another job, or an error flag on a job that did not fail.
         (
@@ -775,7 +1215,7 @@ STUCK = {"code": -32603, "message": "stuck"}
         (
             {"kintsugi_freeze_check": [{"document": {"job_id": "library-2", "verified": True}}]},
             0,
-            "result: COMPLETE",
+            "result: CHECKS PASSED",
             "kintsugi_freeze_check answered for job library-2, not library-1",
         ),
         # A line that is JSON but no message.
@@ -784,7 +1224,7 @@ STUCK = {"code": -32603, "message": "stuck"}
         (
             {"kintsugi_parse_request": [{"document": READY, "leaves": True}]},
             0,
-            "parsed: ready True",
+            "request: ready to build (mode library, next tool kintsugi_build_library)",
             "the server stopped before tools/call",
         ),
         # A server that outlives the end of its input is stopped, and how it ended is kept.
@@ -826,9 +1266,9 @@ def test_client_fails_on_each_kind_of_error(tmp_path, answers, status, stdout, s
         ),
         (["--poll", "601"], TOOLS, "kintsugi_job takes wait_seconds from 0 to 600, not 601"),
         (
-            ["--then", 'kintsugi_challenge_sizes={"drawz": 4}'],
+            ["--then", 'kintsugi_evaluation_sizes={"drawz": 4}'],
             TOOLS,
-            "kintsugi_challenge_sizes takes no drawz",
+            "kintsugi_evaluation_sizes takes no drawz",
         ),
         (
             ["--then", "kintsugi_evaluation_plan"],
@@ -924,27 +1364,27 @@ def test_each_call_of_a_later_tool_keeps_its_answer(tmp_path):
     run = Run(
         tmp_path,
         "--then",
-        'kintsugi_challenge_sizes={"draws": 4}',
+        'kintsugi_evaluation_sizes={"draws": 4}',
         "--then",
         "kintsugi_freeze_check",
         "--then",
-        'kintsugi_challenge_sizes={"draws": 8}',
+        'kintsugi_evaluation_sizes={"draws": 8}',
         "--then",
-        "kintsugi_challenge_sizes",
-        kintsugi_challenge_sizes=sizes,
+        "kintsugi_evaluation_sizes",
+        kintsugi_evaluation_sizes=sizes,
     )
     assert run.status == 0, run.stderr
-    assert run.saved("kintsugi_challenge_sizes.json") == {"cases": 4}
-    assert run.saved("kintsugi_challenge_sizes-2.json") == {"cases": 8}
-    assert run.saved("kintsugi_challenge_sizes-3.json") == {"cases": 16}
-    assert "kintsugi_challenge_sizes: saved kintsugi_challenge_sizes-2.json" in run.stdout
+    assert run.saved("kintsugi_evaluation_sizes.json") == {"cases": 4}
+    assert run.saved("kintsugi_evaluation_sizes-2.json") == {"cases": 8}
+    assert run.saved("kintsugi_evaluation_sizes-3.json") == {"cases": 16}
+    assert "kintsugi_evaluation_sizes: saved kintsugi_evaluation_sizes-2.json" in run.stdout
 
 
 def test_later_tool_arguments_can_come_from_a_file(tmp_path):
     (tmp_path / "sizes.json").write_text('{"draws": 4}')
-    run = Run(tmp_path, "--then", "kintsugi_challenge_sizes=@sizes.json")
+    run = Run(tmp_path, "--then", "kintsugi_evaluation_sizes=@sizes.json")
     assert run.status == 0, run.stderr
-    assert run.calls()[-1] == ("kintsugi_challenge_sizes", {"job_id": "library-1", "draws": 4})
+    assert run.calls()[-1] == ("kintsugi_evaluation_sizes", {"job_id": "library-1", "draws": 4})
 
 
 @pytest.mark.parametrize(
@@ -1004,7 +1444,7 @@ def library_mode(tmp_path):
     What it reports must be what this run has of them (``conftest.absent``), so a server that
     loses library mode with both present fails here."""
     capabilities = json.loads((tmp_path / "out" / "capabilities.json").read_text())
-    assert capabilities["library_free"] is True
+    assert capabilities["no_existing_logic"] is True
     assert capabilities["modes"]["analytical"]["available"] is False
     library = capabilities["modes"]["library"]
     assert library["available"] is (not conftest.absent()), (conftest.absent(), library)
@@ -1015,7 +1455,7 @@ def test_client_drives_the_real_server_through_the_launcher(tmp_path):
     """A request that names no architecture gets the server's questions."""
     process = real(tmp_path, "--request", "Build an Origami library")
     assert process.returncode == 1, process.stderr
-    assert "server exit: 0" in process.stdout
+    assert "server exit status: 0" in process.stdout
     parsed = tmp_path / "out" / "parsed-request.json"
     if library_mode(tmp_path):
         assert "kintsugi_parse_request: the server asks:" in process.stdout
@@ -1067,6 +1507,28 @@ def test_a_request_for_another_mode_is_not_ready_to_build(another_mode):
     assert parsed["ready"] is True  # ready, but for a tool this client does not call
 
 
+def test_the_client_says_what_the_real_server_offers(another_mode):
+    """The real server's answer in the client's words: the scripted payloads have its shape."""
+    directory, process = another_mode
+    said = process.stdout.replace("\n  ", " ").splitlines()  # a long line continues indented
+    stated = json.loads((directory / "out" / "capabilities.json").read_text())
+    assert said[1] == f"capabilities: {TREE}"
+    for mode in ("analytical", "gpu"):
+        assert f"mode: {mode} is not available: it needs {UNREAD}" in said
+    needs = stated["modes"]["library"]["needs"]
+    library = "available" if library_mode(directory) else f"not available: it needs {needs}"
+    assert f"mode: library is {library}" in said
+    # The launcher hides the GPUs, whatever the host has.
+    assert f"backend: gpu is not available: masked by {', '.join(MASKS)}" in said
+    for name in ("roofline", "origami-analytical", "formocast"):
+        backend = stated["backends"][name]
+        archs = ", ".join(backend["archs"])
+        available = "available" + (f" for {archs}" if archs else "")
+        state = available if backend["available"] else "not available"
+        assert f"backend: {name} is {state}" in said
+    assert f"backend: auto is {AUTO}" in said
+
+
 def test_the_client_stops_on_a_request_the_real_server_cannot_read(unreadable):
     directory, process = unreadable
     assert process.returncode == 1
@@ -1077,4 +1539,76 @@ def test_the_client_stops_on_a_request_the_real_server_cannot_read(unreadable):
 def test_client_ends_when_the_real_server_refuses_a_request_it_cannot_read(unreadable):
     _, process = unreadable
     assert "request too large" in process.stderr
-    assert "server exit: 0" not in process.stdout  # the session ended on the error
+    assert "server exit status: 0" not in process.stdout  # the session ended on the error
+
+
+def test_client_refuses_a_former_tool_or_argument_name_before_the_build(tmp_path):
+    """The server offers the current names only, and the client checks a ``--then`` call
+    against what it offers."""
+    assert "kintsugi_evaluation_sizes" in TOOLS and "kintsugi_challenge_sizes" not in TOOLS
+    former = Run(tmp_path, "--then", 'kintsugi_challenge_sizes={"draws": 4}')
+    assert former.status == 1 and former.calls() == []
+    assert "the server offers no tool named kintsugi_challenge_sizes" in former.stderr
+    plan = schema("job_id", job_id=TEXT, acceptance_criteria={})
+    tools = {**TOOLS, "kintsugi_evaluation_plan": plan}
+    given = json.dumps({"gates": {"criteria": {"min_speedup": 1.0}}})
+    (tmp_path / "argument").mkdir()
+    run = Run(tmp_path / "argument", "--then", f"kintsugi_evaluation_plan={given}", tools=tools)
+    assert run.status == 1 and run.calls() == []
+    assert "kintsugi_evaluation_plan takes no gates" in run.stderr
+
+
+@pytest.mark.parametrize(
+    "offered, asked",
+    [
+        ("kintsugi_evaluation_sizes", "kintsugi_challenge_sizes"),  # a command line of before
+        ("kintsugi_challenge_sizes", "kintsugi_evaluation_sizes"),  # a server of before
+    ],
+    ids=["former-name-given", "former-name-offered"],
+)
+def test_client_never_calls_a_tool_by_another_name_than_the_one_given(tmp_path, offered, asked):
+    """A tool the server offers by its other name only is not the tool asked for: the call is
+    refused before the build, and never made by the name the server has."""
+    tools = {name: rule for name, rule in TOOLS.items() if name != "kintsugi_evaluation_sizes"}
+    tools[offered] = schema("job_id", job_id=TEXT, draws={"type": "integer"})
+    answers = {offered: [{"document": {**JOB, "cases": 4}}]}
+    run = Run(tmp_path, "--then", f'{asked}={{"draws": 4}}', tools=tools, **answers)
+    assert run.status == 1 and f"the server offers no tool named {asked}" in run.stderr
+    assert run.calls() == []
+    assert not list(run.out.glob("kintsugi_*.json"))  # and no record under either name
+    # A tool the server offers under neither name is refused before the build as well.
+    gone = {name: rule for name, rule in tools.items() if name != offered}
+    (tmp_path / "refused").mkdir()
+    refused = Run(tmp_path / "refused", "--then", asked, tools=gone)
+    assert refused.status == 1 and f"the server offers no tool named {asked}" in refused.stderr
+    assert refused.calls() == []
+
+
+def test_client_never_gives_an_argument_another_name_than_the_one_given(tmp_path):
+    """A server of before advertises the former name of an argument: a call that gives the
+    current one is refused before the build, not made with the name the server has."""
+    criteria = {"criteria": {"min_speedup": 1.0}}
+    older = {**TOOLS, "kintsugi_evaluation_plan": schema("job_id", job_id=TEXT, gates={})}
+    given = json.dumps({"acceptance_criteria": criteria})
+    run = Run(tmp_path, "--then", f"kintsugi_evaluation_plan={given}", tools=older)
+    assert run.status == 1 and run.calls() == []
+    assert "kintsugi_evaluation_plan takes no acceptance_criteria" in run.stderr
+
+
+def test_client_calls_a_tool_and_its_arguments_by_the_names_given(tmp_path):
+    """What the server offers is called as it was given, with the job's ID added, and the
+    record of the call keeps the tool's name."""
+    sizes = {"kintsugi_evaluation_sizes": [{"document": {**JOB, "cases": 4}}]}
+    run = Run(tmp_path, "--then", 'kintsugi_evaluation_sizes={"draws": 4}', **sizes)
+    assert run.status == 0, run.stderr
+    assert run.calls()[-1] == ("kintsugi_evaluation_sizes", {"job_id": "library-1", "draws": 4})
+    assert run.saved("kintsugi_evaluation_sizes.json") == {**JOB, "cases": 4}
+    criteria = {"criteria": {"min_speedup": 1.0}}
+    plan = schema("job_id", job_id=TEXT, acceptance_criteria={})
+    tools = {**TOOLS, "kintsugi_evaluation_plan": plan}
+    given = json.dumps({"acceptance_criteria": criteria})
+    (tmp_path / "argument").mkdir()
+    run = Run(tmp_path / "argument", "--then", f"kintsugi_evaluation_plan={given}", tools=tools)
+    assert run.status == 0, run.stderr
+    called = ("kintsugi_evaluation_plan", {"job_id": "library-1", "acceptance_criteria": criteria})
+    assert run.calls()[-1] == called

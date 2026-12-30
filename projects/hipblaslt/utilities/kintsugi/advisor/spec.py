@@ -255,7 +255,8 @@ class Request:
     mode: str | None = None
     backend: str = "auto"
     target_efficiency: float = 0.8
-    basis: str | None = None  # what the target is relative to: pool or roofline
+    # What the target is measured against: EFFICIENCY_REFERENCES.
+    efficiency_reference: str | None = None
     time_budget_s: float | None = None
     max_kernels: int | None = None
     batch: int | None = None  # a batch count stated without sizes, for a library's coverage
@@ -272,9 +273,9 @@ class Request:
     label: ClassVar[str | None] = None
 
     def as_dict(self):
+        """The request as a reply shows it: the problem type under ``problem_type``."""
         result = asdict(self)
-        result["spec"] = asdict(self.spec)
-        return result
+        return {"problem_type": result.pop("spec"), **result}
 
     def constraints(self):
         """The values marked before finish filled in the defaults."""
@@ -1277,7 +1278,7 @@ def _read(text, request, *, zero_shot=False, properties=()):
 
 
 def _read_targets(low, request):
-    """Target efficiency and its basis, time budget and kernel cap."""
+    """Target efficiency and what it is measured against, time budget and kernel cap."""
     found = re.search(r"(\d+(?:\.\d+)?)\s*(?:%|percent)", low)
     if found:
         request.stated.append("target_efficiency")
@@ -1292,11 +1293,11 @@ def _read_targets(low, request):
         if re.match(
             r"\s*(?:or\s+(?:above|more|better)\s+)?of\s+(?:the\s+)?(?:roofline|peak)", after
         ):
-            request.basis = "roofline"
-            request.stated.append("basis")
+            request.efficiency_reference = "roofline"
+            request.stated.append("efficiency_reference")
         elif re.match(r"\s*(?:or\s+(?:above|more|better)\s+)?of\s+(?:the\s+)?best", after):
-            request.basis = "pool"
-            request.stated.append("basis")
+            request.efficiency_reference = "best_kernel"
+            request.stated.append("efficiency_reference")
     durations = list(_DURATION.finditer(low))
     if durations and re.search(
         r"within|budget|in\s+under|under|at\s+most|limit|max(?:imum)?|(?<![a-z])in\s|take|spend|allow",
@@ -1367,7 +1368,8 @@ def finish(request):
     """List the values still assumed or missing, fill defaults, and validate the request.
 
     Never guesses the mode or architecture. A library build gets a 600 s budget by default and
-    every request the ``pool`` basis. Raises ValueError on an unknown or out-of-range field.
+    every request the ``best_kernel`` efficiency reference. Raises ValueError on an unknown or
+    out-of-range field.
     """
     request.mark_stated()
     spec = request.spec
@@ -1425,16 +1427,21 @@ def finish(request):
         and request.text
         and _PERFORMANCE_GOAL.search(request.text.lower())
     )
-    if request.basis is None:
-        request.basis = "pool"
+    if request.efficiency_reference is None:
+        request.efficiency_reference = "best_kernel"
         if request.mode == "library":
-            notes.append("efficiency basis: the best kernel of the pool for each size (default)")
+            notes.append(f"efficiency reference: {REFERENCE_WORDS['best_kernel']} (default)")
     if goal:
+        reference = request.efficiency_reference
+        if reference in EFFICIENCY_REFERENCES:  # an unknown one is refused below
+            reference = REFERENCE_WORDS[reference]
+        # Sizes are added only to a coverage the build generates, not to requested sizes.
+        added = "" if request.problems else "the coverage adds small and irregular sizes, and "
         notes.append(
             "performance goal: not a selection parameter. The selection target stays "
-            f"{request.target_efficiency:.0%} of the {request.basis} reference; the coverage adds "
-            "small and irregular sizes, and each result reports its roofline efficiency. Only a "
-            "GPU measurement can show how close the library comes to peak."
+            f"{request.target_efficiency:.0%} of {reference}; {added}each result reports its "
+            "roofline efficiency. Only a GPU measurement can show how close the library comes "
+            "to peak."
         )
     resolved = spec.resolved(request.arch)
     if spec.d is None and resolved.d:
@@ -1457,8 +1464,11 @@ def finish(request):
         )
     if request.mode is not None and request.mode not in MODES:
         raise ValueError(f"unknown mode {request.mode!r}; expected one of {', '.join(MODES)}")
-    if request.basis not in BASES:
-        raise ValueError(f"unknown basis {request.basis!r}; expected one of {', '.join(BASES)}")
+    if request.efficiency_reference not in EFFICIENCY_REFERENCES:
+        raise ValueError(
+            f"unknown efficiency_reference {request.efficiency_reference!r}; expected one of "
+            f"{', '.join(EFFICIENCY_REFERENCES)}"
+        )
     if not 0 < request.target_efficiency <= 1:
         raise ValueError("target efficiency must be in (0, 1]")
     if request.time_budget_s is not None and not 0 < request.time_budget_s <= MAX_BUDGET_S:
@@ -1472,13 +1482,20 @@ def finish(request):
     return request
 
 
-BASES = ("pool", "roofline")
+# What a target efficiency is measured against, and how a sentence names each ("80% of the
+# roofline bound"). The candidate kernels of a request are the generator-checked kernels of
+# the shipped logic files of its problem type.
+EFFICIENCY_REFERENCES = ("best_kernel", "roofline")
+REFERENCE_WORDS = {
+    "best_kernel": "the best candidate kernel at each size",
+    "roofline": "the roofline bound",
+}
 ACTIVATIONS = ("relu", "gelu", "swish", "clamp")
 MAX_BUDGET_S = 7 * 24 * 3600.0
 _CHOICES = {
     "mode": MODES,
     "backend": BACKENDS,
-    "basis": BASES,
+    "efficiency_reference": EFFICIENCY_REFERENCES,
     "activation_type": ACTIVATIONS,
     "bias_source": ("a", "b", "d"),
 }

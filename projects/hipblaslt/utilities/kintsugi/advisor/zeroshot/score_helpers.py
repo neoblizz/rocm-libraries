@@ -37,12 +37,14 @@ _PROTOCOL = pickle.HIGHEST_PROTOCOL
 
 
 def split(synth, certificates, shapes):
-    """Whether ``synth`` scores this request in blocks: it has helpers and the request is large."""
+    """Whether ``synth`` scores this request in blocks: the request is large and its pool
+    has helpers, counting those it may start now (``HelperPool.available``)."""
     return (
         synth.helpers is not None
         and len(certificates) > 1
         and len(shapes) >= SPLIT_SIZES
         and len(certificates) * len(shapes) >= SPLIT_PAIRS
+        and synth.helpers.available() > 0
     )
 
 
@@ -64,7 +66,8 @@ def blocks(synth, certificates, shapes):
     inside an attribute's value is not detected.
     """
     pool, scorer = synth.helpers, synth.scorer
-    size = block_rows(len(certificates), len(shapes), pool.count + 1)
+    # Cut for the helpers that may run: one without a CPU slot leaves its blocks here.
+    size = block_rows(len(certificates), len(shapes), pool.grow() + 1)
     rows = [(start, start + size) for start in range(0, len(certificates), size)]
     state = (type(synth), {name: getattr(synth, name) for name in VIEW}, recipe(scorer))
     # A Solution object stays here: scoring reads the derived state.
@@ -83,6 +86,17 @@ def blocks(synth, certificates, shapes):
         finally:
             scorer.calls = calls
 
+    before = scorer.calls
+
+    def alone():
+        """The request scored in one piece: if that raises, the request fails with its
+        error and its call count, as without helpers (admission of every kernel comes
+        before any ranking there). If it does not, the failure counts nothing."""
+        scorer.calls = before
+        synth._score(certificates, shapes)
+        scorer.calls = before
+
+    local.replay = alone
     found = pool.map("score", rows, local=local)
     scorer.calls += sum(calls for _, _, calls in found)
     arrays = tuple(np.vstack(parts) for parts in zip(*(item[0] for item in found)))
@@ -180,7 +194,10 @@ class Trials:
     def served(self, chosen, candidates):
         """``served`` of ``chosen + [candidate]`` for each candidate, in the candidates' order."""
         sizes = self.efficiency.shape[1]
-        if self.pool is None or len(candidates) < 2 or len(candidates) * sizes < SPLIT_PAIRS:
+        large = len(candidates) >= 2 and len(candidates) * sizes >= SPLIT_PAIRS
+        # The helpers that may run now: the blocks are cut for them.
+        helpers = self.pool.grow() if self.pool is not None and large else 0
+        if not helpers:
             return (
                 served(self.scorer, self.order, self.efficiency, chosen + [c]) for c in candidates
             )
@@ -188,12 +205,26 @@ class Trials:
             inputs = (recipe(self.scorer), self.order, self.efficiency)
             self.pool.install("trial", _trials, pickle.dumps(inputs, _PROTOCOL))
             self._installed = True
-        size = block_rows(len(candidates), sizes, self.pool.count + 1)
+        size = block_rows(len(candidates), sizes, helpers + 1)
         blocks = [
             (list(chosen), candidates[start : start + size])
             for start in range(0, len(candidates), size)
         ]
-        found = self.pool.map("trial", blocks, local=self._block)
+        before = self.scorer.calls
+
+        def alone():
+            """The trials ranked in one process, in the candidates' order: what fails there
+            fails the step, with its call count."""
+            self.scorer.calls = before
+            for candidate in candidates:
+                served(self.scorer, self.order, self.efficiency, chosen + [candidate])
+            self.scorer.calls = before
+
+        def local(block):
+            return self._block(block)
+
+        local.replay = alone
+        found = self.pool.map("trial", blocks, local=local)
         # The scorer's call count is that of the trials ranked in one process.
         self.scorer.calls += sum(calls for _, calls in found)
         return [row for rows, _ in found for row in rows]

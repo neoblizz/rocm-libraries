@@ -1,14 +1,14 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Resolve a zero-shot request against the libraries the driver can build."""
+"""Resolve a zero-shot request against the libraries a zero-shot build can generate."""
 
 import re
 
 from ..advisor import models, problem_words, spec
 from ..advisor.zeroshot import always_on, coverage, driver, oracle, shapes
 
-# The ProblemType field a request field states. A probe or an optional post-selection
+# The ProblemType field a request field states. A support check or an optional epilogue
 # attachment alone cannot satisfy one.
 PROBLEM_FIELDS = {
     **problem_words.SPEC_FLAGS,
@@ -20,26 +20,26 @@ PROBLEM_FIELDS = {
     "activation_type": "ActivationType",
 }
 UNUSED = {
-    "max_kernels": "the certificate sets the kernel count, with no kernel cap",
-    "target_efficiency": "the certificate has fixed regret targets",
-    "time_budget_s": "synthesis has no caller time budget",
-    "basis": "the certificate compares against synthesized kernels",
-    "backend": "the build uses its own runtime scoring model",
+    "max_kernels": "the selection check sets the kernel count, with no kernel cap",
+    "target_efficiency": "the selection check has fixed throughput-loss limits",
+    "time_budget_s": "the build takes no time budget from the caller",
+    "efficiency_reference": "the selection check compares against the generated kernels",
+    "backend": "the build ranks kernels with Origami's model of the runtime's kernel selection",
     "compute_units": "the device profile supplies the CU count",
-    "hardware": "the build uses the target's device profile",
-    "problems": "the sampler chooses its own M, N, K and batch sizes",
+    "hardware": "the build uses the architecture's device profile",
+    "problems": "the build samples its own M, N, K and batch sizes",
     # Stated in a wording no request field holds (spec.Request.stated).
-    "duration": "synthesis has no caller time budget",
-    "kernel_count": "the certificate sets the kernel count, with no kernel cap",
-    "dimensions": "the sampler chooses its own M, N, K and batch sizes",
+    "duration": "the build takes no time budget from the caller",
+    "kernel_count": "the selection check sets the kernel count, with no kernel cap",
+    "dimensions": "the build samples its own M, N, K and batch sizes",
     **dict.fromkeys(
         problem_words.TYPE_KEYS, "a type needs a value in a_type, b_type, d_type or compute_type"
     ),
 }
-NO_FORMS = "the driver builds no variant. A coverage probe does not generate a library"
+NO_FORMS = "the build generates no variant. A support check does not generate a library"
 EVERY_LAYOUT = (
-    "the driver builds every served layout of a type, and a variant beside the base "
-    "libraries of its type"
+    "the build generates every supported transA/transB of a data type, and a variant beside "
+    "the base libraries of its data type"
 )
 
 
@@ -64,14 +64,14 @@ def _batch_reason(arch, label, batch):
             if batch == spec.DEFAULT_BATCH:
                 return None
             return (
-                "the shape sampler has no batch axis: every size is a single GEMM "
+                "the build samples no batch count: every size is a single GEMM "
                 f"(batch count {spec.DEFAULT_BATCH})"
             )
         low, high = box["batch"]
         if not low <= batch <= high:
             return f"the sampled batch range is {low} through {high}"
     except (KeyError, TypeError, ValueError, RuntimeError, ImportError, OSError) as error:
-        return f"the sampler cannot report a batch range for {label} ({error})"
+        return f"the build cannot report the batch range it samples for {label} ({error})"
     return None
 
 
@@ -178,13 +178,18 @@ def _holds(name, requested, fields, defaults):
     return _same(requested, actual)
 
 
+def _epilogue(settings):
+    """The epilogue features the required settings name (``always_on.AlwaysOn.as_dict``)."""
+    return (settings.as_dict() if settings else {}).get("epilogue") or ()
+
+
 def _problem_reason(filters, settings):
     keys = {PROBLEM_FIELDS.get(name, name) for name in filters}
     patterns = [name for name, fields in always_on.PATTERNS.items() if keys.intersection(fields)]
-    optional = [name for name in patterns if name in settings.post_selection]
+    optional = [name for name in patterns if name in _epilogue(settings)]
     if optional:
-        return f"always_on post_selection {', '.join(optional)} can attach or refuse these fields"
-    if not settings.post_selection and keys.intersection(oracle.EPILOGUE):
+        return f"required_settings epilogue {', '.join(optional)} can attach or refuse these fields"
+    if not _epilogue(settings) and keys.intersection(oracle.EPILOGUE):
         return "The generator can refuse the default epilogue, so the build cannot guarantee this setting"
     return None
 
@@ -215,7 +220,7 @@ class Selection:
         self.questions = []
         pending = dict(stated)
         # The MCP has already parsed the description and chosen the CPU library path.
-        for key in ("description", "arch", "mode", "no_gpu", "all_types", "always_on"):
+        for key in ("description", "arch", "mode", "no_gpu", "all_types", "required_settings"):
             pending.pop(key, None)
         self.filters = pending.copy()
         pending.pop("transpose", None)  # stated again as trans_a and trans_b
@@ -243,21 +248,21 @@ class Selection:
         for name in sorted(pending):
             field = problem_words.BENCH_FIELDS.get(name, name)
             reason = UNUSED.get(field) or problem_words.unused(name)
-            reason = reason or "the driver has no selector for this field"
-            self.questions.append(f"Build without {name}? In zero-shot mode {reason}.")
+            reason = reason or "the build cannot select by this field"
+            self.questions.append(f"Build without {name}? In a zero-shot build {reason}.")
         if self.batch is not None and not getattr(shapes, "domain", None):
             reason = _batch_reason(request.arch, None, self.batch)
             if reason:
                 self.questions.append(f"Build without batch={self.batch}? {_sentence(reason)}.")
         reason = _problem_reason(
-            {k: v for k, v in self.problem.items() if v is False or settings.post_selection},
+            {k: v for k, v in self.problem.items() if v is False or _epilogue(settings)},
             settings,
         )
         if reason:
             self.questions.append(f"Build without {', '.join(self.problem)}? {reason}.")
 
     def _pin(self, pending):
-        """Move the kernel parameters a description pins into the always-on settings."""
+        """Move the kernel parameters a description fixes into the required settings."""
         names = {name.lower(): name for name in always_on.IN_PROCESS}
         pins = {}
         for written in [name for name in pending if name.lower() in names]:
@@ -266,21 +271,23 @@ class Selection:
         if not pins:
             return
         try:
-            self.settings = always_on.merge(self.settings, {"in_process": pins})
+            self.settings = always_on.merge(self.settings, {"kernel_parameters": pins})
         except always_on.AlwaysOnError as error:
             self.questions.append(f"Build without {', '.join(pins)}? {_sentence(str(error))}.")
         else:
-            self.stated["always_on"] = self.settings.as_dict()
+            self.stated["required_settings"] = self.settings.as_dict()
 
     def _catalog(self, served):
-        """The forms the driver builds for these labels, or None without a generation path."""
+        """The variants the build generates for these labels, or None without a generation
+        path."""
         buildable = getattr(coverage, "buildable", None)
         if not buildable or not getattr(coverage, "FORMS_BUILT", False) or not served:
             return None
         return buildable(self.request.arch, types=sorted(row["type"] for row in served))
 
     def _refusals(self, catalog):
-        """What the probes say about the forms that set a stated field and have no kernel."""
+        """What the support checks say about the variants that set a stated field and have no
+        kernel."""
         keys = {PROBLEM_FIELDS.get(name, name) for name in self.problem}
         found = []
         for forms in (catalog or {}).get("not_buildable", {}).values():
@@ -393,7 +400,7 @@ class Selection:
                 for row in unserved[:3]
             )
             stated = ", ".join(f"{name}={value}" for name, value in self.problem.items())
-            return [], [], {}, f"no MX case with {stated} is served. {why}"
+            return [], [], {}, f"no MX case with {stated} is supported. {why}"
         refusals = self._refusals(catalog)
         reason = None if refusals else _problem_reason(self.problem, self.settings)
         missing = [
@@ -402,12 +409,15 @@ class Selection:
             if not any(_holds(name, value, fields, defaults) for fields in seen)
         ]
         if refusals:
-            reason = f"no matching variant is built. The probes refuse {'; '.join(refusals[:3])}"
+            reason = (
+                "no matching variant is built. The support checks refuse "
+                f"{'; '.join(refusals[:3])}"
+            )
         elif not reason and missing:
-            reason = f"no library the driver builds has {', '.join(missing)}"
+            reason = f"no library the build generates has {', '.join(missing)}"
             if catalog is None:
                 reason += f". {_sentence(NO_FORMS)}"
-        return [], [], {}, reason or "no library the driver builds has these fields together"
+        return [], [], {}, reason or "no library the build generates has these fields together"
 
     def _mx_matching(self, served, base, meets, selected):
         """Judge the MX cases of the served types by the stated fields.

@@ -1,13 +1,15 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""The kernel genes of a zero-shot search, derived from TensileLite's parameter-space catalog.
+"""The searched parameters of a zero-shot search, derived from TensileLite's parameter-space
+catalog. In this code a searched parameter is a *gene* and one kernel's values of them its
+*genome*; records and reports say searched parameters.
 
 The catalog (``tensilelite.Kintsugi.space.catalog.build_catalog``) lists every solution parameter
 the generator registers, with its typed domain, its default and how its neighbours are probed.
 ``classify`` gives each one exactly one role:
 
-- ``gene``: searched. The domain is the catalog's, narrowed only by the rule the gene names
+- ``searched``: a gene. The domain is the catalog's, narrowed only by the rule the gene names
   (``SELECT``). Which values a target takes is TensileLite's call: its validation accepts or
   refuses each candidate, and the assembler accepts or refuses the kernel (``Space.probe``).
 - ``pinned``: one value, with the reason.
@@ -28,7 +30,7 @@ import json
 import sys
 from dataclasses import dataclass
 
-SCHEMA = "kintsugi.zero-shot-genes/1"
+SCHEMA = "kintsugi.zero-shot-search-space/1"
 # Catalog namespaces that hold kernel parameters: the registry and the keys the matrix
 # instruction converts to.
 NAMESPACES = ("solution", "mi")
@@ -203,7 +205,7 @@ GENES = (
         "adjacent",
         0,
         why="Origami rejects every vector kernel, so the runtime launches the admitted kernel "
-        "of highest tile intensity; a gate keeps a large tile off sizes it would leave idle",
+        "of highest tile intensity; a size predicate keeps a large tile off sizes it would leave idle",
     ),
     Gene("dtl", MODES, ("DirectToLds",), "registry", "any", 0, "DirectToLds", feature=True),
     Gene("dtva", MODES, ("DirectToVgprA",), "registry", "any", False, "DirectToVgprA", True),
@@ -277,9 +279,10 @@ BLIND_RULE = (
     "Kernels whose model inputs agree on every training size (latency, admission, utility, "
     "macro tile and occupancy) form one class. The search uses a class's first-derived member, "
     "so it does not depend on which variants of a kernel exist. The library holds the member "
-    "with the fewest feature genes away from their preferred value (the generator's default "
-    "unless the gene names another with its source). The choice is made on the training sizes, "
-    "before the final test sample is evaluated."
+    "with the fewest searched kernel-feature parameters away from their preferred value (the "
+    "generator's default unless the parameter's entry names another with its source; the matrix "
+    "instruction is not counted). The choice is made on the training sizes, before the final "
+    "test sample is evaluated."
 )
 
 
@@ -287,7 +290,7 @@ def gene(mode, key):
     for item in GENES:
         if item.key == key and mode in item.modes:
             return item
-    raise KeyError(f"{mode} kernels have no gene {key!r}")
+    raise KeyError(f"{mode} kernels have no searched parameter {key!r}")
 
 
 def genes_of(mode):
@@ -304,14 +307,15 @@ EXCLUDED = {
     "intensity band of a vector library's kernel (Synthesis.choose_bands)",
     "AssertAILessThanEqual": "written by the selection, not searched: the arithmetic-intensity "
     "band of a vector library's kernel (Synthesis.choose_bands)",
-    "MacroTile": "a consistency check of the tile the tile genes produce (the generator "
-    "rejects a mismatch); never an input",
+    "MacroTile": "a consistency check of the tile the searched tile parameters produce (the "
+    "generator rejects a mismatch); never an input",
 }
 # Why whole families stay at one value. ``model`` families hold parameters Origami's cost model
 # reads; each such parameter is listed in MODEL_PINNED with its own reason.
 _FAMILIES = {
     "predicate": "a size or stride predicate narrows the requests a kernel serves. A zero-shot "
-    "library serves every packed size, so none is set beyond the gates the genes write",
+    "library serves every packed size, so none is set beyond the size predicates the searched "
+    "parameters write",
     "cache": "a cache-control modifier of loads and stores. The umbrella parameters "
     "(NonTemporal, TemporalHint, NonVolatile) stay automatic, which leaves each tensor's "
     "modifier at the generator's default",
@@ -325,9 +329,10 @@ _FAMILIES = {
     "dispatch": "how workgroups are mapped onto the device. The runtime decides the grid per "
     "request; the stored mapping keeps the generator's default",
     "streamk": "a refinement of a Stream-K kernel (atomics, work stealing, fix-up order, "
-    "XCC mapping). The Stream-K mode is the gene; its refinements keep the generator's default",
-    "mx": "MX operands and scales: owned by the MX stage of the coverage gate, not a choice of "
-    "a plain GEMM kernel",
+    "XCC mapping). The Stream-K mode is the searched parameter; its refinements keep the "
+    "generator's default",
+    "mx": "MX operands and scales: owned by the MX stage of the problem-type coverage check, not "
+    "a choice of a plain GEMM kernel",
     "sparse": "structured-sparse inputs are an excluded problem axis; the kernel side stays off",
     "a2a": "fused all-to-all GEMM is an excluded problem axis; the kernel side stays off",
     "tdm": "the tensor data mover and the GL2 prefetch need capabilities (HasTDM, "
@@ -507,15 +512,15 @@ PINNED = {
 # Parameters Origami's cost model reads that are pinned: each with its own reason.
 MODEL_PINNED = {
     "PrefetchLocalRead": "the generator's default; the read-ahead that matters to the cost is "
-    "PrefetchGlobalRead, which is a gene",
+    "PrefetchGlobalRead, which is searched",
     "PrefetchGL2": "needs the global-prefetch instruction (capability HasGlobalPrefetch); off, "
     "the generator's default",
     "GlobalSplitU": PINNED["GlobalSplitU"][1],
     "GlobalSplitUCoalesced": "orders the workgroups of a fixed split; the split is automatic",
     "GlobalSplitUWorkGroupMappingRoundRobin": "orders the workgroups of a fixed split; the "
     "split is automatic",
-    "BufferLoad": "buffer loads are required by the prefetching read path the genes use (the "
-    "generator refuses BufferLoad off with PrefetchGlobalRead 2)",
+    "BufferLoad": "buffer loads are required by PrefetchGlobalRead 2, a value the search tries "
+    "(the generator refuses BufferLoad off with it)",
     "BufferStore": "buffer stores are required by the split workspace (the generator refuses "
     "BufferStore off with a split)",
     "WorkGroupMapping": "a launch parameter (catalog facet launch): hipBLASLt can override it "
@@ -551,11 +556,11 @@ MODEL_PINNED = {
     "StreamKAtomic": "the generator's default: partial tiles go through the workspace and one "
     "fix-up, not through atomics",
     "StreamKForceDPOnly": "a legacy alias that turns Stream-K 3 into a data-parallel persistent "
-    "kernel; the Stream-K gene names the mode itself",
+    "kernel; the searched Stream-K parameter names the mode itself",
     "VectorWidthA": "automatic for matrix-instruction kernels (the generator derives it from "
-    "the wave tile); a gene of vector kernels",
+    "the wave tile); searched for vector kernels",
     "VectorWidthB": "automatic for matrix-instruction kernels (the generator derives it from "
-    "the wave tile); a gene of vector kernels",
+    "the wave tile); searched for vector kernels",
 }
 # Pins the vector roofline would rank otherwise (``audit_pins`` on a vector type), and why the
 # pin stands. The roofline is a first-order model that no measurement has validated.
@@ -627,8 +632,8 @@ def classify(arch=None):
         if name in by_parameter:
             found = by_parameter[name]
             role = {
-                "role": "gene",
-                "genes": sorted({item.key for item in found}),
+                "role": "searched",
+                "searched_as": sorted({item.key for item in found}),
                 "modes": sorted({mode for item in found for mode in item.modes}),
             }
             if name in MODEL_PINNED:  # a gene of one family, pinned in the other
@@ -676,7 +681,7 @@ def classify(arch=None):
         roles[name] = role
     if missing:
         raise Unclassified(
-            f"catalog parameters without a role (gene, pinned or excluded): {sorted(missing)}"
+            f"catalog parameters without a role (searched, pinned or excluded): {sorted(missing)}"
         )
     return roles
 
@@ -697,16 +702,20 @@ def model_coverage(fields, arch=None):
             out[name] = {"role": "support", "reason": MODEL_SUPPORT[name]}
         elif name in MODEL_DERIVED:
             sources = MODEL_DERIVED[name]
-            if all(roles.get(source, {}).get("role") in ("gene", "pinned") for source in sources):
+            if all(
+                roles.get(source, {}).get("role") in ("searched", "pinned") for source in sources
+            ):
                 out[name] = {"role": "derived", "from": list(sources)}
             else:
                 bad.append(name)
-        elif roles.get(name, {}).get("role") in ("gene", "pinned"):
+        elif roles.get(name, {}).get("role") in ("searched", "pinned"):
             out[name] = roles[name]
         else:
             bad.append(name)
     if bad:
-        raise Unclassified(f"the cost model reads fields that are neither a gene nor pinned: {bad}")
+        raise Unclassified(
+            f"the cost model reads fields that are neither searched nor pinned: {bad}"
+        )
     return out
 
 
@@ -1186,7 +1195,7 @@ class Space:
 
     # --- what the target takes -------------------------------------------------------------------
 
-    def probe(self, references, derive, assembles=None, wider=()):
+    def probe(self, references, derive, assembles=None, wider=(), *, settle=None, many=None):
         """Narrow each feature gene to the values the target takes, by asking TensileLite.
 
         Each value is requested on the ``references`` genomes; ``derive(genomes)`` returns their
@@ -1198,15 +1207,77 @@ class Space:
         those companions. Only then is it recorded as not taken, with TensileLite's reason.
         A value some carriers assemble with and others do not is ``fragile``: TensileLite
         generates code the assembler refuses, so each kernel that carries it is assembled.
+
+        With ``settle`` the loops below run as they do without it: the same requests in the
+        same order, each answered by the same code. What changes is done ahead of a loop,
+        for the requests it is certain to make: their genomes are derived as one batch (one
+        ``derive``), and the kernels they have assembled are given to ``many(certificates)``
+        as one. ``many`` answers in their order with the assembler's verdict on each (None,
+        or its words), or with anything else where it has none. No verdict is kept here: the
+        caller's ``assembles`` is asked at every point where a loop assembles a kernel, and
+        it is the caller that takes there the verdict it gave ahead or assembles the kernel
+        itself. A batch ahead only decides what is derived and asked next: the third pass
+        goes on beside a value while its requests so far are answered and none took it. A
+        batch is derived in another order than one request at a time, so
+        ``settle(genomes)`` is told the order the loops make their requests in.
         """
         digests = {}
         self.fragile = set()
+        order, placed = [], set()  # the genomes in the order the loops ask for them
+
+        def tried(item, value, companions, pool):
+            return [self.beside(genome, item, value, companions) for genome in pool]
+
+        def together(requests, rounds=False):
+            """Ahead of the loop that makes ``requests`` (the arguments of ``ask``): their
+            genomes derived as one batch, and the kernels they have assembled given to
+            ``many`` as one. For the ``rounds`` of the third pass, and only for them, what
+            ``many`` said is read: returns the entry of each request whose kernels all have
+            a verdict, else None. Nothing is recorded."""
+            if not requests:
+                return []
+            for *_, pool in requests:
+                if id(pool) not in digests:
+                    digests[id(pool)] = [c.digest for c in derive(pool)]
+            found = iter(derive([genome for request in requests for genome in tried(*request)]))
+            derived = [[next(found) for _ in request[3]] for request in requests]
+            parts = [[] for _ in requests]  # the kernels each request has assembled, in order
+            if assembles:
+                for request, certificates, part in zip(requests, derived, parts):
+                    answer(*request, part.append, certificates)
+            wanted = [kernel for part in parts for kernel in part]
+            said = many(wanted) if many and wanted else ()
+            if not rounds:
+                return None
+            verdicts = {}
+            for kernel, why in zip(wanted, said):
+                if why is None or type(why) is str:  # anything else: no verdict on the kernel
+                    verdicts[id(kernel)] = why
+            judge = assembles and (lambda certificate: verdicts[id(certificate)])
+            entries, held = [], self.fragile
+            for request, certificates, part in zip(requests, derived, parts):
+                self.fragile = set()  # what is fragile is the loop's to record
+                known = all(id(kernel) in verdicts for kernel in part)
+                entries.append(answer(*request, judge, certificates) if known else None)
+            self.fragile = held
+            return entries
 
         def ask(item, value, companions=(), pool=references):
+            if settle:
+                if id(pool) not in placed:
+                    placed.add(id(pool))
+                    order.extend(pool)
+                order.extend(tried(item, value, companions, pool))
+            return answer(item, value, companions, pool)
+
+        def answer(item, value, companions, pool, assembles=assembles, certificates=None):
+            """The entry of one request. Ahead of a loop: with its genomes as ``certificates``
+            (already derived) and another ``assembles``."""
             if id(pool) not in digests:
                 digests[id(pool)] = [c.digest for c in derive(pool)]
             base = digests[id(pool)]
-            certificates = derive([self.beside(genome, item, value, companions) for genome in pool])
+            if certificates is None:
+                certificates = derive(tried(item, value, companions, pool))
             carried = [c for c in certificates if c.legal and self.read(item, c.state) == value]
             entry = {"tried": len(certificates), "carried": len(carried)}
             if carried and all(c.legal and c.digest == d for c, d in zip(certificates, base)):
@@ -1241,6 +1312,16 @@ class Space:
             if self.genes[key].feature and key != "mi" and key not in self.inactive
         ]
         kept = {key: [self.genes[key].default] for key in probed}
+        if settle:
+            # The first of equal values: a later one is asked only where that one is not kept.
+            together(
+                [
+                    (self.genes[key], value, (), references)
+                    for key in probed
+                    for index, value in enumerate(self.domains[key])
+                    if value not in kept[key] and value not in self.domains[key][:index]
+                ]
+            )
         for key in probed:
             self.census[key] = {}
             for value in self.domains[key]:
@@ -1253,7 +1334,22 @@ class Space:
             "dropped",
             "not assembled",
         )  # noqa: E731
+
+        def left():
+            """``(key, value)`` of each entry not taken so far, in the order the loops meet
+            them: an entry two values share is asked again only where the first leaves it."""
+            found, seen = [], set()
+            for key in probed:
+                for value in self.domains[key]:
+                    entry = self.census[key].get(str(value), {})
+                    if untaken(entry) and id(entry) not in seen:
+                        seen.add(id(entry))
+                        found.append((key, value))
+            return found
+
         wider, fewer = list(wider), list(references[::2])
+        if settle and wider:
+            together([(self.genes[key], value, (), wider) for key, value in left()])
         for key in probed if wider else ():
             for value in self.domains[key]:
                 if untaken(self.census[key].get(str(value), {})):
@@ -1267,6 +1363,22 @@ class Space:
         shapes = [("mi", shape) for shape in (self.domains.get("mi") or ())[1:]]
         besides = [(c,) for c in alone] + [(m,) for m in shapes]
         besides += [(m, c) for m in shapes for c in alone]
+        if settle:
+            # In rounds: the next companion of every entry still not taken. One leaves when a
+            # companion is legal beside it, as its loop below stops there, or when a request
+            # has a kernel without a verdict: its loop then asks the rest one at a time.
+            chains = [
+                (key, value, [c for c in besides if not any(other == key for other, _ in c)])
+                for key, value in left()
+            ]
+            chains = [chain for chain in chains if chain[2]]
+            while chains:
+                requests = [(self.genes[key], value, cs[0], fewer) for key, value, cs in chains]
+                chains = [
+                    (key, value, companions[1:])
+                    for (key, value, companions), entry in zip(chains, together(requests, True))
+                    if companions[1:] and entry is not None and entry["status"] != "legal"
+                ]
         for key in probed:
             for value in self.domains[key]:
                 entry = self.census[key].get(str(value), {})
@@ -1289,6 +1401,8 @@ class Space:
                             **{k: list(v) if k == "mi" else v for k, v in companions},
                             "reason": again["reason"],
                         }
+        if settle:
+            settle(order)
         for key in probed:
             item = self.genes[key]
             self.domains[key] = tuple(kept[key])
@@ -1309,7 +1423,8 @@ class Space:
     # --- the record ----------------------------------------------------------------------------
 
     def record(self):
-        """What a job records of the search space: every gene, its source and its domain."""
+        """What a job records of the search space: every searched parameter (gene), its source
+        and its domain."""
         table = {}
         for key, item in self.genes.items():
             domain = self.domains[key]
@@ -1332,7 +1447,7 @@ class Space:
             if item.prefer is not None:
                 entry["preferred"] = item.prefer
             if key in self.seed_values:
-                entry["seeded_at"] = self.seed_values[key]
+                entry["starting_values"] = self.seed_values[key]
             if key in self.pinned:
                 entry["pinned"] = self.pinned[key]
             if item.why:
@@ -1341,10 +1456,10 @@ class Space:
         roles = classify(self.arch)
         return {
             "schema": SCHEMA,
-            "mode": self.mode,
+            "family": self.mode,
             "catalog": catalog(self.arch)["id"],
             "generator": catalog(self.arch)["generator"],
-            "genes": table,
+            "parameters": table,
             "pinned": sum(1 for role in roles.values() if role["role"] == "pinned"),
             "excluded": sum(1 for role in roles.values() if role["role"] == "excluded"),
             "blind_rule": BLIND_RULE,

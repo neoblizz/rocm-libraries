@@ -96,10 +96,16 @@ NO_FILE = {("a", layout): {"logic_file": None, "outcome": "failed"} for layout i
 @pytest.mark.parametrize(
     "overrides, mismatch, check, checks, line",
     [
-        (None, False, "verified", 1, "COMPLETE: 4 libraries in {}, verified verdict after "),
-        (NO_FILE, False, "skipped", 0, "FAILED: 4 libraries in {}, verdict after "),
-        ({("a", "NN"): {"kernel_count": 3}}, False, "skipped", 0, "FAILED: 4 libraries in {}, "),
-        (None, True, "failed", 1, "FAILED: 4 libraries in {}, verdict after "),
+        (None, False, "verified", 1, "CHECKS PASSED: 4 of 4 libraries built for {} in {} ("),
+        (NO_FILE, False, "skipped", 0, "FAILED: 0 of 4 libraries built for {} in {} ("),
+        (
+            {("a", "NN"): {"kernel_count": 3}},
+            False,
+            "skipped",
+            0,
+            "FAILED: 4 of 4 libraries built for {} in {} (",
+        ),
+        (None, True, "failed", 1, "FAILED: 4 of 4 libraries built for {} in {} ("),
     ],
     ids=["verified", "no file", "freeze refused", "freeze mismatch"],
 )
@@ -126,9 +132,16 @@ def test_the_cli_says_verified_only_when_the_freeze_verified(
     out = tmp_path / "job"
     assert driver.main(["--arch", ARCH, "--out", str(out)]) == (0 if check == "verified" else 1)
     printed = capsys.readouterr().out.splitlines()[-1]
-    assert printed.startswith(line.format(out)), printed
-    assert ("verified verdict" in printed) == (check == "verified")
-    assert printed.endswith(" s" if check == "verified" else f" s (freeze verification {check})")
+    assert printed.startswith(line.format(ARCH, out)), printed
+    # The line counts the libraries the table holds: the job has a row for each of the four.
+    assert len(results[0]["libraries"]) + len(results[0]["mx_libraries"]) == 4
+    assert ("freeze verified" in printed) == (check == "verified")
+    said = {
+        "verified": "freeze verified",
+        "failed": "freeze verification failed",
+        "skipped": "not frozen",
+    }
+    assert printed.endswith(f" s); {said[check]}")
     timing = results[0]["timing"]
     assert timing["freeze_check"] == _stages(timing)["verify"]["freeze_check"] == check
     assert len(calls) == checks

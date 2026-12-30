@@ -45,7 +45,7 @@ def row(label, status, reason="r", layouts=coverage.LAYOUTS):
     }
 
 
-def library(label, layout, logic=None, outcome="accepted"):
+def library(label, layout, logic=None, outcome="built"):
     return {"type": label, "layout": layout, "outcome": outcome, "logic_file": logic}
 
 
@@ -315,22 +315,159 @@ def test_the_cli_prints_the_report_it_writes_and_with_v_every_verdict(
     assert coverage.main([*command, "--output", str(tmp_path / "gate.json")]) == 1
     gate = json.loads((tmp_path / "gate.json").read_text())
     assert not gate["passes"] and gate["kind"] == "gate" and "schema 1 job" in gate["notes"][0]
-    counts = ", ".join(f"{name} {count}" for name, count in gate["counts"].items())
-    head = [f"gfxX gate ({gate['scope']}): {gate['candidates']} candidates, {counts}: FAIL"]
-    head.append("  MX: " + ", ".join(f"{k} {v}" for k, v in gate["mx"]["counts"].items()))
+    # Each count of the report is in the line, under the word a person reads for it.
+    said = {
+        "served": "{} supported, ",
+        "gap": "{} not buildable, ",
+        "inconclusive": "{} undetermined, ",
+        "excluded": "{} not supported, ",
+        "error": "{} check error); ",
+        "required_libraries": "{} libraries required in scope, ",
+        "covered": "{} built, ",
+        "uncovered": "{} missing: FAIL",
+    }
+    assert list(gate["counts"]) == list(said)
+    counts = "".join(said[name].format(count) for name, count in gate["counts"].items())
+    head = [
+        f"gfxX problem-type coverage check of the job ({gate['scope']}): "
+        f"{gate['candidates']} data types of the architecture ({counts}"
+    ]
+    # The MX line holds every count of the MX report too, each in its place.
+    cases = gate["mx"]["counts"]
+    assert list(cases) == [
+        "api_refused",
+        "served",
+        "gap",
+        "inconclusive",
+        "error",
+        "excluded",
+        "conditional",
+        "custom_kernel",
+    ]
+    head.append(
+        f"  MX cases of the architecture: {cases['served']} supported, {cases['gap']} not "
+        f"buildable, {cases['inconclusive']} undetermined, {cases['excluded']} not supported "
+        f"({cases['custom_kernel']} of them left to a hand-written kernel), {cases['error']} "
+        f"check error, {cases['api_refused']} refused by the hipBLASLt API; "
+        f"{cases['conditional']} accepted by the API only under a condition; "
+        f"{len(gate['mx']['required'])} MX libraries required in scope, "
+        f"{len(gate['mx']['uncovered'])} missing"
+    )
     head += [f"  note: {note}" for note in gate["notes"]]
-    tail = [f"  architecture incomplete: {item}" for item in gate["incomplete"]]
-    tail += [f"  {reason}" for reason in gate["reasons"]]
+    # A line gives the label a reason of the report starts with in the printed word.
+    labels = {"gap": "not buildable", "uncovered": "no built library"}
+    labels["forms not probed"] = "variants not checked"
+
+    def printed(text):
+        label, _, rest = text.partition(": ")
+        return f"{labels[label]}: {rest}" if label in labels else text
+
+    assert {reason.partition(": ")[0] for reason in gate["reasons"]} == {"gap", "uncovered"}
+    assert "forms not probed: ask for the variants" in gate["incomplete"]
+    tail = [f"  architecture incomplete: {printed(item)}" for item in gate["incomplete"]]
+    tail += [f"  {printed(reason)}" for reason in gate["reasons"]]
+    assert "  not buildable: g NN: Origami does not model it" in tail
+    assert "  no built library: a NN" in tail
+    assert "  architecture incomplete: variants not checked: ask for the variants" in tail
     assert gate["reasons"] and capsys.readouterr().out.splitlines() == head + tail
     # Without --output nothing is written, and -v lists each verdict between the two parts.
     assert coverage.main([*command, "-v"]) == 1
+    words = {"served": "supported", "gap": "not buildable"}
     listing = [
-        f"  {status:12} {label} {layout}: {reason}"
+        f"  {words[status]:14} {label} {layout}: {reason}"
         for label, status, reason in told
         for layout in coverage.LAYOUTS
     ]
     assert capsys.readouterr().out.splitlines() == head + listing + tail
     assert sorted(path.name for path in tmp_path.iterdir()) == ["gate.json", "job.json"]
+
+
+STATUS_COUNTS = {"served": 47, "gap": 1, "inconclusive": 2, "excluded": 85, "error": 3}
+STATUSES = "47 supported, 1 not buildable, 2 undetermined, 85 not supported, 3 check error"
+
+
+@pytest.mark.parametrize(
+    "report, line",
+    [
+        # Without a job: nothing is built or missing.
+        (
+            {"kind": "probe", "counts": {**STATUS_COUNTS, "required_libraries": 195}},
+            f"gfxX support check (no job): 138 data types of the architecture ({STATUSES}); "
+            "195 libraries required in scope: PASS",
+        ),
+        (
+            {
+                "kind": "gate",
+                "scope": "subset",
+                "passes": False,
+                "counts": {
+                    **STATUS_COUNTS,
+                    "required_libraries": 195,
+                    "covered": 173,
+                    "uncovered": 22,
+                    "required_forms": 9,
+                    "covered_forms": 7,
+                    "uncovered_forms": 2,
+                },
+            },
+            "gfxX problem-type coverage check of the job (subset): 138 data types of the "
+            f"architecture ({STATUSES}); 195 libraries required in scope, 173 built, 22 missing "
+            "(with the libraries of variants); 9 variant and transpose pairs required in scope, "
+            "7 covered, 2 missing: FAIL",
+        ),
+        # A count the line has no words for is printed by its name; one that is absent is left out.
+        (
+            {"kind": "gate", "scope": "architecture", "counts": {"served": 1, "later": 4}},
+            "gfxX problem-type coverage check of the job (architecture): 138 data types of the "
+            "architecture (1 supported); later 4: PASS",
+        ),
+        (
+            {"kind": "gate", "scope": "architecture", "counts": {}},
+            "gfxX problem-type coverage check of the job (architecture): 138 data types of the "
+            "architecture: PASS",
+        ),
+        # One of each: the nouns are singular.
+        (
+            {
+                "kind": "gate",
+                "scope": "subset",
+                "candidates": 1,
+                "counts": {
+                    "required_libraries": 1,
+                    "covered": 1,
+                    "uncovered": 0,
+                    "required_forms": 1,
+                },
+            },
+            "gfxX problem-type coverage check of the job (subset): 1 data type of the "
+            "architecture; 1 library required in scope, 1 built, 0 missing (with the libraries "
+            "of variants); 1 variant and transpose pair required in scope: PASS",
+        ),
+    ],
+)
+def test_the_first_line_says_every_count_of_a_report_in_words(report, line):
+    assert coverage.headline("gfxX", {"candidates": 138, "passes": True, **report}) == line
+    assert list(coverage.STATUS_WORDS) == list(STATUS_COUNTS)  # one word per status, in order
+
+
+@pytest.mark.parametrize(
+    "text, line",
+    [
+        ("gap: g NN: Origami does not model it", "not buildable: g NN: Origami does not model it"),
+        ("inconclusive: g NT", "undetermined: g NT"),
+        ("error: g TT: toolchain: x", "check error: g TT: toolchain: x"),
+        ("uncovered: a NN", "no built library: a NN"),
+        ("uncovered form: a+B=1 NN: failed", "no built library for the variant: a+B=1 NN: failed"),
+        ("requested but not served: a: r", "requested but not supported: a: r"),
+        ("forms not probed: ask for the variants", "variants not checked: ask for the variants"),
+        # Any other text is printed as the report holds it.
+        ("the job's scope requires no library: nothing was gated",) * 2,
+        ("served: a NN",) * 2,
+        ("gap",) * 2,
+    ],
+)
+def test_a_printed_reason_starts_with_the_word_a_person_reads(text, line):
+    assert coverage.said(text) == line
 
 
 @needs_generator
@@ -371,9 +508,9 @@ def test_build_gate_job_mcp_and_cli_agree(tmp_path, monkeypatch, capsys):
         return {
             "type": label,
             "layout": layout,
-            "outcome": "accepted",
+            "outcome": "built",
             "logic_file": write_logic(out_dir, arch, label, layout),
-            "library_free_audit": {"file": str(audit), "library_free": True, "violations": 0},
+            "file_read_audit": {"file": str(audit), "clean": True, "violations": 0},
         }
 
     class Pool:
@@ -406,7 +543,7 @@ def test_build_gate_job_mcp_and_cli_agree(tmp_path, monkeypatch, capsys):
             return {"state": "succeeded", "result": saved}
 
     monkeypatch.setattr(server.jobs, "get", lambda _id: Job())
-    gated = server.handlers.call("kintsugi_type_coverage", {"job_id": "j"})
+    gated = server.handlers.call("kintsugi_problem_type_support", {"job_id": "j"})
     cli_out = tmp_path / "cli.json"
     code = coverage.main(
         ["--arch", "gfxX", "--job", str(out / "zero-shot-job.json"), "--output", str(cli_out)]
@@ -440,11 +577,12 @@ def test_build_gate_job_mcp_and_cli_agree(tmp_path, monkeypatch, capsys):
     assert probe["kind"] == "probe" and probe["variants"]["rows"] == [form]
     assert code == 1 and not probe["passes"]  # one type is a gap
     lines = capsys.readouterr().out.splitlines()
-    assert lines[0].startswith("gfxX probe (no job gated): 2 candidates, ")
-    at = lines.index(f"  form {'refused':11} {F16}+OutputAmaxD NN: TensileLite refuses it")
-    assert lines[at + 1] == f"  form {'scoped':11} {F16}+OutputAmaxD TN: legal on gfxX"
+    head = "gfxX support check (no job): 2 data types of the architecture (1 supported, "
+    assert lines[0].startswith(head + "1 not buildable, ")
+    at = lines.index(f"  variant {'refused':11} {F16}+OutputAmaxD NN: TensileLite refuses it")
+    assert lines[at + 1] == f"  variant {'scoped':11} {F16}+OutputAmaxD TN: legal on gfxX"
     last = coverage.LAYOUTS[-1]
-    assert lines[at - 1] == f"  {'gap':12} {BF16} {last}: Origami does not model it"
+    assert lines[at - 1] == f"  {'not buildable':14} {BF16} {last}: Origami does not model it"
 
 
 # --- MCP -----------------------------------------------------------------------------------
@@ -459,25 +597,25 @@ class _Job:
 
 
 def test_mcp_type_coverage_reports_and_refuses_unscoped_jobs(tmp_path, monkeypatch):
-    assert "kintsugi_type_coverage" in {tool["name"] for tool in TOOLS}
+    assert "kintsugi_problem_type_support" in {tool["name"] for tool in TOOLS}
     rows = [row("a", "served"), row("c", "excluded", "no instruction")]
     monkeypatch.setattr(coverage, "_MATRIX", {"gfx1201": rows})
     monkeypatch.setattr(coverage, "_MX", {"gfx1201": {}})
     server = Server(tmp_path, library_free=True)
-    report = server.handlers.call("kintsugi_type_coverage", {"arch": "gfx1201"})
+    report = server.handlers.call("kintsugi_problem_type_support", {"arch": "gfx1201"})
     assert report["kind"] == "probe"
     assert report["required"] == [["a", layout] for layout in coverage.LAYOUTS]
     unscoped = dict(_job(arch="gfx1201"), scope=None)
     jobs = {"old": _Job("succeeded", unscoped), "busy": _Job("running", None)}
     monkeypatch.setattr(server.jobs, "get", jobs.__getitem__)
     with pytest.raises(InvalidArguments, match="scope"):
-        server.handlers.call("kintsugi_type_coverage", {"job_id": "old"})
+        server.handlers.call("kintsugi_problem_type_support", {"job_id": "old"})
     with pytest.raises(InvalidArguments, match="arch, job_id"):
-        server.handlers.call("kintsugi_type_coverage", {})
+        server.handlers.call("kintsugi_problem_type_support", {})
     with pytest.raises(InvalidArguments, match="running"):
-        server.handlers.call("kintsugi_type_coverage", {"arch": "gfx1201", "job_id": "busy"})
+        server.handlers.call("kintsugi_problem_type_support", {"arch": "gfx1201", "job_id": "busy"})
     with pytest.raises(InvalidArguments, match="gfx1201"):
-        server.handlers.call("kintsugi_type_coverage", {"arch": "gfx942", "job_id": "old"})
+        server.handlers.call("kintsugi_problem_type_support", {"arch": "gfx942", "job_id": "old"})
 
 
 def _parse(server, **arguments):
@@ -502,7 +640,7 @@ def _stated_server(tmp_path, monkeypatch, typed):
         for label in STATED
     ]
     for item in rows:
-        item["origami_scoreable"] = True
+        item["ranked_by_origami"] = True
         if typed:
             item["key"] = list(coverage.candidates()[item["type"]]["key"])
     monkeypatch.setattr(coverage, "_MATRIX", {"gfx1201": rows, "gfx942": rows})
@@ -547,7 +685,7 @@ def test_mcp_never_substitutes_a_type_the_person_stated(tmp_path, monkeypatch, f
         unknown = _parse(server, arch="gfx1201", **arguments)  # no KeyError
         assert not unknown["ready"] and unknown["data_types"]["not_served"][0]["status"]
     if forms.startswith("empty"):
-        _never_plain(server, lambda field: f"No library the driver builds has {field}")
+        _never_plain(server, lambda field: f"No library the build generates has {field}")
         assert coverage._VARIANTS["gfx1201"] == []  # read, not probed again
     elif forms == "unlistable":
         _never_plain(
@@ -558,9 +696,9 @@ def test_mcp_never_substitutes_a_type_the_person_stated(tmp_path, monkeypatch, f
         _never_plain(
             server,
             lambda field: (
-                "The probes refuse UseScaleAB="
+                "The support checks refuse UseScaleAB="
                 if field.startswith("scale_ab")
-                else f"No library the driver builds has {field}"
+                else f"No library the build generates has {field}"
             ),
         )
         fp8 = "f8->bf16/f32"
@@ -603,7 +741,7 @@ def test_the_stated_rows_have_the_fields_of_the_typed_gemm_table():
 
 LOOKUP_ERRORS = [
     IndexError("no key of this row"),
-    KeyError("seeding"),
+    KeyError("kernel_family"),
     OSError("no cache file"),
     RuntimeError("the probe died"),
     ValueError("no such form"),
@@ -757,11 +895,11 @@ def test_a_probe_says_what_stopped_it(monkeypatch):
     assert all(verdict["refusals"][str(shape)][0] == "tensilelite" for shape in tables)
     assert verdict["refusals"]["MAC"] == (
         "inconclusive",
-        f"no MAC kernel of {seeds} seeds: ['ThreadTile too wide']",
+        f"none of {seeds} starting MAC kernels is legal and assembles: ['ThreadTile too wide']",
     )
     assert verdict["reason"].endswith(
-        f"no capability rule explains 1 of them; MAC: no MAC kernel of {seeds} seeds: "
-        "['ThreadTile too wide']"
+        f"no capability rule explains 1 of them; MAC: none of {seeds} starting MAC kernels is legal "
+        "and assembles: ['ThreadTile too wide']"
     )
     # A kernel assembles, and the scorer cannot rank for the target: a gap, not a served type.
     with monkeypatch.context() as patch:
@@ -911,7 +1049,7 @@ def test_gfx1201_matrix_serves_mixed_outputs_and_complex_and_excludes_by_capabil
         "f32c->f32c/f32c",
         "f64c->f64c/f64c",
     } <= served
-    assert verdicts["f8->bf16/f32"]["seeding"]["mode"] == "mi"
+    assert verdicts["f8->bf16/f32"]["kernel_family"]["family"] == "mi"
     for label in ("f8->bf16/f32", "f32c->f32c/f32c"):
         layouts = verdicts[label]["layouts"]
         assert set(layouts) == set(coverage.layouts(label))
@@ -944,8 +1082,8 @@ def test_gfx1201_scaled_fp8_and_int8_variants_are_legal_and_scoped(monkeypatch):
         ),
         ("i8->i8/i32", "UseScaleAB=Vector", {"UseScaleAB": "Vector"}),
     ):
-        seed = list(rows[label]["seeding"]["matrix_instruction"])  # a copy: the expectation
-        instruction = rows[label]["seeding"]["matrix_instruction"]
+        seed = list(rows[label]["kernel_family"]["matrix_instruction"])  # a copy: the expectation
+        instruction = rows[label]["kernel_family"]["matrix_instruction"]
         form = axes.form_of(f"{label}+{name}", "NN")
         assert form.fields == scaling and form.pins == {}
         searches, problems = [], []
@@ -969,7 +1107,7 @@ def test_gfx1201_scaled_fp8_and_int8_variants_are_legal_and_scoped(monkeypatch):
         plain = oracle.problem_type(label, "NN", False)
         assert all(plain.get(key) != value for key, value in scaling.items())
         assert seed and searches[0][3]["mi"] == seed, (label, name, searches)
-        assert list(rows[label]["seeding"]["matrix_instruction"]) == seed
+        assert list(rows[label]["kernel_family"]["matrix_instruction"]) == seed
         # With the kernel the type itself is served with: no other instruction, and no
         # other tile or depth of the grid, stands in for it.
         ptype = dict(oracle.problem_type(label, "NN", False), **scaling)
@@ -1004,12 +1142,12 @@ def test_gfx942_matrix_takes_fnuz_fp8_and_serves_tf32():
     verdicts = _verdicts("gfx942")
     for label in ("f8n->bf16/f32", "f8nxb8n->f16/f32", "i8->i32/i32", "f32->f32/f32"):
         assert verdicts[label]["status"] == "served", verdicts[label]
-    assert verdicts["f32->f32/f32"]["seeding"]["mode"] == "mi"  # MFMA, not gfx1201's MAC
+    assert verdicts["f32->f32/f32"]["kernel_family"]["family"] == "mi"  # MFMA, not gfx1201's MAC
     assert "FNUZ, not OCP" in verdicts["f8->bf16/f32"]["reason"]
     # TF32 is served by the XF32 MFMA Origami's table lists (32x32x4 or 16x16x8), which the
     # assembler accepts; a shape the table does not list is never taken.
     tf32 = verdicts["f32->f32/xf32"]
-    assert tf32["status"] == "served" and tf32["origami_scoreable"], tf32
-    assert tf32["seeding"]["matrix_instruction"][:3] in ([32, 32, 4], [16, 16, 8])
+    assert tf32["status"] == "served" and tf32["ranked_by_origami"], tf32
+    assert tf32["kernel_family"]["matrix_instruction"][:3] in ([32, 32, 4], [16, 16, 8])
     report = coverage.report("gfx942")
     assert report["passes"] and not report["gaps"], report["reasons"]

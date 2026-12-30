@@ -1,9 +1,10 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Challenge evidence from the frozen job, including adaptive search and residual holes."""
+"""Challenge evidence from the frozen job, with adaptive search and known failing sizes."""
 
 import json
+import re
 
 import pytest
 from kintsugi.advisor.zeroshot import challenge, driver, shapes
@@ -11,7 +12,7 @@ from kintsugi.advisor.zeroshot import challenge, driver, shapes
 from . import zeroshot_fakes as fakes
 
 ARCH = "gfx1201"
-FRESH, HOLE = challenge.FRESH, challenge.HOLE
+FRESH, KNOWN_FAILING = challenge.FRESH, challenge.KNOWN_FAILING
 
 
 def _job(tmp_path, monkeypatch, record):
@@ -30,9 +31,9 @@ def test_only_unseen_sizes_enter_the_challenge(tmp_path, monkeypatch, cap):
     record["sizes"]["splits"]["train"] = [[11, 13, 17, 8]]
     record["rounds"][0]["feedback_sizes"][0]["batch"] = 9
     last = record["rounds"][-1]
-    last["worst_holes"].append(_small(7, regret=0.2))
-    last["uncovered_holes"] = [_small(10)]
-    last["unscored_holes"] = [_small(6)]
+    last["worst_sizes"].append(_small(7, loss=0.2))
+    last["uncovered_sizes"] = [_small(10)]
+    last["unscored_sizes"] = [_small(6)]
     _job(tmp_path, monkeypatch, record)
     per_matrix = 11 * 13 * 17 if cap == "max_mnk" else 11 * 13 + 11 * 17 + 13 * 17
     parameters = {cap: 11 * per_matrix, "per_stratum": 0}
@@ -40,7 +41,7 @@ def test_only_unseen_sizes_enter_the_challenge(tmp_path, monkeypatch, cap):
     caps.setdefault("max_elements", challenge.DEFAULTS["max_elements"])
 
     def proposals(count, seed, domain, stratum):
-        assert domain == shapes.capped(record["certificate"]["domain"], **caps)
+        assert domain == shapes.capped(record["selection_check"]["domain"], **caps)
         return [_small(b, stratum=stratum) for b in (*range(1, 13), 11)]
 
     monkeypatch.setattr(shapes, "sobol", proposals)
@@ -53,21 +54,22 @@ def test_only_unseen_sizes_enter_the_challenge(tmp_path, monkeypatch, cap):
     assert {shapes.key(s) for s in fresh} == {(11, 13, 17, 11)} and len(fresh) == len(fakes.LAYOUTS)
     # Batches 1 to 10, the probe at 12 and the fake's two larger holes were scored or left.
     assert manifest["reserved_sizes"] == 13
-    holes = [s for s in sizes if s["sample"] == HOLE]
-    assert {(s["layout"], s["batch"]) for s in holes} == {("TT", 6), ("TT", 7), ("TT", 10)}
-    assert {s["stratum"] for s in holes} == {"hole"}
-    # The larger hole is outside the cap, so it is counted and not listed as a case.
+    failing = [s for s in sizes if s["sample"] == KNOWN_FAILING]
+    assert {(s["layout"], s["batch"]) for s in failing} == {("TT", 6), ("TT", 7), ("TT", 10)}
+    assert {s["stratum"] for s in failing} == {"known_failing"}
+    # The larger failing size is outside the cap, so it is counted and not listed as a case.
     for pair, counts in manifest["pairs"].items():
         own = pair.endswith("TT")
-        assert counts == {FRESH: 1, HOLE: 3 if own else 0}
-        assert manifest["residual_holes"][pair] == {
+        assert counts == {FRESH: 1, KNOWN_FAILING: 3 if own else 0}
+        assert manifest["known_failing_sizes"][pair] == {
             "recorded": 4 if own else 1,
-            "kept": counts[HOLE],
+            "kept": counts[KNOWN_FAILING],
         }
         assert manifest["strata"][pair] == {
             "challenge": {"requested": 64, "drawn": 13, "duplicates": 1, "reserved": 11, "kept": 1}
         }
-    assert manifest["samples"] == {FRESH: len(fresh), HOLE: 3} and manifest["sizes"] == len(sizes)
+    assert manifest["samples"] == {FRESH: len(fresh), KNOWN_FAILING: 3}
+    assert manifest["sizes"] == len(sizes)
     assert challenge.draw(tmp_path, **parameters)["manifest"] == manifest
 
 
@@ -76,14 +78,14 @@ NAMED = {
     "splits": "('splits')",
     "probes": "('probes')",
     "feedback_sizes": "(feedback has 1 recorded sizes, expected 2)",
-    "adversarial_sizes": "(adversarial has 0 recorded sizes, expected 1)",
+    "worst_case_sizes": "(worst_case has 0 recorded sizes, expected 1)",
     "batch": "('batch')",
     "memory": "('memory')",
     "axis order": "(unknown synthesis size order)",
     "sampled size": "(train: batch outside [1, ",
     "probe size": "(probes: not a size)",
     "hole size": "sizes (batch outside [1, ",
-    "certificate domain": "(the certificate and sampling domains differ)",
+    "certificate domain": "(the selection check and sampling domains differ)",
 }
 
 
@@ -93,7 +95,7 @@ NAMED = {
         "splits",
         "probes",
         "feedback_sizes",
-        "adversarial_sizes",
+        "worst_case_sizes",
         "batch",
         "memory",
         "axis order",
@@ -108,9 +110,9 @@ def test_incomplete_records_cannot_claim_independence(tmp_path, monkeypatch, mis
     if missing in ("splits", "probes"):
         del record["sizes"][missing]
     elif missing == "batch":
-        del record["rounds"][-1]["worst_holes"][0]["batch"]
+        del record["rounds"][-1]["worst_sizes"][0]["batch"]
     elif missing == "memory":
-        del record["certificate"]["domain"]["memory"]
+        del record["selection_check"]["domain"]["memory"]
     elif missing == "axis order":
         record["sizes"]["axes"].reverse()
     elif missing == "sampled size":  # a batch of zero is in no domain
@@ -118,9 +120,9 @@ def test_incomplete_records_cannot_claim_independence(tmp_path, monkeypatch, mis
     elif missing == "probe size":
         record["sizes"]["probes"][0][3] = "12"
     elif missing == "hole size":
-        record["rounds"][-1]["worst_holes"][0]["batch"] = 0
+        record["rounds"][-1]["worst_sizes"][0]["batch"] = 0
     elif missing == "certificate domain":
-        record["certificate"]["domain"]["compute_units"] += 1
+        record["selection_check"]["domain"]["compute_units"] += 1
     else:
         record["rounds"][0][missing] = []
     _job(tmp_path, monkeypatch, record)
@@ -141,9 +143,9 @@ def test_holes_cannot_fill_an_empty_independent_set(tmp_path, monkeypatch):
 
 def test_partial_job_excludes_splits_of_an_unpublished_library(tmp_path, monkeypatch):
     sizes = fakes.shape_record(ARCH)["sizes"]
-    sizes["splits"]["validation"] = [[11, 13, 17, 8]]
+    sizes["splits"]["routing"] = [[11, 13, 17, 8]]
     del sizes["feedback"]
-    failed = dict(sizes=sizes, outcome="failed", logic_file=None, rounds=[], certificate={})
+    failed = dict(sizes=sizes, outcome="failed", logic_file=None, rounds=[], selection_check={})
     _job(tmp_path, monkeypatch, failed)
     proposals = [_small(b, stratum="challenge") for b in (8, 9)]
     monkeypatch.setattr(shapes, "sobol", lambda *a, **kw: proposals)
@@ -163,25 +165,27 @@ def test_a_consistent_forgery_is_not_the_sealed_draw(tmp_path, monkeypatch, forg
     _job(tmp_path, monkeypatch, fakes.shape_record(ARCH))
     drawn = challenge.draw(tmp_path)
     manifest, sizes = json.loads(json.dumps([drawn["manifest"], drawn["sizes"]]))
-    if forged == "promoted hole":  # a residual hole relabelled as an independent case
-        hole = next(s for s in sizes if s["sample"] == HOLE)
+    if forged == "promoted hole":  # a known failing size relabelled as an independent case
+        hole = next(s for s in sizes if s["sample"] == KNOWN_FAILING)
         hole["sample"] = FRESH
         counts = manifest["pairs"][f"{hole['type']} {hole['layout']}"]
-        counts[FRESH], counts[HOLE] = counts[FRESH] + 1, counts[HOLE] - 1
+        counts[FRESH], counts[KNOWN_FAILING] = counts[FRESH] + 1, counts[KNOWN_FAILING] - 1
     elif forged == "subset":  # one hand-picked fresh case per pair, counts and digest to match
         kept = {}
         for size in sizes:
             if size["sample"] == FRESH:
                 kept.setdefault((size["type"], size["layout"]), size)
         sizes = list(kept.values())
-        manifest["pairs"] = dict.fromkeys(manifest["pairs"], {FRESH: 1, HOLE: 0})
+        manifest["pairs"] = dict.fromkeys(manifest["pairs"], {FRESH: 1, KNOWN_FAILING: 0})
         manifest["sizes"] = len(sizes)
     elif forged == "order":
         sizes.reverse()
     else:
         manifest[forged] += 1
     counts = manifest["pairs"].values()
-    manifest["samples"] = {sample: sum(c[sample] for c in counts) for sample in (FRESH, HOLE)}
+    manifest["samples"] = {
+        sample: sum(c[sample] for c in counts) for sample in (FRESH, KNOWN_FAILING)
+    }
     manifest["sizes_sha256"] = challenge._digest(sizes)
     _rewrite(tmp_path, manifest, sizes)
     with pytest.raises(challenge.ChallengeError, match="not the set this freeze draws"):
@@ -222,14 +226,22 @@ def test_a_concurrent_draw_never_yields_a_second_set(tmp_path, monkeypatch, othe
 @pytest.mark.parametrize(
     "stored, words",
     [
-        ("another freeze", "the existing challenge set belongs to another freeze"),
-        ("another protocol", "the existing challenge uses a different sampling protocol"),
+        ("another freeze", "evaluation/challenge/manifest.json states another freeze, or none"),
+        (
+            "another protocol",
+            "evaluation/challenge/manifest.json states another sampling protocol, or none",
+        ),
         (
             "no manifest object",
-            "the existing challenge set is unreadable: not a manifest and sizes",
+            "evaluation/challenge/manifest.json must hold a JSON object and sizes.json a JSON array",
         ),
-        ("a cut manifest", "the existing challenge set is unreadable: "),
-        ("no manifest", "the challenge set could not be published"),
+        (
+            "no parameters",
+            "the parameters in evaluation/challenge/manifest.json are missing; evaluation sizes "
+            "are never redrawn",
+        ),
+        ("a cut manifest", "evaluation/challenge/manifest.json or sizes.json is unreadable: "),
+        ("no manifest", "the evaluation sizes could not be published"),
     ],
 )
 def test_a_stored_set_that_is_not_this_draw_is_neither_served_nor_replaced(
@@ -245,12 +257,16 @@ def test_a_stored_set_that_is_not_this_draw_is_neither_served_nor_replaced(
         manifest.write_text(json.dumps(dict(drawn["manifest"], schema="kintsugi.challenge/1")))
     elif stored == "no manifest object":
         manifest.write_text("[]")
+    elif stored == "no parameters":
+        manifest.write_text(
+            json.dumps({k: v for k, v in drawn["manifest"].items() if k != "parameters"})
+        )
     elif stored == "a cut manifest":
         manifest.write_text(manifest.read_text()[:-2])
     else:
         manifest.unlink()
     kept = {path.name: path.read_bytes() for path in directory.iterdir()}
-    with pytest.raises(challenge.ChallengeError, match=words):
+    with pytest.raises(challenge.ChallengeError, match=re.escape(words)):
         challenge.draw(tmp_path)
     assert {path.name: path.read_bytes() for path in directory.iterdir()} == kept
     assert sorted(p.name for p in directory.parent.iterdir()) == [directory.name]
@@ -268,8 +284,8 @@ def test_the_command_line_draws_once_and_then_checks_the_stored_set(tmp_path, mo
     assert challenge.main([str(tmp_path)]) == 1  # with other parameters: never redrawn
     refused = capsys.readouterr()
     assert refused.out == "" and refused.err == (
-        f"challenge: a challenge set exists with parameters {printed['parameters']}; it is "
-        "never redrawn\n"
+        "challenge: the parameters in evaluation/challenge/manifest.json are "
+        f"{printed['parameters']}, not the ones given; evaluation sizes are never redrawn\n"
     )
 
 
@@ -290,7 +306,7 @@ def test_default_caps_report_every_stratum(tmp_path, monkeypatch):
         for name in ("large_m_n", "large_m_k", "large_n_k"):
             assert "max_elements" in report[name]["infeasible"][name]
         assert manifest["pairs"][pair][FRESH] == sum(e["kept"] for e in report.values())
-        assert manifest["residual_holes"][pair] == {"recorded": 1, "kept": 1}
+        assert manifest["known_failing_sizes"][pair] == {"recorded": 1, "kept": 1}
     for size in result["sizes"]:
         m, n, k, batch = shapes.key(size)
         assert batch * m * n * k <= parameters["max_mnk"]

@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 
 import pytest
-from kintsugi.advisor.zeroshot import conditions, evaluation, promotion
+from kintsugi.advisor.zeroshot import acceptance, conditions, evaluation
 from kintsugi.mcp.tools import InvalidArguments
 
 from . import zeroshot_fakes as fakes
@@ -78,9 +78,9 @@ STRIDES = " ".join(f"--stride_{o} {{stride_{o}}}" for o in "abcd")
 
 @pytest.mark.generator
 def test_the_plan_times_every_planned_condition(tmp_path, monkeypatch):
-    server, job, out, plan = _plan(tmp_path, monkeypatch, gates=BAR)
+    server, job, out, plan = _plan(tmp_path, monkeypatch, acceptance_criteria=BAR)
     document = _document(out)
-    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    assert plan["label"] == "acceptance" and plan["diagnostic_reasons"] == []
     assert plan["conditions"] == document["conditions"]["counts"]
     assert plan["request_assumptions"] == [
         "storage",
@@ -240,7 +240,7 @@ GAPS = [
 def test_a_methodology_that_does_not_state_a_condition_gives_a_diagnostic_plan(
     tmp_path, monkeypatch, change, name, words
 ):
-    server, job, out, plan = _plan(tmp_path, monkeypatch, changes=change, gates=BAR)
+    server, job, out, plan = _plan(tmp_path, monkeypatch, changes=change, acceptance_criteria=BAR)
     assert plan["label"] == "diagnostic"
     reason = next(r for r in plan["diagnostic_reasons"] if words in r)
     assert reason.startswith(f"methodology: {name}: "), plan["diagnostic_reasons"]
@@ -249,9 +249,9 @@ def test_a_methodology_that_does_not_state_a_condition_gives_a_diagnostic_plan(
     row = next(
         r for r in document["conditions"]["libraries"][0]["conditions"] if r["condition"] == name
     )
-    assert row["status"] == "planned" and row["cases"] == 0 and row["unstated"]
-    gate = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
-    assert gate["gates"]["plan"]["status"] == "fail" and words in gate["gates"]["plan"]["detail"]
+    assert row["status"] == "planned" and row["cases"] == 0 and row["not_timed_because"]
+    gate = server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
+    assert gate["checks"]["plan"]["status"] == "fail" and words in gate["checks"]["plan"]["detail"]
 
 
 @pytest.mark.generator
@@ -289,7 +289,7 @@ def test_a_timing_command_that_renders_two_cases_alike_is_refused(tmp_path, monk
     # a second hole the last round left, at the size of the first in a batch of two: without
     # the batch count the two cases are one command
     rounds = fakes.shape_record("some-arch")["rounds"]
-    rounds[-1]["worst_holes"].append(dict(fakes.HOLE, batch=2))
+    rounds[-1]["worst_sizes"].append(dict(fakes.HOLE, batch=2))
     command = TIMING.replace(" --batch_count {batch}", "")
     hole = f"{LABEL}:NN:{fakes.HOLE['m']}x{fakes.HOLE['n']}x{fakes.HOLE['k']}"
     refusal = f"the timing command does not tell {hole}x1 from {hole}x2: it must select each one"
@@ -308,7 +308,7 @@ def test_a_base_command_may_state_the_client_defaults(tmp_path, monkeypatch):
     command = TIMING.replace("{condition}", "--beta 0 --alpha 1 {condition}")
     _, _, out, plan = _plan(tmp_path, monkeypatch, changes={"steps__timing__command": command})
     # a condition that states beta or alpha after them is read with its own value
-    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    assert plan["label"] == "acceptance" and plan["diagnostic_reasons"] == []
     timing = _document(out)["steps"]["timing"]
     beta = next(e for e in timing if e.get("condition") == "beta")
     assert "--beta 0 --alpha 1 --beta 0.5 --c_equal_d" in beta["options"]
@@ -332,7 +332,7 @@ def test_a_batched_condition_may_state_the_strided_mode(tmp_path, monkeypatch):
         "conditions__padded_batch_strides__arguments": f"{STRIDES} --batch_mode 0",
     }
     _, _, out, plan = _plan(tmp_path, monkeypatch, changes=changes)
-    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    assert plan["label"] == "acceptance" and plan["diagnostic_reasons"] == []
     timing = _document(out)["steps"]["timing"]
     strided = [e for e in timing if e.get("condition") == "padded_batch_strides"]
     assert strided
@@ -353,8 +353,8 @@ def test_a_batched_condition_no_drawn_size_fits_is_named_and_has_no_case(tmp_pat
     sizes = json.loads((out / "evaluation/challenge/sizes.json").read_text())
     assert {size["layout"] for size in sizes} == set(fakes.LAYOUTS)
     assert {size["batch"] for size in sizes} == {1}
-    plan = _plan_call(server, job, gates=BAR)
-    unfit = [f"no challenge size of {LABEL} {layout} fits it" for layout in fakes.LAYOUTS]
+    plan = _plan_call(server, job, acceptance_criteria=BAR)
+    unfit = [f"no evaluation size of {LABEL} {layout} fits it" for layout in fakes.LAYOUTS]
     assert plan["label"] == "diagnostic"
     assert plan["diagnostic_reasons"] == [
         f"methodology: padded_batch_strides: {reason}" for reason in unfit
@@ -366,12 +366,12 @@ def test_a_batched_condition_no_drawn_size_fits_is_named_and_has_no_case(tmp_pat
         next(r for r in library["conditions"] if r["condition"] == "padded_batch_strides")
         for library in document["conditions"]["libraries"]
     ]
-    assert [(row["status"], row["cases"], row["unstated"]) for row in rows] == [
+    assert [(row["status"], row["cases"], row["not_timed_because"]) for row in rows] == [
         ("planned", 0, [reason]) for reason in unfit
     ]
-    gate = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
-    assert gate["gates"]["plan"]["status"] == "fail" and not gate["eligible"]
-    assert all(reason in gate["gates"]["plan"]["detail"] for reason in unfit)
+    gate = server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
+    assert gate["checks"]["plan"]["status"] == "fail" and not gate["passes"]
+    assert all(reason in gate["checks"]["plan"]["detail"] for reason in unfit)
 
 
 @pytest.mark.parametrize(
@@ -415,7 +415,7 @@ def test_a_replacement_runner_keeps_its_own_options_in_a_condition(tmp_path, mon
     # the fixture's runner is not the client: an option only it knows is its own to read
     changes = {"conditions__beta__arguments": "--beta 0.5 --c_equal_d --custom"}
     _, _, out, plan = _plan(tmp_path, monkeypatch, changes=changes)
-    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    assert plan["label"] == "acceptance" and plan["diagnostic_reasons"] == []
     beta = next(e for e in _document(out)["steps"]["timing"] if e.get("condition") == "beta")
     assert beta["options"].endswith("--beta 0.5 --c_equal_d --custom")
 
@@ -427,7 +427,7 @@ def test_condition_flags_are_checked_on_the_commands_a_plan_renders(tmp_path, mo
     unused = HELP.replace("  --workspace X\n", "")
     assert unused != HELP
     _, _, _, plan = _plan(tmp_path / "unused", monkeypatch, bench_help=unused)
-    assert plan["label"] == "promotion" and plan["flags_validated"] is True
+    assert plan["label"] == "acceptance" and plan["flags_validated"] is True
     # one that a planned case emits must be
     missing = HELP.replace("  --bias_vector X\n", "")
     assert evaluation.check_methodology(methodology(), missing)[2]["validated"] is True
@@ -439,7 +439,7 @@ def test_condition_flags_are_checked_on_the_commands_a_plan_renders(tmp_path, mo
 def test_a_library_without_the_epilogue_is_planned_without_those_conditions(tmp_path, monkeypatch):
     plain = {(LABEL, "TT"): {"header": fakes.PLAIN_HEADER}}
     _, _, out, plan = _plan(tmp_path, monkeypatch, overrides=plain)
-    assert plan["label"] == "promotion"
+    assert plan["label"] == "acceptance"
     document = _document(out)
     library = next(row for row in document["conditions"]["libraries"] if row["layout"] == "TT")
     rows = {row["condition"]: row for row in library["conditions"]}
@@ -480,7 +480,7 @@ def test_library_modes_reach_the_plan(tmp_path, monkeypatch):
 
 @pytest.mark.generator
 def test_a_frozen_library_outside_the_covered_set_is_in_the_catalog(tmp_path, monkeypatch):
-    unchecked = {(LABEL, "NN"): {"outcome": "unchecked"}}
+    unchecked = {(LABEL, "NN"): {"outcome": "written_not_loaded"}}
     _, _, out, plan = _plan(tmp_path, monkeypatch, overrides=unchecked, acknowledge=True)
     document = _document(out)
     assert [LABEL, "NN"] not in document["covered"]
@@ -490,7 +490,10 @@ def test_a_frozen_library_outside_the_covered_set_is_in_the_catalog(tmp_path, mo
     rows = libraries["NN"]["conditions"]
     assert rows and not [row for row in rows if row["status"] == "planned"]
     beta = next(row for row in rows if row["condition"] == "beta")
-    assert "outside the coverage gate's covered set (outcome unchecked" in beta["reason"]
+    assert (
+        "the problem-type coverage check does not count it as covered "
+        "(outcome written_not_loaded, loader check" in beta["reason"]
+    )
     assert not [e for e in document["steps"]["timing"] if e["layout"] == "NN"]
 
 
@@ -498,10 +501,10 @@ def test_a_catalog_that_cannot_be_derived_makes_the_plan_diagnostic(tmp_path, mo
     _, _, _, plan = _plan(tmp_path, monkeypatch, overrides={(LABEL, "NN"): {"header": None}})
     assert plan["label"] == "diagnostic" and plan["conditions"] == {"status": "unavailable"}
     assert "no ProblemType header" in plan["diagnostic_reasons"][0]
-    assert promotion._uncovered({"conditions": {"status": "unavailable", "reason": "why"}}) == [
+    assert acceptance._uncovered({"conditions": {"status": "unavailable", "reason": "why"}}) == [
         "no condition catalog: why"
     ]
-    assert promotion._uncovered({}) == ["no condition catalog: absent"]
+    assert acceptance._uncovered({}) == ["no condition catalog: absent"]
 
 
 @pytest.mark.generator
@@ -516,7 +519,7 @@ def test_a_workspace_condition_is_planned_when_a_kernel_splits(tmp_path, monkeyp
 
 @pytest.mark.generator
 def test_a_plan_without_its_condition_cases_is_not_the_plan_that_was_issued(tmp_path, monkeypatch):
-    server, job, out, plan = _plan(tmp_path, monkeypatch, gates=BAR)
+    server, job, out, plan = _plan(tmp_path, monkeypatch, acceptance_criteria=BAR)
     path = out / "evaluation/plan.json"
     document = _document(out)
     document["steps"]["timing"] = [e for e in document["steps"]["timing"] if not e.get("condition")]
@@ -531,8 +534,8 @@ def test_a_plan_without_its_condition_cases_is_not_the_plan_that_was_issued(tmp_
     receipt.write_text(json.dumps(issued) + "\n")
     with pytest.raises(evaluation.EvaluationError, match="differs in steps"):
         evaluation.check_plan(out, evaluation.freeze_module.verify(out))
-    gate = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
-    assert gate["gates"]["plan"]["status"] == "fail" and not gate["eligible"]
+    gate = server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
+    assert gate["checks"]["plan"]["status"] == "fail" and not gate["passes"]
     # and a plan that says a planned condition has no case fails the gate by itself
     thin = {
         "conditions": {
@@ -549,7 +552,7 @@ def test_a_plan_without_its_condition_cases_is_not_the_plan_that_was_issued(tmp_
             ]
         }
     }
-    assert promotion._uncovered(thin) == ["a NN: beta has no timing case"]
+    assert acceptance._uncovered(thin) == ["a NN: beta has no timing case"]
 
 
 # --- the record: a UID on each side, the stated request replayed, both parities --------------
@@ -557,41 +560,47 @@ def test_a_plan_without_its_condition_cases_is_not_the_plan_that_was_issued(tmp_
 
 @pytest.mark.generator
 def test_complete_results_with_conditions_record_and_promote(tmp_path, monkeypatch):
-    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    server, job, out, plan = _attested(
+        tmp_path, monkeypatch, acceptance_criteria=BAR, bench_help=HELP
+    )
     recorded = _recorded(server, job, out, plan)
-    assert recorded["status"] == "complete", recorded["reasons"][:5]
+    assert recorded["status"] == "checks_passed", recorded["reasons"][:5]
     timing = _document(out)["steps"]["timing"]
     zero_shot = [e for e in timing if e["side"] == "zero-shot"]
     assert any(e.get("condition") for e in zero_shot)
-    parity, baseline = recorded["parity"], recorded["baseline_parity"]
+    parity, baseline = recorded["kernel_match"], recorded["baseline_kernel_match"]
     assert parity["status"] == "ok" and parity["agree"] == parity["cases"] == len(zero_shot)
     assert baseline["status"] == "ok" and baseline["agree"] == baseline["cases"] == len(zero_shot)
     # the bar is over the fresh cases; each condition is summarized apart
-    bar = recorded["bar"]
+    bar = recorded["speedup"]
     assert bar["passes"] is True and bar["fresh"]["cases"] < len(zero_shot)
     assert {"beta", "bias_f32_r", "padded_batch_strides", "c_equals_d"} <= set(bar["conditions"])
     assert bar["conditions"]["beta"]["min_speedup"] == pytest.approx(1.2)
     assert bar["conditions"]["beta"]["measured"] == bar["conditions"]["beta"]["cases"] > 0
-    promotion_check = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
-    assert promotion_check["eligible"], promotion_check["gates"]
-    assert promotion_check["gates"]["baseline_parity"]["status"] == "pass"
+    acceptance_check = server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
+    assert acceptance_check["passes"], acceptance_check["checks"]
+    assert acceptance_check["checks"]["baseline_kernel_match"]["status"] == "pass"
 
 
 @pytest.mark.generator
 def test_a_record_without_a_baseline_replay_is_incomplete_and_not_eligible(tmp_path, monkeypatch):
-    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    server, job, out, plan = _attested(
+        tmp_path, monkeypatch, acceptance_criteria=BAR, bench_help=HELP
+    )
     monkeypatch.setattr(evaluation, "predict_baseline", None)
     recorded = _recorded(server, job, out, plan)
-    assert recorded["parity"]["status"] == "ok"
-    assert recorded["baseline_parity"]["status"] == "unavailable"
+    assert recorded["kernel_match"]["status"] == "ok"
+    assert recorded["baseline_kernel_match"]["status"] == "unavailable"
     assert (
-        "no CPU replay of the baseline library's dispatch" in recorded["baseline_parity"]["reason"]
+        "no CPU replay of the baseline library's dispatch"
+        in recorded["baseline_kernel_match"]["reason"]
     )
-    assert recorded["reasons"] == ["baseline parity: unavailable"]
-    assert recorded["status"] == "incomplete"
-    check = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
-    assert not check["eligible"] and check["blocking"] == ["results", "baseline_parity"]
-    assert check["gates"]["bar"]["status"] == "pass"  # the bar itself is met and reported
+    assert recorded["reasons"] == ["baseline kernel match: unavailable"]
+    assert recorded["status"] == "checks_failed"
+    check = server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
+    assert not check["passes"] and check["not_passed"] == ["results", "baseline_kernel_match"]
+    # the bar itself is met and reported
+    assert check["checks"]["acceptance_criteria"]["status"] == "pass"
     # a replay that predicts fewer cases than it was given, or fails, is none either
     timing = _document(out)["steps"]["timing"]
     given = sum(e["side"] == "baseline" and e["layout"] == "NN" for e in timing)
@@ -600,8 +609,8 @@ def test_a_record_without_a_baseline_replay_is_incomplete_and_not_eligible(tmp_p
         return [fakes.BASELINE_UID] * (len(shapes) - 1)
 
     monkeypatch.setattr(evaluation, "predict_baseline", short)
-    check = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
-    assert check["gates"]["baseline_parity"] == {
+    check = server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
+    assert check["checks"]["baseline_kernel_match"] == {
         "status": "unavailable",
         "detail": f"the replay returned {given - 1} of {given} predictions",
     }
@@ -610,8 +619,8 @@ def test_a_record_without_a_baseline_replay_is_incomplete_and_not_eligible(tmp_p
         raise RuntimeError("no model of the baseline's library families")
 
     monkeypatch.setattr(evaluation, "predict_baseline", failing)
-    check = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
-    assert check["gates"]["baseline_parity"] == {
+    check = server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
+    assert check["checks"]["baseline_kernel_match"] == {
         "status": "unavailable",
         "detail": "RuntimeError: no model of the baseline's library families",
     }
@@ -633,12 +642,12 @@ RECORD_GAPS = [
     (
         "frozen-baseline",
         lambda rows: _first(rows, ":baseline").update(solution_uid=fakes.uid("f", "NT", 1)),
-        "baseline launched the frozen kernel 0ufNT1: timing:",
+        "the baseline ran a kernel of the built library (SolutionUID 0ufNT1): timing:",
     ),
     (
         "other-baseline",
         lambda rows: _each(rows, ":baseline", solution_uid="x"),
-        "baseline parity: mismatch",
+        "baseline kernel match: mismatch",
     ),
     # a condition case is planned evidence like any other
     (
@@ -649,7 +658,7 @@ RECORD_GAPS = [
     (
         "condition-options",
         lambda rows: _first(rows, "@beta:zero-shot").update(options="fakebench time --beta 0"),
-        "option mismatch: timing:",
+        "the command differs from the planned one: timing:",
     ),
     # finite times whose ratio is not: no measurement for a criterion
     (
@@ -673,12 +682,12 @@ CONDITION_CASE_GAPS = ("no-condition-row", "condition-options", "request")
     ids=[gap[0] for gap in RECORD_GAPS],
 )
 def test_each_gap_in_the_record_is_a_named_reason(tmp_path, monkeypatch, name, edit, words):
-    server, job, out, plan = _plan(tmp_path, monkeypatch, gates=BAR)
+    server, job, out, plan = _plan(tmp_path, monkeypatch, acceptance_criteria=BAR)
     recorded = _recorded(server, job, out, plan, edit, name)
-    assert recorded["status"] == "incomplete"
+    assert recorded["status"] == "checks_failed"
     assert any(words in reason for reason in recorded["reasons"]), recorded["reasons"][:6]
-    check = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
-    assert not check["eligible"] and "results" in check["blocking"]
+    check = server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
+    assert not check["passes"] and "results" in check["not_passed"]
 
 
 def test_a_missing_baseline_uid_is_counted_and_never_agreed(tmp_path, monkeypatch):
@@ -690,33 +699,39 @@ def test_a_missing_baseline_uid_is_counted_and_never_agreed(tmp_path, monkeypatc
                 del row["solution_uid"]
 
     recorded = _recorded(server, job, out, plan, drop)
-    baseline = recorded["baseline_parity"]
+    baseline = recorded["baseline_kernel_match"]
     assert baseline["status"] == "mismatch" and baseline["agree"] == 0
     assert baseline["unlaunched"] == baseline["cases"]
-    assert sum(r.startswith("no launched uid:") for r in recorded["reasons"]) == baseline["cases"]
+    assert (
+        sum(r.startswith("no SolutionUID reported:") for r in recorded["reasons"])
+        == baseline["cases"]
+    )
 
 
 def test_a_plan_that_times_nothing_has_no_parity_on_either_side(tmp_path, monkeypatch):
     # no library passed its loader check, so none is covered: the plan it gets has no case
-    unchecked = {(LABEL, layout): {"outcome": "unchecked"} for layout in fakes.LAYOUTS}
+    unchecked = {(LABEL, layout): {"outcome": "written_not_loaded"} for layout in fakes.LAYOUTS}
     server, job, out, plan = _plan(
-        tmp_path, monkeypatch, overrides=unchecked, acknowledge=True, gates=BAR
+        tmp_path, monkeypatch, overrides=unchecked, acknowledge=True, acceptance_criteria=BAR
     )
     assert plan["label"] == "diagnostic" and plan["counts"] == {"timing": 0}
     recorded = _recorded(server, job, out, plan)  # the load proof alone
     assert recorded["results"] == 1
     # agreement over no case is not an agreement
-    assert recorded["parity"] == {
+    assert recorded["kernel_match"] == {
         "status": "unavailable",
         "reason": "no planned zero-shot timing case",
     }
-    assert recorded["baseline_parity"] == {
+    assert recorded["baseline_kernel_match"] == {
         "status": "unavailable",
         "reason": "no planned baseline timing case",
     }
-    assert recorded["reasons"] == ["parity: unavailable", "baseline parity: unavailable"]
-    assert recorded["status"] == "incomplete"
-    assert recorded["bar"]["criteria"]["min_speedup"]["status"] == "unavailable"
+    assert recorded["reasons"] == [
+        "kernel match: unavailable",
+        "baseline kernel match: unavailable",
+    ]
+    assert recorded["status"] == "checks_failed"
+    assert recorded["speedup"]["criteria"]["min_speedup"]["status"] == "unavailable"
 
 
 def test_results_over_a_plan_without_a_catalog_have_no_parity_and_compare_no_request(
@@ -733,16 +748,16 @@ def test_results_over_a_plan_without_a_catalog_have_no_parity_and_compare_no_req
         reported.append(timed["id"])
 
     recorded = _recorded(server, job, out, plan, capture)
-    parity = recorded["parity"]
+    parity = recorded["kernel_match"]
     assert parity["status"] == "unavailable" and set(parity) == {"status", "reason"}
     assert parity["reason"].startswith("EvaluationError: ")
     assert parity["reason"].endswith("the frozen library has no ProblemType header")
     # the request the case reported is named as not compared, not passed over
     assert recorded["reasons"] == [
         f"request not compared: {reported[0]}: EvaluationError",
-        "parity: unavailable",
+        "kernel match: unavailable",
     ]
-    assert recorded["status"] == "incomplete"
+    assert recorded["status"] == "checks_failed"
 
 
 @pytest.mark.generator
@@ -780,7 +795,7 @@ def test_parity_replays_the_request_each_command_states(tmp_path, monkeypatch):
     assert "padded_batch_strides" in batched_conditions
     padded = [shape for shape in seen if shape["lda"] not in (shape["m"], shape["k"])]
     assert padded and all(shape["ldd"] == shape["m"] + 3 for shape in padded)
-    parity = recorded["parity"]
+    parity = recorded["kernel_match"]
     assert parity["status"] == "mismatch" and len(parity["mismatches"]) == len(stated)
     assert all(item["beta"] == 0.5 for item in parity["mismatches"])
 
@@ -806,7 +821,7 @@ def test_a_batched_case_the_replay_cannot_decide_keeps_its_batch(tmp_path, monke
         ]
 
     monkeypatch.setattr(evaluation, "predict", replay)
-    parity = _recorded(server, job, out, plan)["parity"]
+    parity = _recorded(server, job, out, plan)["kernel_match"]
     assert parity["status"] == "unavailable" and not parity["mismatches"]
     assert parity["agree"] == parity["cases"] - len(at_batch)
     assert len(parity["undecided"]) == len(at_batch) > 0
@@ -831,7 +846,7 @@ def test_a_case_the_replay_cannot_decide_is_unavailable_not_agreed(tmp_path, mon
         ]
 
     monkeypatch.setattr(evaluation, "predict", replay)
-    parity = _recorded(server, job, out, plan)["parity"]
+    parity = _recorded(server, job, out, plan)["kernel_match"]
     assert parity["status"] == "unavailable" and parity["agree"] < parity["cases"]
     assert "cases have no replay: automatic split unresolved" in parity["reason"]
     assert parity["undecided"][0]["beta"] == 0.5 and not parity["mismatches"]
@@ -936,8 +951,8 @@ def test_a_captured_request_is_compared_and_can_be_required(tmp_path, monkeypatc
     timing = _document(out)["steps"]["timing"]
     assert _document(out)["request_capture"] == "the client's echoed arguments"
     recorded = _recorded(server, job, out, plan)
-    assert recorded["status"] == "incomplete"
-    assert sum(r.startswith("no captured request: timing:") for r in recorded["reasons"]) == len(
+    assert recorded["status"] == "checks_failed"
+    assert sum(r.startswith("no request reported: timing:") for r in recorded["reasons"]) == len(
         timing
     )
 
@@ -948,7 +963,7 @@ def test_a_captured_request_is_compared_and_can_be_required(tmp_path, monkeypatc
                 # what the plan says the case states, and one field every case shares
                 row["request"] = {"bias_source": "d", **(entries[row["id"]].get("request") or {})}
 
-    assert _recorded(server, job, out, plan, echo, "echoed")["status"] == "complete"
+    assert _recorded(server, job, out, plan, echo, "echoed")["status"] == "checks_passed"
 
     def wrong(rows):
         echo(rows)
@@ -961,7 +976,7 @@ def test_a_captured_request_is_compared_and_can_be_required(tmp_path, monkeypatc
 
 
 def test_a_ratio_that_is_not_finite_is_no_measurement(tmp_path, monkeypatch):
-    server, job, out, plan = _plan(tmp_path, monkeypatch, gates=BAR)
+    server, job, out, plan = _plan(tmp_path, monkeypatch, acceptance_criteria=BAR)
 
     def overflow(rows):
         fresh = next(e for e in _document(out)["steps"]["timing"] if e["sample"] == "fresh")
@@ -970,12 +985,12 @@ def test_a_ratio_that_is_not_finite_is_no_measurement(tmp_path, monkeypatch):
                 row["time_us"] = 1e-200 if row["id"].endswith(":zero-shot") else 1e308
 
     recorded = _recorded(server, job, out, plan, overflow)
-    bar = recorded["bar"]
+    bar = recorded["speedup"]
     assert bar["fresh"]["measured"] == bar["fresh"]["cases"] - 1
     assert bar["fresh"]["min_speedup"] == pytest.approx(1.2)  # no infinite ratio entered it
     assert bar["criteria"]["min_speedup"]["status"] == "unavailable" and bar["passes"] is False
-    check = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
-    assert check["gates"]["bar"]["status"] == "unavailable" and not check["eligible"]
+    check = server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
+    assert check["checks"]["acceptance_criteria"]["status"] == "unavailable" and not check["passes"]
 
 
 # --- dataset disclosure -----------------------------------------------------------------------
@@ -1048,7 +1063,7 @@ def test_a_registered_dataset_is_disclosed_by_counts_only(tmp_path, monkeypatch)
     for own in (plan["dataset"]["path"], plan["dataset"]["sha256"]):
         shown = shown.replace(own, "")  # the file's path and digest can hold any digits
     assert "SENTINEL" not in text and "224" not in shown
-    assert plan["label"] == "promotion" and plan["diagnostic_reasons"] == []
+    assert plan["label"] == "acceptance" and plan["diagnostic_reasons"] == []
     # the disclosure is part of the plan that was issued: the plan still holds
     check = evaluation.freeze_module.verify(out)
     assert evaluation.check_plan(out, check)[1] == plan["plan_sha256"]
@@ -1102,7 +1117,7 @@ def test_a_box_with_a_batch_axis_is_used_as_recorded(tmp_path, monkeypatch):
     recorded = fakes.shape_record(ARCH)
     change = {
         "sizes": dict(recorded["sizes"], box=box),
-        "certificate": {"domain": dict(recorded["certificate"]["domain"], box=box)},
+        "selection_check": {"domain": dict(recorded["selection_check"]["domain"], box=box)},
     }
     rows = (
         "type\ttranspose\tm\tn\tk\tbatch\tnote\n"

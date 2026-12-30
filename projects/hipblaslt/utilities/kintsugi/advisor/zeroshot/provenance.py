@@ -121,7 +121,7 @@ def server_mode(library_free, deny_roots=()):
         exists = os.path.exists(node)
         nodes[node] = {"exists": exists, "accessible": exists and os.access(node, os.R_OK)}
     return {
-        "library_free": bool(library_free),
+        "no_existing_logic": bool(library_free),
         "deny_roots": len([root for root in deny_roots if root]),
         "device_masks": {name: os.environ.get(name) for name in DEVICE_MASKS},
         "device_nodes": nodes,
@@ -183,9 +183,9 @@ def toolchain(arch):
 
 def collect(arch, *, session=None, probe=None, settings=None, deny_roots=(), search=None):
     """The job's provenance: the session's ``base`` (collected now if not given), the scorer,
-    toolchain, fixed certificate targets, the search configuration the workers run with
-    (``driver.search_configuration``; the constants if omitted) and the always-on settings."""
-    from . import driver
+    toolchain, fixed limits, the search configuration the workers run with
+    (``driver.search_configuration``; the constants if omitted) and the required settings."""
+    from . import driver, names
 
     record = dict(session) if session else base(deny_roots=deny_roots)
     if probe is None:
@@ -193,14 +193,16 @@ def collect(arch, *, session=None, probe=None, settings=None, deny_roots=(), sea
 
         probe = probe_native(arch=arch)
     constants = search or driver.search_constants()
+    # As the settings write themselves, or a mapping of them: under today's keys either way.
+    required = settings.as_dict() if hasattr(settings, "as_dict") else settings
     record.update(
         schema=SCHEMA,
         arch=arch,
         scorer=scorer(probe),
         toolchain=toolchain(arch),
-        certificate_targets=dict(constants["targets"], overridable=False),
-        search={k: v for k, v in constants.items() if k != "targets"},
-        always_on=(settings.as_dict() if hasattr(settings, "as_dict") else settings) or {},
+        limits=dict(constants["limits"], overridable=False),
+        search={k: v for k, v in constants.items() if k != "limits"},
+        required_settings=names.current("required_settings", required) or {},
     )
     return record
 
@@ -211,7 +213,7 @@ def _hex(value, length=64):
 
 def missing(record):
     """Reasons the provenance is incomplete (empty when complete): each required item must hold
-    its values (commit, hashes, the fixed targets, the search settings), not only a status."""
+    its values (commit, hashes, the fixed limits, the search settings), not only a status."""
     from . import driver
 
     if not isinstance(record, dict):
@@ -231,10 +233,10 @@ def missing(record):
             reasons.append(f"provenance {key}: {why}")
         elif not values[key](item):
             reasons.append(f"provenance {key}: recorded without its values")
-    targets = record.get("certificate_targets") or {}
-    fixed = dict(driver.search_constants()["targets"], overridable=False)
-    if targets != fixed:
-        reasons.append("provenance: certificate targets not recorded as the fixed ones")
+    limits = record.get("limits") or {}
+    fixed = dict(driver.search_constants()["limits"], overridable=False)
+    if limits != fixed:
+        reasons.append("provenance: limits not recorded as the fixed ones")
     search = record.get("search") or {}
     if sorted(search) != sorted(driver.SEARCH_OPTIONS) or not all(
         type(value) is int for value in search.values()

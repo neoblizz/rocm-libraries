@@ -51,18 +51,18 @@ def test_records_are_the_same_for_any_worker_count(tmp_path, monkeypatch):
         assert harness.comparable(result, across_workers=True) == reference, workers
     result = builds[12][0]
     rows = _rows(result)
-    assert rows["a", "NN"]["outcome"] == "accepted"
+    assert rows["a", "NN"]["outcome"] == "built"
     assert rows[harness.REFUSE_ALL, "NN"]["outcome"] == "failed"
     # every library by name: the seven that succeed, the refused type, the one that raises
     failed = {(harness.REFUSE_ALL, layout) for layout in LAYOUTS} | {("b", "NT")}
     assert {key: row["outcome"] for key, row in rows.items()} == {
-        (label, layout): "failed" if (label, layout) in failed else "accepted"
+        (label, layout): "failed" if (label, layout) in failed else "built"
         for label in LABELS
         for layout in LAYOUTS
     }
-    assert [row["outcome"] for row in rows.values()].count("accepted") == 7
+    assert [row["outcome"] for row in rows.values()].count("built") == 7
     assert "stub: the library failed" in rows["b", "NT"]["error"]
-    assert result["verdict"]["status"] == "incomplete"
+    assert result["verdict"]["status"] == "checks_failed"
     # Completions came back in another order than submission, and the rows did not follow it.
     planned = [f"{label} {layout}" for label in LABELS for layout in LAYOUTS]
     assert builds[1][1] == planned
@@ -113,10 +113,10 @@ def test_a_worker_that_dies_after_publishing_leaves_no_library(tmp_path, monkeyp
     assert freeze._logic_files(root) == []
     assert all(row["logic_file"] is None for row in result["libraries"])
     assert "BrokenProcessPool" in _rows(result)["a", "TN"]["error"]
-    assert result["verdict"] == {"status": "failed", "reasons": ["no library file was written"]}
+    assert result["verdict"] == {"status": "failed", "reasons": ["no logic file was written"]}
     assert result["timing"]["freeze_check"] == "skipped"
     assert "freeze" not in result and not (root / "FROZEN").exists()
-    assert result["library_free"]["all_library_free"] is False
+    assert result["file_read_audit"]["all_clean"] is False
 
 
 def test_a_worker_that_dies_fails_the_same_libraries_for_any_worker_count(tmp_path, monkeypatch):
@@ -192,11 +192,11 @@ def test_a_failed_helper_fails_its_library_the_same_for_any_helper_count(tmp_pat
         rows = _rows(result)
         assert rows["a", "NT"]["error"] == "RuntimeError: stub: the derivation failed"
         assert rows["b", "TN"]["error"].startswith("HelperDied: ")
-        failed = [key for key, row in rows.items() if row["outcome"] != "accepted"]
+        failed = [key for key, row in rows.items() if row["outcome"] != "built"]
         assert failed == [("a", "NT"), ("b", "TN")]
-        assert result["verdict"]["status"] == "incomplete"
+        assert result["verdict"]["status"] == "checks_failed"
         assert result["freeze"]["libraries"] == 6
-        assert result["library_free"]["all_library_free"] is True  # the failed ones are audited
+        assert result["file_read_audit"]["all_clean"] is True  # the failed ones are audited
     root = tmp_path / "w4h4" / "job"
     assert reference["audits"] == sorted(
         f"{label}_{layout}.json" for label in labels for layout in LAYOUTS
@@ -216,7 +216,7 @@ def test_a_failed_helper_fails_its_library_the_same_for_any_helper_count(tmp_pat
 
 def test_helpers_do_not_change_a_job(tmp_path, monkeypatch):
     builds = [_builds(tmp_path, monkeypatch, (3,), helpers=n)[3][0] for n in (0, 1, 3)]
-    assert builds[0]["verdict"]["status"] == "incomplete"  # the all-refused type
+    assert builds[0]["verdict"]["status"] == "checks_failed"  # the all-refused type
     plain = harness.comparable(builds[0])
     # one worker count: the helpers change neither it nor the CPU budget, returned or saved
     assert plain["result"]["cpu_budget"] == builds[0]["cpu_budget"] != "<volatile>"
@@ -282,7 +282,7 @@ def test_the_comparison_refuses_solution_uids_shared_by_two_libraries(tmp_path, 
     # The fake worker names its UIDs by the label's first letter: "a1" and "a2" collide.
     fakes.install(monkeypatch, labels=("a1", "a2"), arch=harness.ARCH)
     result = harness.build(tmp_path / "job", 1)
-    assert result["verdict"]["status"] == "complete"
+    assert result["verdict"]["status"] == "checks_passed"
     with pytest.raises(AssertionError, match="solution UID 0uaNN0 is in"):
         harness.comparable(result)
 

@@ -95,9 +95,15 @@ class Server:
         from ..advisor.zeroshot.always_on import parse
         from ..advisor.zeroshot.budget import Budget
 
-        self.always_on = parse(always_on)  # every zero-shot build of the session carries it
+        # ``library_free``: the server reads no existing logic (--no-existing-logic).
+        # ``always_on``: the required settings every zero-shot build of the session carries,
+        # parsed already or a mapping under today's setting names.
+        self.always_on = parse(_settings(always_on))
         if self.always_on and not library_free:
-            raise ValueError("always_on applies to zero-shot builds: it needs library_free")
+            raise ValueError(
+                "required settings apply to zero-shot builds: the server must read no existing "
+                "logic (--no-existing-logic)"
+            )
         self.work_dir = Path(work_dir)
         self.logic_root = logic_root
         self.library_free = library_free
@@ -109,6 +115,9 @@ class Server:
         self.output = None
         self.write_lock = threading.Lock()
         self.state_lock = threading.Lock()
+        # Set at the end of input, after the grace period and before the registered jobs are
+        # cancelled: a job registered after it is set never invokes its function.
+        self.stopping = threading.Event()
         # Where, besides the work directory, the evaluation tools may read results and datasets.
         self.evaluation_roots = [Path(root) for root in evaluation_roots]
         # The server's own evaluation methodology, or its changes to the default; a call
@@ -118,13 +127,14 @@ class Server:
         )
         self.issued_plans = {}  # job id -> sha256 of the evaluation plan this session issued
         self.recorded_ingests = {}  # job id -> sha256 of the latest ingest this session stored
-        self.provenance = None  # provenance.base of a library-free session, taken before its guard
-        self.session_guard = None  # the session's LibraryFree guard, once serving
+        # provenance.base of a session that reads no existing logic, taken before its guard
+        self.provenance = None
+        self.session_guard = None  # the session's file-read guard, once serving
         self.version = None  # negotiated protocol version, once initialized
         self.initialized = False
 
     def session_attestation(self):
-        """The session's library-free state for a job record, read when the job ends."""
+        """The session's file-read audit for a job record, read when the job ends."""
         from ..advisor.zeroshot import attest
 
         return attest.session(self.session_guard, self.work_dir / "library-free-audit.json")
@@ -165,6 +175,9 @@ class Server:
                         self.send(reply_or_call)
         finally:
             wait(futures, timeout=DRAIN_SECONDS)
+            # A call that is still at work can register its job later than this: such a job
+            # is not among those that are cancelled now, and never invokes its function.
+            self.stopping.set()
             self.jobs.cancel_all(wait=DRAIN_SECONDS)
             wait(futures, timeout=DRAIN_SECONDS)
             pool.shutdown(wait=False, cancel_futures=True)
@@ -390,13 +403,14 @@ def operator_methodology(options, guard=None):
 
 
 def _verdict_line(document):
-    """``COMPLETE``, ``INCOMPLETE: reasons`` or ``FAILED: reasons`` of a finished zero-shot job."""
+    """``CHECKS PASSED``, ``CHECKS FAILED: reasons`` or ``FAILED: reasons`` of a finished
+    zero-shot job."""
     job = document.get("result") if isinstance(document, dict) else None
     verdict = job.get("verdict") if isinstance(job, dict) else None
     if not isinstance(verdict, dict) or document.get("state") == "running":
         return None
     reasons = "; ".join(verdict.get("reasons") or [])
-    return verdict["status"].upper() + (f": {reasons}" if reasons else "")
+    return verdict["status"].replace("_", " ").upper() + (f": {reasons}" if reasons else "")
 
 
 def _tool_result(document, *, error=False):
@@ -443,34 +457,36 @@ def arguments(argv):
         "--wait", type=float, default=50.0, help="seconds a tool waits before returning a job"
     )
     parser.add_argument(
-        "--library-free",
+        "--no-existing-logic",
         action="store_true",
-        default=os.environ.get("KINTSUGI_LIBRARY_FREE", "") not in ("", "0"),
-        help="never read an existing kernel library (default: KINTSUGI_LIBRARY_FREE): library "
-        "builds synthesize kernels zero-shot from TensileLite's generator and Origami alone, "
-        "under an audit hook that refuses and records any read of a logic tree or built "
-        "library; the tools that need the logic tree are refused",
+        default=None,  # not given: the variable decides, below
+        help="never read a logic file or a built library that already exists (default: "
+        "KINTSUGI_NO_EXISTING_LOGIC): library builds are zero-shot, with kernels written by "
+        "TensileLite's generator and ranked by Origami's model where it models them, under a "
+        "file-read audit that refuses and records any read of a logic tree or built library; "
+        "the tools that need the logic tree are refused",
     )
     parser.add_argument(
-        "--always-on",
+        "--required-settings",
         metavar="JSON",
-        help="settings every zero-shot build carries (needs --library-free), such as "
-        '\'{"in_process": {"StreamK": 3}, "post_selection": "shipped"}\'',
+        help="what every library of a zero-shot build must have (needs --no-existing-logic), "
+        'such as \'{"kernel_parameters": {"StreamK": 3}, "epilogue": "shipped"}\'',
     )
     parser.add_argument(
         "--cpu-budget",
         type=int,
         metavar="N",
-        help="the most CPUs the zero-shot builds of this server use together, one per library "
-        "being synthesized (default: KINTSUGI_CPU_BUDGET, else every CPU the process may use, "
-        "within its Slurm allocation and its memory); tool calls cannot change it",
+        help="the most CPUs the zero-shot builds of this server use together, one per process: "
+        "a library being synthesized or a helper lent to one (default: KINTSUGI_CPU_BUDGET, "
+        "else every CPU the process may use, within its Slurm allocation and its memory); "
+        "tool calls cannot change it",
     )
     parser.add_argument(
         "--require-masks",
         action=argparse.BooleanOptionalAction,
         default=None,
         help="refuse to start unless HIP_, ROCR_ and CUDA_VISIBLE_DEVICES are all -1 (default: "
-        "on with --library-free)",
+        "on with --no-existing-logic)",
     )
     parser.add_argument(
         "--coverage-cache",
@@ -498,8 +514,8 @@ def arguments(argv):
         metavar="FILE",
         help="a complete evaluation methodology (one JSON object) this server plans with "
         "instead of the built-in default (default: KINTSUGI_EVALUATION_METHODOLOGY); a tool "
-        "call can still override or replace it. A library-free server reads it under its "
-        "deny rules",
+        "call can still override or replace it. A server that reads no existing logic reads "
+        "it under its deny rules",
     )
     parser.add_argument(
         "--evaluation-overrides",
@@ -511,16 +527,18 @@ def arguments(argv):
         "further",
     )
     options = parser.parse_args(argv)
+    if options.no_existing_logic is None:
+        options.no_existing_logic = _no_existing_logic(os.environ)
     if options.require_masks is None:
-        options.require_masks = options.library_free
+        options.require_masks = options.no_existing_logic
     if options.require_masks:
         from ..advisor.zeroshot.provenance import DEVICE_MASKS
 
         unmasked = [name for name in DEVICE_MASKS if os.environ.get(name) != "-1"]
         if unmasked:
             parser.error(
-                f"{', '.join(unmasked)} must be -1 for a library-free server (synthesis is "
-                "CPU-only); set them, or pass --no-require-masks"
+                f"{', '.join(unmasked)} must be -1 for a server that reads no existing logic "
+                "(a zero-shot build is CPU-only); set them, or pass --no-require-masks"
             )
     if options.cpu_budget is not None and options.cpu_budget < 1:
         parser.error("--cpu-budget must be a positive integer")
@@ -530,24 +548,44 @@ def arguments(argv):
         budget.settings(options.cpu_budget)
     except ValueError as error:
         parser.error(str(error))
-    if options.always_on:
+    if options.required_settings:
         from ..advisor.zeroshot.always_on import AlwaysOnError, parse
 
-        if not options.library_free:
-            parser.error("--always-on applies to zero-shot builds: add --library-free")
+        if not options.no_existing_logic:
+            parser.error("--required-settings applies to zero-shot builds: add --no-existing-logic")
         try:
-            options.always_on = parse(json.loads(options.always_on))
+            options.required_settings = parse(_settings(json.loads(options.required_settings)))
         except (json.JSONDecodeError, AlwaysOnError) as error:
-            parser.error(f"--always-on: {error}")
+            parser.error(f"--required-settings: {error}")
     return options
+
+
+def _no_existing_logic(environment):
+    """Whether the environment asks for a server that reads no existing logic: the variable
+    set to anything but an empty string or 0."""
+    return environment.get("KINTSUGI_NO_EXISTING_LOGIC", "") not in ("", "0")
+
+
+def _settings(value):
+    """Required settings as an operator gives them (``--required-settings``, a server's
+    default), for ``always_on.parse``. AlwaysOnError for a mapping with a key that is not a
+    setting, in the words ``parse`` has for a mapping it cannot take: ``parse`` reads the keys
+    of an earlier record as today's, and an operator names today's only."""
+    from ..advisor.zeroshot.always_on import AlwaysOnError
+
+    if isinstance(value, dict) and set(value) - {"kernel_parameters", "epilogue"}:
+        raise AlwaysOnError(
+            "required_settings takes {'kernel_parameters': {...}, 'epilogue': [...]}"
+        )
+    return value
 
 
 def main(argv=None):
     options = arguments(sys.argv[1:] if argv is None else argv)
-    if options.library_free:
+    if options.no_existing_logic:
         from ..advisor.zeroshot import budget
 
-        # A synthesis server: its workers and the tools it starts inherit one thread each.
+        # A zero-shot server: its workers and the tools it starts inherit one thread each.
         budget.limit_threads()
     # The protocol owns file descriptor 1. Point it, and Python's stdout, at stderr so that a
     # diagnostic printed by the generator or a native module cannot corrupt a message.
@@ -562,8 +600,8 @@ def main(argv=None):
         logic_root=str(Path(options.logic_root).resolve()) if options.logic_root else None,
         bench=bench_executable(options.bench) or options.bench,
         default_wait=options.wait,
-        library_free=options.library_free,
-        always_on=options.always_on,
+        library_free=options.no_existing_logic,
+        always_on=options.required_settings,
         cpu_budget=options.cpu_budget,
         evaluation_roots=[root.resolve() for root in options.evaluation_root],
     )
@@ -574,7 +612,20 @@ def main(argv=None):
         except ValueError as error:
             raise SystemExit(f"hipblaslt-kintsugi mcp: {error}") from None
 
-    if not options.library_free:
+    def set_coverage_cache():
+        # Every server answers kintsugi_problem_type_support, whether or not it reads
+        # existing logic.
+        if options.coverage_cache:
+            from ..advisor.zeroshot import coverage
+
+            try:
+                directory = options.coverage_cache.resolve()
+            except (OSError, RuntimeError):  # a link that leads back to itself
+                directory = None  # unusable: no cache, and not the environment's instead
+            coverage.set_cache_dir(directory)
+
+    if not options.no_existing_logic:
+        set_coverage_cache()
         server.evaluation_methodology = methodology()
         server.serve(sys.stdin.buffer, protocol)
         return 0
@@ -588,10 +639,7 @@ def main(argv=None):
     earlier = existing_children(server.work_dir)
     denied = [server.logic_root or os.environ.get("KINTSUGI_LOGIC_ROOT"), *earlier]
     server.provenance = provenance.base(library_free=True, deny_roots=denied)  # before the guard
-    if options.coverage_cache:
-        from ..advisor.zeroshot import coverage
-
-        coverage.set_cache_dir(options.coverage_cache.resolve())
+    set_coverage_cache()
     guard = LibraryFree(
         denied_roots=denied,
         allowed_roots=[server.work_dir],

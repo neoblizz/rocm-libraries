@@ -97,8 +97,8 @@ run_group() {
             selection="not (timing or resource) and $cost${markers:+ and ($markers)}"
             if (( workers > 1 )); then
                 options+=(-n "$workers")
-                # Only the fast utility group benefits from splitting large files.
-                if [[ $suite == utility && $part == fast ]]; then
+                # Traced fast tests share a costly module fixture. Slow builds can run independently.
+                if [[ $suite == utility && ( $trace == 0 || $part == slow ) ]]; then
                     options+=(--dist=load --maxschedchunk=1)
                 else
                     options+=(--dist=loadfile)

@@ -1870,7 +1870,7 @@ def test_the_sizes_of_a_synthesis_are_drawn_from_the_floored_domain():
     plain.make_sizes()
     search.make_sizes()
     assert shapes.FLOOR not in plain.domain and search.domain[shapes.FLOOR] == _floor()
-    for name in ("train", "heldout", "validation", "final_test"):
+    for name in ("train", "unseen", "routing", "final_test"):
         sizes = getattr(search, name)
         assert sizes and all(shapes.outside_reason(s, search.domain) is None for s in sizes)
         assert min(s["n"] for s in sizes) >= 2
@@ -2239,8 +2239,8 @@ def test_the_kernel_families_of_a_synthesis(monkeypatch):
     assert vector.floor_breaches() == [] and vector.floor_published(SimpleNamespace()) is None
     assert not any(note.startswith("size domain:") for note in vector.notes)
     certificate = {"passes": True, "reasons": [], "floor_breaches": [], "domain": vector.domain}
-    record = {"type": "any", "layout": "NN", "outcome": "accepted", "notes": vector.notes}
-    row = driver._summary(dict(record, certificate=certificate))
+    record = {"type": "any", "layout": "NN", "outcome": "built", "notes": vector.notes}
+    row = driver._summary(dict(record, selection_check=certificate))
     assert row["no_kernel"] is None and "floor_failures" not in row
 
 
@@ -3066,7 +3066,7 @@ def test_a_challenge_needs_the_same_floor_in_the_certificate_and_the_sizes(tmp_p
     floored = shapes.domain("gfx1201", half, profile=fakes.DEVICE, floor=found)
     record = fakes.shape_record("gfx1201")
     record["sizes"].update(floored)
-    record["certificate"]["domain"] = floored
+    record["selection_check"]["domain"] = floored
     (tmp_path / "both").mkdir()
     job(tmp_path / "both", record)
     drawn = challenge.draw(tmp_path / "both")["sizes"]
@@ -3074,9 +3074,9 @@ def test_a_challenge_needs_the_same_floor_in_the_certificate_and_the_sizes(tmp_p
     assert own and all(size["n"] >= 2 for size in own)
     assert all(shapes.outside_reason(size, floored) is None for size in own)
     # The floor in the sampled sizes alone, or in the certificate alone, is refused.
-    for side in ("sizes", "certificate"):
+    for side in ("sizes", "selection_check"):
         record = fakes.shape_record("gfx1201")
-        target = record["sizes"] if side == "sizes" else record["certificate"]["domain"]
+        target = record["sizes"] if side == "sizes" else record["selection_check"]["domain"]
         target[shapes.FLOOR] = found
         (tmp_path / side).mkdir()
         job(tmp_path / side, record)
@@ -3115,7 +3115,7 @@ def _asked(arch, case_id):
     plan = mx.plan(arch, wanted)
     assert plan, mx.verdict(arch, wanted)["reason"]
     search = synth.Synthesis(arch, wanted.label, wanted.layout, mx=plan, progress=lambda _m: None)
-    assert search.choose_mode()["mode"] == "mi"
+    assert search.choose_mode()["family"] == "mi"
     search.open_space()
     search.seeds = search.starting_seeds()
     return search, search.kernel_floor()
@@ -3256,7 +3256,7 @@ def test_tensilelite_has_no_kernel_for_one_4_bit_element_of_a_transposed_b(ready
     assert shapes.outside_reason(size, search.domain) == (
         "no kernel: LeadingFree1SizesGreaterOrEqual 2"
     )
-    for name in ("train", "heldout", "validation", "final_test"):
+    for name in ("train", "unseen", "routing", "final_test"):
         assert min(s["n"] for s in getattr(search, name)) >= 2
     assert search.narrow_reads(1) == {A: 1, B: 2}
     assert not search.derives_without("BufferLoad") and not search.derives_without("BufferStore")
@@ -3311,7 +3311,7 @@ def test_an_8_bit_operand_is_read_one_element_at_a_time(ready):
     assert _refusals(found, boundary) == boundary
     search.make_sizes()
     assert [search.domain["box"][axis][0] for axis in shapes.AXES] == [1, 1, 1, 1]
-    assert any(s["m"] == 1 for s in search.heldout)
+    assert any(s["m"] == 1 for s in search.unseen)
     assert not any(name.startswith("tiny") for name in search.excluded_strata)
     # The size the search of this library left uncovered: beyond the load offset of A.
     far = {"m": 92242306, "n": 5, "k": 64, "batch": 1}
@@ -3333,30 +3333,30 @@ def test_a_library_serves_every_size_of_its_floored_domain(ready, tmp_path):
         wanted.layout,
         tmp_path,
         progress=lambda _m: None,
-        targets={"hole_rounds": 0},
+        limits={"extra_rounds": 0},
         generations=1,
         offspring=8,
         mx=mx.plan("gfx950", wanted),
     )
-    assert record["outcome"] == "accepted", record.get("reason")
-    certificate, sizes = record["certificate"], record["sizes"]
-    assert certificate["uncovered"]["heldout"] == 0
-    assert certificate["uncovered"]["train"] == certificate["uncovered"]["adversarial"] == 0
+    assert record["outcome"] == "built", record.get("reason")
+    certificate, sizes = record["selection_check"], record["sizes"]
+    assert certificate["uncovered"]["unseen"] == 0
+    assert certificate["uncovered"]["train"] == certificate["uncovered"]["worst_case"] == 0
     assert certificate["final_test"]["uncovered"] == 0
     # Nor does the selected set leave a sampled size without a kernel the host can launch,
-    # admit one without a score, or lose a kernel to the loader: a frontier that covers a
+    # admit one without a score, or lose a kernel to the loader: a shortlist that covers a
     # size is no library that serves it.
     final = record["rounds"][-1]
-    assert final["heldout_unserved_by_set"] == final["adversarial_unserved_by_set"] == 0
+    assert final["unseen_unserved_by_set"] == final["worst_case_unserved_by_set"] == 0
     assert certificate["final_test"]["unserved"] == 0
     # The training sample has no count of its own for a size the selected set cannot launch:
-    # such a dispatch has regret 1, so the worst dispatched training regret is below it.
-    assert certificate["train_worst"] < 1
+    # such a dispatch has loss 1, so the worst dispatched training loss is below it.
+    assert certificate["train_worst_loss"] < 1
     assert certificate["missing_scores"] == certificate["final_test"]["missing_scores"] == 0
     assert "withdrawn_by_loader" not in record
-    assert set(sizes["splits"]) == {"train", "heldout", "validation", "final_test"}
-    assert final["adversarial_searched"] > 0
-    assert all(step["adversarial_sizes"] for step in record["rounds"])
+    assert set(sizes["splits"]) == {"train", "unseen", "routing", "final_test"}
+    assert final["worst_case_searched"] > 0
+    assert all(step["worst_case_sizes"] for step in record["rounds"])
     assert not [why for why in certificate["reasons"] if why.startswith("size domain")]
     assert certificate["floor_published"] is None
     found = certificate["domain"][shapes.FLOOR]
@@ -3370,7 +3370,7 @@ def test_a_library_serves_every_size_of_its_floored_domain(ready, tmp_path):
         for row in rows:
             assert shapes.outside_reason(dict(zip(recorded["axes"], row)), recorded) is None
     for step in record["rounds"]:
-        for row in step["adversarial_sizes"]:
+        for row in step["worst_case_sizes"]:
             assert shapes.outside_reason(dict(zip(recorded["axes"], row)), recorded) is None
     # The library holds what the domain promises: a kernel that reads two elements of B.
-    assert any(kernel["genome"].get("grvw") for kernel in record["kernels"])
+    assert any(kernel["searched_parameters"].get("grvw") for kernel in record["kernels"])

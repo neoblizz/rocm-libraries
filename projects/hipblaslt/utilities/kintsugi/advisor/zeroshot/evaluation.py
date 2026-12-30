@@ -1,9 +1,10 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Post-hoc evaluation of a frozen zero-shot job: a plan from a declared methodology, and the
-ingest of the results a GPU run outside the MCP produced. Nothing here runs a GPU, and nothing
-here tests a kernel's output: a configuration TensileLite accepts is taken as valid.
+"""GPU evaluation of a frozen zero-shot job, after the build: a plan from a declared
+methodology, and the record of the results a GPU run outside the MCP produced. Nothing here
+runs a GPU, and nothing here tests a kernel's output: a configuration TensileLite accepts is
+taken as valid.
 
 ``plan`` builds no bench flag in: every command comes from a methodology document
 (``methodology``), whose steps and settings each name a ``source`` and a ``status``. Without
@@ -11,13 +12,13 @@ one, the plan uses the default Kintsugi ships; a caller can override single sett
 replace it, and the plan records the effective document, its source and what was overridden.
 A step's template must bind what the step is about (for timing the case, the library and
 every setting), so a plan cannot claim a measurement its commands do not select. The plan
-holds a timing entry on both sides for every challenge case of every covered (type, layout):
+holds a timing entry on both sides for every evaluation size of every covered (type, layout):
 the two differ only in the library directory of their side. Every rendered command is checked
 before the plan is published. The plan also holds a UID capture and the library-load proof:
 a check of the frozen logic files, and what each side's run must record of the library it
-loads. An incomplete freeze yields only a ``diagnostic`` plan, and only when its verdict
-reasons are acknowledged verbatim. A promotion bar (``kintsugi.promotion-bar/1``) can be
-attached to the plan, never afterwards.
+loads. A job whose build checks failed yields only a ``diagnostic`` plan, and only when its
+verdict reasons are acknowledged verbatim. Acceptance criteria
+(``kintsugi.acceptance-criteria/1``) can be attached to the plan, never afterwards.
 
 The plan also times each frozen library under every run-time condition it admits and the
 client can state (``conditions``): a nonzero beta, a bias, an activation, padded leading
@@ -33,25 +34,29 @@ The plan records the request assumptions of the size model and, for a registered
 many of its rows lie outside the planned cases and outside the recorded sampling domain
 (counts only).
 
-The plan is published once, and its sha256 is the pre-registration receipt: ``record`` needs
-it, and so does every result row. Each ``record`` call stores its rows as an ingest; the
-evaluation is always re-derived from the plan, the freeze and the stored ingests (``review``):
-the latest ingest is the one evaluated, and every earlier one stays stored and listed. Result
-rows are JSON objects ``{id, freeze_digest, plan_sha256, ...}`` with, per step: timing
-``options``, ``time_us`` and ``solution_uid`` on both sides (a baseline UID must not be a
-frozen kernel); the load proof ``loaded_sha256``. ``parity`` replays the runtime's Origami
-dispatch on the CPU for every timed zero-shot case, under the request its command states.
-The baseline side has its own parity (``baseline_parity``); Kintsugi has no replay of a
+The plan is published once. ``record`` needs its sha256 (``plan_sha256``), and so does every
+result row: no result can be held against a plan written after it. Each ``record`` call stores
+its rows as a result set; the evaluation is always re-derived from the plan, the freeze and
+the stored result sets (``review``): the latest result set is the one evaluated, and every
+earlier one stays stored and listed. Result rows are JSON objects ``{id, freeze_digest,
+plan_sha256, ...}`` with, per step: timing ``options``, ``time_us`` and ``solution_uid`` on
+both sides (a baseline UID must not be a frozen kernel); the load proof ``loaded_sha256``.
+``kernel_match`` replays the runtime's Origami dispatch on the CPU for every timed zero-shot
+case, under the request its command states: the kernel a case launched must be the replay's.
+The baseline side has its own (``baseline_kernel_match``); Kintsugi has no replay of a
 baseline library's dispatch, so it is unavailable until one is supplied. Library paths in
 commands are relative to the job directory.
 
 What is stored is held to what was issued (``records``). The plan's receipt is retained beside
-it, and a plan that is missing or differs from it is never replaced or read. A registered
-dataset's isolation is derived again from the frozen guards. Each ingest names the sha256 of
-the one before it, every stored row is validated again when it is read, and the summary
-carries the sha256 of the ingest it evaluates (``ingest_sha256``). ``plan``, ``record`` and
-``review`` take the job's lock, so a call reports its own ingest and no reader sees a summary
-that is being replaced.
+it, and a plan that is missing or differs from it is never replaced or read. Whether a
+registered dataset was withheld from the build is derived again from the frozen guards. Each
+result set names the sha256 of the one before it, every stored row is validated again when it
+is read, and the summary carries the sha256 of the result set it evaluates
+(``result_set_sha256``). ``plan``, ``record`` and ``review`` take the job's lock, so a call
+reports its own result set and no reader sees a summary that is being replaced.
+
+A plan, a summary or a result set written under earlier names is read through ``names``; a
+plan issued before the renames is held to what it makes a GPU run execute (``_operative``).
 """
 
 from __future__ import annotations
@@ -72,17 +77,22 @@ from . import attest
 from . import challenge as challenge_module
 from . import freeze as freeze_module
 from . import methodology as methodology_module
-from . import records
+from . import names, records
 from .methodology import EvaluationError
 
 METHODOLOGY = methodology_module.SCHEMA
-BAR = "kintsugi.promotion-bar/1"
-PLAN_SCHEMA = "kintsugi.eval-plan/3"
-INGEST_SCHEMA = records.INGEST_SCHEMA
-RESULTS_SCHEMA = "kintsugi.eval-results/3"
+CRITERIA_SCHEMA = "kintsugi.acceptance-criteria/1"
+# A change of a name or a sentence these documents hold takes a new id and a rule in ``names``.
+PLAN_SCHEMA = "kintsugi.eval-plan/4"
+RESULT_SET_SCHEMA = records.RESULT_SET_SCHEMA
+RESULTS_SCHEMA = "kintsugi.eval-results/4"
+ACCEPTANCE = "acceptance"  # the label of a plan whose results an acceptance check can count
+# The status of a result set and of the summary: whether every check of the rows passed
+# (``reasons`` names each one that did not).
+PASSED, FAILED = "checks_passed", "checks_failed"
 SIDES = methodology_module.SIDES
 PLANNED = ("timing", "library_load_proof")  # the steps _build renders
-# Optional settings: challenge sizes per (library, condition), and how a result reports the
+# Optional settings: evaluation sizes per (library, condition), and how a result reports the
 # request the client issued.
 CONDITION_SIZES, REQUEST_CAPTURE = "condition_sizes", "request_capture"
 CONDITION = "condition"  # the sample of a timing case under a run-time condition
@@ -92,14 +102,14 @@ CRITERIA = {
     "max_slower_fraction": "fraction of the fresh cases whose ratio is below 1",
 }
 DIRECTORY = records.DIRECTORY
-INGESTS = records.INGESTS
+RESULT_SETS = records.RESULT_SETS
 LOAD_PROOF = "library-load-proof"
 MAX_RESULT_FILES = 512
 MAX_RESULT_BYTES = 64 << 20
 MAX_DATASET_BYTES = 1 << 34
 MAX_DISCLOSED_BYTES = 64 << 20  # a dataset larger than this is registered, not read for counts
 MAX_REASONS = 2000
-MAX_MALFORMED = 200  # malformed rows an ingest describes; it counts them all
+MAX_MALFORMED = 200  # malformed rows a result set describes; it counts them all
 MAX_TIME_US = 1e15  # about 31 years: no measurement, and far inside what a float holds
 MAX_UID = 1 << 64
 _ROW_FIELDS = {
@@ -132,28 +142,32 @@ def check_methodology(document, help_text=None):
     return methodology_module.check(document, help_text)
 
 
-def check_bar(document):
-    """The criteria of a promotion bar; EvaluationError unless every one can be evaluated."""
-    if not isinstance(document, dict) or document.get("schema") != BAR:
-        raise EvaluationError(f"the promotion bar must be a {BAR} document")
+def check_criteria(document):
+    """The criteria of an acceptance-criteria document; EvaluationError unless every one can
+    be evaluated."""
+    if not isinstance(document, dict) or document.get("schema") != CRITERIA_SCHEMA:
+        raise EvaluationError(f"the acceptance criteria must be a {CRITERIA_SCHEMA} document")
     unknown = sorted(set(document) - {"schema", "criteria", "source"})
     criteria = document.get("criteria")
     if unknown or not isinstance(criteria, dict) or not criteria:
         raise EvaluationError(
-            "promotion bar refused: it holds schema, criteria (at least one) and an optional "
+            "acceptance criteria refused: the document holds schema, criteria (at least one) "
+            "and an optional "
             f"source{'; unknown ' + ', '.join(unknown) if unknown else ''}"
         )
     for name, value in criteria.items():
         if name not in CRITERIA:
             raise EvaluationError(
-                f"promotion bar refused: unknown criterion {name!r}; supported: "
+                f"acceptance criteria refused: unknown criterion {name!r}; supported: "
                 + "; ".join(f"{k} ({v})" for k, v in CRITERIA.items())
             )
         number = type(value) in (int, float) and math.isfinite(value)
         if not number or value < 0 or (name == "max_slower_fraction" and value > 1):
-            raise EvaluationError(f"promotion bar refused: {name} must be a finite number in range")
+            raise EvaluationError(
+                f"acceptance criteria refused: {name} must be a finite number in range"
+            )
         if name != "max_slower_fraction" and value <= 0:
-            raise EvaluationError(f"promotion bar refused: {name} must be positive")
+            raise EvaluationError(f"acceptance criteria refused: {name} must be positive")
     return criteria
 
 
@@ -179,7 +193,7 @@ def register_dataset(path, root, job):
         "sha256": digest.hexdigest(),
         "bytes": info.st_size,
         "registered": "after the freeze",
-        "isolation": "proven" if proven else "unproven",
+        "withheld_from_build": "proven" if proven else "unproven",
         "detail": detail,
         "use": "registered only: no case of it is planned or part of any result; its rows are "
         "read once for counts",
@@ -257,14 +271,14 @@ def _one_experiment(commands):
 def _challenge_parameters(root):
     manifest = root / challenge_module.DIRECTORY / "manifest.json"
     if not manifest.exists():
-        raise EvaluationError("draw the challenge set first (kintsugi_challenge_sizes)")
+        raise EvaluationError("draw the evaluation sizes first")
     try:
         return json.loads(manifest.read_text())["parameters"]
     except (OSError, ValueError, KeyError, TypeError):
-        raise EvaluationError("the challenge manifest is unreadable") from None
+        raise EvaluationError("the manifest of the evaluation sizes is unreadable") from None
 
 
-def _build(root, check, job, layers, *, help_text, acknowledge, gates, dataset):
+def _build(root, check, job, layers, *, help_text, acknowledge, acceptance_criteria, dataset):
     """The plan document of a verified freeze; the one derivation ``plan`` and ``check_plan``
     share, so a stored plan can be compared with what its inputs produce. ``layers``: the
     methodology to resolve (``methodology.select``)."""
@@ -272,11 +286,12 @@ def _build(root, check, job, layers, *, help_text, acknowledge, gates, dataset):
     steps, settings, validation = check_methodology(methodology["document"], help_text)
     rendering = methodology_module.Rendering(methodology["document"], check.get("arch"))
     capture = methodology_module.Capture(help_text)
-    if gates is not None:
-        check_bar(gates)
+    if acceptance_criteria is not None:
+        # A plan issued under earlier names holds the criteria as they were registered then.
+        check_criteria(names.current("criteria", acceptance_criteria))
     verdict = check.get("verdict") or {}
-    label = "promotion"
-    if verdict.get("status") != "complete":
+    label = ACCEPTANCE
+    if verdict.get("status") != "checks_passed":
         if acknowledge != verdict.get("reasons"):
             raise EvaluationError(
                 f"the freeze is {verdict.get('status')}: acknowledge must equal its verdict "
@@ -286,7 +301,7 @@ def _build(root, check, job, layers, *, help_text, acknowledge, gates, dataset):
     try:
         drawn = challenge_module.draw(root, **_challenge_parameters(root))
     except challenge_module.ChallengeError as error:
-        raise EvaluationError(f"challenge set: {error}") from None
+        raise EvaluationError(f"evaluation sizes: {error}") from None
     published = {(item["type"], item["layout"]): item for item in check["published"]}
     covered = sorted(tuple(pair) for pair in (job.get("coverage") or {}).get("covered") or [])
     unfrozen = [pair for pair in covered if pair not in published]
@@ -331,7 +346,7 @@ def _build(root, check, job, layers, *, help_text, acknowledge, gates, dataset):
             apart.append(f"base cases: {pair[0]} {pair[1]}: {different}")
     empty = [f"{pair[0]} {pair[1]}" for pair in covered if not cases.get(pair)]
     if empty:
-        raise EvaluationError(f"the challenge set has no fresh case for covered {empty}")
+        raise EvaluationError(f"the evaluation sizes hold no fresh case for covered {empty}")
     exercised = _condition_cases(
         root,
         job,
@@ -366,7 +381,7 @@ def _build(root, check, job, layers, *, help_text, acknowledge, gates, dataset):
         "list_digest": check["list_digest"],
         "arch": check.get("arch"),
         "acknowledged": acknowledge if label == "diagnostic" else None,
-        "challenge_sha256": drawn["manifest"]["sizes_sha256"],
+        "evaluation_sizes_sha256": drawn["manifest"]["sizes_sha256"],
         "methodology": dict(methodology, derived=rendering.derived),
         "bench_help": (
             {"sha256": _sha(help_text), "text": help_text} if help_text is not None else None
@@ -394,7 +409,11 @@ def _build(root, check, job, layers, *, help_text, acknowledge, gates, dataset):
             },
         },
         "dataset": dataset,
-        "gates": {"sha256": _canonical(gates), "document": gates} if gates is not None else None,
+        "acceptance_criteria": (
+            {"sha256": _canonical(acceptance_criteria), "document": acceptance_criteria}
+            if acceptance_criteria is not None
+            else None
+        ),
     }
 
 
@@ -434,9 +453,9 @@ def _assumptions(job):
 
 
 def _condition_sizes(pool, condition, count):
-    """The first ``count`` fresh challenge sizes of a library that fit the condition, in draw
+    """The first ``count`` fresh evaluation sizes of a library that fit the condition, in draw
     order. A condition on a batch fits the sizes whose batch is above 1: the batch count is
-    an axis of the challenge set, so no size is made up for it."""
+    an axis of the evaluation sizes, so no size is made up for it."""
     fits = [size for size in pool if size.get("batch", 1) > 1 or not condition.batched()]
     return fits[:count]
 
@@ -518,8 +537,8 @@ def _planned_conditions(
             reason = (
                 None
                 if pair in covered
-                else "the library is frozen but outside the coverage gate's covered set "
-                f"(outcome {row.get('outcome')}, loader {row.get('validation')})"
+                else "the library is frozen but the problem-type coverage check does not count it "
+                f"as covered (outcome {row.get('outcome')}, loader check {row.get('loader_check')})"
             )
             libraries[pair] = (*_library(root / item["file"]), reason)
     except EvaluationError as error:  # a frozen library without a readable header
@@ -643,7 +662,7 @@ def _planned_conditions(
                 given = requested.get(key, ()) if shipped else None
                 sizes = _condition_sizes(pool, condition, count)
                 if not sizes:
-                    why = [f"no challenge size of {pair[0]} {pair[1]} fits it"]
+                    why = [f"no evaluation size of {pair[0]} {pair[1]} fits it"]
                 for size in sizes:
                     placed = conditions_module.case_values(condition, size, pair[1], parameters)
                     size = dict(size, batch=size.get("batch", 1))
@@ -666,7 +685,7 @@ def _planned_conditions(
                     cases.append((size, commands, request))
             item["cases"] = 0
             if why:
-                item["unstated"] = why
+                item["not_timed_because"] = why
                 for reason in why:
                     gap(f"methodology: {condition.name}: {reason}")
                 continue
@@ -732,8 +751,8 @@ DATASET_FIELDS = {
 }
 DATASET_TYPES = ("a_type", "b_type", "d_type", "compute_type")  # the client's type options
 HEADER_TYPES = ("DataTypeA", "DataTypeB", "DestDataType", "ComputeDataType")
-# The reason of a floor whose certificate was not read with its domain: it verifies nothing.
-UNREAD = "size domain: the certificate was not read with the domain"
+# The reason of a floor whose selection check was not read with its domain: it verifies nothing.
+UNREAD = "size domain: the selection check was not read with the domain"
 # The reason of a library whose record states no sampling domain, for the rows it may
 # serve that another library's floor leaves out: nothing says that it has no kernel for them.
 WITHOUT_DOMAIN = (
@@ -763,12 +782,14 @@ def _client_types(root, published):
     try:
         from tensilelite.Common.DataType import DataType
 
-        from ...launch import BENCH_TYPES
+        from ...launch import type_names
 
-        found = {}
+        found, known, compute = {}, type_names("storage"), type_names("compute")
         for pair, item in published.items():
             header = _library(root / item["file"])[0]
-            names = tuple(BENCH_TYPES.get(DataType(header[key]).toChar()) for key in HEADER_TYPES)
+            *storage, computed = (DataType(header[key]).toChar() for key in HEADER_TYPES)
+            # the compute type by its own table, where that names it (launch.problem)
+            names = (*map(known.get, storage), compute.get(computed, known.get(computed)))
             if all(names):
                 found.setdefault(names, set()).add(pair[0])
         return found
@@ -778,7 +799,7 @@ def _client_types(root, published):
 
 class _Recorded(dict):
     """``{pair: domain}`` with what the read that gave each domain says of its floor:
-    ``failed`` is ``{pair: reasons}`` of the libraries whose certificate found the floor of
+    ``failed`` is ``{pair: reasons}`` of the libraries whose selection check found the floor of
     the size domain not to hold (``challenge.floor_failures``)."""
 
     def __init__(self):
@@ -790,7 +811,7 @@ def _domains(root, pairs):
     """``{pair: domain}``: the sampling domain each frozen library's record states (its
     ``sizes``, as ``shapes.domain`` wrote them), for the libraries whose record holds one.
 
-    Each record is read once. Whether its certificate found the floor of that domain to
+    Each record is read once. Whether its selection check found the floor of that domain to
     hold is taken from the same read (the mapping's ``failed``): read apart, a record that
     could not be read the second time would pass for a floor that holds.
     """
@@ -800,7 +821,8 @@ def _domains(root, pairs):
     domains = _Recorded()
     for label, layout in pairs:
         try:
-            record = json.loads((root / slug(label) / f"record_{layout}.json").read_text())
+            text = (root / slug(label) / f"record_{layout}.json").read_text()
+            record = names.current("library", json.loads(text))
             domain = record["sizes"]
             shapes.outside_reason(dict.fromkeys(shapes.AXES, 1), domain)
         except (OSError, ValueError, KeyError, TypeError):
@@ -822,9 +844,9 @@ def _disclosure(dataset, root, published, timing):
     A planned case is a distinct shape (M, N, K and batch) of a planned timing entry. A row
     is outside a domain for the reason ``shapes.outside_reason`` gives, as a packed problem.
     A row whose library records no domain is counted under that and the library is named in
-    ``gaps``. A row outside for want of a kernel, by a floor its library's certificate found
+    ``gaps``. A row outside for want of a kernel, by a floor its library's selection check found
     not to hold, is counted under that reason marked ``unverified``, and ``unverified`` names
-    the libraries with their certificates' reasons: the row may have a kernel. A least size
+    the libraries with the reasons of their checks: the row may have a kernel. A least size
     of M or N above 1 is a floor's doing too: a row outside such a library only by it is
     marked the same. So is a row a floor leaves out that also matches a library whose record
     states no domain: it may have a kernel there. ``unverified`` names that library, and the
@@ -975,6 +997,11 @@ def _disclosure(dataset, root, published, timing):
     }
 
 
+def _job(root):
+    """The job record of ``root``, under today's names."""
+    return names.current("job", json.loads((root / freeze_module.JOB).read_text()))
+
+
 def _verified(job_dir, freeze_digest=None):
     """``(root, check)`` of a job whose freeze verifies and, with ``freeze_digest``, is the
     freeze issued under that digest; EvaluationError otherwise."""
@@ -998,19 +1025,21 @@ def plan(
     help_text=None,
     dataset=None,
     acknowledge=None,
-    gates=None,
+    acceptance_criteria=None,
     freeze_digest=None,
 ):
     """Publish ``evaluation/plan.json`` for a frozen job, once, and return it with its
-    ``plan_sha256``: the receipt ``record`` and every result row must carry. ``methodology``
+    ``plan_sha256``, which ``record`` and every result row must carry. ``methodology``
     replaces the default; ``overrides`` changes single entries of it; ``server`` holds the
     server's own of either (``methodology.select``). ``freeze_digest``: the digest the build
     issued, if the caller kept it; nothing is published for another freeze. EvaluationError if
     refused."""
     layers = methodology_module.select(methodology, overrides, server)
+    # Criteria written under their earlier schema id are registered under today's.
+    acceptance_criteria = names.current("criteria", acceptance_criteria)
     root, check = _verified(job_dir, freeze_digest)
     _unplanned(root)
-    job = json.loads((root / freeze_module.JOB).read_text())
+    job = _job(root)
     document = _build(
         root,
         check,
@@ -1018,7 +1047,7 @@ def plan(
         layers,
         help_text=help_text,
         acknowledge=acknowledge,
-        gates=gates,
+        acceptance_criteria=acceptance_criteria,
         dataset=register_dataset(dataset, root, job) if dataset else None,
     )
     data = (json.dumps(document, indent=1) + "\n").encode()
@@ -1035,8 +1064,12 @@ def plan(
 def _unplanned(root):
     """EvaluationError unless the job has no results, no plan and no receipt of one."""
     out = root / DIRECTORY
-    if (out / "results.json").exists() or any((root / INGESTS).glob("*.json")):
-        raise EvaluationError("results exist: no plan or promotion bar can be attached now")
+    try:
+        recorded = any(records.result_set_directory(root).glob("*.json"))
+    except ValueError as error:
+        raise EvaluationError(f"stored result sets: {error}") from None
+    if (out / "results.json").exists() or recorded:
+        raise EvaluationError("results exist: no plan or acceptance criteria can be attached now")
     if (out / "plan.json").exists():
         raise EvaluationError("a plan exists for this freeze; it is never replaced")
     if (out / records.RECEIPT).exists():
@@ -1054,8 +1087,8 @@ def _issued(root):
 
 
 def _registered(dataset, root, job):
-    """A stored dataset registration with its isolation derived again from the job's frozen
-    guards, so that a verdict edited in the plan differs from it. EvaluationError if it names
+    """A stored dataset registration with ``withheld_from_build`` derived again from the job's
+    frozen guards, so that a verdict edited in the plan differs from it. EvaluationError if it names
     no path to judge."""
     if dataset is None:
         return None
@@ -1065,15 +1098,76 @@ def _registered(dataset, root, job):
         # ``plan`` stores the disclosure with the registration: a stored plan opens no dataset.
         raise EvaluationError("the dataset registration holds no disclosure")
     proven, detail = attest.denied_to_synthesis(Path(dataset["path"]), root, job)
-    return dict(dataset, isolation="proven" if proven else "unproven", detail=detail)
+    return dict(dataset, withheld_from_build="proven" if proven else "unproven", detail=detail)
+
+
+def _operative(plan):
+    """What a plan makes a GPU run execute and collect and what the checks count, without the
+    sentences an earlier version worded otherwise: its keys, the digests it is bound to, its
+    label, the covered pairs, every timing entry, the library-load proof, what a run must
+    capture, the acceptance criteria, the bench help, the dataset it registers, each
+    condition's status and count of cases, and its methodology: the recipe of the effective
+    document, whether that document has the digest the plan states, what was derived and
+    which entries were overridden. A sentence listed here must stay as it was issued."""
+    steps = plan.get("steps") or {}
+    dataset, catalog = plan.get("dataset"), plan.get("conditions") or {}
+    record = plan.get("methodology") or {}
+    bound = (
+        "label",
+        "freeze_digest",
+        "list_digest",
+        "arch",
+        "acknowledged",
+        "evaluation_sizes_sha256",
+        "covered",
+        "bench_help",
+        "flags_validated",
+        "working_directory",
+        "uid_capture",
+        REQUEST_CAPTURE,
+        "acceptance_criteria",
+    )
+    registered = ("path", "sha256", "bytes", "withheld_from_build")
+    return {
+        "keys": sorted(plan),
+        **{key: plan.get(key) for key in bound},
+        "timing": steps.get("timing"),
+        "library_load_proof": steps.get("library_load_proof"),
+        "dataset": dataset and {key: dataset.get(key) for key in registered},
+        "conditions": [
+            {
+                **{key: row.get(key) for key in ("type", "layout", "covered")},
+                "conditions": [
+                    {key: item.get(key) for key in ("condition", "status", "cases")}
+                    for item in row.get("conditions") or []
+                ],
+            }
+            for row in catalog.get("libraries") or []
+        ],
+        "methodology": {
+            "recipe": methodology_module.recipe(record["document"]),
+            "digest": record.get("sha256") == _canonical(record["document"]),
+            "derived": record.get("derived"),
+            "overridden": [
+                (change.get("path"), change.get("by")) for change in record.get("overridden") or []
+            ],
+            "not_applied": record.get("not_applied"),
+        },
+    }
 
 
 def check_plan(root, check, plan_sha256=None):
     """``(plan, sha256)`` of the stored plan, only if it is the plan its retained receipt names
     (and the one issued under ``plan_sha256``, if the caller kept it) and exactly what its own
-    methodology, bar and help capture, the challenge set, the freeze and the frozen guards
-    produce. EvaluationError otherwise: a plan edited after it was issued is never read, and
-    nothing it names is derived again before its sha256 is the issued one."""
+    methodology, acceptance criteria and help capture, the evaluation sizes, the freeze and
+    the frozen guards produce. EvaluationError otherwise: a plan edited after it was issued is
+    never read, and nothing it names is derived again before its sha256 is the issued one.
+
+    A plan of an earlier schema (``names.written_earlier``) was issued under earlier names and
+    holds sentences written with them, which today's derivation cannot repeat. Under today's names
+    (``names``) it is held to everything but those sentences (``_operative``), and the plan
+    returned is the one derived now; its sha256 is that of the stored plan. A plan of
+    today's schema is compared whole, as it is stored."""
     path = root / DIRECTORY / "plan.json"
     if not path.exists():
         if _issued(root) is not None:
@@ -1098,9 +1192,12 @@ def check_plan(root, check, plan_sha256=None):
         raise EvaluationError("the plan is not the one issued under this plan_sha256")
     try:
         planned = decode(data)
+        earlier = names.written_earlier("plan", planned)
+        if earlier:
+            planned = names.current("plan", planned)
         if planned["freeze_digest"] != check["digest"]:
             raise EvaluationError("the plan belongs to another freeze")
-        job = json.loads((root / freeze_module.JOB).read_text())
+        job = _job(root)
         rebuilt = _build(
             root,
             check,
@@ -1108,20 +1205,26 @@ def check_plan(root, check, plan_sha256=None):
             methodology_module.layers_of(planned["methodology"]),
             help_text=(planned.get("bench_help") or {}).get("text"),
             acknowledge=planned.get("acknowledged"),
-            gates=(planned.get("gates") or {}).get("document"),
+            acceptance_criteria=(planned.get("acceptance_criteria") or {}).get("document"),
             dataset=_registered(planned.get("dataset"), root, job),
         )
+        if earlier:
+            derived, issued = _operative(rebuilt), _operative(planned)
+            differing = sorted(key for key in derived if derived[key] != issued[key])
+            planned = rebuilt
+        else:
+            differing = sorted(
+                key for key in set(rebuilt) | set(planned) if rebuilt.get(key) != planned.get(key)
+            )
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
         raise EvaluationError(f"the plan is unreadable: {type(error).__name__}") from None
     except EvaluationError as error:
         raise EvaluationError(f"the plan does not hold: {error}") from None
-    differing = sorted(
-        key for key in set(rebuilt) | set(planned) if rebuilt.get(key) != planned.get(key)
-    )
     if differing:
         raise EvaluationError(
-            "the plan is not what its methodology, bar, challenge set and freeze produce "
-            f"(differs in {', '.join(differing)}): it was changed after it was issued"
+            "the plan is not what its methodology, acceptance criteria, evaluation sizes and "
+            f"freeze produce (differs in {', '.join(differing)}): it was changed after it was "
+            "issued"
         )
     return planned, digest
 
@@ -1220,29 +1323,29 @@ def _read_results(directory):
     return files, rows, malformed
 
 
-def _ingests(root, check, plan_sha256):
-    """Every stored ingest of the job, in order, each with its ``sha256``; EvaluationError if
+def _result_sets(root, check, plan_sha256):
+    """Every stored result set of the job, in order, each with its ``sha256``; EvaluationError if
     one is unreadable, out of sequence, does not follow the one before it or is of another
     freeze or plan, or if a row of one is not a row ``record`` stores for this freeze and
     plan."""
     try:
-        found = records.ingests(root)
+        found = records.result_sets(root)
     except (OSError, ValueError) as error:
-        raise EvaluationError(f"stored ingest {error}") from None
+        raise EvaluationError(f"stored result set {error}") from None
     for document in found:
         name = document["name"]
         if document.get("freeze_digest") != check["digest"]:
-            raise EvaluationError(f"stored ingest {name} belongs to another freeze")
+            raise EvaluationError(f"stored result set {name} belongs to another freeze")
         if document.get("plan_sha256") != plan_sha256:
             raise EvaluationError(
-                f"stored ingest {name} was recorded under another plan: the plan changed "
+                f"stored result set {name} was recorded under another plan: the plan changed "
                 "after results were recorded"
             )
         for number, item in enumerate(document["rows"], 1):
             problem = _stored_problem(item, check["digest"], plan_sha256)
             if problem:
                 raise EvaluationError(
-                    f"stored ingest {name}: row {number}: {problem}: it is not a row that was "
+                    f"stored result set {name}: row {number}: {problem}: it is not a row that was "
                     "recorded"
                 )
     return found
@@ -1264,20 +1367,20 @@ def _stored_problem(item, freeze_digest, plan_sha256):
     return None
 
 
-def _assess(root, check, job, planned, ingest, *, replay, identity, replayed):
-    """``{reasons, by_id, parity, baseline_parity}`` of one stored ingest: every gap of
-    ``_evaluate``, the rows that were not read and the dispatch parity of both sides."""
-    found = _evaluate(root, planned, check, ingest["rows"])
+def _assess(root, check, job, planned, result_set, *, replay, identity, replayed):
+    """``{reasons, by_id, kernel_match, baseline_kernel_match}`` of one stored result set: every
+    gap of ``_evaluate``, the rows that were not read and the kernel match of both sides."""
+    found = _evaluate(root, planned, check, result_set["rows"])
     reasons = list(found["reasons"])
-    if ingest["malformed"]:
-        reasons.append(f"{ingest['malformed']} malformed result rows were not read")
-        for item in ingest["malformed_rows"]:
+    if result_set["malformed"]:
+        reasons.append(f"{result_set['malformed']} malformed result rows were not read")
+        for item in result_set["malformed_rows"]:
             identifier = f" ({item['id']})" if item["id"] else ""
             reasons.append(
                 f"malformed result row {item['row']} of {item['file']}{identifier}: "
                 f"{item['problem']}"
             )
-    parity_result = parity(
+    match = kernel_match(
         root,
         check,
         job,
@@ -1287,21 +1390,21 @@ def _assess(root, check, job, planned, ingest, *, replay, identity, replayed):
         identity=identity,
         replayed=replayed,
     )
-    if parity_result["status"] != "ok":
-        reasons.append(f"parity: {parity_result['status']}")
-    baseline = baseline_parity(check, job, planned, found["by_id"], replayed=replayed)
+    if match["status"] != "ok":
+        reasons.append(f"kernel match: {match['status']}")
+    baseline = baseline_kernel_match(check, job, planned, found["by_id"], replayed=replayed)
     if baseline["status"] != "ok":
-        reasons.append(f"baseline parity: {baseline['status']}")
+        reasons.append(f"baseline kernel match: {baseline['status']}")
     return {
         "reasons": reasons,
         "by_id": found["by_id"],
-        "parity": parity_result,
-        "baseline_parity": baseline,
+        "kernel_match": match,
+        "baseline_kernel_match": baseline,
     }
 
 
 def _evaluate(root, planned, check, rows):
-    """``{reasons, by_id}`` of one ingest against the plan: every gap in the evidence, and the
+    """``{reasons, by_id}`` of one result set against the plan: every gap in the evidence, and the
     record of each planned step that has exactly one. A launched UID is needed on both sides:
     a kernel of the entry's own frozen library on the zero-shot side, and no frozen kernel on
     the baseline side."""
@@ -1317,7 +1420,7 @@ def _evaluate(root, planned, check, rows):
     for identifier in expected:
         got = grouped.get(identifier) or []
         if not got:
-            reasons.append(f"missing: {identifier}")
+            reasons.append(f"no result for {identifier}")
         elif len(got) > 1:
             reasons.append(f"duplicate result: {identifier} ({len(got)} records)")
         else:
@@ -1330,18 +1433,21 @@ def _evaluate(root, planned, check, rows):
         if row is None:
             continue
         if row.get("options") != entry["options"]:
-            reasons.append(f"option mismatch: {entry['id']}")
+            reasons.append(f"the command differs from the planned one: {entry['id']}")
         if _time(row) is None:
-            reasons.append(f"no measurement: {entry['id']}")
+            reasons.append(f"no time reported: {entry['id']}")
         reasons += _captured(root, published, entry, row, planned.get(REQUEST_CAPTURE))
         uid = row.get("solution_uid")
         if not freeze_module.is_uid(uid):
-            reasons.append(f"no launched uid: {entry['id']}")
+            reasons.append(f"no SolutionUID reported: {entry['id']}")
         elif entry["side"] != SIDES[0]:
             if uid in every:
-                reasons.append(f"baseline launched the frozen kernel {uid}: {entry['id']}")
+                reasons.append(
+                    f"the baseline ran a kernel of the built library (SolutionUID {uid}): "
+                    f"{entry['id']}"
+                )
         elif uid not in frozen.get((entry["type"], entry["layout"]), ()):
-            reasons.append(f"foreign uid {uid}: {entry['id']}")
+            reasons.append(f"SolutionUID {uid} is not a kernel of this library: {entry['id']}")
     row = by_id.get(proof["id"])
     listed = {line.split("  ")[0] for line in proof["libraries"]}
     if row is not None and not listed <= set(row.get("loaded_sha256") or []):
@@ -1357,7 +1463,7 @@ def _captured(root, published, entry, row, required):
     """
     reported = row.get("request")
     if reported is None:
-        return [f"no captured request: {entry['id']}"] if required else []
+        return [f"no request reported: {entry['id']}"] if required else []
     try:
         planned = _request(root, published, entry)[1]
     except Exception as error:  # noqa: BLE001 - no catalog: the request cannot be compared
@@ -1421,24 +1527,25 @@ def _condition_summaries(planned, by_id):
     return out
 
 
-def evaluate_bar(planned, by_id):
-    """Each criterion of the plan's bar against the paired measurements of the fresh cases:
+def speedup(planned, by_id):
+    """Each of the plan's acceptance criteria against the paired measurements of the fresh cases:
     ``pass``, ``fail``, or ``unavailable`` while a fresh case lacks a measurement on a side.
-    Residual-hole cases and the cases under a run-time condition are summarized apart and
-    never enter a criterion."""
+    The cases of the known failing sizes (``challenge``) and the cases under a run-time
+    condition are summarized apart and never enter a criterion."""
     measured = _summary(*_speedups(planned, by_id, challenge_module.FRESH))
     result = {
         "fresh": measured,
-        "residual_holes": _summary(*_speedups(planned, by_id, challenge_module.HOLE)),
+        "known_failing_sizes": _summary(*_speedups(planned, by_id, challenge_module.KNOWN_FAILING)),
         "conditions": _condition_summaries(planned, by_id),
         "criteria": None,
         "passes": None,
     }
-    if not planned.get("gates"):
+    if not planned.get("acceptance_criteria"):
         return result
     complete = measured["cases"] > 0 and measured["measured"] == measured["cases"]
     criteria = {}
-    for name, required in planned["gates"]["document"]["criteria"].items():
+    criteria_document = planned["acceptance_criteria"]["document"]
+    for name, required in criteria_document["criteria"].items():
         if not complete:
             status = "unavailable"
         elif name == "max_slower_fraction":
@@ -1460,41 +1567,48 @@ def review(
     job_dir,
     *,
     plan_sha256=None,
-    ingest_sha256=None,
+    result_set_sha256=None,
     freeze_digest=None,
     replay=None,
     identity=None,
 ):
-    """The evaluation of a frozen job, re-derived from its plan and the stored ingests; what
-    ``record`` writes and the promotion check reads. The latest ingest is the one evaluated
-    (``ingest``, ``ingest_sha256``); every ingest is listed with its sha256, its status and
-    its count of gaps. EvaluationError if the freeze, the plan or an ingest does not hold,
-    ``plan_sha256`` (the plan's receipt) is not the plan's, ``ingest_sha256`` (what ``record``
-    returned) is not the sha256 of the latest ingest, the one evaluated, or ``freeze_digest``
-    (the digest the build issued) is not the freeze's."""
+    """The evaluation of a frozen job, re-derived from its plan and the stored result sets; what
+    ``record`` writes and the acceptance check reads. The latest result set is the one evaluated
+    (``result_set``, ``result_set_sha256``); every result set is listed with its sha256, its
+    status and its count of gaps. EvaluationError if the freeze, the plan or a result set does
+    not hold, ``plan_sha256`` is not the plan's, ``result_set_sha256`` (what ``record``
+    returned) is not the sha256 of the latest result set, the one evaluated, or
+    ``freeze_digest`` (the digest the build issued) is not the freeze's."""
     root, check = _verified(job_dir, freeze_digest)
     with records.locked(root, shared=True):
-        return _derive(root, check, plan_sha256, ingest_sha256, replay, identity)
+        return _derive(root, check, plan_sha256, result_set_sha256, replay, identity)
 
 
-def _derive(root, check, plan_sha256, ingest_sha256, replay, identity):
+def _derive(root, check, plan_sha256, result_set_sha256, replay, identity):
     """``review`` of a verified freeze; the caller holds the lock."""
     planned, digest = check_plan(root, check, plan_sha256)
-    ingests = _ingests(root, check, digest)
-    if not ingests:
+    result_sets = _result_sets(root, check, digest)
+    if not result_sets:
         raise EvaluationError("no recorded results (kintsugi_record_evaluation)")
-    _latest(ingests, ingest_sha256)
-    job = json.loads((root / freeze_module.JOB).read_text())
-    replayed = {}  # the replay depends on the plan alone: one run serves every ingest
+    _latest(result_sets, result_set_sha256)
+    job = _job(root)
+    replayed = {}  # the replay depends on the plan alone: one run serves every result set
     evaluated = [
         _assess(
-            root, check, job, planned, ingest, replay=replay, identity=identity, replayed=replayed
+            root,
+            check,
+            job,
+            planned,
+            result_set,
+            replay=replay,
+            identity=identity,
+            replayed=replayed,
         )
-        for ingest in ingests
+        for result_set in result_sets
     ]
     latest = evaluated[-1]
-    reasons, parity_result = latest["reasons"], latest["parity"]
-    baseline = latest["baseline_parity"]
+    reasons, match = latest["reasons"], latest["kernel_match"]
+    baseline = latest["baseline_kernel_match"]
     return {
         "schema": RESULTS_SCHEMA,
         "evaluation_only": True,
@@ -1502,50 +1616,75 @@ def _derive(root, check, plan_sha256, ingest_sha256, replay, identity):
         "plan_sha256": digest,
         "label": planned["label"],
         "methodology": methodology_module.summary(planned["methodology"]),
-        "status": "complete" if not reasons else "incomplete",
+        "status": PASSED if not reasons else FAILED,
         "reasons": reasons[:MAX_REASONS],
         "reason_count": len(reasons),
-        "ingests": [
+        "result_sets": [
             {
-                "ingest": index,
-                "sha256": ingest["sha256"],
-                "rows": len(ingest["rows"]),
-                "files": ingest["files"],
-                "status": "complete" if not found["reasons"] else "incomplete",
+                "result_set": index,
+                "sha256": result_set["sha256"],
+                "rows": len(result_set["rows"]),
+                "files": result_set["files"],
+                "status": PASSED if not found["reasons"] else FAILED,
                 "reasons": len(found["reasons"]),
-                "malformed": ingest["malformed"],
-                "parity": found["parity"]["status"],
+                "malformed": result_set["malformed"],
+                "kernel_match": found["kernel_match"]["status"],
             }
-            for index, (ingest, found) in enumerate(zip(ingests, evaluated), 1)
+            for index, (result_set, found) in enumerate(zip(result_sets, evaluated), 1)
         ],
-        "ingest": len(ingests),
-        "ingest_sha256": ingests[-1]["sha256"],
-        "results": len(ingests[-1]["rows"]),
-        "parity": parity_result,
-        "baseline_parity": baseline,
-        "bar": evaluate_bar(planned, latest["by_id"]),
+        "result_set": len(result_sets),
+        "result_set_sha256": result_sets[-1]["sha256"],
+        "results": len(result_sets[-1]["rows"]),
+        "kernel_match": match,
+        "baseline_kernel_match": baseline,
+        "speedup": speedup(planned, latest["by_id"]),
     }
 
 
-def _recorded(ingests, ingest_sha256):
-    """EvaluationError unless ``ingest_sha256`` is None or the sha256 of a stored ingest: the
-    history a new ingest is appended to still holds the one the caller recorded."""
-    if ingest_sha256 is not None and ingest_sha256 not in {i["sha256"] for i in ingests}:
+def same_summary(root, stored, derived):
+    """Whether the stored ``results.json`` of the job in ``root`` is the summary ``derived``
+    (``review``): equal, whole. One exception: where the result set it evaluates was stored
+    under earlier names, the summary was written with them too and holds sentences of that
+    time. A summary of an earlier schema is then compared under today's names (``names``),
+    without its reasons and its methodology."""
+    if stored == derived:
+        return True
+    try:
+        latest = records.result_sets(root)[-1]
+    except (OSError, ValueError, IndexError):
+        return False
+    if not latest["earlier"] or not names.written_earlier("results", stored):
+        return False
+    current = names.current("results", stored)
+    sentences = ("reasons", "methodology")
+    return all(
+        current.get(key) == derived.get(key)
+        for key in set(current) | set(derived)
+        if key not in sentences
+    )
+
+
+def _recorded(result_sets, result_set_sha256):
+    """EvaluationError unless ``result_set_sha256`` is None or the sha256 of a stored result set:
+    the history a new result set is appended to still holds the one the caller recorded."""
+    if result_set_sha256 is not None and result_set_sha256 not in {
+        i["sha256"] for i in result_sets
+    }:
         raise EvaluationError(
-            "no stored ingest has this ingest_sha256: an ingest was changed or removed after "
-            "it was recorded"
+            "no stored result set has this result_set_sha256: a result set was changed or removed "
+            "after it was recorded"
         )
 
 
-def _latest(ingests, ingest_sha256):
-    """EvaluationError unless ``ingest_sha256`` is None or the sha256 of the latest ingest:
-    the evaluation is of that ingest, so an ingest recorded after the caller's is another
+def _latest(result_sets, result_set_sha256):
+    """EvaluationError unless ``result_set_sha256`` is None or the sha256 of the latest result set:
+    the evaluation is of that result set, so a result set recorded after the caller's is another
     evaluation."""
-    _recorded(ingests, ingest_sha256)
-    if ingest_sha256 is not None and ingest_sha256 != ingests[-1]["sha256"]:
+    _recorded(result_sets, result_set_sha256)
+    if result_set_sha256 is not None and result_set_sha256 != result_sets[-1]["sha256"]:
         raise EvaluationError(
-            "the latest stored ingest is not the one recorded under this ingest_sha256: "
-            f"ingest {len(ingests)} was recorded after it"
+            "the latest stored result set is not the one recorded under this result_set_sha256: "
+            f"result set {len(result_sets)} was recorded after it"
         )
 
 
@@ -1554,30 +1693,30 @@ def record(
     results_dir,
     *,
     plan_sha256,
-    ingest_sha256=None,
+    result_set_sha256=None,
     freeze_digest=None,
     replay=None,
     identity=None,
 ):
-    """Store the results of a GPU run as the job's next ingest and write
-    ``evaluation/results.json`` (``review``): the summary of that ingest, whatever other call
-    runs at the same time. ``plan_sha256`` is the receipt ``plan`` returned; every row must
-    carry it and the freeze digest. ``ingest_sha256``: what an earlier ``record`` returned, if
+    """Store the results of a GPU run as the job's next result set and write
+    ``evaluation/results.json`` (``review``): the summary of that result set, whatever other call
+    runs at the same time. ``plan_sha256`` is what ``plan`` returned; every row must
+    carry it and the freeze digest. ``result_set_sha256``: what an earlier ``record`` returned, if
     the caller kept it; ``freeze_digest``: the digest the build issued. EvaluationError if
     refused: nothing is stored. The summary is of the bytes this call stored: if the stored
-    ingest is no longer those bytes, nothing is reported or published."""
+    result set is no longer those bytes, nothing is reported or published."""
     root, check = _verified(job_dir, freeze_digest)
     with records.locked(root):
-        return _store(root, check, results_dir, plan_sha256, ingest_sha256, replay, identity)
+        return _store(root, check, results_dir, plan_sha256, result_set_sha256, replay, identity)
 
 
-def _store(root, check, results_dir, plan_sha256, ingest_sha256, replay, identity):
+def _store(root, check, results_dir, plan_sha256, result_set_sha256, replay, identity):
     """``record`` of a verified freeze; the caller holds the lock."""
     _, digest = check_plan(root, check, plan_sha256)
     if plan_sha256 != digest:
         raise EvaluationError("the plan is not the one issued under this plan_sha256")
-    earlier = _ingests(root, check, digest)
-    _recorded(earlier, ingest_sha256)
+    earlier = _result_sets(root, check, digest)
+    _recorded(earlier, result_set_sha256)
     files, rows, malformed = _read_results(results_dir)
     foreign = sum(row.get("freeze_digest") != check["digest"] for row in rows)
     if foreign:
@@ -1600,15 +1739,15 @@ def _store(root, check, results_dir, plan_sha256, ingest_sha256, replay, identit
         number, stored = records.append(root, document, earlier)
     except FileExistsError:
         raise EvaluationError(
-            "another ingest was recorded at the same time: record again"
+            "another result set was recorded at the same time: record again"
         ) from None
     except ValueError as error:  # a file name that is not valid Unicode
         raise EvaluationError(f"the results cannot be stored: {type(error).__name__}") from None
     # Held to the bytes just written: a file replaced by a writer that ignores the lock is
-    # not this call's ingest.
+    # not this call's result set.
     result = _derive(root, check, digest, stored, replay, identity)
-    if (result["ingest"], result["ingest_sha256"]) != (number, stored):
-        raise EvaluationError("the stored ingest is not the one this call recorded")
+    if (result["result_set"], result["result_set_sha256"]) != (number, stored):
+        raise EvaluationError("the stored result set is not the one this call recorded")
     atomic_write(
         root / DIRECTORY / "results.json",
         (json.dumps(result, indent=1) + "\n").encode(),
@@ -1617,7 +1756,7 @@ def _store(root, check, results_dir, plan_sha256, ingest_sha256, replay, identit
     return result
 
 
-# --- parity ----------------------------------------------------------------------------------
+# --- kernel match ----------------------------------------------------------------------------
 
 
 def scorer_identity():
@@ -1688,7 +1827,7 @@ def recorded_replay(job):
     return functools.partial(predict, profile=recorded) if recorded else predict
 
 
-def parity(root, check, job, planned, by_id, *, replay=None, identity=None, replayed=None):
+def kernel_match(root, check, job, planned, by_id, *, replay=None, identity=None, replayed=None):
     """Agreement of the launched UID with the CPU replay over every planned zero-shot timing
     case; fail closed. The replay's pick at a case's size, under the request its command makes
     the client issue, is the planned kernel. A case without a launched UID is not an
@@ -1773,7 +1912,7 @@ def parity(root, check, job, planned, by_id, *, replay=None, identity=None, repl
     return found
 
 
-def baseline_parity(check, job, planned, by_id, *, replay=None, replayed=None):
+def baseline_kernel_match(check, job, planned, by_id, *, replay=None, replayed=None):
     """Agreement of the UID each baseline timing case launched with a replay of the baseline
     library's dispatch; fail closed. ``replay`` is ``(arch, (type, layout), shapes) -> UIDs``
     (default ``predict_baseline``). Kintsugi models no baseline's library families and their
@@ -1833,7 +1972,7 @@ def baseline_parity(check, job, planned, by_id, *, replay=None, replayed=None):
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="python -m kintsugi.advisor.zeroshot.evaluation",
-        description="Plan the post-hoc evaluation of a frozen zero-shot job, record results, "
+        description="Plan the GPU evaluation of a frozen zero-shot job, record results, "
         "or print the methodology a plan would use.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
@@ -1849,12 +1988,16 @@ def main(argv=None):
         )
     make.add_argument("--bench-help", help="a capture of hipblaslt-bench --help")
     make.add_argument("--dataset")
-    make.add_argument("--gates", help="a pre-registered promotion bar (JSON)")
+    make.add_argument(
+        "--acceptance-criteria", help="acceptance criteria to register with the plan (JSON)"
+    )
     make.add_argument("--acknowledge", help="JSON list: the freeze's verdict reasons, verbatim")
-    ingest = sub.add_parser("record")
-    ingest.add_argument("dir")
-    ingest.add_argument("results")
-    ingest.add_argument("--plan-sha256", required=True, help="the receipt the plan command printed")
+    store = sub.add_parser("record")
+    store.add_argument("dir")
+    store.add_argument("results")
+    store.add_argument(
+        "--plan-sha256", required=True, help="the plan_sha256 the plan command printed"
+    )
     args = parser.parse_args(argv)
 
     def load(option):
@@ -1877,9 +2020,13 @@ def main(argv=None):
                 help_text=Path(args.bench_help).read_text() if args.bench_help else None,
                 dataset=args.dataset,
                 acknowledge=json.loads(args.acknowledge) if args.acknowledge else None,
-                gates=json.loads(Path(args.gates).read_text()) if args.gates else None,
+                acceptance_criteria=(
+                    json.loads(Path(args.acceptance_criteria).read_text())
+                    if args.acceptance_criteria
+                    else None
+                ),
             )
-            print(f"{document['label']} plan: {len(document['steps']['timing'])} timing entries")
+            print(f"{document['label']} plan: {len(document['steps']['timing'])} timing commands")
             print(f"methodology: {document['methodology']['source']}")
             for reason in document["diagnostic_reasons"]:
                 print(f"diagnostic: {reason}")
@@ -1890,8 +2037,8 @@ def main(argv=None):
         print(f"evaluation: {error}", file=sys.stderr)
         return 1
     print(f"{document['status']}: " + "; ".join(document["reasons"][:20]))
-    print(f"ingest {document['ingest']} ingest_sha256 {document['ingest_sha256']}")
-    return 0 if document["status"] == "complete" else 1
+    print(f"result set {document['result_set']} result_set_sha256 {document['result_set_sha256']}")
+    return 0 if document["status"] == PASSED else 1
 
 
 if __name__ == "__main__":
