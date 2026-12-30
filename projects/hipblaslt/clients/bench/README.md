@@ -83,6 +83,7 @@ cd hipBLASLt; cd build/release
 --function_filter <value>  Simple strstr filter on function name only without wildcards
 --api_method <value>       Use extension API. c: C style API. mix: declaration with C hipblasLtMatmul Layout/Desc but set, initialize, and run the problem with C++ extension API. cpp: Using C++ extension API only. Options: c, mix, cpp.  (Default value is: c)
 --print_kernel_info        Print solution, kernel name, solution index and SolutionUID.
+--output_json <value>      Write one JSON object per measured solution to this file, separate from stdout.
 --rotating <value>         Use rotating memory blocks for each iteration, size in MB.                           (Default value is: 0)
 --use_gpu_timer            Use hipEventElapsedTime to profile elapsed time.                                    (Default value is: false)
 --splitk <value>           [Tuning parameter] Set split K for a solution, 0 is use solution's default value. (Only support GEMM + api_method mix or cpp)
@@ -97,6 +98,46 @@ cd hipBLASLt; cd build/release
 --help |-h                 produces this help message
 --version <value>          Prints the version number
 ```
+
+## Machine-readable results
+
+Use `--output_json results.jsonl` to record measurements without parsing the terminal output.
+The file is replaced at startup and contains one JSON object per measured solution, in measurement
+order. A search does not write its winner twice. Human-readable output stays on stdout and stderr.
+
+```sh
+./clients/hipblaslt-bench -m 128 -n 128 -k 256 --api_method cpp \
+    --use_gpu_timer -j 4 -i 48 --output_json results.jsonl
+```
+
+| `hipblaslt-bench/1` field | Meaning |
+| --- | --- |
+| `schema`, `status`, `message` | Schema name, `ok`, `rejected` or `error`, and a diagnostic on failure. |
+| `hipblas_status` | The hipBLASLt status name, or `null` for errors without an API status. |
+| `device` | Marketing `name`, `gcnArchName` and `CUs` reported by HIP. |
+| `problem` | Matrix dimensions, leading dimensions, strides, transposes, types, scalars, epilogue and benchmark options. Names follow the terminal columns. Grouped dimensions and strides are arrays when there is more than one GEMM. |
+| `solution` | `index`, base-62 `uid` (`0u0` if absent), unannotated `name`, main `kernel_name`, and ordered `kernel_names`. The C API exposes only the main name. |
+| `requested`, `applied` | Requested value arrays and the single values passed to successful initialization, keyed by `splitk` and `wgm`. Zero means no override, not the kernel's resolved default. |
+| `timing` | Per-call `us`, `iters` timed launches, `cold_iters` before timing, `use_gpu_timer`, `gflops` and `gbps`. Adaptive runs report the median, distribution and convergence status; `cold_iters` excludes adaptive calibration. |
+| `validation` | `failures` and, when requested, `cpu_us`, `cpu_gflops`, `norm_error`, `atol`, `rtol`, ULP errors, row or column uniformity and `relaunches_match`. Zero failures alone does not mean checks ran. |
+
+Flags are `0` or `1`, except `uniform_summation_order`, which is `-1` when the command does not
+set it. Nonfinite results are `null`.
+
+When no solution is measured for a problem, its record is `rejected` or `error`. It is `rejected`
+if solutions or tunings were tried with `--algo_method index` or `uid` and the extension API's
+`isAlgoSupported` returned `HIPBLAS_STATUS_INVALID_VALUE` or `HIPBLAS_STATUS_NOT_SUPPORTED` for
+each of them. Otherwise it is `error`, for example when one of them needed more workspace than
+the limit or when nothing was tried. The bench asks the extension API for every grouped GEMM, and
+for other GEMMs with `--api_method mix` or `cpp` unless the batch is a pointer array. In the
+remaining cases it records no refusal, so a declined solution is an `error` whose `hipblas_status`
+is `null`. An unknown index or UID and a failed launch are `error` records too, even with the same
+`hipblas_status` as a refusal.
+
+Check both the process exit code and each record's status. A setup failure may occur before a
+record can be written; in that case check stderr.
+
+## Hybrid assignment
 
 `--hybrid_assignment_policy` controls the mode of an already selected Hybrid kernel:
 
