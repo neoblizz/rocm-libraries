@@ -45,7 +45,9 @@ and chosen under the runtime's real fallback order, and the result says so.
 
 from __future__ import annotations
 
+import contextlib
 import dataclasses
+import functools
 import itertools
 import json
 import math
@@ -296,6 +298,20 @@ def selection_stop(trace):
     return next((step["stop"] for step in reversed(trace) if "stop" in step), None)
 
 
+def _phased(name):
+    """A method of ``Synthesis`` whose wall time counts under ``name`` (``Synthesis.phase``)."""
+
+    def wrap(method):
+        @functools.wraps(method)
+        def timed(self, *arguments, **options):
+            with self.phase(name):
+                return method(self, *arguments, **options)
+
+        return timed
+
+    return wrap
+
+
 def mutate(genome, mode, rng, frozen=(), space=None):
     """A legal-looking move, one or two genes moved to a neighbouring value of ``space`` (the
     base registry's without one)."""
@@ -326,6 +342,27 @@ class Synthesis:
     mode_verdicts = {}
     post_selection = ()  # the epilogue patterns attached to the kernels after selection
     stop = None  # of an open-ended search, the callable that says why it is asked to stop
+    # Wall seconds of the search by what it was doing: ``legality`` (TensileLite derives and
+    # assembles candidates) and ``prediction`` (Origami scores kernels at sizes). The rest of
+    # the search is generation. A report of where the time went reads it; nothing else does.
+    phase_seconds = None
+    _phase = None  # the counted block this process is in, so that a nested one is not counted twice
+
+    @contextlib.contextmanager
+    def phase(self, name):
+        if self._phase is not None:
+            yield
+            return
+        if self.phase_seconds is None:
+            self.phase_seconds = {}
+        self._phase = name
+        started = time.monotonic()
+        try:
+            yield
+        finally:
+            self._phase = None
+            spent = time.monotonic() - started
+            self.phase_seconds[name] = self.phase_seconds.get(name, 0.0) + spent
     _floor = False  # floor.derive of this library, or None; False until it is asked
     _floor_oracle = None  # the oracle the floor was asked of, the published type's
 
@@ -1027,6 +1064,7 @@ class Synthesis:
     def _stored(self, certificate):
         return {**certificate.state, "CUCount": None, "SolutionIndex": 0}
 
+    @_phased("prediction")
     def _utility(self, certificates, shapes):
         """``(latency, admitted, utility)``, where utility is ideal/latency (0 where not usable).
 
@@ -1221,6 +1259,21 @@ class Synthesis:
 
     def add(self, genomes):
         """Derive ``genomes``; score the new legal ones on the training sizes. Returns rows."""
+        with self.phase("legality"):
+            new, rows = self._derive_new(genomes)
+        if new:
+            latency, admitted, utility = self._utility(new, self.train)
+            launchable = self._launchable(admitted)
+            self.kernels += new
+            self.lat = np.vstack([self.lat, latency]) if self.lat.size else latency
+            self.adm = np.vstack([self.adm, admitted]) if self.adm.size else admitted
+            self.can = np.vstack([self.can, launchable]) if self.can.size else launchable
+            self.util = np.vstack([self.util, utility]) if self.util.size else utility
+        return sorted(set(rows))
+
+    def _derive_new(self, genomes):
+        """``(new, rows)`` of ``add``: the certificates of the legal kernels not held yet, and
+        the rows of every legal one."""
         genomes, params = self.requests(genomes)
         certificates = self.oracle.derive_many(params)
         assembles = self._assembles
@@ -1278,15 +1331,7 @@ class Synthesis:
             self.index[certificate.digest] = len(self.kernels) + len(new)
             rows.append(self.index[certificate.digest])
             new.append(certificate)
-        if new:
-            latency, admitted, utility = self._utility(new, self.train)
-            launchable = self._launchable(admitted)
-            self.kernels += new
-            self.lat = np.vstack([self.lat, latency]) if self.lat.size else latency
-            self.adm = np.vstack([self.adm, admitted]) if self.adm.size else admitted
-            self.can = np.vstack([self.can, launchable]) if self.can.size else launchable
-            self.util = np.vstack([self.util, utility]) if self.util.size else utility
-        return sorted(set(rows))
+        return new, rows
 
     def add_sizes(self, shapes):
         """Append training sizes (a round's failing sizes) and score every kernel on them."""
@@ -1734,6 +1779,7 @@ class Synthesis:
         f = np.where(servable, got / np.where(servable, best, 1.0), 0.0)
         return f, servable, picks
 
+    @_phased("prediction")
     def loss_on(self, shapes, chosen_rows, shortlist):
         """Throughput loss of the chosen set at ``shapes`` against the shortlist's best there."""
         certificates = [self.kernels[k] for k in shortlist]
@@ -1768,6 +1814,7 @@ class Synthesis:
         loss = np.where(servable, 1.0 - got / np.where(servable, best, 1.0), np.nan)
         return loss, servable, got, best
 
+    @_phased("prediction")
     def worst_case_search(self, chosen_rows, shortlist, count=4096, refine_top=24):
         """Search for the largest throughput loss with a dense Sobol sample, then local refinement.
 
@@ -1836,6 +1883,7 @@ class Synthesis:
             "unservable_sizes": unservable,
         }
 
+    @_phased("prediction")
     def evaluate_final_test(self, chosen_rows, shortlist):
         """Throughput loss of the final set on the untouched test sample. Call it once, after the
         rounds."""
@@ -2399,6 +2447,8 @@ def _synthesize(
     record["refusals_top"] = dict(sorted(synth.refusals.items(), key=lambda item: -item[1])[:8])
     if synth.known_defects:
         record["known_defects_refused"] = synth.known_defects
+    if synth.phase_seconds:
+        record["phase_seconds"] = {k: round(v, 2) for k, v in sorted(synth.phase_seconds.items())}
     selected = [synth.kernels[k] for k in rows]
     always_on_module.check_pins([c.state for c in selected], pins)
     oracle = certificates = None
