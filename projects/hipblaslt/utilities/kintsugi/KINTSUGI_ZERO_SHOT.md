@@ -3305,6 +3305,11 @@ A type is one whole word in both passes and as a field: `f32_c` is the complex t
 `f8_fnuz_r` and `fp8` differ. An 8-bit float named without an encoding takes the encoding the
 target computes (`coverage.fp8_encodings`).
 
+A zero-shot description that names one 8-bit float for one role both without an encoding and
+with FNUZ (`fp8` inputs and `f8_fnuz` inputs), or for A and once more without a role, names
+the type with the encoding; where the target does not serve it, the selection asks. Two
+floats for one role get a question, as any two types do.
+
 A description may also name a problem type by its label, as a job writes it
 (`f8xb8->f16/f32`), with or without blanks around the arrow, which may also be the one
 character `→` (U+2192). A label of the typed-GEMM table

@@ -608,6 +608,12 @@ def _type_roles(low, questions=None, beside_label=False):
             if begin == start and index not in used:
                 if role in roles:
                     if questions is not None and roles[role] != char:
+                        if _fnuz(roles[role]) == _fnuz(char):
+                            # One 8-bit float, named bare and with its FNUZ encoding: the one
+                            # with it. Where the target does not serve it, the selection asks.
+                            used.add(index)
+                            roles[role] = _fnuz(char)
+                            return
                         name = "a_type" if role == "inputs" else f"{role}_type"
                         questions.append(
                             f"The description gives two values for {name}. Which type?"
@@ -1157,7 +1163,14 @@ def _read(text, request, *, zero_shot=False, properties=()):
     if spec.a is None and free and "a_type" not in stated:
         spec.a = free[0]
         notes.append(f"input type {TYPE_NAMES.get(free[0], free[0])}: the first type named")
-    if zero_shot and set(free) - {spec.a}:
+    stray = set(free) - {spec.a}
+    if zero_shot and spec.a and not request.label:
+        # A's 8-bit float once more without a role, in its other spelling, is A's type as
+        # the same word is: the one with the FNUZ encoding. (A label has its own encoding.)
+        again = {char for char in stray if _fnuz(char) == _fnuz(spec.a)}
+        if again:
+            spec.a, stray = _fnuz(spec.a), stray - again
+    if zero_shot and stray:
         request.questions.append(
             "Several data types have no unambiguous role. Which a_type, b_type, d_type and "
             "compute_type should the library use?"
