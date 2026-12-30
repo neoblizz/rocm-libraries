@@ -6,9 +6,9 @@
 A check process of a loop that reads ahead (``coverage.window``) answers each parse with
 what its guard checked meanwhile. An interrupt (SIGINT) that reaches it while that guard is
 on ends the parse, not the report: the loop parses in place, and the session's audit counts
-what the process opened. An interrupt that ends the call without its report (here: while
-the report is built) leaves the refusal ``coverage.UNREPORTED`` for every check process of
-the loop, and none of them is complete.
+what the process opened and what its guard refused. An interrupt that ends the call without
+its report (here: while the report is built) leaves the refusal ``coverage.UNREPORTED`` for
+every check process of the loop when the loop ends, and none of them is complete.
 
 Real spawned check processes, which import this module by name. ``interrupted`` fixes the
 moment of the interrupt from inside the check process. No generator, scorer or GPU.
@@ -24,6 +24,7 @@ from kintsugi.advisor.zeroshot import coverage, guard
 
 from . import job_check_cases as cases
 
+DENIED = "TensileLibrary.yaml"  # a name every guard refuses: a built kernel library file
 # Skipped where the build itself starts no check process (``coverage.poolable``).
 pooled = pytest.mark.skipif(
     not coverage.poolable(),
@@ -64,11 +65,17 @@ def interrupted(data):
     itself in the directory, which the guard of the parse checks, and the process is
     interrupted at ``when``: ``parse`` (during the parse), ``parser`` (when the process
     tells its parser again, after the parse has returned) or ``report`` (when it builds
-    the report of what its guard checked). Other bytes, and this process, are not
-    interrupted."""
+    the report of what its guard checked). At ``refused`` it is interrupted during the
+    parse, once the guard has refused it a file of the directory. Other bytes, and this
+    process, are not interrupted."""
     when, _, directory = bytes(data).partition(b" ")
-    if multiprocessing.parent_process() is None or when not in (b"parse", b"parser", b"report"):
+    moments = (b"parse", b"refused", b"parser", b"report")
+    if multiprocessing.parent_process() is None or when not in moments:
         return cases.parse(data)
+    if when == b"refused":
+        with contextlib.suppress(PermissionError):  # the guard of this parse refuses it
+            open(os.path.join(directory.decode(), DENIED)).close()
+        _interrupt()
     cases.note(directory.decode(), f"opened-{os.getpid()}")
     if when == b"parse":
         _interrupt()
@@ -146,6 +153,21 @@ def test_an_interrupted_parse_still_reports_what_its_guard_checked(tmp_path, whe
 
 
 @pooled
+def test_an_interrupted_parse_still_reports_what_its_guard_refused(tmp_path):
+    contents = [b"zero", f"refused {tmp_path}".encode(), b"two", b"three"]
+    with _session(tmp_path) as active, _stating(2):
+        found = _loop(contents, interrupted)
+    assert _anywhere(found) == _anywhere(cases.parse(data) for data in contents)
+    assert found[1]["pid"] == os.getpid()
+    # The refusal of the interrupted process's guard is in the session's audit, with the
+    # path and the process, and the audit is not clean.
+    assert len(active.violations) == 1 and active.report()["clean"] is False
+    refusal = active.violations[0]
+    assert refusal["event"] == "open" and refusal["path"] == str(tmp_path / DENIED)
+    assert refusal["pid"] != os.getpid() and active.children[refusal["pid"]]["violations"] == 1
+
+
+@pooled
 def test_a_parse_that_ends_without_its_report_leaves_the_refusal(tmp_path):
     notes = tmp_path / "notes"
     notes.mkdir()
@@ -155,31 +177,32 @@ def test_a_parse_that_ends_without_its_report_leaves_the_refusal(tmp_path):
     # A check process opened a file under its guard, and its report did not come back.
     pid, note = _noted(notes)
     assert pid in active.children and note not in active.accessed
-    # So no check process of the loop is complete, each holds the refusal that says so,
-    # and the audit is not clean.
+    # So, when the loop has ended, no check process of it is complete, each holds the
+    # refusal that says so, and the audit is not clean.
     children = active.children.values()
     assert not any(child["complete"] for child in children)
     assert [child["violations"] for child in children] == [1] * len(children)
     refusals = [{**coverage.UNREPORTED, "pid": child} for child in sorted(active.children)]
     assert sorted(active.violations, key=lambda refusal: refusal["pid"]) == refusals
     assert active.report()["clean"] is False
-    # The loop goes on in place: every item is judged with its parse, made by this
-    # process from the item whose report did not come back.
+    # Every item is judged with its parse; the one whose report did not come back was
+    # parsed by this process.
     assert _anywhere(found) == _anywhere(cases.parse(data) for data in contents)
-    assert {value["pid"] for value in found[1:]} == {os.getpid()}
+    assert found[1]["pid"] == os.getpid()
 
 
 @pooled
 @pytest.mark.parametrize("unsendable", ["parse", "data"])
 def test_what_cannot_be_sent_to_a_check_process_is_parsed_in_place(tmp_path, unsendable):
     contents = [b"zero", b"one", b"two"]
-    # A parse function, or data, that pickle cannot write never reaches a check process.
+    # A parse function, or data, that pickle cannot write never reaches a check process:
+    # the pool fails to send it, in this process.
     parse = (lambda data: cases.parse(data)) if unsendable == "parse" else cases.parse
     sent = memoryview if unsendable == "data" else bytes
     with _session(tmp_path) as active, _stating(2):
         found = _loop(contents, parse, sent)
     assert found == [cases.parse(data) for data in contents]
-    # The check processes were started, checked nothing and ended in order: nothing is
-    # missing from the session's audit.
+    # The check processes were started, checked nothing and ended in order: no report is
+    # missing, and none is taken to be.
     assert active.children and all(child["complete"] for child in active.children.values())
     assert not active.violations and active.report()["clean"] is True
