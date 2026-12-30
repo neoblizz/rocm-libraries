@@ -447,9 +447,10 @@ def test_an_8_bit_word_of_a_label_beside_a_label_is_not_dropped(server, word, ch
     agreeing = parse(server, description=f"{sentence(own)} That is {word} inputs, --a_type {word}")
     assert agreeing["ready"] and served(agreeing) == [own], agreeing.get("questions")
     assert spec.type_char(word) == char
-    # A zero-shot text without a label reads the word too.
+    # Without a label a library request reads the word too: its type, and no question.
     alone = read(description=f"library for {ARCH} with {word} inputs")
     assert alone.spec.a == char and alone.questions == []
+    assert not any("two values" in q or "unambiguous" in q for q in alone.questions)
 
 
 def test_a_word_that_is_no_type_beside_a_label_is_ignored_as_before(server):
@@ -480,6 +481,108 @@ def test_an_8_bit_word_of_a_label_is_a_word_of_a_zero_shot_sentence(server, word
     # A request that is not zero-shot reads its sentence with the words it had.
     plain = spec.parse_text(f"library for {ARCH} with {word} inputs")
     assert plain.spec.a is None and any("Which input data type" in q for q in plain.questions)
+
+
+WORDS = [("b8", "B8"), ("f8n", "F8N"), ("b8n", "B8N")]
+TWO_A, TWO_D = (f"The description gives two values for {name}_type. Which type?" for name in "ad")
+
+
+def _rows(*types):
+    """The labels of the table whose key starts with these types: A, B and, if given, D."""
+    return [
+        label
+        for label, item in coverage.candidates().items()
+        if tuple(item["key"][: len(types)]) == types
+    ]
+
+
+@pytest.mark.parametrize("word,char", WORDS)
+def test_an_8_bit_word_of_a_label_is_never_dropped_for_another_type(server, word, char):
+    # Beside another input type without a role of its own: asked about. It was ready for fp32.
+    stray = parse(server, description=f"library for {ARCH} with fp32 inputs, {word}")
+    assert not stray["ready"] and served(stray) == [] and stray["next_tool"] is None
+    assert any("no unambiguous role" in q for q in stray["questions"])
+    # Against a type field: the conflict of a description with a field. It was ready for fp16.
+    field = parse(server, description=f"library for {ARCH} with {word} inputs", a_type="fp16")
+    assert not field["ready"] and served(field) == []
+    assert any("a_type conflicts with the description" in q for q in field["questions"])
+    # As an output and after an option it is that type: the rows that hold it, and no other.
+    both = parse(server, description=f"library for {ARCH} with {word} inputs and {word} output")
+    assert _rows(char, char, char) and both["ready"], both.get("questions")
+    assert served(both) == _rows(char, char, char)
+    option = parse(server, description=f"library for {ARCH} --a_type {word} --d_type bf16")
+    assert option["ready"] and served(option) == _rows(char, char, "B"), option.get("questions")
+    # f8n and b8n hold their encoding: with _fnuz they are no types, and are asked for.
+    for unread in ("f8n_fnuz", "b8n_fnuz"):
+        request = read(description=f"library for {ARCH} with {unread} inputs")
+        assert request.spec.a is None, unread
+        assert any("Which input data type" in q for q in request.questions), unread
+
+
+@pytest.mark.parametrize("word,char", WORDS)
+def test_an_8_bit_word_of_a_label_beside_another_type_for_its_role_is_asked_about(
+    server, word, char
+):
+    other = "b8n" if word == "f8n" else "f8n"
+    for clause, asked in (
+        (f"with both inputs {word}, --a_type {other}, bf16 output", TWO_A),
+        (f"with both inputs fp16, --a_type {word}", TWO_A),
+        (f"with {word} inputs ({other} inputs)", TWO_A),
+        (f"with fp16 inputs, fp16 output and {word} output", TWO_D),
+    ):
+        parsed = parse(server, description=f"library for {ARCH} {clause}")
+        assert not parsed["ready"] and served(parsed) == [], clause
+        assert parsed["next_tool"] is None and asked in parsed["questions"], (clause, parsed)
+
+
+def test_an_8_bit_word_of_a_label_beside_the_sentence_word_of_its_float(server):
+    # b8 is bf8: one type named twice.
+    same = parse(server, description=f"library for {ARCH} with bf8 inputs (b8 inputs)")
+    assert same["ready"] and served(same) == _rows("B8", "B8"), same.get("questions")
+    for bare, word, char in (("fp8", "f8n", "F8N"), ("bf8", "b8n", "B8N")):
+        # f8n and b8n state the encoding a bare word leaves to the target. For one role twice
+        # they are two values, as "fp8 inputs (f8_fnuz inputs)" is.
+        twice = parse(server, description=f"library for {ARCH} with {bare} inputs ({word} inputs)")
+        assert not twice["ready"] and served(twice) == [] and TWO_A in twice["questions"]
+        # For the inputs and for A they are the type with the encoding, in either order.
+        for clause in (
+            f"both inputs {bare}, --a_type {word}",
+            f"both inputs {word}, --a_type {bare}",
+        ):
+            parsed = parse(server, description=f"library for {ARCH} with {clause}")
+            assert parsed["ready"] and served(parsed) == _rows(char, char), (clause, parsed)
+
+
+@pytest.mark.parametrize("word,char", WORDS)
+def test_only_a_library_request_reads_an_8_bit_word_of_a_label_without_a_label(server, word, char):
+    sized = f"{word} inputs on {ARCH}, 64x64x64"
+    for arguments in (
+        {"mode": "analytical", "description": sized},
+        {"mode": "gpu", "description": sized},
+        {"description": f"{sized}, cpu only"},  # no mode given: the CPU mode
+        {"description": f"analytical model, {sized}"},
+        {"description": f"{word} inputs on {ARCH}"},  # no mode at all
+        {"mode": "analytical", "description": f"library for {ARCH} with {word} inputs"},
+    ):
+        request = spec.from_arguments(arguments, zero_shot=True)
+        assert request.spec.a is None, arguments
+        assert any("Which input data type" in q for q in request.questions), arguments
+        # The server that reads no existing logic asks, and names no tool it would refuse.
+        parsed = server.handlers.call("kintsugi_parse_request", dict(arguments))
+        assert not parsed["ready"] and parsed["next_tool"] is None, arguments
+        assert any("Which input data type" in q for q in parsed["questions"]), arguments
+    # A library request by its field alone, or by mode= in the text, reads the word.
+    for arguments in (
+        {"mode": "library", "description": f"{word} inputs on {ARCH}"},
+        {"description": f"mode=library {word} inputs on {ARCH}"},
+    ):
+        request = spec.from_arguments(arguments, zero_shot=True)
+        assert request.spec.a == char and request.questions == [], arguments
+        parsed = server.handlers.call("kintsugi_parse_request", dict(arguments))
+        assert parsed["ready"] and served(parsed) == _rows(char, char), arguments
+    # A server that reads the logic tree reads its library requests with the words it had.
+    normal = spec.from_arguments({"mode": "library", "description": f"{word} inputs on {ARCH}"})
+    assert normal.spec.a is None
 
 
 # --- what is read as before ----------------------------------------------------------------------

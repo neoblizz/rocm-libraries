@@ -142,9 +142,9 @@ _TYPE_PATTERN = (
     + r")(?:_fnuz)?(?:_r)?"
 )
 _ZERO_SHOT_TYPE_PATTERN = "(?:" + "|".join(_LABEL_WORDS) + "|" + _TYPE_PATTERN[3:]
-# In a zero-shot description, the 8-bit floats as the labels spell them are read too, beside a
-# label and without one; a request that is not zero-shot keeps them as values of a type field
-# only. The FNUZ ones hold their encoding and take no _fnuz.
+# The 8-bit floats as the labels spell them are read too in a zero-shot description: beside a
+# label, and in a library request without one. Any other text keeps them as values of a type
+# field only. The FNUZ ones hold their encoding and take no _fnuz.
 _BESIDE_LABEL_TYPE_PATTERN = (
     rf"(?:(?:f8n|b8n)(?:_r)?|b8(?:_fnuz)?(?:_r)?|{_ZERO_SHOT_TYPE_PATTERN})"
 )
@@ -581,7 +581,7 @@ _WORD_ROLES = (
 _LETTER_ROLES = (("a", "a"), ("b", "b"), ("d", "d|c"))
 
 
-def _type_roles(low, questions=None, beside_label=False):
+def _type_roles(low, questions=None, label_words=False):
     """Types bound to roles, each type mention used once; and the unbound mentions in order."""
     # E4M3 may name the scale format instead of an FP8 operand.
     low = re.sub(
@@ -595,7 +595,7 @@ def _type_roles(low, questions=None, beside_label=False):
             r"\bhalf(?=\s+an?\s+(?:hours?|hrs?|minutes?|mins?|seconds?|secs?)\b)", " ", low
         )
     type_spelling = _TYPE_PATTERN if questions is None else _ZERO_SHOT_TYPE_PATTERN
-    if beside_label or questions is not None:  # every zero-shot text, with or without a label
+    if label_words:
         type_spelling = _BESIDE_LABEL_TYPE_PATTERN
     mentions = [
         (found.start(1), found.end(1), type_char(found.group(1)))
@@ -1113,8 +1113,11 @@ def _read_problem_fields(low, request, roles, questions, marked=None):
             extra[key] = value
 
 
-def _read(text, request, *, zero_shot=False, properties=()):
-    """Fill ``request`` with what the text states, and nothing else."""
+def _read(text, request, *, zero_shot=False, properties=(), mode=None):
+    """Fill ``request`` with what the text states, and nothing else.
+
+    ``mode``: the mode a field gives the request, which says whether a zero-shot text is a
+    library request; without it the text itself says so."""
     request.text = text
     plain, stated = _selectors(text, request, zero_shot, properties)
     low = " " + plain.lower().replace("\n", " ") + " "
@@ -1144,7 +1147,13 @@ def _read(text, request, *, zero_shot=False, properties=()):
         request.all_types = True
     if zero_shot:
         low, request.label = _label(low, conflicts)
-    stated_roles, free = _type_roles(low, conflicts, bool(request.label))
+    library = re.search(r"librar(?:y|ies)|coverage|every size|all sizes", low)
+    if mode is None and (library or "library" in stated.get("mode", ())):
+        mode = "library"
+    # Only a library request builds the types the labels name: it, and a text that names a
+    # label, reads the labels' 8-bit words. A zero-shot text of another mode does not.
+    label_words = bool(request.label) or (zero_shot and mode == "library")
+    stated_roles, free = _type_roles(low, conflicts, label_words)
     roles = stated_roles
     if request.label:
         roles, free = _label_roles(request.label, stated_roles, free, conflicts)
@@ -1255,7 +1264,6 @@ def _read(text, request, *, zero_shot=False, properties=()):
 
     no_gpu, gpu_yes = _gpu_intent(low)
     request.no_gpu = no_gpu
-    library = re.search(r"librar(?:y|ies)|coverage|every size|all sizes", low)
     if library:
         request.mode = "library"
         if gpu_yes and not no_gpu:
@@ -1525,7 +1533,7 @@ def from_arguments(arguments, *, zero_shot=False, properties=()):
             if arguments.setdefault(name, op == "t") != (op == "t") and zero_shot:
                 request.questions.append(f"transpose conflicts with {name}. Which layout?")
     if text is not None:
-        _read(text, request, zero_shot=zero_shot, properties=properties)
+        _read(text, request, zero_shot=zero_shot, properties=properties, mode=arguments.get("mode"))
     if zero_shot:
         request.mark_stated()
         prose = request.constraints()

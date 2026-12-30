@@ -3320,8 +3320,11 @@ between blanks that joins no label is left to the sentence. A pair may have blan
 to the input of a label gets a question, never the row of that input alone, and so does a
 type that a comma, `and` or `or` lists before it without a role. The words of a
 label are accepted as values of the type fields, and `f32c` and `f64c` read as `f32_c` and
-`f64_c` do there and in a zero-shot sentence, where `b8`, `f8n` and `b8n` are read as `bf8`,
-`f8_fnuz` and `bf8_fnuz` are, beside a label and without one.
+`f64_c` do there and in a zero-shot sentence. `b8`, `f8n` and `b8n` are read as `bf8`,
+`f8_fnuz` and `bf8_fnuz` are beside a label, so one that contradicts the label is asked
+about, and in the description of a library request without a label; in any other text they
+are values of a type field only. `f8n_fnuz` and `b8n_fnuz` are no types, and a pair without
+an arrow (`f8xb8`) is no word of a sentence: neither is read.
 
 | Effect | Fields |
 |---|---|
