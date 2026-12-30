@@ -170,9 +170,16 @@ def test_every_stratum_of_the_domain_without_the_floor_is_drawn_with_it(name):
     before, after = {}, {}
     old = shapes.boundary_strata(3, 8, plain, excluded=before)
     new = shapes.boundary_strata(3, 8, domain, excluded=after)
-    assert {s["stratum"] for s in new} == {s["stratum"] for s in old}
-    # Only tiny values below a raised least size are named, each with the floor's reason.
-    assert set(after) - set(before) == {
+    # One case loses two strata to its floor. A batch is large above 1,024, and under the
+    # challenge caps such a batch beside the raised least sizes (M of 4, N of 32) holds more
+    # than 2^30 elements, with a large M (1,025 * 32,769 * 33 and more) and with a large K
+    # (1,025 * 65,537 * 36 and more). Without the floor both start at M = N = 1 and fit.
+    kept_out = {"large_m_batch", "large_k_batch"} if name == "raised, 16 GiB, capped" else set()
+    assert {s["stratum"] for s in old} - {s["stratum"] for s in new} == kept_out
+    assert {s["stratum"] for s in new} <= {s["stratum"] for s in old}
+    # Besides them only tiny values below a raised least size are named, each with the
+    # floor's reason.
+    assert set(after) - set(before) == kept_out | {
         f"tiny_{axis} = {value}"
         for axis in "mn"
         for value in (1, 2, 3, 4, 5, 7, 8, 9, 15, 16, 17, 31, 32, 33)

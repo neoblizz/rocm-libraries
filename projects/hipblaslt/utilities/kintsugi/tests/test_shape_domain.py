@@ -226,8 +226,8 @@ def test_caps_bound_the_draws_and_name_what_they_remove():
     excluded = {}
     drawn = {s["stratum"] for s in shapes.boundary_strata(5, 4, tight, excluded=excluded)}
     assert excluded["prime"] == "prime: only 0 of 4 proposals fit the shape domain"
-    # A batch is large above 1,024, which a product of 8 does not hold.
-    assert excluded["large_batch"] == "exceeds the max_mnk cap"
+    # A batch is large above 1,024, and under a product cap of 8 the batch axis ends at 8.
+    assert excluded["large_batch"] == "batch outside [1, 8]"
     assert drawn == {shapes.EPILOGUE_ONLY}
     assert drawn | set(excluded) == set(shapes.STRATA)
 
