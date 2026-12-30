@@ -272,20 +272,31 @@ def test_a_step_starts_from_no_answer_the_process_kept(
 def test_a_step_publishes_in_one_hold_of_the_settings_lock(
     target, monkeypatch  # noqa: F811 - the fixture
 ):
-    """The step writes its entries inside one hold of the lock the settings are assigned
-    under: it takes the lock, writes the matrix, the form rows and the MX records, and lets
-    go. No caller that would change the settings gets a turn between two entries."""
+    """From its checks to its last entry the step holds the lock the settings are assigned
+    under: a caller that would change them gets its turn when every entry is written. The
+    step takes the lock, writes the matrix, the form rows and the MX records, and lets go."""
     target.mx[LABEL] = mx_cases()
-    hold, publish = Hold(), coverage._publish
+    hold, order, callers, publish = Hold(), [], [], coverage._publish
+
+    def other():
+        with coverage._CACHE_LOCK:
+            order.append("another caller")
 
     def publishing(path, data):
-        hold.events.append((path.name.partition("-")[0],))
+        if not callers:
+            callers.append(threading.Thread(target=other))
+            callers[0].start()
+        callers[0].join(0.2)  # its chance, between two entries too
+        order.append(path.name.partition("-")[0])
+        hold.events.append((order[-1],))
         return publish(path, data)
 
     monkeypatch.setattr(coverage, "_CACHE_LOCK", hold)
     monkeypatch.setattr(coverage, "_publish", publishing)
     report = prepared(target, monkeypatch)
+    callers[0].join(60)
     assert report["complete"] is True
+    assert order == ["matrix", "variants", "mx", "another caller"]
     names = [event[0] for event in hold.events]
     first = names.index("matrix")
     assert names[first - 1 : first + 4] == ["taken", "matrix", "variants", "mx", "let go"]
@@ -373,7 +384,7 @@ def test_a_build_s_store_does_not_take_the_place_of_a_prepared_entry(
 
     def waits(said):
         paused.set()
-        resume.wait()  # until the step has ended
+        assert resume.wait(60)  # until the step has ended
 
     def asks():
         try:
@@ -386,15 +397,16 @@ def test_a_build_s_store_does_not_take_the_place_of_a_prepared_entry(
     def starts(said):
         if not paused.is_set():
             other.start()
-            paused.wait()  # until the other thread has missed the record and is held
+            assert paused.wait(60)  # until the other thread has missed the record and is held
 
     try:
         report = prepared(target, monkeypatch, progress=starts)
+        assert report["complete"] is True and set(states(report).values()) == {"written"}
         held = snapshot(target.cache)
     finally:
         resume.set()  # whatever happened: the other thread is not left waiting either
-    other.join()
-    assert report["complete"] is True and set(states(report).values()) == {"written"}
+    other.join(60)
+    assert not other.is_alive()
     assert found == [{LABEL: target.mx[LABEL]}] and target.calls["mx"] == 2  # it probed itself
     assert coverage.cache_writable() and snapshot(target.cache) == held
     # The same for a probe process that is handed the directory, and for a build that
