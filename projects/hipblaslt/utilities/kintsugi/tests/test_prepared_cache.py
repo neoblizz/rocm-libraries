@@ -753,20 +753,22 @@ def test_prepare_publishes_no_rows_that_hold_a_tool_failure(target, monkeypatch)
     fresh(monkeypatch)
     assert sorted(coverage.variant_rows(ARCH)[0]["layouts"]) == sorted(fakes.LAYOUTS)
 
-    def beside(mark):
-        """The form rows as a reader takes them that plans from the matrix of ``mark``."""
-        return coverage._prepared(spots["variants"][0], "variants", spots["variants"][1], mark)
+    def beside(matrix):
+        """The form rows as a reader takes them that plans from the matrix of the record
+        ``matrix`` (its mark and its rows), or from none."""
+        bound = matrix and (matrix["prepared"], coverage._decode(matrix["rows"]))
+        return coverage._prepared(spots["variants"][0], "variants", spots["variants"][1], bound)
 
     published = spots["variants"][0].read_bytes()
     edited(spots["variants"][0], lambda record: record.update(matrix=first["prepared"]))
-    assert beside(second["prepared"]) is None
+    assert beside(second) is None
     edited(spots["variants"][0], lambda record: record.pop("matrix"))
-    assert beside(second["prepared"]) is None and beside(None) is None
+    assert beside(second) is None and beside(None) is None
     fresh(monkeypatch)
     with pytest.raises(coverage.CoverageError, match="holds no form rows"):
         coverage.variant_rows(ARCH)
     spots["variants"][0].write_bytes(published)
-    assert beside(second["prepared"]) is not None and beside(first["prepared"]) is None
+    assert beside(second) is not None and beside(first) is None
     # A form whose probe the toolchain failed, or whose probe process died, is "unresolved"
     # like a search that found no kernel. Such form rows are not published either, and an
     # entry that holds one is not taken, whatever its digests say.
@@ -786,7 +788,8 @@ def test_prepare_publishes_no_rows_that_hold_a_tool_failure(target, monkeypatch)
         assert states(report) == {"matrix": "kept", "variants": "written", f"mx {LABEL}": "kept"}
         path, key = places(target)["variants"]
         published = path.read_bytes()
-        bound = json.loads(places(target)["matrix"][0].read_text())["prepared"]
+        matrix = json.loads(places(target)["matrix"][0].read_text())
+        bound = (matrix["prepared"], coverage._decode(matrix["rows"]))
         assert coverage._prepared(path, "variants", key, bound) is not None
         edited(path, lambda record: record["rows"][0]["reasons"].update(NT=reason), sign=True)
         assert coverage._cache_load(path, "variants", key) is not None  # well-formed rows

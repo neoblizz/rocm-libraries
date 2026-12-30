@@ -1829,14 +1829,17 @@ def api_key():
     return {"api": hashlib.sha256(API_FILE.read_bytes()).hexdigest()}
 
 
-def _cache_file(arch, label, settings=None):
+def _cache_file(arch, label, settings=None, key=None):
     """``(path, key)`` of a label's cached rows, or (None, None) without a cache or a key.
-    ``settings``: ``coverage._settings()`` as the caller read them, else as they are now."""
+    ``settings``: ``coverage._settings()`` as the caller read them, else as they are now.
+    ``key``: the full key as the caller computed it for its request, else it is computed
+    here."""
     directory = (settings or coverage._settings())[0]
-    key = coverage._cache_key(arch)
+    if key is None and directory is not None:
+        key = coverage._cache_key(arch)
+        key = None if key is None else dict(key, **api_key())
     if directory is None or key is None:
         return None, None
-    key = dict(key, **api_key())
     name = hashlib.sha256(label.encode()).hexdigest()[:12]
     return coverage._cache_path(directory, f"mx-{name}", arch, key), key
 
@@ -1848,14 +1851,14 @@ def _digest(rows, refused):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-def _load(arch, label, settings=None):
+def _load(arch, label, settings=None, key=None):
     """A label's cached rows, or None: absent, of another key or label, or not the rows that
     were stored (``rows_sha256``: the digest of the rows as they were probed). A process that
     only reads the cache, and every thread while the cache is prepared, take only a prepare
     step's record; the step holds what it read from then on (``coverage._keep``).
-    ``settings``: as for ``_cache_file``."""
+    ``settings`` and ``key``: as for ``_cache_file``."""
     settings = settings or coverage._settings()
-    path, key = _cache_file(arch, label, settings)
+    path, key = _cache_file(arch, label, settings, key)
     if path is None:
         return None
     strict = settings[1] or not coverage.cache_writable()
@@ -1910,14 +1913,26 @@ def _store(arch, label, rows, refused):
         with coverage._CACHE_LOCK:  # in the directory, and in the mode, that are set now
             if not coverage.cache_writable() or path.parent != coverage._cache_dir():
                 return
-            path.parent.mkdir(parents=True, exist_ok=True)
-            handle, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
-            with os.fdopen(handle, "w") as out:
-                json.dump(record, out)
-            os.replace(tmp, path)
+            if _read(path, key, label, True) is not None:
+                # A prepare step published this record meanwhile. It stays: a build's own
+                # in its place would stop every process that only reads the cache.
+                return
+            try:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                handle, tmp = tempfile.mkstemp(
+                    dir=path.parent, prefix=f".{path.name}.", suffix=".tmp"
+                )
+                with os.fdopen(handle, "w") as out:
+                    json.dump(record, out)
+                os.replace(tmp, path)
+                tmp = None
+            finally:
+                # Inside the hold: no thread makes the cache read only, or starts to prepare
+                # it, between a write that failed and the removal of what it left.
+                if tmp and os.path.exists(tmp):
+                    os.unlink(tmp)
     except (OSError, TypeError, ValueError, LookupError, AttributeError):
-        if tmp and os.path.exists(tmp):
-            os.unlink(tmp)
+        pass
 
 
 def _compute(arch, label):
@@ -1975,14 +1990,20 @@ def matrix(arch, only=None, progress=None, workers=None):
 
     wanted = _known(only)
     # Read once: the rows are held under what they are read under. Where the cache is only
-    # read that is the cache directory and the full key: such a process plans from the
-    # cache's records, not from what it probed or read under other settings.
+    # read that is the cache directory and the full key, computed once: such a process plans
+    # from the cache's records, not from what it probed or read under other settings, and
+    # looks each record up with the key it holds the rows under.
     directory, read_only = settings = coverage._settings()
-    memo = _MATRIX.setdefault(coverage._held_as(arch, api_key, settings), {})
+    snapshot = coverage._snapshot(arch, settings)
+    api = api_key() if read_only else None
+    memo = _MATRIX.setdefault(coverage._held_as(arch, api, snapshot), {})
+    key = dict(snapshot[2], **api) if read_only and snapshot[2] is not None else None
     for label in wanted:
         if label not in memo:
-            # Where the cache is only read: under the settings that were read above.
-            cached = _load(arch, label, settings) if read_only else _load(arch, label)
+            if not read_only:
+                cached = _load(arch, label)
+            else:  # under the settings and the key that were read above; no key, no record
+                cached = _load(arch, label, settings, key) if key is not None else None
             if cached is not None:
                 memo[label] = cached
     missing = [label for label in wanted if label not in memo]

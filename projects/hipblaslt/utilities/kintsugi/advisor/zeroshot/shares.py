@@ -860,8 +860,6 @@ class _Plan:
     def _refuse(self):
         """ShareError if the job cannot be built as shares where it is, or not by a process
         set up as this one is now."""
-        from . import coverage
-
         for root in _scanned():
             if root in self.job.parents:
                 raise ShareError(
@@ -869,15 +867,7 @@ class _Plan:
                     "or the rocisa module), which every host reads whole to say what it "
                     "is: build the job elsewhere"
                 )
-        cache = coverage._cache_dir()
-        if cache is not None:
-            cache = Path(cache).resolve()
-            for root in (self.job, home(self.job)):
-                if root == cache or root in cache.parents:
-                    raise ShareError(
-                        f"the coverage cache {cache} lies inside {root}: a share writes into "
-                        "its own directory only, and the job is its merge's to make"
-                    )
+        self._apart()
         launchers = [name for name in LAUNCHERS if os.environ.get(name, "").strip()]
         if launchers:
             raise ShareError(
@@ -890,6 +880,28 @@ class _Plan:
                 f"{', '.join(debug)} is set: the generator then writes its debug output "
                 "into the working directory, which the hosts of a job may share"
             )
+
+    def _apart(self):
+        """ShareError if the job or its shares and the coverage cache that is set now lie
+        where one would be written into the other: the cache inside either of them, or
+        either of them inside a cache that the process only reads."""
+        from . import coverage
+
+        cache, only_read = coverage._settings()
+        if cache is None:
+            return
+        cache = Path(cache).resolve()
+        for root in (self.job, home(self.job)):
+            if root == cache or root in cache.parents:
+                raise ShareError(
+                    f"the coverage cache {cache} lies inside {root}: a share writes into "
+                    "its own directory only, and the job is its merge's to make"
+                )
+            if only_read and cache in root.parents:
+                raise ShareError(
+                    f"{root} lies inside the coverage cache {cache}, which this process "
+                    "only reads: nothing is written there"
+                )
 
     @contextlib.contextmanager
     def alone(self):
@@ -1013,7 +1025,10 @@ class Share(_Plan):
         directories (``JOB.shares`` and ``K-of-N`` are made if they are not there, and are
         never links). Nothing of the share is written outside it. ShareError, and nothing
         made, if a library could not write below its tree for the length of the path: on
-        one host its path is shorter, and it would be built."""
+        one host its path is shorter, and it would be built. ShareError as well, before
+        anything is made, if the directory would lie inside a coverage cache that the
+        process only reads (``_apart``)."""
+        self._apart()
         if os.path.lexists(self.job):
             raise ShareError(f"{self.job} exists: its shares were merged, or it is another build's")
         reached, steps = self._steps(self.share)

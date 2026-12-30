@@ -790,7 +790,8 @@ def test_no_temporary_directory_lies_inside_a_cache_that_is_only_read(
     target.cache.mkdir(parents=True)
     coverage.set_cache_dir(target.cache, read_only=True)
     monkeypatch.setenv("TMPDIR", str(target.cache / "scratch"))
-    said = refused(capsys, "--prepare", "--coverage-cache", tmp_path / "another" / "cache")
+    command = ["--prepare", "--workers", 1, "--coverage-cache", tmp_path / "another" / "cache"]
+    said = refused(capsys, *command)
     inside = f"TMPDIR ({target.cache / 'scratch'}) lies inside the coverage cache of this process"
     assert inside in said
     assert not (tmp_path / "another").exists() and not any(target.calls.values())

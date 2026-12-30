@@ -1188,9 +1188,13 @@ CACHE_READ_ONLY = False
 # Held where the settings are set and where an entry is written: an entry goes to the
 # directory, and in the mode, that are set at that moment.
 _CACHE_LOCK = threading.RLock()
-# Of a thread whose ``prepare`` runs: ``pending``, the records it will publish, and ``kept``,
-# the entries it read as a prepare step published them.
+# Of a thread whose ``prepare`` runs: ``pending``, the records it will publish; ``kept``, the
+# entries it read as a prepare step published them; ``matrix``, the one record of the matrix
+# it holds (path, text, mark); and ``probed_from``, the mark of the record its forms were
+# probed from.
 _HELD = threading.local()
+# In a request's snapshot (``_snapshot``): the key is computed where an entry is looked up.
+_LATER = object()
 _PREPARER = None  # the thread whose ``prepare`` runs now: no thread writes the cache meanwhile
 _PINNED = []  # why the settings may not change now (``pinned``), innermost last
 _VERDICT_KEYS = {"status", "reason", "ranked_by_origami"}
@@ -1207,12 +1211,15 @@ def set_cache_dir(path, read_only=False):
     where the cache has no such entry the caller gets a CoverageError that names what is
     missing (``unprepared``). The MX cases follow the same switch (``mx.matrix``). Such a
     process holds the rows it read under the directory and the key it read them with
-    (``_held_as``): never the rows it probed itself, or read under other settings.
+    (``_held_as``): never the rows it probed itself, or read under other settings. The
+    directory is resolved when it is set: the same words name another directory once the
+    working directory has changed.
     ValueError for ``read_only`` without a directory; CoverageError for a call that would
     change the settings while they are pinned (``pinned``)."""
     if read_only and not path:
         raise ValueError("a cache that is only read needs its directory")
-    _settle(Path(path) if path else None, True, bool(read_only))
+    directory = Path(path) if path else None
+    _settle(directory.resolve() if read_only else directory, True, bool(read_only))
 
 
 def _settle(directory, is_set, read_only):
@@ -1281,25 +1288,25 @@ def _pending():
     return getattr(_HELD, "pending", None)
 
 
-def _own(path):
-    """``(record or None, mark)`` of the entry at ``path`` that this thread's ``prepare``
-    holds: the record it kept when it probed the rows (``pending``), else the entry it read
-    as a prepare step published it (``kept``: with the text of a matrix, whose rows the
-    forms are probed from). None without one, and for a thread that prepares nothing."""
-    for held in (getattr(_HELD, "pending", None), getattr(_HELD, "kept", None)):
-        if held and path in held:
-            return held[path]
-    return None
-
-
-def _keep(path, mark, data=None):
+def _keep(path, mark, matrix=None):
     """For a thread that prepares the cache: note that it read the entry at ``path`` as a
-    prepare step published it, with this ``mark`` (and this text). The step then holds
-    that record as it holds the ones it probes: what the process's memory says of the rows
-    later is compared with it, not with the file. Nothing for any other thread."""
+    prepare step published it, with this ``mark``. The step then holds that record as it
+    holds the ones it probes: what the process's memory says of the rows later is compared
+    with it, not with the file. ``matrix``: the text of the entry if it is the matrix, which
+    is then the step's one matrix record (``_hold_matrix``). Nothing for any other thread."""
     kept = getattr(_HELD, "kept", None)
     if kept is not None:
-        kept[path] = (data, mark)
+        kept[path] = (matrix, mark)
+        if matrix is not None:
+            _hold_matrix(path, matrix, mark)
+
+
+def _hold_matrix(path, data, mark):
+    """For a thread that prepares the cache: this is the record of the matrix its step holds,
+    as it probed it or read it. The forms are probed from a decode of it and their record
+    names its mark (``_probed_matrix``, ``_bound``): one record for both, found by no
+    key that is computed again."""
+    _HELD.matrix = (path, data, mark)
 
 
 def cache_writable():
@@ -1310,18 +1317,26 @@ def cache_writable():
     return not (CACHE_READ_ONLY or _PREPARER is not None)
 
 
-def _held_as(arch, extra=None, settings=None):
+def _snapshot(arch, settings=None):
+    """``(directory, read_only, key)`` of one request for rows of ``arch``: the cache
+    settings as they are now (``settings``: as the caller read them), read together, and for
+    a process that only reads the cache the cache key, computed once. Its rows are held under
+    that key, looked up with it and bound by it: a key that is computed twice can be two
+    keys. Any other process computes its key where it looks an entry up (``_LATER``)."""
+    directory, read_only = settings or _settings()
+    return directory, read_only, _cache_key(arch) if read_only else _LATER
+
+
+def _held_as(arch, extra, snapshot):
     """What the rows of ``arch`` are held under in this process's memory: the architecture
     or, for a process that only reads the cache, the architecture with the cache directory
-    and the full key of the entry (``extra``: what else the rows depend on, or a function
-    that gives it, called only here). Such a process never plans from rows it probed itself
-    or read under other settings, nor shares an enumeration that was started under them.
-    ``settings``: ``_settings()`` as the caller read them, else as they are now."""
-    directory, read_only = settings or _settings()
+    and the full key of the entry (``extra``: what else the rows depend on). Such a process
+    never plans from rows it probed itself or read under other settings, nor shares an
+    enumeration that was started under them. ``snapshot``: ``_snapshot`` of the request."""
+    directory, read_only, key = snapshot
     if not read_only:
         return arch
-    more = extra() if callable(extra) else extra or {}
-    return arch, str(directory), _canonical(dict(_cache_key(arch) or {}, **more))
+    return arch, str(directory), _canonical(dict(key or {}, **(extra or {})))
 
 
 def _forget(arch):
@@ -1346,6 +1361,11 @@ def _fresh_key():
     for the process otherwise."""
     for kept in (asm_caps, fp8_encodings, source_digest, generator_digest):
         getattr(kept, "cache_clear", lambda: None)()
+    with contextlib.suppress(Exception):  # no generator: no digest of it either, and no key
+        from tensilelite.Kintsugi.space import catalog
+
+        # TensileLite keeps the fingerprint of its sources for the process as well.
+        getattr(catalog.generator_fingerprint, "cache_clear", lambda: None)()
 
 
 def unprepared(arch, what):
@@ -1629,26 +1649,43 @@ def _record_rows(record, kind, key):
 def _entry(path):
     """The text of the cache entry at ``path`` for a reader that takes a prepared entry or
     none: that of a regular file (``_entry_text``, which opens nothing else and does not wait),
-    or None, also for an entry that is absent or cannot be read."""
+    or None, also for an entry that is absent, cannot be read or is no text."""
     try:
         return _entry_text(path)
-    except OSError:
+    except (OSError, UnicodeError):
         return None
 
 
-def _matrix_mark(arch, directory, key):
-    """The mark of the matrix that the form rows of ``key`` go with for the caller, or None
-    without one. For a thread that prepares the cache: that of the matrix record its step
-    holds (``_own``), the one the forms are probed from (``_probed_matrix``). For any other
-    caller: that of the matrix rows this process plans from (``matrix``), as they are now."""
+def _bound(arch, snapshot, key):
+    """``(mark, rows)`` of the matrix that the form rows of ``key`` go with for the caller,
+    or None without one. For a thread that prepares the cache: the one matrix record its
+    step holds (``_hold_matrix``), if that is the entry the key names: the record the forms
+    are probed from (``_probed_matrix``). For any other caller: the matrix rows this
+    process plans from, read under the caller's own ``snapshot`` (``_snapshot``), not under
+    the settings of a later moment."""
     if _pending() is not None:
         base = {name: value for name, value in key.items() if name != "owners"}
-        own = _own(_cache_path(directory, "matrix", arch, base))
-        return own[1] if own else None
+        held = getattr(_HELD, "matrix", None)
+        if held is None or held[0] != _cache_path(snapshot[0], "matrix", arch, base):
+            return None
+        return held[2], _decode(json.loads(held[1])["rows"])
     try:
-        return _payload_digest(_encode(matrix(arch)))
+        rows = _matrix(arch, snapshot=snapshot)
+        return _payload_digest(_encode(rows)), rows
     except (CoverageError, TypeError):
         return None
+
+
+def _answered(rows, variant_list):
+    """Whether ``variant_list`` holds a verdict for every form ``variants`` probes for the
+    matrix ``rows``: each form of each layout a type is served in (``_forms_of``)."""
+    have = {(row["type"], row["variant"]): row["layouts"] for row in variant_list}
+    return all(
+        layout in have.get((row["type"], form.name), ())
+        for row in rows
+        for layout, listed in _forms_of(row).items()
+        for form in listed
+    )
 
 
 def _prepared(path, kind, key, bound=None):
@@ -1656,16 +1693,21 @@ def _prepared(path, kind, key, bound=None):
     as ``prepare`` keeps them: those of ``_cache_load``, from a regular file, with the mark of
     a prepare step (``prepared``: the digest of the rows in the order they were probed, which
     the rows in the file still have) and without a tool failure. Form rows are taken only
-    with the matrix they were probed from: their record names its mark, which must be
-    ``bound``, the mark of the matrix the caller plans from (``_matrix_mark``). None
-    otherwise."""
+    with the matrix they were probed from, and only as a full answer for it: their record
+    names its mark, which must be that of ``bound``, the mark and the rows of the matrix
+    the caller plans from (``_bound``), and they hold a verdict for every form the probe
+    asks of those rows (``_answered``). None otherwise."""
     found = _marked(path, kind, key, bound)
     return None if found is None else found[0]
 
 
+_ANY = object()  # for ``_marked``: form rows of whatever matrix their record names
+
+
 def _marked(path, kind, key, bound=None):
     """``(rows, mark, text)`` of the entry at ``path`` where ``_prepared`` takes it, from
-    one read of the file; None otherwise."""
+    one read of the file; None otherwise. ``bound`` may be ``_ANY``: the entry is one a
+    prepare step published, beside whatever matrix."""
     data = _entry(path)
     if data is None:
         return None
@@ -1674,10 +1716,15 @@ def _marked(path, kind, key, bound=None):
         mark = record.get("prepared")
         if not isinstance(mark, str) or mark != _payload_digest(record["rows"]):
             return None
-        if kind == "variants" and (bound is None or record.get("matrix") != bound):
-            return None
+        if kind == "variants" and bound is not _ANY:
+            if bound is None or record.get("matrix") != bound[0]:
+                return None
         rows = _record_rows(record, kind, key)
-        return None if rows is None or _tool_failure(kind, rows) else (rows, mark, data)
+        if rows is None or _tool_failure(kind, rows):
+            return None
+        if kind == "variants" and bound is not _ANY and not _answered(bound[1], rows):
+            return None  # an empty or a short list: no verdict for a form that matrix asks
+        return rows, mark, data
     except (ValueError, TypeError, LookupError, AttributeError):
         return None
 
@@ -1699,9 +1746,10 @@ def _publish(path, data):
 
 def _cache_store(path, kind, key, rows):
     """Publish ``rows`` atomically; skip (never fail the caller) when they do not round-trip,
-    and always in a cache that is only read. For a thread that prepares the cache the record
-    is kept instead, with the mark of a prepared entry: ``prepare`` publishes it once the
-    probes have ended."""
+    and always in a cache that is only read. An entry that a prepare step published there
+    meanwhile stays: a build's own in its place would stop every process that only reads the
+    cache. For a thread that prepares the cache the record is kept instead, with the mark of
+    a prepared entry: ``prepare`` publishes it once the probes have ended."""
     pending = _pending()
     if pending is None and not cache_writable():
         return
@@ -1719,12 +1767,18 @@ def _cache_store(path, kind, key, rows):
         if pending is not None:
             record["prepared"] = _payload_digest(encoded)
             if kind == "variants":  # with the matrix they were probed from, or not at all
-                record["matrix"] = _matrix_mark(key["arch"], path.parent, key)
-                if record["matrix"] is None:
+                bound = _bound(key["arch"], (path.parent, False, _LATER), key)
+                if bound is None or bound[0] != _HELD.probed_from:
                     return
-            pending[path] = ((json.dumps(record) + "\n").encode(), record["prepared"])
+                record["matrix"] = bound[0]
+            data = (json.dumps(record) + "\n").encode()
+            pending[path] = (data, record["prepared"])
+            if kind == "matrix":
+                _hold_matrix(path, data, record["prepared"])
             return
-        _publish(path, (json.dumps(record) + "\n").encode())
+        with _CACHE_LOCK:  # looked at and written in one hold
+            if _marked(path, kind, key, _ANY) is None:
+                _publish(path, (json.dumps(record) + "\n").encode())
     except (OSError, TypeError, ValueError):
         pass
 
@@ -1744,14 +1798,15 @@ def _tool_failure(kind, rows):
 
 
 @stages_module.producer
-def _cached(kind, arch, compute, extra=None, settings=None):
+def _cached(kind, arch, compute, extra=None, snapshot=None):
     """``compute()``, or its rows from the cache directory under the key of ``arch`` with
     ``extra`` (what else the rows depend on). Form rows that hold a tool failure are not
     stored. A process that only reads the cache computes nothing: without an entry it
-    can use it raises CoverageError (``unprepared``). ``settings``: ``_settings()`` as
-    the caller read them, else as they are now."""
-    directory, read_only = settings or _settings()
-    key = _cache_key(arch) if directory is not None else None
+    can use it raises CoverageError (``unprepared``). ``snapshot``: the settings and the
+    key of the request (``_snapshot``), else those of this moment."""
+    directory, read_only, key = snapshot = snapshot or _snapshot(arch)
+    if key is _LATER:
+        key = _cache_key(arch) if directory is not None else None
     what = {"matrix": "problem-type matrix", "variants": "form rows"}.get(kind, kind)
     if key is None:
         if read_only:
@@ -1764,7 +1819,7 @@ def _cached(kind, arch, compute, extra=None, settings=None):
     key = dict(key, **(extra or {}))
     path = _cache_path(directory, kind, arch, key)
     if read_only or _PREPARER is not None:
-        bound = _matrix_mark(arch, directory, key) if kind == "variants" else None
+        bound = _bound(arch, snapshot, key) if kind == "variants" else None
         found = _marked(path, kind, key, bound)
         rows = None if found is None else found[0]
         if found is not None:  # a step that prepares the cache holds what it read from here on
@@ -1804,22 +1859,25 @@ def _compute_matrix(arch, progress, workers=1):
     return rows
 
 
-def _shared(kind, memo, arch, compute, progress, extra=None):
+def _shared(kind, memo, arch, compute, progress, extra=None, snapshot=None):
     """``memo[arch]``, enumerated once for all callers that ask meanwhile (``discovery.once``)
     and read from or written to the on-disk cache under the key of ``arch`` with ``extra``.
+    ``snapshot``: the settings and the key the request began under (``_snapshot``), else
+    those of this moment.
 
     A CoverageError is every waiting caller's answer too. An enumeration during which the
     file-read guard refused a read ends in one (``discovery.unrefused``): a probe turns the
     refusal into a verdict, and such rows are neither kept nor cached."""
     from . import discovery
 
-    settings = _settings()  # read once: the rows are held under what they are read under
+    # Read once: the rows are held under what they are read under, key included.
+    snapshot = snapshot or _snapshot(arch)
 
     def produce():
         clean = lambda: discovery.unrefused(compute, f"{kind} of {arch}")  # noqa: E731
-        return _cached(kind, arch, clean, extra, settings)
+        return _cached(kind, arch, clean, extra, snapshot)
 
-    held = _held_as(arch, extra, settings)
+    held = _held_as(arch, extra, snapshot)
     return discovery.once(kind, memo, held, produce, progress, CoverageError)
 
 
@@ -1828,6 +1886,13 @@ def matrix(arch, progress=None, workers=1):
 
     ``workers`` above 1 probes in that many processes; the rows are the same for any count.
     It may be a function instead (``discovery.held``), called only if probes have to run."""
+    return _matrix(arch, progress, workers)
+
+
+def _matrix(arch, progress=None, workers=1, snapshot=None):
+    """``matrix``, for a request that began under ``snapshot`` (``_snapshot``): the form
+    rows of a process that only reads the cache are bound to the matrix it reads under the
+    very settings and key they are read under."""
 
     def compute():
         from . import discovery
@@ -1835,7 +1900,7 @@ def matrix(arch, progress=None, workers=1):
         with discovery.held(workers) as count:
             return _compute_matrix(arch, progress, count)
 
-    return _shared("matrix", _MATRIX, arch, compute, progress)
+    return _shared("matrix", _MATRIX, arch, compute, progress, snapshot=snapshot)
 
 
 def mx_matrix(arch, progress=None, workers=None):
@@ -1852,18 +1917,18 @@ def mx_matrix(arch, progress=None, workers=None):
 
 def _probed_matrix(arch, rows):
     """The matrix rows the forms of ``arch`` are probed from: ``rows``, the process's own or,
-    for a thread that prepares the cache, a copy that no other caller holds, of the record
-    its step holds of the matrix (``_own``: kept when it was probed, or read from the
-    cache). What another caller does to the rows in the process's memory meanwhile does not
-    reach the form probes, and the record of the form rows names that very record
-    (``_matrix_mark``)."""
+    for a thread that prepares the cache, a copy that no other caller holds, of the one
+    record its step holds of the matrix (``_hold_matrix``: kept when it was probed, or read
+    from the cache). What another caller does to the rows in the process's memory, or to
+    what the key is computed from, meanwhile does not reach the form probes; and the record
+    of the form rows names that very record (``probed_from``, ``_cache_store``)."""
     if _pending() is None:
         return rows
-    key = _cache_key(arch)
-    own = _own(_cache_path(_cache_dir(), "matrix", arch, key)) if key is not None else None
-    if own is None or own[0] is None:
-        return rows  # not the step's rows: no form rows of them are published either
-    return _decode(json.loads(own[0])["rows"])
+    held = getattr(_HELD, "matrix", None)
+    _HELD.probed_from = held[2] if held else None
+    if held is None:
+        return rows  # not the step's rows: no form rows of them are kept or published
+    return _decode(json.loads(held[1])["rows"])
 
 
 def variant_rows(arch, progress=None, workers=1):
@@ -1994,25 +2059,41 @@ def prepare(arch, workers=1, progress=None, mx_workers=None):
     (``mx.matrix``) and no more than ``workers``. When one of its probe processes fails,
     what the others checked is still counted in the guard's record (``mx.matrix``).
 
-    CoverageError, and nothing is published: without a cache directory this process may
-    write; without a key for ``arch``; while another ``prepare`` runs in this process; in a
-    process that has prepared ``arch`` before, or tried to (prepare in a new process); and
-    when the guard refused a read, or the key, the form owners, the cache settings or the
-    rows in this process's memory changed, while it probed. CoverageError after the entries
+    CoverageError, and nothing is published: with a compiler launcher set
+    (``shares.LAUNCHERS``: the key does not hold it, and no share is built with one);
+    without a cache directory this process may write; without a key for ``arch``; while
+    another ``prepare`` runs in this process; in a process that has prepared ``arch``
+    before, or tried to (prepare in a new process); and when the guard refused a read, or
+    the key, the form owners, the cache settings or the rows in this process's memory
+    changed, while it probed. CoverageError after the entries
     were published, which stay as they were probed: when the guard refused a read while they
     were written and read back, and when the key is another one once they are there (the
     cache lies inside what the key is computed from). What this process keeps of ``arch`` is
     forgotten after a refused read.
     """
     global _PREPARER
+    from .shares import LAUNCHERS
+
+    launchers = [name for name in LAUNCHERS if os.environ.get(name, "").strip()]
+    if launchers:
+        raise CoverageError(
+            f"{', '.join(launchers)} is set: the cache is prepared without a compiler "
+            "launcher, a program of the host that the cache key does not hold. What it "
+            "answers in the assembler's place would be planned from by every build that "
+            "reads the cache"
+        )
     if not _PREPARING.acquire(blocking=False):
         raise CoverageError(
             "another prepare step runs in this process: one at a time, each in a new process"
         )
     try:
-        with _CACHE_LOCK:  # an entry that is being written is written first
-            _PREPARER = threading.get_ident()
-        with pinned(f"a prepare step probes {arch} into the cache that was set when it began"):
+        with contextlib.ExitStack() as held:
+            # In one hold: an entry that is being written is written first, and no call
+            # changes the settings between the step's start and their pin.
+            why = f"a prepare step probes {arch} into the cache that was set when it began"
+            with _CACHE_LOCK:
+                _PREPARER = threading.get_ident()
+                held.enter_context(pinned(why))
             return _prepare(arch, workers, progress, mx_workers)
     finally:
         with _CACHE_LOCK:
@@ -2045,6 +2126,7 @@ def _prepare(arch, workers, progress, mx_workers):
     _forget(arch)  # what the process kept of it may be another environment's
     # Nothing is written while the target is probed: the step holds what it probes and reads.
     _HELD.pending, _HELD.kept = pending, kept = {}, {}
+    _HELD.matrix = _HELD.probed_from = None
     try:
         stamp = _stamp(arch)
         probed = {"matrix": matrix(arch, progress, workers)}
@@ -2075,13 +2157,28 @@ def _prepare(arch, workers, progress, mx_workers):
                 return False
             return mark == record[1]
 
+        def failing(name):
+            """Whether the record the step holds of ``name`` holds a tool failure. An entry
+            it read holds none (``_marked``, ``mx._read``). Rows without a record are never
+            published: for the report, the rows in the process's memory say."""
+            record, rows = own(name), probed[name][0] if name in scaled else probed[name]
+            if record is not None:
+                if record[0] is None:
+                    return False
+                document = json.loads(record[0])
+                rows = mx._unpack(document)[0] if name in scaled else _decode(document["rows"])
+            if name in scaled:
+                return any(row["status"] == "error" for row in rows)
+            return _tool_failure(name, rows)
+
         def taken(name):
             """The entry of ``name`` as the cache holds it for a reader, or None."""
             path, key = places[name]
             if name in scaled:
                 return mx._read(path, key, name[3:], True)
-            bound = own("matrix")
-            return _prepared(path, name, key, bound[1] if bound else None)
+            held = own("matrix")
+            bound = (held[1], _decode(json.loads(held[0])["rows"])) if held else None
+            return _prepared(path, name, key, bound)
 
         with _CACHE_LOCK:  # the settings stay as they are checked here until the last entry
             if _settings() != (directory, False):
@@ -2101,15 +2198,11 @@ def _prepare(arch, workers, progress, mx_workers):
                     f"({', '.join(changed[:3])})"
                 )
             # A tool failure is no fact about the target: neither such rows are published
-            # nor the form rows that were probed from a matrix with one.
-            failed = {
-                name for name in scaled if any(row["status"] == "error" for row in probed[name][0])
-            }
-            if _tool_failure("matrix", probed["matrix"]):
-                failed.add("matrix")
-                if places["variants"][0] in pending:
-                    failed.add("variants")
-            if _tool_failure("variants", probed["variants"]):
+            # nor the form rows that were probed from a matrix with one. It is looked for
+            # in the step's own records, which no other caller holds: the rows in the
+            # process's memory were compared above, and can be changed after that.
+            failed = {name for name in probed if failing(name)}
+            if "matrix" in failed and places["variants"][0] in pending:
                 failed.add("variants")
             for name in failed:
                 pending.pop(places[name][0], None)
@@ -2126,7 +2219,8 @@ def _prepare(arch, workers, progress, mx_workers):
                 if path == places["variants"][0] and places["matrix"][0] in unwritten:
                     continue  # no form rows without their matrix
                 try:
-                    _publish(path, data)
+                    if not _publish(path, data):
+                        unwritten.add(path)  # the settings are others: it reads back as missing
                 except OSError:
                     unwritten.add(path)  # it reads back as missing
         entries = []
@@ -2163,7 +2257,7 @@ def _prepare(arch, workers, progress, mx_workers):
             "complete": all(entry["state"] in ("kept", "written") for entry in entries),
         }
     finally:
-        _HELD.pending = _HELD.kept = None
+        _HELD.pending = _HELD.kept = _HELD.matrix = _HELD.probed_from = None
         if refused():  # a probe may have turned the refusal into a verdict
             _forget(arch)
 
