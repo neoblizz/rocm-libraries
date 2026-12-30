@@ -21,12 +21,14 @@ from kintsugi.advisor.zeroshot import coverage, driver, guard, mx, shares
 from . import zeroshot_fakes as fakes
 from .advisor_cases import needs_generator
 from .test_coverage_cache import REAL_GENERATOR_DIGEST
+from .test_mx_command import verdict
 from .test_prepared_cache import (  # noqa: F401 - target is the fixture
     ARCH,
     FAILED,
     LABEL,
     PROBES,
     STAGE,
+    TABLE,
     edited,
     fresh,
     kinds,
@@ -124,9 +126,9 @@ def test_a_step_looks_for_tool_failures_in_its_own_records(
 
     def rewriting(rows, refused):
         if ended:
-            for verdict in coverage._MATRIX[ARCH][0]["layouts"].values():
-                if verdict["status"] == "error":
-                    verdict["status"] = "gap"
+            for answer in coverage._MATRIX[ARCH][0]["layouts"].values():
+                if answer["status"] == "error":
+                    answer["status"] = "gap"
         return digest(rows, refused)
 
     monkeypatch.setattr(coverage, "_places", once_more)
@@ -537,6 +539,36 @@ def test_an_entry_that_is_no_text_is_a_miss_and_a_step_replaces_it(
     report = prepared(target, monkeypatch)
     assert report["complete"] is True
     assert states(report) == {"matrix": "written", "variants": "kept"}
+
+
+@needs_generator
+def test_an_mx_record_of_another_type_is_not_taken_under_this_type_s_name(
+    target, monkeypatch  # noqa: F811 - the fixture
+):
+    """The key of an MX record is the same for every type. The record of another type, put
+    in this type's place with this type's name in its header, keeps valid digests and the
+    prepare step's mark. A reader does not take it: every case of a record is of the type
+    it is read for. The next prepare step probes the type again and replaces the record."""
+    other = "c"
+    monkeypatch.setitem(TABLE, other, dict(TABLE[LABEL]))
+    theirs = ([verdict(mx.plain_case(other, "NN"), "excluded", "generation", "no kernel")], {})
+    target.mx.update({LABEL: mx_cases(), other: theirs})
+    assert prepared(target, monkeypatch)["complete"] is True
+    spots = places(target)
+    (mine, key), (path, _) = spots[f"mx {LABEL}"], spots[f"mx {other}"]
+    published = mine.read_bytes()
+    record = json.loads(path.read_text())
+    assert record.pop("label") == other
+    mine.write_text(json.dumps(dict(record, label=LABEL)))
+    coverage.set_cache_dir(target.cache, read_only=True)
+    fresh(monkeypatch)
+    with pytest.raises(coverage.CoverageError, match=f"holds no MX cases of {LABEL} of {ARCH}"):
+        mx.matrix(ARCH)
+    assert mx._read(mine, key, LABEL, True) is None
+    assert mx.matrix(ARCH, only=[other]) == {other: theirs} and target.calls["mx"] == 2
+    report = prepared(target, monkeypatch)
+    assert report["complete"] is True and states(report)[f"mx {LABEL}"] == "written"
+    assert mine.read_bytes() == published and target.calls["mx"] == 3
 
 
 def test_form_rows_are_taken_only_as_a_full_answer_for_their_matrix(
