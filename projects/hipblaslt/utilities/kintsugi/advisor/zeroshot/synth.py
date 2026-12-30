@@ -2386,7 +2386,8 @@ def _synthesize(
         "throughput_loss": "at one size, 1 - (predicted throughput of the kernel the runtime "
         "dispatches) / (predicted throughput of the shortlist's best kernel); 0: the best kernel "
         "is dispatched; a model forecast, not a measurement",
-        "loss_of": "the kernel the runtime dispatches (runtime-parity Origami order)",
+        "loss_of": "the kernel the runtime dispatches, as predicted by origami-score's ranking "
+        "module",
         "unseen_worst_loss_best_member": (final.get("unseen_loss_best_member") or {}).get("worst"),
         "train_worst_loss": (final.get("train_loss") or {}).get("worst"),
         "train_p95_loss": (final.get("train_loss") or {}).get("p95"),

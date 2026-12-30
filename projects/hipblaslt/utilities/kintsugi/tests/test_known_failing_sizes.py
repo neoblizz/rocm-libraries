@@ -45,7 +45,7 @@ EARLIER_EXCLUDED = (
     "the probes, each round's adversarial sample and feedback, and the sizes a failed search "
     "had scored; a residual hole is never a fresh case"
 )
-EDITED = "the existing challenge set was edited: "
+EDITED = "evaluation/challenge/manifest.json or sizes.json was edited: "
 # What each manifest schema calls the known failing sizes: its id, the sample, the stratum,
 # the key of the counts and the sentence on what is excluded.
 TODAY = (challenge.SCHEMA, KNOWN_FAILING, KNOWN_FAILING, "known_failing_sizes", challenge.EXCLUDED)
@@ -264,7 +264,7 @@ def test_a_set_of_another_schema_is_another_protocol(tmp_path, monkeypatch):
     earlier = _earlier(manifest, sizes)
     for schema in ("kintsugi.challenge-manifest/2", "kintsugi.challenge-manifest/5", None):
         _store(out, dict(earlier[0], schema=schema), earlier[1])
-        with pytest.raises(challenge.ChallengeError, match="a different sampling protocol"):
+        with pytest.raises(challenge.ChallengeError, match="another sampling protocol, or none"):
             challenge.draw(out, **DRAW)
 
 
