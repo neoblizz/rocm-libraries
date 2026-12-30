@@ -1222,8 +1222,13 @@ def build_all(
                 "arch": arch,
                 "libraries": [_summary(record) for _, record in share.records],
             }
+        # Under the driver's command line (``coverage.beside``) check processes on the build's
+        # slots write the records of the shares down again beside the check, which takes
+        # each in plan order and decides. Their claim waits no longer than the job runs.
+        claim = (lambda most: budget.slots(min(most, workers), cancelled)) if workers > 1 else None
         try:
-            merge.check()  # every share whole and of this plan, before anything is created
+            with coverage.checking(claim, cancelled):
+                merge.check()  # every share whole and of this plan, before anything is created
         finally:
             for note in merge.notes:  # what was passed over or not read, also when refused
                 progress(note)
