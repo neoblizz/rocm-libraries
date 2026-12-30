@@ -109,6 +109,36 @@ A loop that stops for a reason other than a passing round still writes and publi
 The selection check of that library fails, and the record says why. [Publishing](publishing.md)
 describes what is published.
 
+### An open-ended search
+
+A search that sets the extension `open_ended` (the driver's `--open-ended`) has no round limit, and
+the second, third and fourth label do not apply to it. Its rounds end when a round passes or when
+the caller asks, with one of two more labels.
+
+| Label | Condition |
+|---|---|
+| `stop requested: the stop file exists` | The file that `KINTSUGI_STOP_FILE` names exists |
+| `time slice ended: the search goes on from the carried kernels in the next search of this library` | The time that `KINTSUGI_STOP_AT` gives, in seconds since the epoch, is reached |
+
+The search asks before each MAP-Elites generation and after each round's check, and keeps the first
+answer it gets. A search that is asked finishes the generation it is in, selects once more, checks
+that selection and writes the library from it. A stop time that is no finite number is refused
+before a library starts. A round that added no training size takes the next worst-case sample, so
+that no two rounds check the same one. Such a search needs at least one offspring.
+
+An open-ended search keeps every round it ran, with its worst-case sample, and each round costs
+more than the one before it. The stop time is what bounds it.
+
+Its record holds `shortlist_parameters`, the searched parameters of its shortlist, and
+`phase_seconds`, the wall time it spent deriving candidates and scoring. A later search of the same
+library can start from the first (the driver's `--carry`). Each carried set is held to the kernel
+family and the search space of that search, then derived and certified again under its required
+settings. The floor of the size domain counts the carried kernels. They were shortlisted on the
+training sizes of earlier searches, which may be among the unseen and the final test sizes of the
+later one, and its record says so under `carried_starting_kernels`.
+
+A search that sets no extension is the search this page describes, and its record names none.
+
 ## Feedback
 
 A round that fails and does not stop feeds its failing sizes back into the search.
@@ -218,7 +248,11 @@ refuses one from a Python caller.
 
 A Python caller may set the seed, the generations and the offspring. The job records the values the
 workers ran with under `provenance.search`. A worker whose own record differs from them makes the
-job incomplete.
+job incomplete. The driver takes them as `--seed`, `--generations` and `--offspring`.
+
+A caller may also set a search extension, `open_ended` or `attach_in_search`, to 1. A job gives an
+extension to its workers, and records it beside the three settings, only where it is set, so a job
+that sets none records what it recorded before there were any.
 
 ## Request assumptions
 
