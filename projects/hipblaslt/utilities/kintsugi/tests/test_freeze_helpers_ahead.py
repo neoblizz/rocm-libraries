@@ -290,6 +290,34 @@ def test_a_freeze_of_base_and_mx_libraries_built_with_helpers_is_the_same_bytes(
     assert sum(".helper-" in name for name in frozen["records"]) == 12
 
 
+@pooled
+def test_a_build_with_helpers_under_the_command_line_has_its_freeze_parsed_beside(
+    tmp_path, monkeypatch, taken
+):
+    pytest.importorskip("numpy")
+    from .test_helpers import GUARDED
+    from .test_helpers import _job as stubbed
+    from .test_helpers import _saved
+
+    fakes.machine(monkeypatch)
+    stubbed(monkeypatch)  # the driver's real worker and real helper processes, a stub synthesis
+    monkeypatch.setattr(coverage, "POOLED_BYTES", 0)
+    # A build that is not the command line's states nothing: its freeze is the plain loop.
+    plain = driver.build_all(ARCH, tmp_path / "plain", workers=6, helpers=2, **GUARDED)
+    assert plain["freeze"]["status"] == "frozen" and taken == []
+    with coverage.beside():
+        beside = driver.build_all(ARCH, tmp_path / "beside", workers=6, helpers=2, **GUARDED)
+    # The command line's: each of the four libraries lists the two helpers its worker had,
+    # and the logic file of each was parsed by a check process.
+    assert beside["freeze"]["status"] == "frozen" and taken == [True] * 4
+    assert beside["verdict"] == plain["verdict"] and not coverage.stated()
+    for name in ("plain", "beside"):
+        sealed = json.loads((tmp_path / name / freeze.RECORD).read_text())["records"]
+        assert sum(".helper-" in record for record in sealed) == 8
+        assert freeze.verify(tmp_path / name)["status"] == "verified"
+    assert _saved(tmp_path / "plain") == _saved(tmp_path / "beside")
+
+
 # --- the files, in the plain loop's order --------------------------------------------------
 
 
