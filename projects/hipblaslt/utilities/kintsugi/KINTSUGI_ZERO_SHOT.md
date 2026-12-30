@@ -2625,8 +2625,9 @@ agree in the stages, their order, their facts and their counters, and differ in 
     worker's audit or a helper's audit that changes after it was read is sealed as it was
     read, and `verify` reports the mismatch; a helper's audit that was another one while it
     was read is not the bytes its worker wrote, and the freeze is refused. (A helper's audit
-    read in its library's turn, as without check processes, is hashed after the loop: there
-    a change in between refuses the freeze.) A library whose
+    read in its library's turn, as without check processes, is judged from that read and
+    hashed from a second one after the loop: a change that is still there then refuses the
+    freeze, and one that was put back by then is not seen.) A library whose
     helpers are not accounted for ends the reading ahead as an error of a read does: it is
     refused in its turn, and nothing is read after it; its helpers' audits have been read
     even where a freeze without check processes refuses it for something else before it
@@ -2638,8 +2639,22 @@ agree in the stages, their order, their facts and their counters, and differ in 
     when no check process is left, with what was read for it, and that audit and those after
     it are read then, as without check processes, so none of its files is opened twice; the
     audit's kind is asked of its name before it is opened, so a writer waiting on a FIFO is
-    not answered by the question. An
-    error of a read is raised at its library's turn, and nothing is read after it. Leaving the
+    not answered by the question. Three things are outside that. The question and the open
+    are two calls: an audit whose name is given to such a FIFO between them is opened, which
+    answers its writer, and left unread, and the read of its library's turn then waits for
+    another writer, where a freeze without check processes reads what the first one wrote
+    (a wait: no file is sealed by it that was not judged). A file read ahead is opened
+    without waiting, and its open says so (`O_NONBLOCK`): a caller's audit hook that
+    refuses such an open refuses a file it lets a freeze without check processes read.
+    The interpreter's resource tracker, started with the first process a Python process
+    spawns (library workers and check processes are spawned), keeps its pipe open for the
+    life of that process: a file that is a link to that descriptor is waited for in its
+    library's turn once check processes were started, where a process that has spawned
+    none finds a link to nothing and refuses the library. An
+    error of a read is raised at its library's turn, and nothing is read after it; an exit
+    or an interrupt raised inside a read made ahead (`SystemExit`, `KeyboardInterrupt`) is
+    no error of a read and is not held: it ends the stage at once, before the libraries
+    read earlier are judged. Leaving the
     stage waits for the parses being made and ends no process; a check process that dies ends
     the use of the others (the interpreter's pool ends them) and the loop goes on in place.
     If a parse that was handed out had not reported by then, what the pool's processes checked

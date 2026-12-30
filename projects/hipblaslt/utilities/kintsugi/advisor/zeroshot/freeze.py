@@ -221,7 +221,9 @@ def _text_of(read, path):
     it is the text of (``{path: (text, sha256)}``). ``_Other`` for what could keep a reader
     waiting, of which nothing is read: a file whose open would wait, and anything but a
     regular file. Its kind is asked of the name before it is opened, so that a writer
-    waiting on a FIFO is not answered by the question, and of the descriptor then."""
+    waiting on a FIFO is not answered by the question, and of the descriptor then. Those
+    are two calls: a name that is given to such a FIFO between them is opened, which
+    answers its writer, and not read."""
     encoding = io.text_encoding(None)  # before the open, as ``read_text`` asks it
     try:
         regular = stat.S_ISREG(os.stat(path).st_mode)
@@ -356,16 +358,20 @@ def _read_ahead(root, rows, sealed):
             yield (row, None), ()
 
 
-def _as_written(written, sealing):
+def _as_written(written, sealing, ahead):
     """FreezeError unless ``sealing`` (``{relative path: sha256}`` of the logic files, worker
-    records and audits about to be frozen) is exactly what the job's workers reported writing."""
+    records and audits about to be frozen) is exactly what the job's workers reported writing.
+    ``ahead``: ``{relative path: sha256}`` of the helpers' audits as they were judged ahead
+    of their library's turn. Such an audit must be what its worker wrote under that hash
+    too: where a record or a worker's audit was judged under its name as well, neither hash
+    stands for the other."""
     written = written if isinstance(written, dict) else {}
     for name in sorted(written.keys() | sealing.keys()):
         if name not in written:
             raise FreezeError(f"{name}: no worker of the job reported writing it")
         if name not in sealing:
             raise FreezeError(f"{name}: its worker reported writing it, but it is not in the job")
-        if sealing[name] != written[name]:
+        if sealing[name] != written[name] or ahead.get(name, written[name]) != written[name]:
             raise FreezeError(f"{name}: not the bytes its worker wrote")
 
 
@@ -421,11 +427,14 @@ def freeze(out_dir, result, job_sha256=None):
         records = {name: _sha(root / name) for name in _record_names(root)}
     except ValueError as error:
         raise FreezeError(str(error)) from None
+    # A helper's audit, as it was judged ahead. Before the records and worker audits: under
+    # a name one of those was judged under as well, the hash of what was parsed stays in
+    # the map, as it does without check processes, and ``_as_written`` is given both.
+    for name in sealed.keys() & records.keys():
+        records[name] = sealed[name]
     for item in every:  # as hashed from the bytes that were parsed
         records[item["record"]] = item["record_sha256"]
         records[item["audit"]] = item["audit_sha256"]
-    for name in sealed.keys() & records.keys():  # a helper's audit, as it was judged
-        records[name] = sealed[name]
     gate = result.get("coverage") or {}
     forms = gate.get("variants") or {}
     # The build's own file: the hash about to be sealed is the one the gate recorded.
@@ -437,7 +446,7 @@ def freeze(out_dir, result, job_sha256=None):
         )
     sealing = {name: sha for name, sha in records.items() if name != FORMS}
     sealing.update({item["file"]: item["sha256"] for item in every})
-    _as_written(result.get("written"), sealing)
+    _as_written(result.get("written"), sealing, sealed)
     if job_sha256 is None or _sha(root / JOB) != job_sha256:
         raise FreezeError(f"{JOB} is not the record the build wrote")
     lines = "".join(
