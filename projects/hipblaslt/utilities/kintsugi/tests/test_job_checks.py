@@ -1334,6 +1334,22 @@ def test_a_library_built_with_helpers_is_read_ahead_like_any_other(tmp_path, mon
     logic.write_bytes(kept.read_bytes())
     cases.steer(monkeypatch, {"judged": {"a NT": change}})
     assert _refusal(root, None).startswith("a TN: the file's bytes are not the ones")
+    # A file that has not been read by then is refused the same with check processes: the
+    # eighth row's, changed while the second is judged. Three check processes have read no
+    # further than the fourth row by then (the test of a refused freeze above), so either
+    # loop reads it after the change.
+    last = Path(_row(root, "b", "TT")["logic_file"])
+    held, later = last.read_bytes(), tmp_path / "later.yaml"
+    later.write_bytes(held + b"# edited\n")
+    cases.steer(monkeypatch, {"judged": {"a NT": [[str(later), str(last)]]}})
+    refusals = []
+    for workers in (None, 3):
+        _thaw(root)
+        logic.write_bytes(kept.read_bytes())
+        last.write_bytes(held)
+        refusals.append(_refusal(root, workers))
+    assert refusals[0].startswith("b TT: the file's bytes are not the ones")
+    assert refusals[1] == refusals[0]
 
 
 @pooled
