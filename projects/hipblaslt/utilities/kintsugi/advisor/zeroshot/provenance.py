@@ -257,8 +257,14 @@ def missing(record):
     if limits != fixed:
         reasons.append("provenance: limits not recorded as the fixed ones")
     search = record.get("search") or {}
-    if sorted(search) != sorted(driver.SEARCH_OPTIONS) or not all(
-        type(value) is int for value in search.values()
+    # The settings every job records, and beside them only the extensions it set, each with a
+    # value an extension takes. A job built before there were any records the settings alone.
+    extensions = {k: v for k, v in search.items() if k in driver.SEARCH_EXTENSIONS}
+    settings = {k: v for k, v in search.items() if k not in extensions}
+    if (
+        sorted(settings) != sorted(driver.SEARCH_OPTIONS)
+        or not all(type(value) is int for value in settings.values())
+        or not all(driver.search_extension(name, value) for name, value in extensions.items())
     ):
         reasons.append("provenance: search settings not recorded")
     return reasons

@@ -771,6 +771,8 @@ def _unplanned(record, spec, arch):
         settings = {key: settings.get(key) for key in wanted}
     form, plan = spec.get("form"), spec.get("mx")
     search = {name: spec.get(name) for name in driver.SEARCH_OPTIONS}
+    # A search extension is the worker's, and so the record's, only where the plan sets it.
+    search.update({name: spec[name] for name in driver.SEARCH_EXTENSIONS if name in spec})
     checks = [
         ("its architecture", "another architecture", record.get("arch", missing), arch),
         ("its search settings", "other search settings", record.get("search", missing), search),

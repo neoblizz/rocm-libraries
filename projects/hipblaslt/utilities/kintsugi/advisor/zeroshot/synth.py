@@ -48,10 +48,10 @@ from __future__ import annotations
 import contextlib
 import dataclasses
 import functools
+import hashlib
 import itertools
 import json
 import math
-import os
 import random
 import tempfile
 import time
@@ -73,6 +73,7 @@ from . import score_helpers
 from . import select as selection
 from . import shapes as shape_module
 from . import stages as stages_module
+from . import stop as stop_module
 from .scoring import RuntimeScorer, runtime_fields
 
 SCHEMA = "kintsugi.zero-shot/1"
@@ -88,21 +89,26 @@ DEFAULT_LIMITS = {"worst_loss": 0.05, "p95_loss": 0.03, "min_gain": 1e-3, "extra
 # (31337) and the worst-case search's samples (104729 + training size count).
 FINAL_TEST_SEED = 1000003
 # An open-ended search (``synthesize``'s ``open_ended``) has no round limit and no stop on a
-# plateau. It ends its rounds when the round check passes or when the caller asks: a file
-# appears (``STOP_FILE_ENV`` names it) or a time is reached (``STOP_AT_ENV``, seconds since the
-# epoch). The library is then written from what the search holds, and its record carries the
-# searched parameters of its shortlist, which the next search of the same library starts from
-# (``carry``), so the search goes on where this one stopped.
-STOP_FILE_ENV = "KINTSUGI_STOP_FILE"
-STOP_AT_ENV = "KINTSUGI_STOP_AT"
-STOP_REQUESTED = "stop requested: the stop file exists"
-SLICE_ENDED = (
-    "time slice ended: the search goes on from the carried kernels in the next search of "
-    "this library"
+# plateau. It ends its rounds when the round check passes or when the caller asks (``stop``): a
+# file appears (``STOP_FILE_ENV`` names it) or a time is reached (``STOP_AT_ENV``, seconds since
+# the epoch). The library is then written from what the search holds, and its record carries
+# the searched parameters of its shortlist, which the next search of the same library starts
+# from (``carry``), so the search goes on where this one stopped.
+STOP_FILE_ENV = stop_module.FILE_ENV
+STOP_AT_ENV = stop_module.AT_ENV
+STOP_REQUESTED = stop_module.REQUESTED
+SLICE_ENDED = stop_module.SLICE_ENDED
+stop_requested = stop_module.requested
+# What the record of a search says of the kernels it carried in (``carry``).
+CARRIED_NOTE = (
+    "shortlisted by earlier searches of this library on their own training sizes, which this "
+    "record does not hold: the unseen and the final test sizes of this search are new to "
+    "this search's selection and may have been training sizes of an earlier one"
 )
 # Kernels TensileLite derives and that are known to compute wrong results on a target. They
 # are refused as candidates, by the reason given, until TensileLite is fixed. Each entry is
-# (architecture, type label, layout, fields of the derived kernel, reason).
+# (architecture, type label, layout, fields of the derived kernel, reason). The type is the
+# one a label is of (``coverage.base``), so a library of a form of the type refuses them too.
 KNOWN_DEFECTS = (
     (
         "gfx950",
@@ -118,24 +124,11 @@ NARROW_FORMS = 8  # narrow-read kernels each Stream-K mode is seeded on
 MODE_PROBE = {"m": 1024, "n": 1024, "k": 1024, "batch": 1}
 
 
-def stop_requested():
-    """Why an open-ended search is asked to end its rounds now, or None.
-
-    A value of ``STOP_AT_ENV`` that is not a number raises ValueError, so a slice that was
-    mistyped is not run as a search without one."""
-    path = os.environ.get(STOP_FILE_ENV)
-    if path and os.path.lexists(path):
-        return STOP_REQUESTED
-    at = os.environ.get(STOP_AT_ENV)
-    if at and time.time() >= float(at):
-        return SLICE_ENDED
-    return None
-
-
 def known_defect(arch, label, layout, state):
-    """The reason a derived kernel is a known defect of the target (``KNOWN_DEFECTS``), or None."""
+    """The reason a derived kernel is a known defect of the target (``KNOWN_DEFECTS``), or
+    None. ``label`` may name a form of a type; the defect is of the type's kernel."""
     for target, type_label, transpose, fields, reason in KNOWN_DEFECTS:
-        if (arch, label, layout) != (target, type_label, transpose):
+        if (arch, coverage.base(label), layout) != (target, type_label, transpose):
             continue
         instruction = tuple((state.get("MatrixInstruction") or ())[:4])
         if instruction != fields["MatrixInstruction"]:
@@ -144,6 +137,24 @@ def known_defect(arch, label, layout, state):
         if all(state.get(name) == value for name, value in rest.items()):
             return reason
     return None
+
+
+def carried_digest(carry):
+    """The sha256 of carried parameter sets as they were given, in their order, which is that
+    of their JSON with the keys sorted."""
+    try:
+        text = json.dumps(carry, sort_keys=True, separators=(",", ":"))
+    except (TypeError, ValueError):  # not JSON, so no file gave them
+        text = repr(carry)
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def switch(name, value):
+    """``value`` of the option ``name`` of ``synthesize`` that is 0 or 1. ValueError for
+    anything else, a truth value and a float that equal one of them included."""
+    if type(value) is not int or value not in (0, 1):
+        raise ValueError(f"{name} is 0 or 1")
+    return value
 
 
 def split_sizes(seed, domain, excluded=None):
@@ -205,6 +216,14 @@ def mi_params(genome, instruction):
         params["GlobalSplitU"] = -1  # the runtime splits a CU-starved grid (AutoGSU)
     params.update(gene_module.feature_params(genome, "mi"))
     return params
+
+
+# The searched parameters a genome names whatever else it leaves to their defaults, by kernel
+# family: those ``mi_params`` and ``mac_params`` read without one.
+REQUIRED_GENES = {
+    "mi": ("wt0", "wt1", "wg0", "wg1", "du", "pgr", "lds1"),
+    "mac": ("tt0", "tt1", "wg0", "wg1", "lsu", "du", "grvw", "vw", "pgr"),
+}
 
 
 def mi_probe_genome(instruction):
@@ -341,15 +360,30 @@ class Synthesis:
     # What choose_mode made of each shape it probed, as ``_usable`` words a verdict.
     mode_verdicts = {}
     post_selection = ()  # the epilogue patterns attached to the kernels after selection
+    # The required epilogue features the search itself derives every candidate with
+    # (``_search_attached``); none unless ``attach_in_search`` is set.
+    searched_with = ()
+    known_defects = 0  # legal candidates refused as known defects (``KNOWN_DEFECTS``)
     stop = None  # of an open-ended search, the callable that says why it is asked to stop
+    stopped = None  # why it was asked to stop, from the first time ``stop`` said so
+    # The worst-case samples an open-ended search moved on because a round added no training
+    # size, which alone would give the next round the sample of this one.
+    redraws = 0
     # Wall seconds of the search by what it was doing: ``legality`` (TensileLite derives and
-    # assembles candidates) and ``prediction`` (Origami scores kernels at sizes). The rest of
-    # the search is generation. A report of where the time went reads it; nothing else does.
+    # assembles the candidates ``add`` is given) and ``prediction`` (the model scores kernels
+    # at sizes for ``add``, the losses, the worst-case search and the final test, with the
+    # sampling of their sizes). The mode, the search space and the floor of the size domain
+    # are in neither, nor is the selection. A report of where the time went reads it; nothing
+    # else does.
     phase_seconds = None
     _phase = None  # the counted block this process is in, so that a nested one is not counted twice
+    _floor = False  # floor.derive of this library, or None; False until it is asked
+    _floor_oracle = None  # the oracle the floor was asked of, the published type's
 
     @contextlib.contextmanager
     def phase(self, name):
+        """Count the wall time of the block under ``name`` in ``phase_seconds``. A block inside
+        a counted one counts with it, not again."""
         if self._phase is not None:
             yield
             return
@@ -363,8 +397,13 @@ class Synthesis:
             self._phase = None
             spent = time.monotonic() - started
             self.phase_seconds[name] = self.phase_seconds.get(name, 0.0) + spent
-    _floor = False  # floor.derive of this library, or None; False until it is asked
-    _floor_oracle = None  # the oracle the floor was asked of, the published type's
+
+    def asked(self):
+        """Why this search is asked to stop (``stop``), or None. The first reason is kept, so
+        a stop that was seen once holds, whatever becomes of what asked for it."""
+        if self.stopped is None and self.stop is not None:
+            self.stopped = self.stop() or None
+        return self.stopped
 
     def __init__(
         self,
@@ -388,7 +427,6 @@ class Synthesis:
         the library is published with (a required setting), which the search itself does not
         carry unless ``attach_in_search`` is set (``_search_attached``)."""
         self.post_selection = tuple(post_selection)
-        # The required epilogue features the search itself derives every candidate with.
         self.searched_with = ()
         # Every size given to the scorer, in order, which the challenge must never reuse.
         self.observed = {} if observed is None else observed
@@ -477,7 +515,7 @@ class Synthesis:
         self.kernels = []  # certificates of every legal kernel scored so far
         self.index = {}  # digest -> row
         self.refused = 0
-        self.known_defects = 0  # legal candidates refused as known defects (``KNOWN_DEFECTS``)
+        self.known_defects = 0
         self.refusals = {}
         self.domain = shape_module.domain(arch, self.types, profile=self.scorer.profile)
         self.launch = launch_module.record(arch, self.scorer)
@@ -1298,6 +1336,75 @@ class Synthesis:
             if name not in free and seen.get(name) != pinned
         ]
 
+    def unfit(self, genome):
+        """Why ``genome`` is no searched parameter set of this search's kernel family and
+        space, or None.
+
+        It names the genes of the family and no other key, with those ``mi_params`` or
+        ``mac_params`` cannot do without. Each value has the type of its gene (a truth value is
+        no number, and a number no truth value). A gene with a domain holds a value the opened
+        space takes (``Space.admits``): an instruction shape the search does not use, a feature
+        value the target did not take and a value outside a gene's registry are unfit. A gene
+        the space reaches only by moves (a wave tile, a wave or thread group) holds a size, 1
+        or more, which the generator bounds kernel by kernel. Before the space is opened only
+        the names, the types and the sizes are held to it."""
+        if type(genome) is not dict:
+            return "not a mapping of searched parameters"
+        genes = gene_module.genes_of(self.mode)
+        names = {key for name in genes for key in (("wg0", "wg1") if name == "wg" else (name,))}
+        unknown = sorted(str(key) for key in genome if key not in names)
+        if unknown:
+            return f"names {unknown[0][:40]!r}, which no kernel of this family searches"
+        missing = [key for key in REQUIRED_GENES[self.mode] if key not in genome]
+        if missing:
+            return f"leaves out {missing[0]}"
+        for name, item in genes.items():
+            if name == "wg":
+                value = (genome["wg0"], genome["wg1"])
+                typed = all(type(side) is int for side in value)
+            elif name not in genome:
+                continue
+            elif name == "mi":
+                value = genome[name]
+                typed = (
+                    type(value) in (list, tuple)
+                    and len(value) == 4
+                    and all(type(side) is int for side in value)
+                )
+            else:
+                value = genome[name]
+                typed = type(value) is type(item.default)
+            if not typed:
+                return f"{name} has not the type of the searched parameter"
+            if item.select in ("positive", "waves", "threads"):  # no domain: reached by moves
+                if min(value if name == "wg" else (value,)) < 1:
+                    return f"{name} is no size"
+            elif self.space is not None and not self.space.admits(item, value):
+                return f"{name} has a value this search does not take"
+        return None
+
+    def carried(self, genomes):
+        """``(taken, unfit)`` of the searched parameter sets earlier searches of this library
+        recorded (``synthesize``'s ``carry``). ``taken`` are those that are parameter sets of
+        this search's space (``unfit``), in their order and each once, with the pins that
+        shape the search set as ``requests`` sets them, so none is held to a value a pin
+        replaces. ``unfit`` counts the others by why. Those are never derived, so one that is
+        malformed, of another family or outside the space cannot fail the library."""
+        shaping = {k: v for k, v in self.pins.items() if k not in gene_module.shadow(self.pins)}
+        taken, left_out, seen = [], {}, set()
+        for genome in genomes:
+            if type(genome) is dict:
+                genome = gene_module.pinned_genome(dict(genome), shaping)
+            why = self.unfit(genome)
+            if why is None and oracle_module.genome_key(genome) in seen:
+                why = "given more than once"
+            if why is not None:
+                left_out[why] = left_out.get(why, 0) + 1
+                continue
+            seen.add(oracle_module.genome_key(genome))
+            taken.append(genome)
+        return taken, left_out
+
     def requests(self, genomes):
         """``(genomes, parameters)`` as ``add`` asks the generator for them, with the shaping
         pins on the genomes and the size gate on a narrow-read kernel. The floor asks the seeds
@@ -1483,7 +1590,7 @@ class Synthesis:
             )
             if not parents:
                 break
-            if self.stop is not None and self.stop():
+            if self.asked():
                 break  # an open-ended search was asked to stop: the archive is what it holds
             children = [
                 mutate(
@@ -1880,8 +1987,13 @@ class Synthesis:
         without a model score); ``unservable_sizes`` lists both in sample order.
         """
         reserved = self.unseen + self.routing + self.final_test
+        # A round that adds training sizes moves the sample on. ``redraws`` does where an
+        # open-ended round added none; it stays 0 in a search with a round limit.
         sample = shape_module.sobol(
-            count, self.seed + 104729 + len(self.train), self.domain, stratum="worst_case"
+            count,
+            self.seed + 104729 + len(self.train) + self.redraws,
+            self.domain,
+            stratum="worst_case",
         )
         dense = self._annotate(shape_module.exclude(sample, reserved))
         loss, servable, _, _ = self.loss_on(dense, chosen_rows, shortlist)
@@ -2036,17 +2148,41 @@ def synthesize(
 ):
     """Synthesize, verify and write one library. Returns the result record (JSON-ready).
 
-    ``open_ended`` (0 or 1) lifts the round limit. With 1 the rounds have no limit and do not
-    stop when the worst-case loss stops falling or a targeted search finds nothing new. They
-    end when the round check passes or when the caller asks (``stop_requested``), and the
-    library is written from what the search holds then. ``carry`` is a list of searched
-    parameter sets (the ``shortlist_parameters`` of earlier records of this library) that join
-    the starting kernels, each derived and certified again here, so a search goes on where an
-    earlier one stopped. Nothing else of an earlier search is taken.
+    ``open_ended``, ``attach_in_search`` (each 0 or 1) and ``carry`` are extensions. A search
+    that sets none of them is the search it was without them, and so is its record, which
+    names an extension only where it is set.
 
-    ``attach_in_search`` (0 or 1), with required epilogue features, makes the search itself
-    run under the problem type the library is published with (``Synthesis._search_attached``),
-    so that no selected kernel refuses a feature at the attachment.
+    ``open_ended`` lifts the round limit. With 1 the rounds have no limit and do not stop when
+    the worst-case loss stops falling or a targeted search finds nothing new. They end when
+    the round check passes or when the caller asks (``stop.requested``, a stop file or a stop
+    time; the first reason seen is kept), and the library is written from what the search
+    holds then. The stop is asked between generations and after each round's check, so a
+    search that is asked still finishes the generation it is in, selects once more and checks
+    that selection, which is what its record states. Such a search needs ``offspring`` of 1
+    or more. Its record also holds ``shortlist_parameters``, the searched parameters of its
+    shortlist, and ``phase_seconds``.
+
+    An open-ended search keeps everything it has seen until it ends. Each round adds its
+    worst-case sample (about 4,100 sizes) to the record, its failing sizes to the training
+    sizes and its new kernels to the pool, and a round costs more than the one before it. The
+    caller bounds that with the stop time. Nothing here does.
+
+    ``carry`` is a list of searched parameter sets (the ``shortlist_parameters`` of earlier
+    records of this library) that join the starting kernels, so a search goes on where an
+    earlier one stopped. Each set is first held to this search's kernel family and space
+    (``Synthesis.carried``): one that is no parameter set of it is counted and left out, never
+    derived, and cannot fail the library. The others are derived and certified again here,
+    under this search's pins and refusals, and the floor of the size domain asks them like
+    the other starting kernels. Nothing else of an earlier search is taken, and its sizes
+    are not known here. The carried kernels were shortlisted on the training sizes of those
+    searches, which may be among the unseen and the final test sizes of this one, so the
+    statistics of a search with carried kernels are of its own selection steps only. The
+    record says so (``carried_starting_kernels``) and holds the count and the sha256 of what
+    was carried in.
+
+    ``attach_in_search``, with required epilogue features, makes the search itself run under
+    the problem type the library is published with (``Synthesis._search_attached``), so that
+    no selected kernel refuses a feature at the attachment.
 
     ``helpers`` (``helpers.HelperPool``) are processes that derive and assemble candidates and
     score large requests (``score_helpers``) beside this one once the library's oracle is
@@ -2066,6 +2202,17 @@ def synthesize(
     """
     observed = {}
     stages = stages or stages_module.Stages()
+    # An extension is given on only where it is set, so a search without one is called, and
+    # runs, as it was before there were any.
+    extensions = {
+        name: value
+        for name, value in (
+            ("open_ended", switch("open_ended", open_ended)),
+            ("carry", carry),
+            ("attach_in_search", switch("attach_in_search", attach_in_search)),
+        )
+        if value
+    }
     try:
         return _synthesize(
             arch,
@@ -2084,9 +2231,7 @@ def synthesize(
             mx,
             helpers,
             stages,
-            open_ended,
-            carry,
-            attach_in_search,
+            **extensions,
         )
     except (Exception, SystemExit) as error:
         sizes = {"axes": list(shape_module.AXES), "observed": [list(size) for size in observed]}
@@ -2130,10 +2275,11 @@ def _synthesize(
     carry=None,
     attach_in_search=0,
 ):
-    if open_ended not in (0, 1):
-        raise ValueError("open_ended is 0 or 1")
-    if attach_in_search not in (0, 1):
-        raise ValueError("attach_in_search is 0 or 1")
+    switch("open_ended", open_ended)
+    switch("attach_in_search", attach_in_search)
+    if open_ended and offspring < 1:
+        # Its rounds could derive no kernel, and would check one selection again and again.
+        raise ValueError("an open-ended search needs offspring of 1 or more")
     started = time.monotonic()
     stages.lap("setup")
     say = lambda message: progress(f"{label} {layout}: {message}")  # noqa: E731
@@ -2151,7 +2297,7 @@ def _synthesize(
         observed=observed,
         profile=profile,
         post_selection=settings.post_selection,
-        attach_in_search=attach_in_search,
+        **({"attach_in_search": attach_in_search} if attach_in_search else {}),
     )
     record = {
         "schema": SCHEMA,
@@ -2165,16 +2311,14 @@ def _synthesize(
         "scorer_module": synth.scorer.module_path,
         "scorer_profile_sha256": synth.scorer.profile.digest(),
         "limits": synth.limits,
-        "search": {
-            "seed": seed,
-            "generations": generations,
-            "offspring": offspring,
-            "open_ended": open_ended,
-            "attach_in_search": attach_in_search,
-        },
+        "search": {"seed": seed, "generations": generations, "offspring": offspring},
         "notes": synth.notes,
         "required_settings": settings.as_dict(),
     }
+    # An extension is recorded where it is set, as a job records it (``driver``).
+    for name, value in (("open_ended", open_ended), ("attach_in_search", attach_in_search)):
+        if value:
+            record["search"][name] = value
     if synth.searched_with:
         record["searched_with_epilogue"] = list(synth.searched_with)
     if mx:
@@ -2203,7 +2347,12 @@ def _synthesize(
         synth.oracle.use_helpers(helpers)
         synth.helpers = helpers
     genes = synth.open_space()
-    synth.seeds = seeds = synth.starting_seeds()
+    seeds = synth.starting_seeds()
+    # Searched parameters earlier searches of this library recorded, those that are parameter
+    # sets of this search's space. The floor of the size domain asks every kernel the search
+    # starts from, so none of them is below it, a carried one no more than a seed.
+    carried, unfit = synth.carried(carry) if carry else ([], {})
+    synth.seeds = seeds + carried
     synth.make_sizes()
     record["sizes"] = {
         **synth.domain,
@@ -2260,22 +2409,46 @@ def _synthesize(
         "legal": len(synth.kernels) - held,
     }
     if carry:
-        # Searched parameters an earlier search of this library recorded. Each is derived and
-        # certified again here, like any starting kernel, and nothing else of that search is read.
+        # Each is derived and certified again here, like any starting kernel, after them, and
+        # nothing else of the earlier searches is read.
         held = len(synth.kernels)
-        synth.add([dict(genome) for genome in carry])
+        synth.add(carried)
         record["carried_starting_kernels"] = {
             "tried": len(carry),
+            # of the sets as they were given, in their order
+            "sha256": carried_digest(carry),
+            # no parameter sets of this search's space, or given twice: never derived
+            "unfit": len(carry) - len(carried),
+            "unfit_reasons": dict(sorted(unfit.items(), key=lambda why: (-why[1], why[0]))[:8]),
             "legal": len(synth.kernels) - held,
+            "selection": CARRIED_NOTE,
         }
+
+    def diagnostics():
+        """What the search refused as known defects, and where an open-ended one spent its
+        time, for the record of a library that was written and of one that was not."""
+        if synth.known_defects:
+            record["known_defects_refused"] = synth.known_defects
+        if open_ended and synth.phase_seconds:
+            seconds = sorted(synth.phase_seconds.items())
+            record["phase_seconds"] = {name: round(value, 2) for name, value in seconds}
+
     if not synth.kernels:
         pinned = ", ".join(f"{k}={v}" for k, v in settings.in_process.items())
+        reason = "TensileLite refused every starting kernel"
+        if synth.known_defects:
+            # Not the generator's refusal alone: it derived these, and they are left out here.
+            reason = (
+                f"no starting kernel is left: TensileLite refused "
+                f"{synth.refused - synth.known_defects} and {synth.known_defects} are known "
+                "defects of the target"
+            )
         record.update(
             outcome="failed",
-            reason="TensileLite refused every starting kernel"
-            + (f" with the required kernel parameters {pinned}" if pinned else ""),
+            reason=reason + (f" with the required kernel parameters {pinned}" if pinned else ""),
             refusals=synth.refusals,
         )
+        diagnostics()
         record["sizes"]["probes"] = _probes(observed, record)
         record["host_launch"] = synth.launch
         stages.close()
@@ -2419,7 +2592,7 @@ def _synthesize(
             rounds[-1]["stop"] = "round check passed"
             break
         if open_ended:
-            asked = stop_requested()
+            asked = synth.asked()
             if asked:
                 rounds[-1]["stop"] = asked
                 break
@@ -2447,6 +2620,11 @@ def _synthesize(
         ]
         before = len(synth.kernels)
         synth.add_sizes(failing)
+        if open_ended and not failing:
+            # No training size was added, and the worst-case sample follows their count: the
+            # next round would check the sample of this one again. It takes the next one.
+            synth.redraws += 1
+            rounds[-1]["worst_case_sample_moved_on"] = True
         focus = {}
         for failing_regime in sorted({size["regime"] for size in failing}):
             mask = np.zeros(len(synth.train), dtype=bool)
@@ -2476,12 +2654,13 @@ def _synthesize(
     # Of kernels the model cannot tell apart, the library holds the preferred one. The rows are
     # fixed here, on the training sizes, so the test sample below cannot change the library.
     rows, shortlist = synth.settle(choice["rows"], shortlist)
-    # What a later search of this library starts from (``carry``): the searched parameters of
-    # the shortlist, the selected kernels among them.
-    record["shortlist_parameters"] = [
-        gene_module.pinned_genome(synth.kernels[k].genome_compact, settings.in_process)
-        for k in sorted(set(shortlist) | set(rows))
-    ]
+    if open_ended:
+        # What a later search of this library starts from (``carry``): the searched parameters
+        # of the shortlist, the selected kernels among them.
+        record["shortlist_parameters"] = [
+            gene_module.pinned_genome(synth.kernels[k].genome_compact, settings.in_process)
+            for k in sorted(set(shortlist) | set(rows))
+        ]
     # The one evaluation of the untouched test sample, after selection has stopped.
     stages.lap("final_test")
     final_test = synth.evaluate_final_test(rows, shortlist)
@@ -2513,10 +2692,7 @@ def _synthesize(
     record["refine_trace"] = choice["refine"][-3:]
     record["refine_stop"] = selection_stop(choice["refine"])
     record["refusals_top"] = dict(sorted(synth.refusals.items(), key=lambda item: -item[1])[:8])
-    if synth.known_defects:
-        record["known_defects_refused"] = synth.known_defects
-    if synth.phase_seconds:
-        record["phase_seconds"] = {k: round(v, 2) for k, v in sorted(synth.phase_seconds.items())}
+    diagnostics()
     selected = [synth.kernels[k] for k in rows]
     always_on_module.check_pins([c.state for c in selected], pins)
     oracle = certificates = None

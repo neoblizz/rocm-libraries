@@ -37,6 +37,7 @@ from . import mx as mx_module
 from . import provenance as provenance_module
 from . import shares as shares_module
 from . import stages as stages_module
+from . import stop as stop_module
 from . import support as support_module
 
 # A record with an earlier schema id is read through ``names``.
@@ -80,7 +81,11 @@ UNASKED_FLOOR = (
     "(evidence.asked_type): what it leaves out is not verified for the published type"
 )
 UNREADABLE_FLOOR = "size domain: the selection check cannot be read ({})"
-SEARCH_OPTIONS = ("seed", "generations", "offspring", "open_ended", "attach_in_search")
+SEARCH_OPTIONS = ("seed", "generations", "offspring")
+# What a search can do beside them, each 0 or 1 (``synth.synthesize``). A job gives one to its
+# workers, and records it, only where it is set to 1. A job that sets none is the job it was
+# before they existed, in every record.
+SEARCH_EXTENSIONS = ("open_ended", "attach_in_search")
 # What the command line says of each result of the freeze verification (``checked_verdict``).
 FREEZE_CHECKS = {
     "verified": "freeze verified",
@@ -113,24 +118,40 @@ def search_constants():
     }
 
 
+def search_extension(name, value):
+    """Whether ``value`` is a value of the search extension ``name``, the integer 0 or 1."""
+    return name in SEARCH_EXTENSIONS and type(value) is int and value in (0, 1)
+
+
 def search_configuration(options=None):
     """The one search configuration of a job, the constants with the ``options`` a Python
-    caller overrides (seed, generations, offspring, open_ended). The limits are fixed, and
-    ``limits`` or any other option raises ValueError, so the record never differs from what the
-    workers ran. ``open_ended`` is 0 or 1 (``synth.synthesize``): with 1 the rounds of every
-    library have no limit and end on the round check or when the caller asks."""
+    caller overrides (seed, generations, offspring). The limits are fixed, and ``limits`` or
+    any other option raises ValueError, so the record never differs from what the workers ran.
+
+    ``options`` may also set a search extension (``SEARCH_EXTENSIONS``) to 0 or 1.
+    ``open_ended`` lifts the round limit of every library, whose rounds then end on the round
+    check or when the caller asks. ``attach_in_search`` makes every search run under the
+    problem type its library is published with. An extension is in the configuration only
+    where it is 1; one that is 0 or left out leaves the configuration as it is without it."""
     configuration = search_constants()
     for name, value in (options or {}).items():
+        if name in SEARCH_EXTENSIONS:
+            if not search_extension(name, value):
+                raise ValueError(f"option {name} is 0 or 1")
+            if value:
+                configuration[name] = value
+            continue
         if name not in SEARCH_OPTIONS:
             raise ValueError(
-                f"option {name!r} cannot be set: a zero-shot job takes {', '.join(SEARCH_OPTIONS)}; "
-                "the limits are fixed"
+                f"option {name!r} cannot be set: a zero-shot job takes "
+                f"{', '.join(SEARCH_OPTIONS + SEARCH_EXTENSIONS)}; the limits are fixed"
             )
         if type(value) is not int or value < 0:
             raise ValueError(f"option {name} must be a non-negative integer")
-        if name in ("open_ended", "attach_in_search") and value > 1:
-            raise ValueError(f"option {name} is 0 or 1")
         configuration[name] = value
+    if configuration.get("open_ended") and not configuration["offspring"]:
+        # Its rounds could derive no kernel, and would check one selection again and again.
+        raise ValueError("option open_ended needs offspring of 1 or more")
     return configuration
 
 
@@ -1022,6 +1043,8 @@ def build_all(
     outcome); a ``shares.Merge`` takes those libraries from the shares of the job instead of
     building them, makes ``out_dir`` itself and goes on as any build does. See ``shares``.
     """
+    if carry and shares is not None:
+        raise ValueError("a job built as shares takes no carried kernels")
     if isinstance(shares, (shares_module.Share, shares_module.Merge)) and not shares.building:
         # The hosts of a job share nothing but a prepared coverage cache that each of them
         # only reads. For as long as this build runs, and in every process it starts, no
@@ -1047,8 +1070,6 @@ def build_all(
     stages = stages or stages_module.Stages()
     stages.lap("discovery")
     settings = always_on_module.parse(always_on)
-    if carry and shares is not None:
-        raise ValueError("a job built as shares takes no carried kernels")
     if helpers != SPARE and (type(helpers) is not int or helpers < 0):
         raise ValueError(f"helpers must be a non-negative integer or {SPARE!r}")
     selection = coverage.form_selection(variants)  # ValueError before anything is written
@@ -1079,7 +1100,13 @@ def build_all(
         out_dir.parent.mkdir(parents=True, exist_ok=True)
         os.mkdir(out_dir)
     search = search_configuration(options)
+    if search.get("open_ended"):
+        # ValueError before a worker starts, where each library would fail on it after its
+        # starting kernels.
+        stop_module.deadline()
     options = {name: search[name] for name in SEARCH_OPTIONS}
+    # An extension is a worker's, and the record's, only where the job sets it.
+    options.update({name: search[name] for name in SEARCH_EXTENSIONS if name in search})
     if settings:
         options["always_on"] = settings.as_dict()
     mx_workers = workers
@@ -1478,19 +1505,57 @@ def build_all(
 def read_carry(directory):
     """The carried kernels under ``directory``, ``{(type directory, record tag): [searched
     parameter sets]}``, from its files ``<type directory>/<record tag>.json``. Each file is a
-    JSON object whose ``parameters`` is a list of objects. Anything else raises ValueError."""
+    JSON object whose ``parameters`` is a list of objects. Anything else raises ValueError.
+
+    A type directory is a directory and a file a regular file, neither of them a link, so
+    nothing is read but what stands in ``directory`` itself. A command reads it under the
+    rules of its session's guard (``_carried``). What the sets hold is the search's to judge
+    (``Synthesis.carried``), which knows the kernel family and the space of each library."""
     carried = {}
     root = Path(directory)
     if not root.is_dir():
         raise ValueError("not a directory")
-    for path in sorted(root.glob("*/*.json")):
-        held = json.loads(path.read_text())
-        parameters = held.get("parameters") if isinstance(held, dict) else None
-        if not isinstance(parameters, list) or not all(isinstance(p, dict) for p in parameters):
-            raise ValueError(f"{path} does not hold a list of searched parameter sets")
-        if parameters:
-            carried[(path.parent.name, path.stem)] = parameters
+    for folder in sorted(os.scandir(root), key=lambda entry: entry.name):
+        if not folder.is_dir(follow_symlinks=False):
+            continue  # a file beside the type directories, or a link, holds no carried kernel
+        for entry in sorted(os.scandir(folder.path), key=lambda entry: entry.name):
+            if not entry.name.endswith(".json"):
+                continue
+            path = Path(entry.path)
+            if not entry.is_file(follow_symlinks=False):
+                raise ValueError(f"{path} is no regular file")
+            held = json.loads(path.read_text())
+            parameters = held.get("parameters") if isinstance(held, dict) else None
+            if not isinstance(parameters, list) or not all(
+                isinstance(found, dict) for found in parameters
+            ):
+                raise ValueError(f"{path} does not hold a list of searched parameter sets")
+            if parameters:
+                carried[(folder.name, path.stem)] = parameters
     return carried
+
+
+def _carried(parser, directory, rules):
+    """For ``--carry``, ``read_carry`` of ``directory`` under ``rules``, the rules of the
+    session guard of the command (``_rules``), before that session starts. A usage error for
+    what ``read_carry`` refuses, and for a file the guard refuses, such as one of an earlier
+    job beside this one. ``rules`` keeps every read, and the command adds them to its
+    session's audit."""
+    before = len(rules.violations)
+    try:
+        with rules:
+            return read_carry(directory)
+    except PermissionError as error:
+        refused = rules.violations[before:]
+        why = (
+            f"the file-read guard of this command refuses to read {refused[0].get('path')} "
+            f"({refused[0].get('reason')})"
+            if refused
+            else str(error)
+        )
+        parser.error(f"--carry {directory}: {why}")
+    except (OSError, ValueError) as error:
+        parser.error(f"--carry {directory}: {error}")
 
 
 def _share(text):
@@ -1548,8 +1613,6 @@ def _helpers_argument(text):
 
 
 def main(argv=None):
-    from . import synth as synth_names  # the names of the stop settings, for the help text
-
     parser = argparse.ArgumentParser(
         prog="python -m kintsugi.advisor.zeroshot.driver",
         description="Build zero-shot Origami libraries for an architecture (CPU only).",
@@ -1639,8 +1702,8 @@ def main(argv=None):
         "--open-ended",
         action="store_true",
         help="no round limit and no stop on a plateau: the rounds of a library end when its "
-        f"round check passes, when the file {synth_names.STOP_FILE_ENV} names exists or at "
-        f"the time {synth_names.STOP_AT_ENV} gives (seconds since the epoch); the library "
+        f"round check passes, when the file {stop_module.FILE_ENV} names exists or at "
+        f"the time {stop_module.AT_ENV} gives (seconds since the epoch); the library "
         "is then written from what the search holds",
     )
     parser.add_argument(
@@ -1655,9 +1718,12 @@ def main(argv=None):
         "--carry",
         metavar="DIR",
         help="start every library also from the searched parameters that earlier searches of "
-        "it recorded: DIR/<type directory>/<record tag>.json, each a JSON object whose "
-        "'parameters' lists them. Each is derived and certified again. Not with --share "
-        "or --merge-shares",
+        "it recorded: DIR/<type directory>/<record tag>.json, each a regular file with a "
+        "JSON object whose 'parameters' lists them (a library's record holds them as "
+        "shortlist_parameters, in <type directory>/record_<record tag>.json). A set that "
+        "is no parameter set of the library's search is left out and counted; the others "
+        "are derived and certified again. DIR is read under the rules of the job's "
+        "file-read guard. Not with --share or --merge-shares",
     )
     parser.add_argument(
         "--coverage-cache",
@@ -1726,17 +1792,12 @@ def main(argv=None):
         if value is not None
     }
     try:
-        search_configuration(options)
+        if search_configuration(options).get("open_ended"):
+            stop_module.deadline()  # a stop time that cannot be read, before a worker starts
     except ValueError as error:
         parser.error(str(error))
-    carry = None
-    if args.carry is not None:
-        if args.share or args.merge_shares is not None:
-            parser.error("--carry is not for a job built as shares")
-        try:  # read here, before any guard starts and before the job directory is made
-            carry = read_carry(args.carry)
-        except (OSError, ValueError) as error:
-            parser.error(f"--carry {args.carry}: {error}")
+    if args.carry is not None and (args.share or args.merge_shares is not None):
+        parser.error("--carry is not for a job built as shares")
     try:
         coverage.form_selection(args.variants)
     except ValueError as error:
@@ -1779,6 +1840,12 @@ def main(argv=None):
     if args.coverage_cache is not None or reads:
         rules = _rules(out, deny, part)
         cache = _use_cache(parser, args, rules, out, part, reads)
+    carry = None
+    if args.carry is not None:
+        # Before the job directory is made, and under the rules its session will have, so a
+        # file the session would be refused is refused here and every read is in its audit.
+        rules = rules or _rules(out, deny, part)
+        carry = _carried(parser, args.carry, rules)
     # before any guard starts
     session = provenance_module.base(library_free=True, deny_roots=deny)
     try:
@@ -1815,7 +1882,9 @@ def main(argv=None):
             # The parent runs under the workers' rules, as an MCP session does under its guard.
             audit = out / "library-free-audit.json"
             guard = _guard(out, deny, audit)
-        if rules is not None:  # what the check of the cache read, under these very rules
+        # What was read before the session, under these very rules: by the check of the
+        # coverage cache, and for the carried kernels.
+        if rules is not None:
             guard.events += rules.events
             for path, count in rules.accessed.items():
                 guard.accessed[path] = guard.accessed.get(path, 0) + count
@@ -2091,6 +2160,12 @@ def _prepare(parser, args):
             ("--variant", args.variants),
             ("--pin", args.pin),
             ("--attach", args.attach),
+            ("--seed", args.seed is not None),
+            ("--generations", args.generations is not None),
+            ("--offspring", args.offspring is not None),
+            ("--open-ended", args.open_ended),
+            ("--attach-in-search", args.attach_in_search),
+            ("--carry", args.carry is not None),
             ("--read-only-cache", args.read_only_cache),
         )
         if given

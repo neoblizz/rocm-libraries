@@ -73,6 +73,10 @@ ENVIRONMENT = {
     "KINTSUGI_SCORER": "The origami-score executable, which Origami's edit_delta scorer "
     "builds (a separate Origami change that Kintsugi depends on). The default is "
     "origami-score on PATH.",
+    "KINTSUGI_STOP_AT": "The time, in seconds since the epoch, at which the libraries of an "
+    "open-ended zero-shot build (--open-ended) end their rounds and are written.",
+    "KINTSUGI_STOP_FILE": "A file that, once it exists, ends the rounds of the libraries of "
+    "an open-ended zero-shot build (--open-ended), which are then written.",
     "KINTSUGI_TEST_NO_SKIP": "Set to 1, a selected test that skips for a known test "
     "prerequisite fails. Set to all, any skip fails.",
     "KINTSUGI_TEST_REQUIRE": "Markers, separated by commas. A test run stops unless it selects "
