@@ -23,14 +23,6 @@ def read(text):
     return spec.from_arguments({"mode": "library", "description": text}, zero_shot=True)
 
 
-def rows(a, b=None):
-    """The labels of the table whose inputs are ``a`` and ``b`` (default: both ``a``)."""
-    inputs = [a, b or a]
-    return [
-        label for label, item in coverage.candidates().items() if list(item["key"][:2]) == inputs
-    ]
-
-
 @pytest.mark.parametrize(
     "words",
     [
@@ -40,6 +32,7 @@ def rows(a, b=None):
         "with fp8 inputs, A: bf8",
         "with fp16 inputs and matrix a is bf16",
         "with int8 operands, input a is fp16",
+        "with both inputs f8_fnuz, --a_type bf8",  # another float than the one with the encoding
     ],
 )
 def test_an_inputs_type_beside_another_type_for_a_is_asked_about(server, words):
@@ -58,6 +51,8 @@ def test_an_inputs_type_beside_another_type_for_a_is_asked_about(server, words):
         ("with both inputs fp8, --a_type f8_fnuz", "F8N"),  # the option gives the encoding
         ("with both inputs f8_fnuz, --a_type fp8", "F8N"),  # the inputs give it: it was dropped
         ("with bf8_fnuz inputs, A: bf8", "B8N"),
+        # The bare word for A twice: the second is no stray type beside the encoding.
+        ("with both inputs f8_fnuz, matrix A is fp8, --a_type fp8", "F8N"),
     ],
 )
 def test_an_8_bit_float_named_bare_and_with_its_encoding_is_the_one_with_it(server, words, char):
@@ -65,7 +60,8 @@ def test_an_8_bit_float_named_bare_and_with_its_encoding_is_the_one_with_it(serv
     request = read(text)
     assert request.spec.a == char and request.questions == [], (text, request.questions)
     parsed = labels.parse(server, description=text)
-    assert rows(char) and parsed["ready"] and labels.served(parsed) == rows(char), text
+    wanted = coverage.labels_for(char)
+    assert wanted and parsed["ready"] and labels.served(parsed) == wanted, text
 
 
 def test_what_gave_the_inputs_one_type_reads_as_before(server):
@@ -76,7 +72,7 @@ def test_what_gave_the_inputs_one_type_reads_as_before(server):
     request = read(pair)
     assert (request.spec.a, request.spec.b) == ("F8", "B8") and request.questions == []
     parsed = labels.parse(server, description=pair)
-    assert parsed["ready"] and labels.served(parsed) == rows("F8", "B8")
+    assert parsed["ready"] and labels.served(parsed) == coverage.labels_for("F8", "B8")
     # An assignment is still the question of the selectors, and a field that of the fields.
     assigned = read(f"library for {ARCH} with both inputs fp8, a_type=bf8")
     assert assigned.questions == [
@@ -87,9 +83,14 @@ def test_what_gave_the_inputs_one_type_reads_as_before(server):
         zero_shot=True,
     )
     assert any("a_type conflicts with the description" in q for q in field.questions)
-    # Beside a label the label's reader asks, once.
+    # Beside a label the label's reader asks, once: about the option, and about the inputs.
     beside = read(f"library for {ARCH} f8->bf16/f32 with both inputs fp8, --a_type bf8")
     assert beside.questions == [ASKED]
+    beside = read(f"library for {ARCH} f8xb8->f16/f32 with both inputs bf8, --a_type fp8")
+    assert beside.questions == [ASKED]
+    # Two types for the inputs are asked about once, also beside a type for A.
+    twice = read(f"library for {ARCH} with fp8 inputs and bf8 inputs, --a_type bf8")
+    assert twice.questions.count(ASKED) == 1
     # A request that is not zero-shot asks about no conflict, as before.
     plain = spec.parse_text(f"library for {ARCH} with both inputs fp8, --a_type bf8")
     assert plain.spec.a == "B8" and not any("two values" in q for q in plain.questions)
