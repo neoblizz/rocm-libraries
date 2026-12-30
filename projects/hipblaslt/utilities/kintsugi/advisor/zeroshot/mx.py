@@ -1834,7 +1834,12 @@ def _load(arch, label):
             return None
         if record.get("label") != label:
             return None
-        return _unpack(record)
+        found = _unpack(record)
+        # A case names its type, and the key is the same for every type: a record that
+        # holds a case of another type is not this label's, whatever its header says.
+        if any(row["type"] != label for row in found[0]):
+            return None
+        return found
     except (OSError, ValueError, TypeError, KeyError, IndexError):
         return None
 
