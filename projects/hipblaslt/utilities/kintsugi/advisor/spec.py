@@ -1152,8 +1152,15 @@ def _read(text, request, *, zero_shot=False, properties=()):
     spec.b = roles.get("b") or spec.b
     spec.d = roles.get("d") or spec.d
     spec.compute = roles.get("compute") or spec.compute
-    if spec.a is None and roles.get("inputs"):
-        spec.a = roles["inputs"]
+    inputs = roles.get("inputs")
+    if spec.a is None and inputs:
+        spec.a = inputs
+    elif zero_shot and inputs and inputs != spec.a and not request.label:
+        # The inputs' type is A's too. (A label has compared its types with both already.)
+        if _fnuz(inputs) == _fnuz(spec.a):
+            spec.a = _fnuz(inputs)  # one 8-bit float, named bare and with its FNUZ encoding
+        else:
+            request.questions.append("The description gives two values for a_type. Which type?")
     if spec.a is None and free and "a_type" not in stated:
         spec.a = free[0]
         notes.append(f"input type {TYPE_NAMES.get(free[0], free[0])}: the first type named")
