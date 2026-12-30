@@ -51,8 +51,9 @@ that rests on, and what is outside it:
   time where the comparison sees it (a constructor or resolver added, a function or class
   replaced, another limit) has no check processes and parses in place.
 - Nothing is read ahead of what is not a regular file. The audits of a library's helpers
-  are read with the library's own files, in the plain loop's order, ahead of its turn; a
-  library whose helpers are not accounted for ends the reading ahead.
+  are read with the library's own files, in the plain loop's order, ahead of its turn, and
+  sealed as they were judged; a library whose helpers are not accounted for, or with a
+  helper's audit that could keep a reader waiting, ends the reading ahead.
 - Outside it: a change the comparison cannot see, such as another object under a name that
   a function of PyYAML uses, or code run during a parse that answers differently in another
   process. The gate or the freeze of such a build can then differ from the plain one.

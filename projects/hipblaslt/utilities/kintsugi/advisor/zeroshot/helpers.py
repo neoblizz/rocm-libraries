@@ -716,7 +716,8 @@ def unaccounted(audit, owner=None, text=None):
         if not recorded or Path(str(recorded)).name != path.name:
             return f"helper {index} recorded no audit {path.name}"
         try:
-            document = names.current("audit", json.loads(text(path) if text else path.read_text()))
+            found = text(path) if text is not None else path.read_text()
+            document = names.current("audit", json.loads(found))
         except (OSError, ValueError):
             return f"helper {index} has no readable audit {path.name}"
         if (
