@@ -117,6 +117,10 @@ def _another_form_in_its_place(record):
 SHORT = [_no_rows, _a_form_short, _a_layout_short, _another_form_in_its_place]
 
 
+def _without_its_last_row(record):
+    del record["rows"][-1]
+
+
 def edited(path, edit):
     """Apply ``edit`` to the entry at ``path``, its digest kept in step: returns the rows it
     holds now, which are form rows of the right shape."""
@@ -262,7 +266,7 @@ def test_the_rows_a_probe_writes_answer_every_form_of_the_generator_and_are_a_hi
     assert calls == {"probe": probes, "variants": 1}  # read back: nothing was probed again
     # Without the row beside the forms the entry still answers every form asked.
     (path,) = files(cache, "variants")
-    edited(path, lambda record: record["rows"].pop())
+    edited(path, _without_its_last_row)
     later(monkeypatch)
     assert coverage.variant_rows(ARCH) == first[:-1] and calls["variants"] == 1
 
