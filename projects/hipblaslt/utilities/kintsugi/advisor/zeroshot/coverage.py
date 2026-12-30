@@ -1380,8 +1380,8 @@ def _valid_matrix(rows):
 
 def _valid_variants(rows):
     """Whether ``rows`` are form rows as ``_variants_of`` writes them: of candidate types and
-    their layouts, a status and a reason per layout, none listed twice. That every expected
-    form is among them is the report's check (``_missing_forms``)."""
+    their layouts, a status and a reason per layout, none listed twice. Whether every form
+    the probe asks is among them depends on the matrix (``_answered``)."""
     table = candidates()
     if not isinstance(rows, list):
         return False
@@ -1408,6 +1408,20 @@ def _valid_variants(rows):
             return False
         seen.add(name)
     return True
+
+
+def _answered(rows, variant_list):
+    """Whether ``variant_list`` holds a verdict for every form ``variants`` probes for the
+    matrix ``rows``: each form of each layout a type is served in (``_forms_of``). A probe
+    answers each of them, so form rows without one are not its answer for that matrix; an
+    empty list is, where no type is served in a layout that has a form."""
+    have = {(row["type"], row["variant"]): row["layouts"] for row in variant_list}
+    return all(
+        layout in have.get((row["type"], form.name), ())
+        for row in rows
+        for layout, listed in _forms_of(row).items()
+        for form in listed
+    )
 
 
 _VALID = {"matrix": _valid_matrix, "variants": _valid_variants}
@@ -1441,9 +1455,11 @@ def _entry_text(path):
         os.close(fd)
 
 
-def _cache_load(path, kind, key):
+def _cache_load(path, kind, key, complete=None):
     """The cached rows at ``path`` for ``key``, or None: absent, not a regular file, stale,
-    altered, or not the full answer a fresh enumeration would give."""
+    altered, or not the full answer a fresh enumeration would give. ``complete(rows)``:
+    whether rows of the right shape are that answer, where it takes more than the rows to
+    tell (form rows: the matrix they are for)."""
     try:
         text = _entry_text(path)
         if text is None:
@@ -1457,9 +1473,11 @@ def _cache_load(path, kind, key):
         ):
             return None
         rows = _decode(record["rows"])
-        return rows if _VALID[kind](rows) else None
+        if not _VALID[kind](rows):
+            return None
     except (OSError, ValueError, TypeError, LookupError, AttributeError):
         return None
+    return rows if complete is None or complete(rows) else None
 
 
 def _cache_store(path, kind, key, rows):
@@ -1498,17 +1516,18 @@ def _tool_failure(kind, rows):
 
 
 @stages_module.producer
-def _cached(kind, arch, compute, extra=None):
+def _cached(kind, arch, compute, extra=None, complete=None):
     """``compute()``, or its rows from the cache directory under the key of ``arch`` with
     ``extra`` (what else the rows depend on). Form rows that hold a tool failure are not
-    stored."""
+    stored. ``complete``: as for ``_cache_load``; rows it refuses are computed and stored
+    again."""
     directory = _cache_dir()
     key = _cache_key(arch) if directory is not None else None
     if key is None:
         return compute()
     key = dict(key, **(extra or {}))
     path = _cache_path(directory, kind, arch, key)
-    rows = _cache_load(path, kind, key)
+    rows = _cache_load(path, kind, key, complete)
     if rows is None:
         rows = compute()
         # Stored, a form's tool failure reads as a search that found no kernel and withholds
@@ -1540,9 +1559,10 @@ def _compute_matrix(arch, progress, workers=1):
     return rows
 
 
-def _shared(kind, memo, arch, compute, progress, extra=None):
+def _shared(kind, memo, arch, compute, progress, extra=None, complete=None):
     """``memo[arch]``, enumerated once for all callers that ask meanwhile (``discovery.once``)
-    and read from or written to the on-disk cache under the key of ``arch`` with ``extra``.
+    and read from or written to the on-disk cache under the key of ``arch`` with ``extra``
+    (``complete``: as for ``_cache_load``).
 
     A CoverageError is every waiting caller's answer too. An enumeration during which the
     file-read guard refused a read ends in one (``discovery.unrefused``): a probe turns the
@@ -1551,7 +1571,7 @@ def _shared(kind, memo, arch, compute, progress, extra=None):
 
     def produce():
         clean = lambda: discovery.unrefused(compute, f"{kind} of {arch}")  # noqa: E731
-        return _cached(kind, arch, clean, extra)
+        return _cached(kind, arch, clean, extra, complete)
 
     return discovery.once(kind, memo, arch, produce, progress, CoverageError)
 
@@ -1596,7 +1616,12 @@ def variant_rows(arch, progress=None, workers=1):
                 return variants(arch, rows, count, progress)
             return variants(arch, rows)
 
-    rows = _shared("variants", _VARIANTS, arch, compute, progress, {"owners": owners})
+    def answered(rows):
+        """Whether cached ``rows`` answer for the matrix a probe here would ask them of."""
+        return _answered(matrix(arch, progress, workers), rows)
+
+    extra = {"owners": owners}
+    rows = _shared("variants", _VARIANTS, arch, compute, progress, extra, answered)
     _VARIANT_OWNERS[arch] = owners
     return rows
 
