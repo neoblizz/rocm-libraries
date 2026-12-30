@@ -75,6 +75,49 @@ def elsewhere_held():
     return found[0]
 
 
+class Hold:
+    """The lock of the cache settings, noting in ``events`` each time a thread takes it with
+    no hold of its own open (``("taken", directory, read only, preparing thread)``, as the
+    settings are at that moment) and each time it lets its last hold go (``("let go",)``).
+    What a test adds between the two happened inside one hold of the lock."""
+
+    def __init__(self):
+        self.lock, self.open, self.events = coverage._CACHE_LOCK, threading.local(), []
+
+    def state(self, name):
+        return name, coverage._cache_dir(), coverage.CACHE_READ_ONLY, coverage._PREPARER
+
+    def acquire(self, *arguments, **options):
+        got = self.lock.acquire(*arguments, **options)
+        if got:
+            depth = getattr(self.open, "depth", 0)
+            if not depth:
+                self.events.append(self.state("taken"))
+            self.open.depth = depth + 1
+        return got
+
+    def release(self):
+        self.open.depth -= 1
+        if not self.open.depth:
+            self.events.append(("let go",))
+        self.lock.release()
+
+    def __enter__(self):
+        return self.acquire()
+
+    def __exit__(self, *error):
+        self.release()
+
+    def around(self, name, number=0):
+        """``(taken, noted)``: the event ``name`` that a test noted (its ``number``-th) and
+        the taking of the hold it was noted in. Fails if it was noted in no hold."""
+        at = [index for index, event in enumerate(self.events) if event[0] == name][number]
+        before = [event[0] for event in self.events[:at]]
+        taken = len(before) - 1 - before[::-1].index("taken")
+        assert "let go" not in before[taken:], f"{name} was noted while the lock was free"
+        return self.events[taken], self.events[at]
+
+
 # --- the prepare step -------------------------------------------------------------------------
 
 
@@ -229,28 +272,24 @@ def test_a_step_starts_from_no_answer_the_process_kept(
 def test_a_step_publishes_in_one_hold_of_the_settings_lock(
     target, monkeypatch  # noqa: F811 - the fixture
 ):
-    """From its checks to its last entry the step holds the lock the settings are assigned
-    under: a caller that would change them gets its turn when every entry is written."""
+    """The step writes its entries inside one hold of the lock the settings are assigned
+    under: it takes the lock, writes the matrix, the form rows and the MX records, and lets
+    go. No caller that would change the settings gets a turn between two entries."""
     target.mx[LABEL] = mx_cases()
-    order, callers, publish = [], [], coverage._publish
-
-    def other():
-        with coverage._CACHE_LOCK:
-            order.append("another caller")
+    hold, publish = Hold(), coverage._publish
 
     def publishing(path, data):
-        if not callers:
-            callers.append(threading.Thread(target=other))
-            callers[0].start()
-        callers[0].join(0.2)  # its chance, between two entries too
-        order.append(path.name.partition("-")[0])
+        hold.events.append((path.name.partition("-")[0],))
         return publish(path, data)
 
+    monkeypatch.setattr(coverage, "_CACHE_LOCK", hold)
     monkeypatch.setattr(coverage, "_publish", publishing)
     report = prepared(target, monkeypatch)
-    callers[0].join(60)
     assert report["complete"] is True
-    assert order == ["matrix", "variants", "mx", "another caller"]
+    names = [event[0] for event in hold.events]
+    first = names.index("matrix")
+    assert names[first - 1 : first + 4] == ["taken", "matrix", "variants", "mx", "let go"]
+    assert names.count("matrix") == 1
 
 
 def test_form_rows_are_not_published_beside_a_matrix_that_was_not_written(
@@ -310,7 +349,8 @@ def test_another_architecture_is_answered_from_memory_while_a_step_runs(
         if not seen:
             thread = threading.Thread(target=lambda: seen.append(coverage.matrix(OTHER)))
             thread.start()
-            thread.join(60)
+            thread.join(60)  # the step waits for the answer: it is in memory
+            assert not thread.is_alive()
 
     coverage.set_cache_dir(target.cache)
     report = coverage.prepare(ARCH, progress=asks)
@@ -333,22 +373,28 @@ def test_a_build_s_store_does_not_take_the_place_of_a_prepared_entry(
 
     def waits(said):
         paused.set()
-        assert resume.wait(60)
+        resume.wait()  # until the step has ended
 
-    other = threading.Thread(
-        target=lambda: found.append(mx.matrix(ARCH, only=[LABEL], progress=waits))
-    )
+    def asks():
+        try:
+            found.append(mx.matrix(ARCH, only=[LABEL], progress=waits))
+        finally:
+            paused.set()  # also if it never came to its probe: the step is not left waiting
+
+    other = threading.Thread(target=asks, daemon=True)
 
     def starts(said):
         if not paused.is_set():
             other.start()
-            assert paused.wait(60)
+            paused.wait()  # until the other thread has missed the record and is held
 
-    report = prepared(target, monkeypatch, progress=starts)
+    try:
+        report = prepared(target, monkeypatch, progress=starts)
+        held = snapshot(target.cache)
+    finally:
+        resume.set()  # whatever happened: the other thread is not left waiting either
+    other.join()
     assert report["complete"] is True and set(states(report).values()) == {"written"}
-    held = snapshot(target.cache)
-    resume.set()
-    other.join(60)
     assert found == [{LABEL: target.mx[LABEL]}] and target.calls["mx"] == 2  # it probed itself
     assert coverage.cache_writable() and snapshot(target.cache) == held
     # The same for a probe process that is handed the directory, and for a build that
@@ -641,9 +687,11 @@ def test_the_settings_are_set_and_pinned_in_one_step(
     target, tmp_path, monkeypatch  # noqa: F811 - the fixture
 ):
     """A command that only reads its cache sets it and pins it in one hold of the settings'
-    lock, and a prepare step starts and pins in one: a call of another thread that arrives
-    in between waits, and is then refused."""
-    elsewhere, outcomes, callers, pin = tmp_path / "elsewhere", [], [], coverage.pinned
+    lock, and a prepare step starts and pins in one. A call of another thread that arrives
+    in between is answered when the lock is free: the settings are pinned by then, and
+    stay so until the command or the step has ended, so the call is refused."""
+    hold, elsewhere, mine = Hold(), tmp_path / "elsewhere", threading.get_ident()
+    outcomes, callers, pin = [], [], coverage.pinned
 
     def other():
         try:
@@ -653,21 +701,32 @@ def test_the_settings_are_set_and_pinned_in_one_step(
             outcomes.append(str(refusal))
 
     def pins(why):
+        hold.events.append(hold.state("pin"))
         callers.append(threading.Thread(target=other))
-        callers[-1].start()
-        callers[-1].join(1)  # it waits for the lock, or it has set its own directory
+        callers[-1].start()  # a call that arrives now
         return pin(why)
 
+    def served(said=None):
+        """While the settings are pinned: the other thread's call has its answer."""
+        callers[-1].join(60)
+        assert not callers[-1].is_alive()
+
+    monkeypatch.setattr(coverage, "_CACHE_LOCK", hold)
     monkeypatch.setattr(coverage, "pinned", pins)
     target.cache.mkdir(parents=True)
     with driver._cache(target.cache, True):
-        callers[0].join(60)
+        served()
         assert coverage._settings() == (target.cache, True)
-        assert len(outcomes) == 1 and "may not change now: this command reads" in outcomes[0]
+    # The command took the lock, set its cache and pinned it before it let the lock go.
+    taken, pinned = hold.around("pin")
+    assert taken[1:3] == (None, False) and pinned[1:3] == (target.cache, True)
+    assert len(outcomes) == 1 and "may not change now: this command reads" in outcomes[0]
     assert settings() == (None, True, False)
     coverage.set_cache_dir(target.cache)
-    report = coverage.prepare(ARCH)
-    callers[1].join(60)
+    report = coverage.prepare(ARCH, progress=served)
+    # The step took the lock, became the thread that prepares and pinned the settings.
+    taken, pinned = hold.around("pin", 1)
+    assert taken[3] is None and pinned[1:] == (target.cache, False, mine)
     assert report["complete"] is True and report["directory"] == str(target.cache)
     assert len(outcomes) == 2 and "may not change now: a prepare step" in outcomes[1]
     assert not elsewhere.exists() and kinds(target.cache) == ["matrix", "variants"]
