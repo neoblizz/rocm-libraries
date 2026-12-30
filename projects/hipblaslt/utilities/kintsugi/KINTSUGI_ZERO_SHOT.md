@@ -3307,6 +3307,11 @@ target computes (`coverage.fp8_encodings`). A type the description gives the inp
 type of A too: beside another type for A it gets a question, and beside the same 8-bit float
 with its FNUZ encoding (`fp8` inputs, `f8_fnuz` for A) it is the one with the encoding.
 
+A zero-shot description that names one 8-bit float for one role both without an encoding and
+with FNUZ (`fp8` inputs and `f8_fnuz` inputs), or for A and once more without a role, names
+the type with the encoding; where the target does not serve it, the selection asks. Two
+floats for one role get a question, as any two types do.
+
 A description may also name a problem type by its label, as a job writes it
 (`f8xb8->f16/f32`), with or without blanks around the arrow, which may also be the one
 character `→` (U+2192). A label of the typed-GEMM table
