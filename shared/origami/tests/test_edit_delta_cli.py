@@ -198,6 +198,7 @@ class ScoreContract(unittest.TestCase):
         )
         self.assertEqual([dict(r) for r in native.reference_devices()], records["devices"])
         shape = {"m": 1024, "n": 1024, "k": 1024, "batch": 1}
+        units = set()
         for arch in names:
             # HIP-style properties build a profile for every architecture Origami names.
             device = {
@@ -215,6 +216,7 @@ class ScoreContract(unittest.TestCase):
             }
             profile = native.profile(arch, device)
             self.assertIn(profile.hardware["N_CU"], (48, 96), arch)
+            units.add(profile.hardware["N_CU"])
             self.assertFalse(profile.uniform_summation_order)  # the record's handle default
             self.assertEqual((profile.num_cus, profile.stream_k_scheduling_mode), (0, 0))
             self.assertFalse(profile.contention_unknown)
@@ -259,6 +261,18 @@ class ScoreContract(unittest.TestCase):
             kind = dict.fromkeys(("DataType", "DestDataType", "ComputeDataType"), entry["id"])
             ranked = native.rank_latency(profile, kind, kernel, shape)
             self.assertEqual((ranked["status"], ranked["mi_known"]), ("ok", True), (arch, name))
+            # CUCount is the count HIP reports, as the record's multiProcessorCount is. The
+            # scoring entry points check it before they read the edit or the shape.
+            mismatch = "logic CU count does not match the hardware profile"
+            for count in (24, 48, 96):
+                stated = {"CUCount": count}
+                counted = native.rank_latency(profile, kind, kernel | stated, shape)
+                self.assertEqual(counted["status"] == "ok", count == 48, (arch, count))
+                self.assertEqual(mismatch in counted["detail"], count != 48, (arch, count))
+                for entry, rest in ((native.score, ({},)), (native.score_kernels, (stated, {}))):
+                    with self.assertRaises(Exception) as caught:
+                        entry("formocast", arch, kind, stated, *rest, device)
+                    self.assertEqual(mismatch in str(caught.exception), count != 48, (arch, count))
             pair = [kernel, dict(kernel, depthU=4 * k), dict(kernel, BufferLoad=False)]
             order = [index for index, _ in native.rank_order(profile, kind, pair, shape)]
             self.assertEqual(sorted(order), [0, 1, 2])
@@ -285,6 +299,8 @@ class ScoreContract(unittest.TestCase):
                     native.hardware_profile(arch)
                 with self.assertRaisesRegex(ValueError, f"no device record for {arch}"):
                     native.profile(arch)
+        # Both kinds of profile are there, one CU per unit HIP reports and two.
+        self.assertEqual(units, {48, 96})
         with self.assertRaisesRegex(ValueError, "names no architecture gfxX"):
             native.profile("gfxX")
         device["arch"] = names[0]

@@ -781,14 +781,23 @@ config_t make_runtime_config(const nb::dict& record) {
   return config;
 }
 
+// A logic file's CUCount is the count HIP reports (hipDeviceProp_t::multiProcessorCount), in
+// units of hardware_t::OCCUPANCY_SIMDS SIMDs. N_CU counts CUs of simds_per_cu() SIMDs, so the
+// two are compared in SIMDs. A count too large to scale is of no device.
+bool is_device_count(size_t count, const hardware_t& hardware) {
+  return count <= std::numeric_limits<size_t>::max() / hardware_t::OCCUPANCY_SIMDS &&
+         count * hardware_t::OCCUPANCY_SIMDS == hardware.N_CU * hardware.simds_per_cu();
+}
+
 void check_compute_units(const nb::dict& solution, const hardware_t& hardware) {
-  if (!solution["CUCount"].is_none() && nb::cast<size_t>(solution["CUCount"]) != hardware.N_CU)
+  if (!solution["CUCount"].is_none() &&
+      !is_device_count(nb::cast<size_t>(solution["CUCount"]), hardware))
     throw nb::value_error("logic CU count does not match the hardware profile");
 }
 
 void check_record_units(const nb::dict& record, const hardware_t& hardware) {
   if (record.contains("CUCount") && !record["CUCount"].is_none() &&
-      as_size(integer(record["CUCount"])) != hardware.N_CU)
+      !is_device_count(as_size(integer(record["CUCount"])), hardware))
     throw nb::value_error("logic CU count does not match the hardware profile");
 }
 
