@@ -143,8 +143,11 @@ def test_sobol_draws_follow_the_marginal_in_a_device_sized_domain():
     # The batched middle is log-uniform: about half of it lies below sqrt(2 * 2^17) = 512.
     middle = [s["batch"] for s in sample if 1 < s["batch"] <= shapes.BATCH_TYPICAL_MAX]
     assert 0.4 < float(np.mean(np.array(middle) < 512)) < 0.6
-    # The sizes are listed by rising batch part, and every part is in the sequence.
-    assert [s["batch"] for s in sample[:256]] == [1] * 256
+    # The parts are spread evenly over the sample, so its first sizes follow the marginal too.
+    for length in (32, 64, 128, 256):
+        first = _buckets(sample[:length])
+        assert abs(first[0] - length // 2) <= 1 and sum(first) == length, length
+        assert min(first[1:]) >= length // 32, length
     # A batched part proposes what its batch counts can hold, so no part runs dry.
     for count in (64, 1024, 4096):
         drawn = shapes.sobol(count, 11, domain)

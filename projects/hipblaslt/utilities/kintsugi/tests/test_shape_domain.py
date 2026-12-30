@@ -281,7 +281,10 @@ def test_draws_and_local_neighbours_respect_joint_limits(char):
     assert sample == shapes.sobol(256, 9, json.loads(json.dumps(domain)))
     sample += shapes.boundary_strata(9, 8, domain)
     nearby = [point for s in sample[::10] for point in shapes.refinements(s, domain)]
-    assert any(s["batch"] != sample[0]["batch"] for s in shapes.refinements(sample[0], domain))
+    # The neighbours of a size move its batch count where the budget holds a second matrix.
+    # The first size of a sample is a single GEMM, which may fill the budget alone.
+    roomy = next(s for s in sample if 2 * shapes.operand_bytes(s, domain) <= 1 << 30)
+    assert any(s["batch"] != roomy["batch"] for s in shapes.refinements(roomy, domain))
     for s in sample + nearby:
         m, n, k, batch = shapes.key(s)
         elements = m * k, k * n, m * n

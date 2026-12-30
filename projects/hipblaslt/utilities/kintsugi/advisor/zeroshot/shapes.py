@@ -430,7 +430,9 @@ def sobol(count, seed, domain, stratum="sobol"):
     ``batch_parts`` gets its share of ``count``, and is log-uniform inside the part. The
     sizes of a part end where each axis does beside the least batch count of the part, so
     that a batched part proposes what its batch counts can hold. A part the domain holds
-    too few sizes of gives its draws to the parts of smaller batch counts.
+    too few sizes of gives its draws to the parts of smaller batch counts. The parts are
+    listed in turn, each spread evenly over the sample, so that the first sizes of a sample
+    follow the marginal as the whole does.
 
     The box of a domain with a floor keeps the ceilings of the domain without it, which
     the raised least sizes of the other axes may not reach. Its proposals end where each
@@ -476,7 +478,14 @@ def sobol(count, seed, domain, stratum="sobol"):
             if first == parts[0][0]:
                 raise
             carried = wanted
-    return dedupe([shape for part in reversed(drawn) for shape in part])
+    # Size ``index`` of a part of ``length`` sizes stands at (index + 1/2) / length of the sample.
+    placed = [
+        ((index + 0.5) / len(part), place, shape)
+        for place, part in enumerate(reversed(drawn))
+        for index, shape in enumerate(part)
+    ]
+    placed.sort(key=lambda item: item[:2])
+    return dedupe([shape for *_, shape in placed])
 
 
 def _is_prime(value):
