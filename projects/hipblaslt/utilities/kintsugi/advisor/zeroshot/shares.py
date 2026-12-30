@@ -889,7 +889,7 @@ class _Plan:
     and, once the build has planned it (``plan``), the libraries in the order they are
     dealt, what each worker is given, and the digest of all that. Making one changes
     nothing in the process; while its build runs (``alone``) the process uses no coverage
-    cache."""
+    cache, unless it is one the process only reads: a prepared cache."""
 
     def __init__(self, job, shares):
         if type(shares) is not int or shares < 1:
@@ -897,14 +897,13 @@ class _Plan:
         self.job, self.shares = Path(job).resolve(), shares
         self.arch = self.tasks = self.digest = self.fingerprint = None
         self.uncached, self.building = None, False
+        self.prepared = None  # the prepared coverage cache its build reads, if it reads one
         self._reached = _Reached(self.job.parent)
         self._refuse()
 
     def _refuse(self):
         """ShareError if the job cannot be built as shares where it is, or not by a process
         set up as this one is now."""
-        from . import coverage
-
         for root in _scanned():
             if root in self.job.parents:
                 raise ShareError(
@@ -912,15 +911,7 @@ class _Plan:
                     "or the rocisa module), which every host reads whole to say what it "
                     "is: build the job elsewhere"
                 )
-        cache = coverage._cache_dir()
-        if cache is not None:
-            cache = Path(cache).resolve()
-            for root in (self.job, home(self.job)):
-                if root == cache or root in cache.parents:
-                    raise ShareError(
-                        f"the coverage cache {cache} lies inside {root}: a share writes into "
-                        "its own directory only, and the job is its merge's to make"
-                    )
+        self._apart()
         launchers = [name for name in LAUNCHERS if os.environ.get(name, "").strip()]
         if launchers:
             raise ShareError(
@@ -934,38 +925,84 @@ class _Plan:
                 "into the working directory, which the hosts of a job may share"
             )
 
+    def _apart(self):
+        """ShareError if the job or its shares and the coverage cache that is set now lie
+        where one would be written into the other: the cache inside either of them, or
+        either of them inside a cache that the process only reads."""
+        from . import coverage
+
+        cache, only_read = coverage._settings()
+        if cache is None:
+            return
+        cache = Path(cache).resolve()
+        for root in (self.job, home(self.job)):
+            if root == cache or root in cache.parents:
+                raise ShareError(
+                    f"the coverage cache {cache} lies inside {root}: a share writes into "
+                    "its own directory only, and the job is its merge's to make"
+                )
+            if only_read and cache in root.parents:
+                raise ShareError(
+                    f"{root} lies inside the coverage cache {cache}, which this process "
+                    "only reads: nothing is written there"
+                )
+
     @contextlib.contextmanager
     def alone(self):
         """The time the build of a share or of a merge runs: the hosts of a job share
         nothing, so this process and the ones it starts use no coverage cache then
         (``uncached`` says which directory was configured), and the setting is put back
-        when the build ends. ShareError as ``_refuse``."""
+        when the build ends. One cache is not switched off: a prepared one, which the process
+        only reads (``coverage.set_cache_dir(path, read_only=True)``; ``prepared`` says
+        which). It plans from that cache or stops, and writes none; the processes it starts
+        are given none either way. The settings are pinned for the build: a call that would
+        change them meanwhile is refused where it is made (``coverage.pinned``). ShareError
+        as ``_refuse``."""
         from . import coverage
 
         self._refuse()
-        cache = coverage._cache_dir()
-        kept = (coverage.CACHE_DIR, coverage._CACHE_DIR_SET, os.environ.get(coverage.CACHE_ENV))
-        self.uncached = None if cache is None else str(Path(cache).resolve())
-        coverage.set_cache_dir(None)
-        os.environ.pop(coverage.CACHE_ENV, None)
-        self.building = True
-        try:
-            yield
-        finally:
-            self.building = False
-            coverage.CACHE_DIR, coverage._CACHE_DIR_SET = kept[:2]
-            if kept[2] is not None:
-                os.environ[coverage.CACHE_ENV] = kept[2]
+        named = os.environ.get(coverage.CACHE_ENV)
+        with coverage.cache_settings(), contextlib.ExitStack() as held:
+            # The directory and its mode are put back when the build ends.
+            with coverage._CACHE_LOCK:  # read and pinned in one step
+                cache, reads = coverage._settings()
+                where = None if cache is None else str(Path(cache).resolve())
+                if reads:
+                    held.enter_context(
+                        coverage.pinned(
+                            f"a share or a merge reads the prepared coverage cache {where}, "
+                            "and no other, until its build ends"
+                        )
+                    )
+            self.prepared, self.uncached = (where, None) if reads else (None, where)
+            if not reads:
+                coverage.set_cache_dir(None)
+            os.environ.pop(coverage.CACHE_ENV, None)
+            self.building = True
+            try:
+                yield
+            finally:
+                self.building = False
+                if named is not None:
+                    os.environ[coverage.CACHE_ENV] = named
 
     def _uncached(self):
         """ShareError if a coverage cache is in use now: none was to be, from the start of
-        the build to this moment."""
+        the build to this moment. A build that reads a prepared cache (``alone``) is to have
+        that one, still read only, and no other."""
         from . import coverage
 
-        if coverage._cache_dir() is not None:
+        cache, only_read = coverage._settings()
+        if self.prepared is None:
+            if cache is not None:
+                raise ShareError(
+                    "a coverage cache was switched on while the job was built: a share and a "
+                    "merge use none"
+                )
+        elif cache is None or str(Path(cache).resolve()) != self.prepared or not only_read:
             raise ShareError(
-                "a coverage cache was switched on while the job was built: a share and a "
-                "merge use none"
+                "the coverage cache was changed while the job was built: a share and a merge "
+                f"read the prepared one ({self.prepared}) and no other, and write none"
             )
 
     def place(self, share):
@@ -1032,7 +1069,10 @@ class Share(_Plan):
         directories (``JOB.shares`` and ``K-of-N`` are made if they are not there, and are
         never links). Nothing of the share is written outside it. ShareError, and nothing
         made, if a library could not write below its tree for the length of the path: on
-        one host its path is shorter, and it would be built."""
+        one host its path is shorter, and it would be built. ShareError as well, before
+        anything is made, if the directory would lie inside a coverage cache that the
+        process only reads (``_apart``)."""
+        self._apart()
         if os.path.lexists(self.job):
             raise ShareError(f"{self.job} exists: its shares were merged, or it is another build's")
         reached, steps = self._steps(self.share)
