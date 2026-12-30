@@ -80,7 +80,7 @@ UNASKED_FLOOR = (
     "(evidence.asked_type): what it leaves out is not verified for the published type"
 )
 UNREADABLE_FLOOR = "size domain: the selection check cannot be read ({})"
-SEARCH_OPTIONS = ("seed", "generations", "offspring")
+SEARCH_OPTIONS = ("seed", "generations", "offspring", "open_ended")
 # What the command line says of each result of the freeze verification (``checked_verdict``).
 FREEZE_CHECKS = {
     "verified": "freeze verified",
@@ -115,8 +115,10 @@ def search_constants():
 
 def search_configuration(options=None):
     """The one search configuration of a job, the constants with the ``options`` a Python
-    caller overrides (seed, generations, offspring). The limits are fixed, and ``limits`` or
-    any other option raises ValueError, so the record never differs from what the workers ran."""
+    caller overrides (seed, generations, offspring, open_ended). The limits are fixed, and
+    ``limits`` or any other option raises ValueError, so the record never differs from what the
+    workers ran. ``open_ended`` is 0 or 1 (``synth.synthesize``): with 1 the rounds of every
+    library have no limit and end on the round check or when the caller asks."""
     configuration = search_constants()
     for name, value in (options or {}).items():
         if name not in SEARCH_OPTIONS:
@@ -126,6 +128,8 @@ def search_configuration(options=None):
             )
         if type(value) is not int or value < 0:
             raise ValueError(f"option {name} must be a non-negative integer")
+        if name == "open_ended" and value > 1:
+            raise ValueError("option open_ended is 0 or 1")
         configuration[name] = value
     return configuration
 
@@ -958,8 +962,13 @@ def build_all(
     mx_cases=None,
     discovery_workers=1,
     shares=None,
+    carry=None,
 ):
     """Synthesize every served (type, layout) of ``arch`` into ``out_dir``; return the job record.
+
+    ``carry`` (``read_carry``) maps a library, by the directory and the tag of its record, to
+    searched parameter sets that earlier searches of that library recorded. They join its
+    starting kernels (``synth.synthesize``). A job built as shares takes none.
 
     A library starts when ``budget`` (a ``budget.Budget``, shared by the builds of one process;
     made from ``workers`` if omitted) has a free CPU slot, the longest first, in a worker
@@ -1038,6 +1047,8 @@ def build_all(
     stages = stages or stages_module.Stages()
     stages.lap("discovery")
     settings = always_on_module.parse(always_on)
+    if carry and shares is not None:
+        raise ValueError("a job built as shares takes no carried kernels")
     if helpers != SPARE and (type(helpers) is not int or helpers < 0):
         raise ValueError(f"helpers must be a non-negative integer or {SPARE!r}")
     selection = coverage.form_selection(variants)  # ValueError before anything is written
@@ -1183,6 +1194,9 @@ def build_all(
             mine = dict(common, form=coverage.task_form(probed, label, layout))
         if plan:
             mine = dict(mine, mx=plan)
+        carried = (carry or {}).get((slug(label), _tag(layout, plan)))
+        if carried:
+            mine = dict(mine, carry=carried)
         return plan, mine
 
     def run(batch, stage=None):
@@ -1461,6 +1475,24 @@ def build_all(
     return result
 
 
+def read_carry(directory):
+    """The carried kernels under ``directory``, ``{(type directory, record tag): [searched
+    parameter sets]}``, from its files ``<type directory>/<record tag>.json``. Each file is a
+    JSON object whose ``parameters`` is a list of objects. Anything else raises ValueError."""
+    carried = {}
+    root = Path(directory)
+    if not root.is_dir():
+        raise ValueError("not a directory")
+    for path in sorted(root.glob("*/*.json")):
+        held = json.loads(path.read_text())
+        parameters = held.get("parameters") if isinstance(held, dict) else None
+        if not isinstance(parameters, list) or not all(isinstance(p, dict) for p in parameters):
+            raise ValueError(f"{path} does not hold a list of searched parameter sets")
+        if parameters:
+            carried[(path.parent.name, path.stem)] = parameters
+    return carried
+
+
 def _share(text):
     """The value of ``--share`` as ``(K, N)``."""
     try:
@@ -1516,6 +1548,8 @@ def _helpers_argument(text):
 
 
 def main(argv=None):
+    from . import synth as synth_names  # the names of the stop settings, for the help text
+
     parser = argparse.ArgumentParser(
         prog="python -m kintsugi.advisor.zeroshot.driver",
         description="Build zero-shot Origami libraries for an architecture (CPU only).",
@@ -1598,6 +1632,25 @@ def main(argv=None):
         help="an epilogue feature required of every library, attached after its kernels "
         "are selected, or 'shipped' for all (repeatable): " + ", ".join(always_on_module.PATTERNS),
     )
+    parser.add_argument("--seed", type=int, help="the search seed of every library")
+    parser.add_argument("--generations", type=int, help="MAP-Elites generations of every library")
+    parser.add_argument("--offspring", type=int, help="candidates derived in one generation")
+    parser.add_argument(
+        "--open-ended",
+        action="store_true",
+        help="no round limit and no stop on a plateau: the rounds of a library end when its "
+        f"round check passes, when the file {synth_names.STOP_FILE_ENV} names exists or at "
+        f"the time {synth_names.STOP_AT_ENV} gives (seconds since the epoch); the library "
+        "is then written from what the search holds",
+    )
+    parser.add_argument(
+        "--carry",
+        metavar="DIR",
+        help="start every library also from the searched parameters that earlier searches of "
+        "it recorded: DIR/<type directory>/<record tag>.json, each a JSON object whose "
+        "'parameters' lists them. Each is derived and certified again. Not with --share "
+        "or --merge-shares",
+    )
     parser.add_argument(
         "--coverage-cache",
         metavar="DIR",
@@ -1653,6 +1706,28 @@ def main(argv=None):
         settings = always_on_module.from_cli(args.pin, args.attach)
     except always_on_module.AlwaysOnError as error:
         parser.error(str(error))
+    options = {
+        name: value
+        for name, value in (
+            ("seed", args.seed),
+            ("generations", args.generations),
+            ("offspring", args.offspring),
+            ("open_ended", 1 if args.open_ended else None),
+        )
+        if value is not None
+    }
+    try:
+        search_configuration(options)
+    except ValueError as error:
+        parser.error(str(error))
+    carry = None
+    if args.carry is not None:
+        if args.share or args.merge_shares is not None:
+            parser.error("--carry is not for a job built as shares")
+        try:  # read here, before any guard starts and before the job directory is made
+            carry = read_carry(args.carry)
+        except (OSError, ValueError) as error:
+            parser.error(f"--carry {args.carry}: {error}")
     try:
         coverage.form_selection(args.variants)
     except ValueError as error:
@@ -1754,6 +1829,8 @@ def main(argv=None):
                 variants=args.variants,
                 cancelled=interrupted,
                 shares=part,
+                options=options or None,
+                carry=carry,
             )
         if args.share:
             # After the guard wrote its audit, because the outcome is the share's last file.

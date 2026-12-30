@@ -46,8 +46,10 @@ and chosen under the runtime's real fallback order, and the result says so.
 from __future__ import annotations
 
 import dataclasses
+import itertools
 import json
 import math
+import os
 import random
 import tempfile
 import time
@@ -83,9 +85,63 @@ DEFAULT_LIMITS = {"worst_loss": 0.05, "p95_loss": 0.03, "min_gain": 1e-3, "extra
 # Seed offset of the final test sample, far from the unseen sizes (7919), the routing sizes
 # (31337) and the worst-case search's samples (104729 + training size count).
 FINAL_TEST_SEED = 1000003
+# An open-ended search (``synthesize``'s ``open_ended``) has no round limit and no stop on a
+# plateau. It ends its rounds when the round check passes or when the caller asks: a file
+# appears (``STOP_FILE_ENV`` names it) or a time is reached (``STOP_AT_ENV``, seconds since the
+# epoch). The library is then written from what the search holds, and its record carries the
+# searched parameters of its shortlist, which the next search of the same library starts from
+# (``carry``), so the search goes on where this one stopped.
+STOP_FILE_ENV = "KINTSUGI_STOP_FILE"
+STOP_AT_ENV = "KINTSUGI_STOP_AT"
+STOP_REQUESTED = "stop requested: the stop file exists"
+SLICE_ENDED = (
+    "time slice ended: the search goes on from the carried kernels in the next search of "
+    "this library"
+)
+# Kernels TensileLite derives and that are known to compute wrong results on a target. They
+# are refused as candidates, by the reason given, until TensileLite is fixed. Each entry is
+# (architecture, type label, layout, fields of the derived kernel, reason).
+KNOWN_DEFECTS = (
+    (
+        "gfx950",
+        "f32->f32/f32",
+        "TN",
+        {"MatrixInstruction": (4, 4, 1, 16), "MacroTile0": 4, "MacroTile1": 64, "DepthU": 16},
+        "known TensileLite defect on gfx950: the fp32 TN kernel of MatrixInstruction "
+        "[4,4,1,16], macro tile 4x64 and DepthU 16 computes wrong results",
+    ),
+)
 READ_WIDTHS = ("GlobalReadVectorWidthA", "GlobalReadVectorWidthB")
 NARROW_FORMS = 8  # narrow-read kernels each Stream-K mode is seeded on
 MODE_PROBE = {"m": 1024, "n": 1024, "k": 1024, "batch": 1}
+
+
+def stop_requested():
+    """Why an open-ended search is asked to end its rounds now, or None.
+
+    A value of ``STOP_AT_ENV`` that is not a number raises ValueError, so a slice that was
+    mistyped is not run as a search without one."""
+    path = os.environ.get(STOP_FILE_ENV)
+    if path and os.path.lexists(path):
+        return STOP_REQUESTED
+    at = os.environ.get(STOP_AT_ENV)
+    if at and time.time() >= float(at):
+        return SLICE_ENDED
+    return None
+
+
+def known_defect(arch, label, layout, state):
+    """The reason a derived kernel is a known defect of the target (``KNOWN_DEFECTS``), or None."""
+    for target, type_label, transpose, fields, reason in KNOWN_DEFECTS:
+        if (arch, label, layout) != (target, type_label, transpose):
+            continue
+        instruction = tuple((state.get("MatrixInstruction") or ())[:4])
+        if instruction != fields["MatrixInstruction"]:
+            continue
+        rest = {name: value for name, value in fields.items() if name != "MatrixInstruction"}
+        if all(state.get(name) == value for name, value in rest.items()):
+            return reason
+    return None
 
 
 def split_sizes(seed, domain, excluded=None):
@@ -269,6 +325,7 @@ class Synthesis:
     # What choose_mode made of each shape it probed, as ``_usable`` words a verdict.
     mode_verdicts = {}
     post_selection = ()  # the epilogue patterns attached to the kernels after selection
+    stop = None  # of an open-ended search, the callable that says why it is asked to stop
     _floor = False  # floor.derive of this library, or None; False until it is asked
     _floor_oracle = None  # the oracle the floor was asked of, the published type's
 
@@ -378,6 +435,7 @@ class Synthesis:
         self.kernels = []  # certificates of every legal kernel scored so far
         self.index = {}  # digest -> row
         self.refused = 0
+        self.known_defects = 0  # legal candidates refused as known defects (``KNOWN_DEFECTS``)
         self.refusals = {}
         self.domain = shape_module.domain(arch, self.types, profile=self.scorer.profile)
         self.launch = launch_module.record(arch, self.scorer)
@@ -1207,6 +1265,12 @@ class Synthesis:
                 reason = (reasons or ["refused"])[0][:90]
                 self.refusals[reason] = self.refusals.get(reason, 0) + 1
                 continue
+            defect = known_defect(self.arch, self.label, self.layout, certificate.state)
+            if defect:
+                self.refused += 1
+                self.known_defects += 1
+                self.refusals[defect[:90]] = self.refusals.get(defect[:90], 0) + 1
+                continue
             if certificate.digest in self.index:
                 rows.append(self.index[certificate.digest])
                 continue
@@ -1319,6 +1383,8 @@ class Synthesis:
             )
             if not parents:
                 break
+            if self.stop is not None and self.stop():
+                break  # an open-ended search was asked to stop: the archive is what it holds
             children = [
                 mutate(
                     self.kernels[self.rng.choice(parents)].genome_compact,
@@ -1856,13 +1922,23 @@ def synthesize(
     seed=20261225,
     generations=40,
     offspring=48,
+    open_ended=0,
     taken_uids=(),
     always_on=None,
     profile=None,
     mx=None,
     stages=None,
+    carry=None,
 ):
     """Synthesize, verify and write one library. Returns the result record (JSON-ready).
+
+    ``open_ended`` (0 or 1) lifts the round limit. With 1 the rounds have no limit and do not
+    stop when the worst-case loss stops falling or a targeted search finds nothing new. They
+    end when the round check passes or when the caller asks (``stop_requested``), and the
+    library is written from what the search holds then. ``carry`` is a list of searched
+    parameter sets (the ``shortlist_parameters`` of earlier records of this library) that join
+    the starting kernels, each derived and certified again here, so a search goes on where an
+    earlier one stopped. Nothing else of an earlier search is taken.
 
     ``helpers`` (``helpers.HelperPool``) are processes that derive and assemble candidates and
     score large requests (``score_helpers``) beside this one once the library's oracle is
@@ -1900,6 +1976,8 @@ def synthesize(
             mx,
             helpers,
             stages,
+            open_ended,
+            carry,
         )
     except (Exception, SystemExit) as error:
         sizes = {"axes": list(shape_module.AXES), "observed": [list(size) for size in observed]}
@@ -1939,7 +2017,11 @@ def _synthesize(
     mx,
     helpers,
     stages,
+    open_ended=0,
+    carry=None,
 ):
+    if open_ended not in (0, 1):
+        raise ValueError("open_ended is 0 or 1")
     started = time.monotonic()
     stages.lap("setup")
     say = lambda message: progress(f"{label} {layout}: {message}")  # noqa: E731
@@ -1970,7 +2052,12 @@ def _synthesize(
         "scorer_module": synth.scorer.module_path,
         "scorer_profile_sha256": synth.scorer.profile.digest(),
         "limits": synth.limits,
-        "search": {"seed": seed, "generations": generations, "offspring": offspring},
+        "search": {
+            "seed": seed,
+            "generations": generations,
+            "offspring": offspring,
+            "open_ended": open_ended,
+        },
         "notes": synth.notes,
         "required_settings": settings.as_dict(),
     }
@@ -2056,6 +2143,15 @@ def _synthesize(
         "tried": len(narrow),
         "legal": len(synth.kernels) - held,
     }
+    if carry:
+        # Searched parameters an earlier search of this library recorded. Each is derived and
+        # certified again here, like any starting kernel, and nothing else of that search is read.
+        held = len(synth.kernels)
+        synth.add([dict(genome) for genome in carry])
+        record["carried_starting_kernels"] = {
+            "tried": len(carry),
+            "legal": len(synth.kernels) - held,
+        }
     if not synth.kernels:
         pinned = ", ".join(f"{k}={v}" for k, v in settings.in_process.items())
         record.update(
@@ -2074,6 +2170,8 @@ def _synthesize(
         f"generations of {offspring} kernels"
     )
     stages.lap("search")
+    if open_ended:
+        synth.stop = stop_requested
     archive, history = synth.map_elites(generations, offspring)
     record["map_elites"] = {
         "generations": generations,
@@ -2084,10 +2182,14 @@ def _synthesize(
         "history_tail": history[-5:],
         "improving_generations": sum(1 for item in history if item["niches_improved"]),
     }
+    if open_ended:
+        record["map_elites"]["generations_run"] = len(history)
     rounds = []
     shortlist = synth.shortlist(archive)
     choice = synth.choose(shortlist)
-    for round_ in range(synth.limits["extra_rounds"] + 1):
+    # An open-ended search has no round limit: it ends on its round check or when it is asked.
+    numbers = itertools.count() if open_ended else range(synth.limits["extra_rounds"] + 1)
+    for round_ in numbers:
         stages.lap("round", round=round_)
         rows = choice["rows"]
         unseen_loss, servable, _, unseen_best = synth.loss_on(synth.unseen, rows, shortlist)
@@ -2200,14 +2302,22 @@ def _synthesize(
             # final test sample, the loader and the floor (below).
             rounds[-1]["stop"] = "round check passed"
             break
-        if round_ == synth.limits["extra_rounds"]:
-            rounds[-1]["stop"] = "round limit reached: failing sizes remain"
-            break
-        if round_ >= 2 and len(rounds) >= 3:
-            recent = [r["worst_case_loss"] for r in rounds[-3:]]
-            if min(recent[1:]) > recent[0] - 1e-3:
-                rounds[-1]["stop"] = "no progress: the worst-case loss did not fall in 2 rounds"
+        if open_ended:
+            asked = stop_requested()
+            if asked:
+                rounds[-1]["stop"] = asked
                 break
+        else:
+            if round_ == synth.limits["extra_rounds"]:
+                rounds[-1]["stop"] = "round limit reached: failing sizes remain"
+                break
+            if round_ >= 2 and len(rounds) >= 3:
+                recent = [r["worst_case_loss"] for r in rounds[-3:]]
+                if min(recent[1:]) > recent[0] - 1e-3:
+                    rounds[-1]["stop"] = (
+                        "no progress: the worst-case loss did not fall in 2 rounds"
+                    )
+                    break
         # Unservable sizes first (at most 32), then those of largest throughput loss.
         covered_slots = 64 - min(32, len(worst_case["unservable_sizes"]))
         # Unique sizes not already trained on (a repeated size would only re-weight it).
@@ -2236,8 +2346,13 @@ def _synthesize(
             {k for members in focused.values() for k in members} - set(shortlist)
         )
         if len(synth.kernels) == before and set(new_shortlist) == set(shortlist):
-            rounds[-1]["stop"] = "stalled: the search found no new kernel for the failing sizes"
-            break
+            if not open_ended:
+                rounds[-1]["stop"] = (
+                    "stalled: the search found no new kernel for the failing sizes"
+                )
+                break
+            # An open-ended search goes on: the next round searches other worst sizes.
+            rounds[-1]["found_nothing_new"] = True
         shortlist = sorted({synth.representative(k) for k in set(new_shortlist) | set(shortlist)})
         choice = synth.choose(shortlist)
     record["rounds"] = rounds
@@ -2245,6 +2360,12 @@ def _synthesize(
     # Of kernels the model cannot tell apart, the library holds the preferred one. The rows are
     # fixed here, on the training sizes, so the test sample below cannot change the library.
     rows, shortlist = synth.settle(choice["rows"], shortlist)
+    # What a later search of this library starts from (``carry``): the searched parameters of
+    # the shortlist, the selected kernels among them.
+    record["shortlist_parameters"] = [
+        gene_module.pinned_genome(synth.kernels[k].genome_compact, settings.in_process)
+        for k in sorted(set(shortlist) | set(rows))
+    ]
     # The one evaluation of the untouched test sample, after selection has stopped.
     stages.lap("final_test")
     final_test = synth.evaluate_final_test(rows, shortlist)
@@ -2276,6 +2397,8 @@ def _synthesize(
     record["refine_trace"] = choice["refine"][-3:]
     record["refine_stop"] = selection_stop(choice["refine"])
     record["refusals_top"] = dict(sorted(synth.refusals.items(), key=lambda item: -item[1])[:8])
+    if synth.known_defects:
+        record["known_defects_refused"] = synth.known_defects
     selected = [synth.kernels[k] for k in rows]
     always_on_module.check_pins([c.state for c in selected], pins)
     oracle = certificates = None
