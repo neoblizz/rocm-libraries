@@ -129,6 +129,11 @@ def test_sobol_sizes_stay_in_the_box_and_cover_it_in_log_space(shape_domain):
             assert values.min() >= low and values.max() <= high
             if low == high:
                 continue
+            if axis == "batch":
+                # The batch marginal: a single GEMM has its share of the sizes, and the
+                # batched ones are log-uniform from 2 up.
+                assert abs(float(np.mean(values == 1)) - shapes.BATCH_SINGLE_SHARE) < 0.02
+                values, low = values[values > 1], 2
             # log-uniform, so about half the sizes lie below the box's geometric middle
             middle = np.sqrt(low * high)
             assert 0.35 < float(np.mean(values < middle)) < 0.65
@@ -417,6 +422,13 @@ def test_a_small_synthesis_is_library_free_and_loads(tmp_path, monkeypatch):
     assert sizes["strata"][shapes.EPILOGUE_ONLY] == 32
     assert any(k == 0 for m, n, k, batch in scored)
     assert set(sizes["strata"]) | set(sizes["excluded_strata"]) == {"sobol", *shapes.STRATA}
+    # Every split is counted by batch bucket, and half its Sobol sizes are single GEMMs.
+    assert set(sizes["batch_buckets"]) == {"train", "unseen", "routing", "final_test"}
+    for name, counts in sizes["batch_buckets"].items():
+        assert list(counts) == list(shapes.BATCH_BUCKETS) and min(counts.values()) > 0
+        assert sum(counts.values()) == sizes[name]
+        if name != "train":
+            assert abs(counts["1"] / sizes[name] - shapes.BATCH_SINGLE_SHARE) < 0.02
     # This device runs with uniform summation order off, so the host applies no task predicate
     # and its launch guard refuses the large batched grids of the kernels it selects.
     launch = record["host_launch"]
