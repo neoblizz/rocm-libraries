@@ -942,7 +942,10 @@ def test_challenge_refuses_a_tampered_job_or_an_edited_set(tmp_path, monkeypatch
     with pytest.raises(InvalidArguments, match="edited"):
         _challenge(server, job)
     # Nothing is planned over the edited set either: a plan draws it again to compare.
-    edited = "evaluation sizes: the existing challenge set was edited: sizes.json does not match"
+    edited = re.escape(
+        "evaluation sizes: evaluation/challenge/manifest.json or sizes.json was edited: sizes.json "
+        "does not match"
+    )
     with pytest.raises(InvalidArguments, match=edited):
         _plan_call(server, job)
     # Dropping a case and re-signing the manifest is still not the set this freeze draws.
