@@ -30,9 +30,10 @@ and the advisor's roofline for MAC (vector) kernels ([Scoring](scoring.md)). Non
 Geometric means are used for the fitness of the search and for the aggregates of a GPU evaluation.
 Ratios are multiplicative, so a 2x win and a 0.5x loss cancel.
 
-Sizes are proposed in log space, which gives every octave of an axis equal weight before rounding.
-The joint limits, the removal of duplicates and the boundary strata then change the sample, so the
-accepted sizes are not exactly log-uniform ([Shape sampling](shape-sampling.md)).
+M, N and K are proposed in log space, which gives every octave of an axis equal weight before
+rounding. The batch count has a marginal of its own, with a fixed share of single GEMMs. The joint
+limits, the removal of duplicates and the boundary strata then change the sample, so the accepted
+sizes are not exactly log-uniform ([Shape sampling](shape-sampling.md)).
 
 The throughput-loss limits are 0.05 on the worst case and 0.03 on the 95th percentile. A library
 that is used without tuning must not be slow in any corner of the size space, so the limits are on

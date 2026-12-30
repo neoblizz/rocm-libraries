@@ -1,9 +1,10 @@
 # Shape sampling
 
 This page describes the problem sizes a zero-shot library is chosen and checked on. It covers the
-size domain of a library, how sizes are drawn from it, the splits and what each is used for, the
-regime labels, and the evaluation sizes drawn after the freeze. Read it when you need to know
-whether a size was sampled, why a size is outside a library's domain, or which sample decided what.
+size domain of a library, how sizes are drawn from it, how batch counts are drawn, the splits and
+what each is used for, the regime labels, and the evaluation sizes drawn after the freeze. Read it
+when you need to know whether a size was sampled, why a size is outside a library's domain, or
+which sample decided what.
 
 A size is M, N, K and the batch count of a packed GEMM. The sampling is implemented in
 [`shapes.py`](../../advisor/zeroshot/shapes.py). The evaluation sizes are drawn by
@@ -81,8 +82,8 @@ source measures the free memory of the target.
 
 ## How sizes are drawn
 
-Scrambled, seeded Sobol points propose M, N, K and batch together. Each coordinate `u` in the unit
-interval maps to a size on its axis.
+Scrambled, seeded Sobol points propose M, N, K and batch together. For M, N and K each coordinate
+`u` in the unit interval maps to a size on its axis.
 
 ```
 round(exp(log(lo) + u * (log(hi) - log(lo))))
@@ -93,9 +94,74 @@ The mapping is log-uniform, so each octave of an axis has equal weight before ro
 with the other sizes at their least, as
 [The floor of the size domain](size-domain-floor.md#how-the-floor-changes-the-domain) explains.
 
+The batch count is not drawn log-uniformly over its whole interval. It has a marginal of its own,
+which [Batch counts](#batch-counts) describes.
+
 The sampler rejects a proposal outside the joint limits and draws again. It never clamps a proposal
-onto a limit. Rejection and the later removal of duplicates change the marginal distribution of each
-axis, so the accepted sizes are not exactly log-uniform.
+onto a limit. Rejection and the later removal of duplicates change the marginal distribution of M,
+N and K, so the accepted sizes are not exactly log-uniform.
+
+## Batch counts
+
+The batch count is a sampling axis with its own rules, because the batch counts that applications
+use are a small part of what the API accepts. The API takes a batch count up to 2^31 - 1. A draw
+that is log-uniform over that interval puts most sizes at batch counts no application uses, with
+small matrices, and it proposes a single GEMM about once in fifty draws.
+
+### Batch buckets
+
+Every report, regime and batch stratum groups batch counts into the same five buckets.
+`shapes.batch_bucket(batch)` returns the name of the bucket of a batch count.
+
+| Bucket | Batch counts |
+|---|---|
+| `1` | A single GEMM |
+| `2-8` | 2 to 8 |
+| `9-64` | 9 to 64 |
+| `65-1024` | 65 to 1,024 |
+| `above 1024` | 1,025 and more |
+
+### The batch marginal
+
+A Sobol sample splits its draws over six parts of the batch axis. `shapes.batch_parts` returns the
+parts and their shares.
+
+| Part | Batch counts | Share of the draws |
+|---|---|---|
+| Single | 1 | 1/2 |
+| Typical | 2 to 8 | 7.1 % |
+| Typical | 9 to 64 | 8.3 % |
+| Typical | 65 to 1,024 | 11.4 % |
+| Typical | 1,025 to 131,072 | 20.0 % |
+| Extreme | 131,073 up to the limit of the domain | 1/32 |
+
+The reasons for these choices are as follows.
+
+- A single GEMM is the most common call, so half the draws are single GEMMs. The share is
+  `shapes.BATCH_SINGLE_SHARE`.
+- The typical range ends at 131,072, which is 2^17 (`shapes.BATCH_TYPICAL_MAX`). Applications use
+  batch counts such as 2, 4, 8, 16 and so on up to 1,024, and counts that are not powers of two.
+  Product problem sets go up to about 100,000. 2^17 is the first power of two above that.
+- The four typical parts together are log-uniform from 2 to 131,072, so each octave of the batch
+  count has equal weight. Each part has the share of its octaves. A batch count `b` has the weight
+  of its own cell, `log((b + 0.5) / (b - 0.5))`, so the counts at the ends of a bucket are not
+  short.
+- The extreme part keeps the hard limits exercised. They are the batch count limit of the API, the
+  launch-grid limits and the memory budget. Its share is `shapes.BATCH_EXTREME_SHARE`.
+
+Each part gets a whole number of the draws by its share, with the largest remainders rounded up.
+A sample of 512 draws therefore holds 256 single GEMMs, 37, 43, 58 and 102 typical batched sizes
+from the smallest batch counts up, and 16 extreme ones. The parts are drawn one after another from
+one Sobol sequence, and the sample lists them by rising batch count.
+
+Within a part, M, N and K are proposed up to where each axis ends beside the least batch count of
+the part. A batched part therefore proposes matrices that its batch counts can hold. Without this,
+most proposals of a large batch count would be rejected, and the accepted batch counts would lean
+toward one.
+
+A domain can be smaller than the marginal. A part that the batch interval of the domain does not
+reach is left out, and the other parts share its draws in proportion. A part that is reached but
+holds too few sizes gives its draws to the part of the next smaller batch counts.
 
 ## Boundary strata
 
@@ -108,19 +174,44 @@ scorer's profile, which is Origami's count.
 | Strata | Proposed sizes |
 |---|---|
 | `tiny_m`, `tiny_n` | The named dimension is fixed at each of 1, 2, 3, 4, 5, 7, 8, 9, 15, 16, 17, 31, 32 and 33 in turn. The others are drawn from 64 to 32,768, and batch up to `N_CU` |
-| `prime` | Seeded random primes below 16,384 on all three dimensions, at batch one |
+| `prime` | Seeded random primes below 16,384 on all three dimensions. A single GEMM by design. `batch_prime` is its batched counterpart |
 | `unaligned` | Odd dimensions from 65 to 16,383, with batch up to `N_CU` |
 | `long_k` | M and N up to 1,024 with K from 8,192 to 65,536, and batch up to `N_CU` |
 | `short_k` | M and N from 1,024 to 32,768 with K up to 128, and batch up to `N_CU` |
 | `skinny_m`, `skinny_n` | One output dimension up to 64, the other from 2,048 to 32,768, K from 256 to 16,384, and batch up to `N_CU` |
-| `large_square` | M = N = s from 2,048 to 16,384 and K between `floor(s / 2)` and `floor(3 * s / 2)`, at batch one |
-| `large_<axes>` | One stratum for every non-empty set of large axes, from `large_m` to `large_m_n_k_batch`. An axis is large when M or N is above 32,768, K is above 65,536 or batch is above one. The named axes range up to their limits. The others stay at most 128, with batch one |
+| `large_square` | M = N = s from 2,048 to 16,384 and K between `floor(s / 2)` and `floor(3 * s / 2)`. A single GEMM by design. `batch_large_square` is its batched counterpart |
+| `large_<axes>` | One stratum for every non-empty set of large axes, from `large_m` to `large_m_n_k_batch`. An axis is large when M or N is above 32,768, K is above 65,536 or batch is above 1,024. The named axes range up to their limits. The other dimensions stay at most 128 and the batch count at most 8 |
 | `batch_saturation` | Batch from `N_CU - 1` to `N_CU + 1`, with M and N up to 128 and variable K |
+| `batch_tile_saturation` | M and N from 129 up, so that the matrix has several tiles of 128 and at most half of `N_CU`. The batch count is the one at which the tiles fill the compute units, one below it and one above it, in turn |
+| `batch_2_8`, `batch_9_64`, `batch_65_1024`, `batch_above_1024` | One stratum for every batched bucket, with batch counts of that bucket only. `batch_above_1024` ends at 131,072. Each stratum shares its draws in turn among six size classes, which the next table lists |
+| `batch_power_of_two` | Batch counts that are powers of two from 2 to 131,072, with M, N and K from 16 to 8,192 |
+| `batch_prime` | Prime batch counts from 2 to 131,071, with prime M, N and K from 17 to 8,209 |
+| `batch_large_square` | The sizes of `large_square` with a batch count from 2 to 64 |
 | `epilogue_only` | K = 0 with M and N up to 32,768 and batch up to `N_CU` |
 
 There are 15 `large_<axes>` strata, one for each non-empty subset of the four axes. The module
 derives them from the axis list, and a test enumerates the same sets independently, so a mix cannot
-go missing unnoticed.
+go missing unnoticed. These strata exercise the hard limits. `large_batch` is the stratum of the
+extreme batch counts. It ranges from 1,025 up to the limit of the domain, with small matrices. A
+mix of a large batch and two large matrix axes needs more memory than a device has, so a domain of
+the size of a device records those mixes as excluded.
+
+The four bucket strata cross each batched bucket with the size classes that matter for a batched
+call. The matrices stay within what a batched call usually holds, which is at most 8,192 on a side
+except for the skinny and long-K classes.
+
+| Size class | Proposed M, N and K |
+|---|---|
+| `general` | Each from 16 to 8,192 |
+| `cube` | M = N = K from 16 to 8,192 |
+| `unaligned` | Odd, from 65 to 8,191 |
+| `tiny` | One output dimension from 1 to 33, the other and K from 64 to 8,192 |
+| `skinny` | One output dimension up to 64, the other from 2,048 to 32,768, K from 256 to 16,384 |
+| `long_k` | M and N up to 1,024 with K from 8,192 to 65,536 |
+
+With 32 draws the classes get 6, 6, 5, 5, 5 and 5 of them. With fewer draws than classes the first
+classes get them. In the `tiny` and `skinny` classes the short side is M in one proposal and N in
+the next.
 
 In the `prime` stratum each side ranges up to a common ceiling. The ceiling is the side of a cube
 that fills the memory budget, `floor(sqrt(8 * budget / (bits_A + bits_B + bits_D)))`, and at most
@@ -133,6 +224,9 @@ A stratum that the domain cannot hold is recorded with its reason.
 - A stratum whose lower bounds already exceed a limit appears in `sizes.excluded_strata` with the
   reason.
 - When only some of the tiny values fit, the record names the first excluded value.
+- When a bucket stratum cannot hold a size class, the record names the stratum and the class, such
+  as `batch_65_1024 skinny`. When it holds none of its classes, the record names the stratum alone,
+  with the reason of its first class.
 - A floor adds rules of its own for strata that start below the least size a kernel reads.
   [The floor of the size domain](size-domain-floor.md#how-the-floor-changes-the-strata) has them.
 
@@ -143,6 +237,8 @@ by (M, N, K, batch) after rounding, and each of the four excludes the sizes of t
 A fifth sample is drawn in every round by the worst-case search. It excludes the unseen, routing and
 final test sizes and can repeat a training size. The counts in the table are the proposals, before
 deduplication and exclusion.
+
+Every Sobol sample of the table follows the [batch marginal](#the-batch-marginal).
 
 | Split | Proposals and seed | Use |
 |---|---|---|
@@ -186,12 +282,19 @@ rows of the selection check all use it.
 - Intensity is `2 * M * N * K * batch` divided by the operand bytes. The device ridge is the peak
   throughput divided by the memory bandwidth. Intensity is `memory` below one quarter of the ridge,
   `compute` at or above the ridge, and `mixed` in between.
-- The batch class is `single` for a batch count of one and `batched` otherwise.
+- The batch part is the [batch bucket](#batch-buckets) of the size: `1`, `2-8`, `9-64`, `65-1024`
+  or `above 1024`.
 - The grid is `saturated` when `ceil(M / 128) * ceil(N / 128) * batch` reaches the compute-unit
   count of the scorer's profile, and `starved` below it.
 
-A regime is written as the four parts joined by slashes, such as
-`balanced/compute/single/saturated`.
+A regime is written as the four parts joined by slashes, such as `balanced/compute/1/saturated`
+for a single GEMM or `balanced/memory/9-64/starved` for a batched one. The third part is always a
+bucket name, so the per-regime figures of a record can be grouped by batch bucket.
+
+A library therefore has a niche, a selection group and a row of the selection check for each batch
+bucket of each aspect, intensity and grid class that its sizes reach. A kernel that is best at a
+batch count of 4 and one that is best at 4,000 are kept apart, and a loss that only large batch
+counts show cannot hide behind the single GEMMs.
 
 ## Evaluation sizes
 
@@ -202,8 +305,12 @@ scored and left failing.
 
 Each library draws its fresh sample from its recorded domain inside two caps. `max_mnk` bounds
 `batch * M * N * K`, and `max_elements` bounds `batch * (M * K + K * N + M * N)`. The samplers
-condition on the caps, so no draw is discarded afterwards. The draw uses log-uniform Sobol points
-and the boundary strata of this page.
+condition on the caps, so no draw is discarded afterwards. The draw uses the Sobol points and the
+boundary strata of this page, so the evaluation sizes follow the same batch marginal and hold the
+same batch strata. Half the Sobol draws of a library are single GEMMs.
+
+Each evaluation size carries its batch count. A report groups the cases by batch bucket with
+`shapes.batch_bucket`, the function the regimes use.
 
 The fresh draw excludes every size any search of the job gave its scorer. [Splits](#splits) says
 where those sizes are recorded. A library with no record in the freeze, or with a record that lacks
