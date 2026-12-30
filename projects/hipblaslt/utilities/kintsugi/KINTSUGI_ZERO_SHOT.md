@@ -294,6 +294,73 @@ hand.
   close fails while a probe process may still write its journal, the journals are kept in their
   temporary directory instead of being read and removed, every process's report is marked
   incomplete, and the session's audit holds a failure that names the directory.
+- **A prepared cache.** The cache directory holds the matrix, the form rows and, per type, the MX cases,
+  each under the key of the architecture, the toolchain, the generator, the Kintsugi sources, the scorer
+  module and its device profile with the operand memory setting: an entry of another key is a miss. The
+  record of a type's MX cases also carries the digest of its rows as they were probed (a tuple is no list
+  there): it is written only if it reads back to that digest, and is a miss otherwise. The driver takes
+  the directory as `--coverage-cache DIR` (default `KINTSUGI_COVERAGE_CACHE`) for the length of the
+  command, and
+  `python3 -m kintsugi.advisor.zeroshot.driver --arch A --coverage-cache DIR --prepare [--workers N]`
+  fills it and builds nothing (`coverage.prepare`). The step starts from nothing the
+  process kept of the architecture (its rows, what the toolchain answered, the digests of the sources)
+  and runs once in a process, so that what it publishes is what one process probed under one key. It
+  probes what the directory does not hold as a prepare step publishes it, under a guard with the rules of
+  a build's session, and no thread of the process writes the cache while it probes: the step holds each
+  record in memory, taken at the point where a build would have stored the rows or where they were read.
+  The cache settings are held meanwhile: a call that would change them is refused. The step holds one
+  record of the matrix, as it probed it or read it: the forms are probed from its own copy of that
+  record, and their record names that matrix by its mark. It publishes the records once the probes have
+  ended, the cache settings, the key (computed again from the files) and the form owners are those the
+  probes started under, the rows the process holds are still the ones of the step's records, and the
+  guard has refused no read; it reads nothing between the key's computation and the first write. Each
+  entry is written whole, with a mark (`prepared`, the digest of its rows in the order they were probed),
+  the form rows only with their matrix. It removes nothing. It then reads each entry back as a reader
+  takes it and exits 0 only if every entry is there and equal to what was probed. Rows with a tool
+  failure are not published: a matrix with one, the form rows probed from it (they are probed in the
+  layouts it serves), form rows whose own probe the toolchain failed or whose probe process died, and a
+  type's MX cases with one; they are looked for in the step's own records. An entry that a build stored
+  has no mark: the step probes it again and replaces it. A build's store never takes the place of an
+  entry that a prepare step published. After a refused read nothing is published and what the process
+  holds of the probes is forgotten. The MX cases are probed in no more processes than a build starts for
+  them. Run it with the toolchain and the sources of the builds, and without a compiler launcher
+  (`Tensile_ASM_COMPILER_LAUNCHER`, `Tensile_CXX_COMPILER_LAUNCHER`): the key does not hold one, and the
+  step refuses to run with one set, as a share does. Its limits: another thread of the process that asks
+  for rows while a step runs is answered as outside a step, from what the process holds or by probing for
+  itself, and writes nothing meanwhile; the step publishes only its own records. A prepare step and a
+  build of another process that writes the same directory at the same time are not serialised: prepare
+  first, then build.
+- **A cache that is only read.** With `--read-only-cache`
+  (`coverage.set_cache_dir(path, read_only=True)`) a build plans from a prepared cache or stops. It
+  takes an entry only with the prepare
+  step's mark and with its rows in the order they were probed, the form rows only beside the matrix their
+  record names and only if they hold a verdict for every form the probe asks of that matrix, reads it
+  from a regular file without waiting, creates or replaces nothing in the directory, not even the
+  directory, and probes nothing in its place. What it holds in memory it holds under the directory,
+  resolved when it was set, and the key it read it with, computed once per request: rows the process
+  probed itself, or read under other settings, are not used. These checks are made where an entry is
+  read. Rows are handed out as the objects the process holds, as everywhere in `coverage`: a caller that
+  changes them changes what later callers of that process get. Where the cache has no entry for its
+  toolchain and sources, the driver names what is missing (the matrix, the form rows, the MX cases of a
+  type) before it makes anything, and an entry that is refused when it is read stops the build there
+  (`CoverageError`). So the builds of one job, on any hosts, plan from the same rows, those one prepare
+  step probed, or none of them plans: the job is the same as a probing build's
+  (`tests/test_prepared_cache.py`). What a build derives beside these three it still derives itself: the
+  kernel plan of a base library with a 4- or 6-bit input. The cache and the job must not lie inside one
+  another, and the cache must lie apart from the job's parent directory: what stands beside a job is an
+  earlier job to the build's guard, so every read of it would be refused. No cache lies inside what its
+  key is computed from (the package, the generator, the rocisa module): its entries would change the key.
+  No directory that `tempfile` may use (the process's own choice, `TMPDIR`, `TEMP`, `TMP`, `/tmp`,
+  `/var/tmp`, `/usr/tmp`, the working directory) may lie inside a cache that is only read, and no command
+  writes inside a cache that its process has set to be read only. No cache lies inside the shares of a
+  job (`JOB.shares`), whether the job is built as shares or not. The driver refuses each of these before
+  it makes anything, and `build_all`, a `Share` and a `Merge` refuse a job that lies inside, or holds, a
+  cache the process only reads. A command that names no cache in a process that has set one to be read
+  only holds that cache to the rules of `--read-only-cache`. A command that only reads its cache holds
+  that setting until it ends. A build that gives none of these options, in a process that has set no such
+  cache, uses the environment's cache as before: it probes what the cache lacks and keeps it. A share and
+  a merge of a job built as shares (§3.12) are such builds when they are given `--read-only-cache`, and
+  use no cache at all otherwise.
 - A build probes the forms before it synthesizes any library, so a failure there leaves no library
   without a job record. A type's forms run in probe processes of their own, one per layout (a
   layout of more than 150 probes in several; a type of at most 16 probes, and any type where one
@@ -2617,13 +2684,44 @@ agree in the stages, their order, their facts and their counters, and differ in 
     guard refuses among them is recorded, and a file among them whose read never returns holds
     the stage where it would otherwise have ended with the earlier refusal. The coverage check reads an MX
     library's file to its end to hand its bytes out, where the parser alone stops at what it
-    refuses. Nothing is read ahead of a library whose turn reads more files, or of what could
-    keep a reader waiting. A library built with helpers has their audits read when it is
-    judged: at the first such library the freeze lets its check processes go and reads and
-    judges library by library from there, so the freeze of a build with helpers is the one
-    without check processes. The same holds from a library on whose file is not a regular file
-    (its kind is asked without waiting for it; it is then opened once more, in its turn). An
-    error of a read is raised at its library's turn, and nothing is read after it. Leaving the
+    refuses. A library built with helpers has their audits read with its own files, right
+    after them: that is their place in the order of a freeze without check processes, and
+    what they say is taken when the library is judged. A library's files are thus read before
+    the libraries ahead of it are judged, with or without helpers. What the freeze seals of a
+    file read ahead is the hash of the bytes that were judged: a logic file, a record, a
+    worker's audit or a helper's audit that changes after it was read is sealed as it was
+    read, and `verify` reports the mismatch; a helper's audit that was another one while it
+    was read is not the bytes its worker wrote, and the freeze is refused. (A helper's audit
+    read in its library's turn, as without check processes, is judged from that read and
+    hashed from a second one after the loop: a change that is still there then refuses the
+    freeze, and one that was put back by then is not seen.) A library whose
+    helpers are not accounted for ends the reading ahead as an error of a read does: it is
+    refused in its turn, and nothing is read after it; its helpers' audits have been read
+    even where a freeze without check processes refuses it for something else before it
+    reads them. Nothing is read ahead of what could keep a reader waiting. From a library on
+    whose file is not a regular file the freeze lets its check processes go and reads and
+    judges library by library (the file's kind is asked without waiting for it; the library's
+    files are then opened once more, in its turn). A helper's audit that is not a regular
+    file, or whose open would wait, ends the reading ahead as well: its library is judged
+    when no check process is left, with what was read for it, and that audit and those after
+    it are read then, as without check processes, so none of its files is opened twice; the
+    audit's kind is asked of its name before it is opened, so a writer waiting on a FIFO is
+    not answered by the question. Three things are outside that. The question and the open
+    are two calls: an audit whose name is given to such a FIFO between them is opened, which
+    answers its writer, and left unread, and the read of its library's turn then waits for
+    another writer, where a freeze without check processes reads what the first one wrote
+    (a wait: no file is sealed by it that was not judged). A file read ahead is opened
+    without waiting, and its open says so (`O_NONBLOCK`): a caller's audit hook that
+    refuses such an open refuses a file it lets a freeze without check processes read.
+    The interpreter's resource tracker, started with the first process a Python process
+    spawns (library workers and check processes are spawned), keeps its pipe open for the
+    life of that process: a file that is a link to that descriptor is waited for in its
+    library's turn once check processes were started, where a process that has spawned
+    none finds a link to nothing and refuses the library. An
+    error of a read is raised at its library's turn, and nothing is read after it; an exit
+    or an interrupt raised inside a read made ahead (`SystemExit`, `KeyboardInterrupt`) is
+    no error of a read and is not held: it ends the stage at once, before the libraries
+    read earlier are judged. Leaving the
     stage waits for the parses being made and ends no process; a check process that dies ends
     the use of the others (the interpreter's pool ends them) and the loop goes on in place.
     If a parse that was handed out had not reported by then, what the pool's processes checked
@@ -2632,14 +2730,36 @@ agree in the stages, their order, their facts and their counters, and differ in 
     freeze, which follows the job record, the session's audit file says so. Both
     stages keep `workers` 1, which counts library and probe processes: their check processes
     show in `processes_started` and `children_cpu_s`.
-  - What the check processes rest on. No check process is started before the freeze's loop has
-    read 256 KiB or the coverage check has an MX library to check, on a Python older than 3.12, where a
+  - The check of a merge of shares (§3.12), in `synthesis`, has the same check processes do one
+    thing. A record of a share must serialize to the record file its library wrote; in a build
+    of the driver's command line a check process writes the record down again and hashes it,
+    a few records ahead of the one being judged (at most one per check process), from the
+    bytes of the record as the merge read and hashed them. The bytes are handed out with the
+    record's last member, the sha256 of each file its library wrote (`written`), left empty,
+    so the digest a check process is asked for is not in what it is handed; a record whose
+    bytes end in any other way than a share writes them is not handed out. The merge compares
+    the answer itself with the digest the record states for its record file: an equal one
+    spares it the writing down; with any other, or none, it writes the record down itself, so
+    a record is refused only on the digest the merge makes. A check process is trusted for
+    the digest it computes, as it is for a parse of the coverage check or the freeze: it is a
+    process of the build that runs the build's code, guarded while it computes. It reads the
+    bytes as UTF-8 and nothing else, so no codec is loaded for a record, and it opens no file
+    of a share or of the job. The merge still reads, hashes and decodes every file itself,
+    judges every record in plan order and copies every file. If the budget gives the check no
+    slot it runs without check processes, as on one worker; a job cancelled while the check
+    waits for a slot is cancelled. A check process that dies leaves the rest to the merge, and
+    after a death with a record handed out and not reported the job's verdict is failed for
+    it, as after one in the coverage check.
+  - What the check processes rest on. No check process is started before the freeze's loop or
+    the check of a merge has read 256 KiB or the coverage check has an MX library to check, on
+    a Python older than 3.12, where a
     new pipe holds less than 64 KiB or the interpreter's path and arguments take more than
     half of that (an estimate of what a new process is sent at its start, not a bound on it),
     where the signal a pool ends its processes with is ignored or blocked, in a build with one
     worker, or in a build an MCP server runs (until its
-    discovery runs on the same CPU budget): there the two loops are the statements they are
-    without this, and a caller of `freeze.freeze` or `coverage.report` gets them too unless it
+    discovery runs on the same CPU budget): there the loops are the statements they are
+    without this, and a caller of `freeze.freeze`, `coverage.report` or `shares.Merge.check`
+    gets them too unless it
     states check processes as the command line does (`coverage.beside` and `coverage.checking`).
     There are at most `min(items, the build's workers, 128)` check processes. They run only
     while the build's process parses as a new process does: the first one tells its
@@ -2820,11 +2940,18 @@ problem-type coverage check, the job record, the freeze and its verification.
   CPU model, for one) refuses to build. The merge takes a share only if the fingerprints are equal;
   `--mixed-cpus` lets two named CPU models differ and the job says so (identical results across
   CPU models are not claimed).
-- **Nothing is shared, and nothing a fingerprint cannot state is used.** For the time its build
+- **Nothing is shared but a prepared cache, and nothing a fingerprint cannot state is used.**
+  For the time its build
   runs, a share or a merge switches a configured coverage cache (`KINTSUGI_COVERAGE_CACHE`) off for
   its process and the ones it starts, says so in one progress line, and puts the setting back when
   the build ends; making a `Share` or a `Merge` changes nothing in the process. A cache that lies
   inside JOB or `JOB.shares` is refused, and so is one that is switched on while the build runs.
+  One cache is left on: a prepared one that the process only reads
+  (`--coverage-cache DIR --read-only-cache`, §3.1). The share or the merge then plans from the
+  rows one prepare step probed, or stops, and writes none; the processes it starts are still
+  given no cache, and the cache must be that one, read only, from the first step of the build to
+  its last: its settings are held for the build, and a call that would change them is refused
+  where it is made. The command refuses a cache that a share or a merge would write.
   Its discovery probes within the CPU budget of the build. Refused before anything is made: a
   compiler launcher (`Tensile_ASM_COMPILER_LAUNCHER`, `Tensile_CXX_COMPILER_LAUNCHER`: a program of
   the host that runs in front of the compiler, which no fingerprint states); the generator's debug
@@ -2970,7 +3097,7 @@ is checked by the driver or the server, and a failed precondition refuses the ne
 
 | Step | Where it lives now | Notes |
 |---|---|---|
-| Type enumeration, all supported types | **Code** (`coverage.matrix`, `build_all(types=None)`) | The MCP passes `types=None` for an unrestricted all-types request and explicit labels for a subset; the agent cannot pass a type list. The matrix can be cached on disk (`--coverage-cache`), keyed by arch, toolchain, generator, sources and scorer; a cached matrix is used only if its digest matches and it holds every label and layout of the table with well-formed verdicts |
+| Type enumeration, all supported types | **Code** (`coverage.matrix`, `build_all(types=None)`) | The MCP passes `types=None` for an unrestricted all-types request and explicit labels for a subset; the agent cannot pass a type list. The matrix can be cached on disk (`--coverage-cache`), keyed by arch, toolchain, generator, sources and scorer; a cached matrix is used only if its digest matches and it holds every label and layout of the table with well-formed verdicts. The driver's `--prepare` fills the cache with the matrix, the forms and the MX cases and checks that each reads back as probed; with `--read-only-cache` a build plans from it or stops, and neither probes nor writes (§3.1) |
 | Request constraints | **MCP** (`_zero_shot_plan` in parse and build) | Structured or prose. A field must select a supported build or prompt a question. The MCP records the constraints in `effective_request` and `scope` (§8.2). Parse and build return the same `effective_request` and no best_kernel/80 %/600 s defaults; the build seals it in the frozen job record |
 | Scorer check | **MCP** (`capabilities.modes.library.origami_ranking`, per arch) | Every arch Origami names without `arch`, each with its own reason when it has no profile; `device_profile.status` is `matches_runtime` for device properties, `nominal` for a nominal record, else `unknown`. A build refuses an arch whose probe fails |
 | Refusal of logic-tree tools | **MCP** (`_refuse_library_free`) | `find_logic`, `rank_kernels`, `optimize_gemm` |
@@ -3655,8 +3782,8 @@ synchronously, which takes minutes on gfx1201.
 **Code:**
 
 - `advisor/zeroshot/`:
-  - `coverage.py`: `candidates`, `preflight`, `probe`, `_same_kernel`, `variants`, `matrix`, `load_job`,
-    `artifact_problem`, `report`, `main`;
+  - `coverage.py`: `candidates`, `preflight`, `probe`, `_same_kernel`, `variants`, `matrix`, `prepare`,
+    `load_job`, `artifact_problem`, `report`, `main`;
   - `axes.py`: `AXES`, `classification`, `domain`, `requests`, `serves`, `api_mac`, `api_storage`,
     `forms`, `conversions`, `split`, `fields`, `state`, `header_problem`, `admits`, `epilogue`,
     `classes`, `register_owner`; `coverage.py` also has `form_selection`, `plan_forms`, `buildable`,
@@ -3701,8 +3828,8 @@ synchronously, which takes minutes on gfx1201.
   `ThreadTile` must be a multiple of its `VectorWidth`).
 - Tests: `tests/test_zeroshot.py`, `tests/test_coverage.py`, `tests/test_always_on.py`,
   `tests/test_mechanized.py`, `tests/test_trace_audit.py`, `tests/test_certificate_stats.py`,
-  `tests/test_coverage_cache.py`, `tests/test_zero_shot_request.py`, `tests/test_zero_shot_cli.py`
-  and, for these documents, `tests/test_zero_shot_docs.py`.
+  `tests/test_coverage_cache.py`, `tests/test_prepared_cache.py`, `tests/test_zero_shot_request.py`,
+  `tests/test_zero_shot_cli.py` and, for these documents, `tests/test_zero_shot_docs.py`.
 
 [h-2.1]: KINTSUGI_ZERO_SHOT_HISTORY.md#21-runs
 [h-2.2]: KINTSUGI_ZERO_SHOT_HISTORY.md#22-independent-review-findings-run-67-and-resolutions

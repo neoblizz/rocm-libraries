@@ -785,12 +785,51 @@ def _unplanned(record, spec, arch):
     return None
 
 
-def _written(arch, job, record):
+# The end of a record as ``Share.finish`` writes it: what ``driver._worker`` adds last, the
+# files its library wrote, each with its sha256.
+_WROTE = re.compile(
+    rb',"written":\{(?:"[^"\\]*":"[0-9a-f]{64}"(?:,"[^"\\]*":"[0-9a-f]{64}")*)?\}\}'
+)
+
+
+def _unstated(data):
+    """The bytes ``data`` of a record of a share with its last member, the files its
+    library wrote and the sha256 of each (``written``), left empty: what a check process is
+    handed of a record (``_recorded``), so that the digest it is asked for is not in it.
+    None for bytes that do not end as ``Share.finish`` writes a record: nothing of such a
+    record is handed out, and the check writes it down itself."""
+    at = data.rfind(b',"written":{')
+    if at < 0 or not _WROTE.fullmatch(data, at):
+        return None
+    return data[:at] + b',"written":{}}'
+
+
+def _recorded(data):
+    """The sha256 of the record file that the library of a record of a share writes, from
+    the bytes ``data`` of that record (as ``_unstated`` leaves them): a function of those
+    bytes alone, which a check process makes beside the check of a merge
+    (``coverage.window``). The bytes are read as UTF-8 and as nothing else, so no codec is
+    loaded for them: it opens no file. None where it cannot be made: the check then writes
+    the record down itself, and says why, in the record's turn."""
+    from . import coverage
+    from . import names as names_module
+
+    try:
+        text = json.loads(data.decode("utf-8"), object_pairs_hook=_object)
+        record = names_module.current("library", coverage._decode(text))
+        body = {key: value for key, value in record.items() if key != "written"}
+        return _sha256((json.dumps(body, indent=1, default=str) + "\n").encode())
+    except Exception:  # noqa: BLE001 - raised where the check itself decodes the record
+        return None
+
+
+def _written(arch, job, record, stored=None):
     """``{name: sha256}`` of the files the library of ``record`` wrote, by their names in
     the job. ShareError unless they are exactly the files such a library writes (its
     record, its audit, its numbered helpers' audits and, if it has one, its logic file in
     its own directory), each with a sha256, the record is the record file, and the logic
-    file and the helpers' audits are the ones the record itself states."""
+    file and the helpers' audits are the ones the record itself states. ``stored``: the
+    sha256 of the record file as a check process made it (``_recorded``), or None."""
     from . import driver, freeze
 
     written = record.get("written")
@@ -833,10 +872,15 @@ def _written(arch, job, record):
     for name, sha256 in stated.items():
         if written[name] != sha256:
             raise ShareError(f"{name} is not the file its record states")
-    text = {key: value for key, value in record.items() if key != "written"}
-    data = (json.dumps(text, indent=1, default=str) + "\n").encode()
-    if _sha256(data) != written[f"{folder}/record_{tag}.json"]:
-        raise ShareError("its record is not the record file it wrote")
+    # What a check process made is compared here, and can only spare this process the
+    # writing down: a record is refused on the digest made here, by the statements a merge
+    # without check processes has, in this frame.
+    wrote = written[f"{folder}/record_{tag}.json"]
+    if stored != wrote:
+        text = {key: value for key, value in record.items() if key != "written"}
+        data = (json.dumps(text, indent=1, default=str) + "\n").encode()
+        if _sha256(data) != wrote:
+            raise ShareError("its record is not the record file it wrote")
     return written
 
 
@@ -845,7 +889,7 @@ class _Plan:
     and, once the build has planned it (``plan``), the libraries in the order they are
     dealt, what each worker is given, and the digest of all that. Making one changes
     nothing in the process; while its build runs (``alone``) the process uses no coverage
-    cache."""
+    cache, unless it is one the process only reads: a prepared cache."""
 
     def __init__(self, job, shares):
         if type(shares) is not int or shares < 1:
@@ -853,14 +897,13 @@ class _Plan:
         self.job, self.shares = Path(job).resolve(), shares
         self.arch = self.tasks = self.digest = self.fingerprint = None
         self.uncached, self.building = None, False
+        self.prepared = None  # the prepared coverage cache its build reads, if it reads one
         self._reached = _Reached(self.job.parent)
         self._refuse()
 
     def _refuse(self):
         """ShareError if the job cannot be built as shares where it is, or not by a process
         set up as this one is now."""
-        from . import coverage
-
         for root in _scanned():
             if root in self.job.parents:
                 raise ShareError(
@@ -868,15 +911,7 @@ class _Plan:
                     "or the rocisa module), which every host reads whole to say what it "
                     "is: build the job elsewhere"
                 )
-        cache = coverage._cache_dir()
-        if cache is not None:
-            cache = Path(cache).resolve()
-            for root in (self.job, home(self.job)):
-                if root == cache or root in cache.parents:
-                    raise ShareError(
-                        f"the coverage cache {cache} lies inside {root}: a share writes into "
-                        "its own directory only, and the job is its merge's to make"
-                    )
+        self._apart()
         launchers = [name for name in LAUNCHERS if os.environ.get(name, "").strip()]
         if launchers:
             raise ShareError(
@@ -890,38 +925,84 @@ class _Plan:
                 "into the working directory, which the hosts of a job may share"
             )
 
+    def _apart(self):
+        """ShareError if the job or its shares and the coverage cache that is set now lie
+        where one would be written into the other: the cache inside either of them, or
+        either of them inside a cache that the process only reads."""
+        from . import coverage
+
+        cache, only_read = coverage._settings()
+        if cache is None:
+            return
+        cache = Path(cache).resolve()
+        for root in (self.job, home(self.job)):
+            if root == cache or root in cache.parents:
+                raise ShareError(
+                    f"the coverage cache {cache} lies inside {root}: a share writes into "
+                    "its own directory only, and the job is its merge's to make"
+                )
+            if only_read and cache in root.parents:
+                raise ShareError(
+                    f"{root} lies inside the coverage cache {cache}, which this process "
+                    "only reads: nothing is written there"
+                )
+
     @contextlib.contextmanager
     def alone(self):
         """The time the build of a share or of a merge runs: the hosts of a job share
         nothing, so this process and the ones it starts use no coverage cache then
         (``uncached`` says which directory was configured), and the setting is put back
-        when the build ends. ShareError as ``_refuse``."""
+        when the build ends. One cache is not switched off: a prepared one, which the process
+        only reads (``coverage.set_cache_dir(path, read_only=True)``; ``prepared`` says
+        which). It plans from that cache or stops, and writes none; the processes it starts
+        are given none either way. The settings are pinned for the build: a call that would
+        change them meanwhile is refused where it is made (``coverage.pinned``). ShareError
+        as ``_refuse``."""
         from . import coverage
 
         self._refuse()
-        cache = coverage._cache_dir()
-        kept = (coverage.CACHE_DIR, coverage._CACHE_DIR_SET, os.environ.get(coverage.CACHE_ENV))
-        self.uncached = None if cache is None else str(Path(cache).resolve())
-        coverage.set_cache_dir(None)
-        os.environ.pop(coverage.CACHE_ENV, None)
-        self.building = True
-        try:
-            yield
-        finally:
-            self.building = False
-            coverage.CACHE_DIR, coverage._CACHE_DIR_SET = kept[:2]
-            if kept[2] is not None:
-                os.environ[coverage.CACHE_ENV] = kept[2]
+        named = os.environ.get(coverage.CACHE_ENV)
+        with coverage.cache_settings(), contextlib.ExitStack() as held:
+            # The directory and its mode are put back when the build ends.
+            with coverage._CACHE_LOCK:  # read and pinned in one step
+                cache, reads = coverage._settings()
+                where = None if cache is None else str(Path(cache).resolve())
+                if reads:
+                    held.enter_context(
+                        coverage.pinned(
+                            f"a share or a merge reads the prepared coverage cache {where}, "
+                            "and no other, until its build ends"
+                        )
+                    )
+            self.prepared, self.uncached = (where, None) if reads else (None, where)
+            if not reads:
+                coverage.set_cache_dir(None)
+            os.environ.pop(coverage.CACHE_ENV, None)
+            self.building = True
+            try:
+                yield
+            finally:
+                self.building = False
+                if named is not None:
+                    os.environ[coverage.CACHE_ENV] = named
 
     def _uncached(self):
         """ShareError if a coverage cache is in use now: none was to be, from the start of
-        the build to this moment."""
+        the build to this moment. A build that reads a prepared cache (``alone``) is to have
+        that one, still read only, and no other."""
         from . import coverage
 
-        if coverage._cache_dir() is not None:
+        cache, only_read = coverage._settings()
+        if self.prepared is None:
+            if cache is not None:
+                raise ShareError(
+                    "a coverage cache was switched on while the job was built: a share and a "
+                    "merge use none"
+                )
+        elif cache is None or str(Path(cache).resolve()) != self.prepared or not only_read:
             raise ShareError(
-                "a coverage cache was switched on while the job was built: a share and a "
-                "merge use none"
+                "the coverage cache was changed while the job was built: a share and a merge "
+                f"read the prepared one ({self.prepared}) and no other, and write none"
             )
 
     def place(self, share):
@@ -988,7 +1069,10 @@ class Share(_Plan):
         directories (``JOB.shares`` and ``K-of-N`` are made if they are not there, and are
         never links). Nothing of the share is written outside it. ShareError, and nothing
         made, if a library could not write below its tree for the length of the path: on
-        one host its path is shorter, and it would be built."""
+        one host its path is shorter, and it would be built. ShareError as well, before
+        anything is made, if the directory would lie inside a coverage cache that the
+        process only reads (``_apart``)."""
+        self._apart()
         if os.path.lexists(self.job):
             raise ShareError(f"{self.job} exists: its shares were merged, or it is another build's")
         reached, steps = self._steps(self.share)
@@ -1173,13 +1257,76 @@ class Merge(_Plan):
     """The merge of a job's shares: what ``driver.build_all(shares=...)`` takes instead of
     building the libraries of its first pass. ``mixed_cpus``: shares built on another CPU
     model are taken (recorded). ``owned``: called once this merge has made the job.
-    ``notes``: what ``check`` passed over and why, for the build's progress output."""
+    ``notes``: what ``check`` passed over and why, for the build's progress output.
+
+    Where the build states check processes (``coverage.checking``), one part of ``check``
+    is made by them, on the build's CPU slots (``coverage.window``): a check process
+    writes a record down again and hashes it, from the bytes this process read and
+    hashed, handed out without the digests the record states of its files (``_unstated``,
+    ``_recorded``, which opens no file). This process reads, hashes and decodes every file
+    itself as ever, takes every record in the order it always did, compares and decides.
+    A check process is trusted for the digest it computes, as the gate and the freeze
+    trust its parses: one that is the digest the record states for its record file spares
+    this process the writing down; any other, or none, and this process writes the record
+    down itself and refuses it on its own digest alone (``_written``). Where the build's
+    budget gives the check no slot, it runs without check processes. ``make`` and ``take``
+    are this process's alone."""
 
     def __init__(self, job, shares, mixed_cpus=False, owned=None):
         super().__init__(job, shares)
         self.mixed_cpus, self.owned, self._taken, self.notes = bool(mixed_cpus), owned, None, []
+        self._ahead = None  # while the shares are checked: the window of its check processes
         if os.path.lexists(self.job):  # before anything is read
             raise ShareError(f"{self.job} exists: a job is made once, by one merge of its shares")
+
+    def _beside(self, share, kept):
+        """``(number, stored)`` of every library of ``share`` in plan order. ``stored`` is
+        the sha256 of the record file its library writes, as a check process made it of
+        the bytes of its record (``kept``, as they were hashed, without the digests the
+        record states: ``_unstated``) beside this loop (``_recorded``; at most one record
+        per process ahead of the one judged, ``coverage.window``), else None: ``_written``
+        makes it. Where the build's budget gives the check no slot, the loop goes on
+        without check processes, as a merge that states none does; a job that is cancelled
+        while it waits for a slot is cancelled. What else the window raises is the build's,
+        whatever its type, and never a reason to pass this attempt over."""
+        from ..jobs import Cancelled
+
+        ahead = self._ahead
+        if ahead is None:  # checked outside ``check``
+            yield from ((number, None) for number in self.dealt(share))
+            return
+
+        def asked(call, *given):
+            try:
+                return call(*given)
+            except Cancelled:
+                raise
+            except Exception as error:  # noqa: BLE001 - not of this attempt, of any type
+                raise RuntimeError(
+                    f"the check processes of this merge: {type(error).__name__}: {error}"
+                ) from error
+
+        def judged():
+            number, made = asked(ahead.next)
+            return number, made[0] if made else None
+
+        while ahead:  # of an attempt that was given up: nothing of it is taken
+            asked(ahead.next)
+        for number in self.dealt(share):
+            data = kept.get(f"{RECORDS}/{number}.json")
+            if data is not None:
+                try:
+                    ahead.reading(len(data))  # asks the budget for the slots, once
+                except Cancelled:
+                    raise
+                except Exception:  # noqa: BLE001 - no slot: the check is made in place
+                    pass
+                data = _unstated(data)
+            asked(ahead.add, number, data)
+            while ahead.full():
+                yield judged()
+        while ahead:
+            yield judged()
 
     def _attempt(self, share, nonce):
         """One complete attempt, checked whole against this merge's own plan: of this job,
@@ -1266,7 +1413,7 @@ class Merge(_Plan):
         # What the guards of this share had to deny, by the merge's own plan; the tree of
         # a share its libraries' guards allowed, and their audits name as the job.
         denied, stems = [str(self.job), *self._deny], []
-        for number in self.dealt(share):
+        for number, stored in self._beside(share, kept):
             (label, layout), spec = self.tasks[number], self._specs[number]
             plan = spec.get("mx")
             try:
@@ -1293,7 +1440,7 @@ class Merge(_Plan):
                 found.append((number, record, {}))
                 continue
             try:
-                written = _written(self.arch, self.job, record)
+                written = _written(self.arch, self.job, record, stored)
                 for name, sha256 in written.items():
                     entry = files.get(inside + name)
                     if entry is None or entry["sha256"] != sha256 or not entry["published"]:
@@ -1458,6 +1605,8 @@ class Merge(_Plan):
         it, and that brings no file into the job that a share chosen before it brings, or
         has as a directory. Nothing is created. ShareError names every share that has
         none, with the reason: those are the shares to build again."""
+        from . import coverage
+
         self._uncached()
         taken, again, self.notes = {}, [], []
         files, folders = {}, {}  # of what the shares taken so far bring: whose each is
@@ -1475,44 +1624,52 @@ class Merge(_Plan):
                         return f"{name} lies in {part}, which is a file in share {files[part]}"
             return None
 
-        for share in range(1, self.shares + 1):
-            passed, complete = [], self._attempts(share)
-            for name in complete:
-                try:
-                    found = self._attempt(share, name)
-                    names = {n for _, _, written in found["libraries"] for n in written}
-                    names |= set(found["left"])
-                    clashing = clash(names)
-                    if clashing:
-                        raise ShareError(clashing)
-                    taken[share] = dict(found, names=names)
-                    break
-                except (
-                    ShareError,
-                    OSError,
-                    ValueError,
-                    LookupError,
-                    TypeError,
-                    AttributeError,
-                    RecursionError,
-                ) as error:
-                    passed.append({"nonce": name, "reason": str(error)[:500]})
-            self.notes += [
-                f"share {share}: attempt {p['nonce']} is not taken: {p['reason']}" for p in passed
-            ]
-            if share not in taken:
-                why = "; ".join(f"{p['nonce']}: {p['reason']}" for p in passed)
-                again.append(f"{share} ({why or 'no complete attempt'})")
-                continue
-            for name in taken[share]["names"]:
-                steps = name.split("/")
-                files[name] = share
-                for depth in range(1, len(steps)):
-                    folders.setdefault("/".join(steps[:depth]), share)
-            taken[share].update(
-                complete=len(complete),
-                passed_over=[{"nonce": p["nonce"]} for p in passed],
-            )
+        # One window for all shares: its check processes are started once. The loop stays
+        # in this frame, so that a record is checked with the recursion depth it has in a
+        # merge without check processes.
+        with coverage.window(_recorded, len(self.tasks)) as self._ahead:
+            try:
+                for share in range(1, self.shares + 1):
+                    passed, complete = [], self._attempts(share)
+                    for name in complete:
+                        try:
+                            found = self._attempt(share, name)
+                            names = {n for _, _, written in found["libraries"] for n in written}
+                            names |= set(found["left"])
+                            clashing = clash(names)
+                            if clashing:
+                                raise ShareError(clashing)
+                            taken[share] = dict(found, names=names)
+                            break
+                        except (
+                            ShareError,
+                            OSError,
+                            ValueError,
+                            LookupError,
+                            TypeError,
+                            AttributeError,
+                            RecursionError,
+                        ) as error:
+                            passed.append({"nonce": name, "reason": str(error)[:500]})
+                    self.notes += [
+                        f"share {share}: attempt {p['nonce']} is not taken: {p['reason']}"
+                        for p in passed
+                    ]
+                    if share not in taken:
+                        why = "; ".join(f"{p['nonce']}: {p['reason']}" for p in passed)
+                        again.append(f"{share} ({why or 'no complete attempt'})")
+                        continue
+                    for name in taken[share]["names"]:
+                        steps = name.split("/")
+                        files[name] = share
+                        for depth in range(1, len(steps)):
+                            folders.setdefault("/".join(steps[:depth]), share)
+                    taken[share].update(
+                        complete=len(complete),
+                        passed_over=[{"nonce": p["nonce"]} for p in passed],
+                    )
+            finally:
+                self._ahead = None
         if again:
             raise ShareError(
                 f"{self.job} cannot be merged; build again share {', '.join(again)} of {self.shares}"

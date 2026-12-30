@@ -191,7 +191,8 @@ variable except `KINTSUGI_CPU_BUDGET`, `KINTSUGI_WORKER_MEMORY_MB`, `KINTSUGI_CO
 `KINTSUGI_MX_WORKERS` and `KINTSUGI_CACHE_DIR`, and the generator's own (`Tensile_*`, `TENSILE_*`,
 `ROCM_VERSION`, `ROCM_PATH`, `HIP_PATH` and the others the design lists). Hosts that build one job
 share nothing: a share and the merge do not use `KINTSUGI_COVERAGE_CACHE` while they build, say so
-in one line, and refuse a cache directory inside `<out_dir>` or `<out_dir>.shares`. Unset a
+in one line, and refuse a cache directory inside `<out_dir>` or `<out_dir>.shares`. The one thing
+they can read in common is a prepared cache (the first command below). Unset a
 compiler launcher (`Tensile_ASM_COMPILER_LAUNCHER`, `Tensile_CXX_COMPILER_LAUNCHER`) and the
 generator's debug switches (`ENABLE_DEBUG_STINKYTOFU_ASM`, `ENABLE_DEBUG_STINKYTOFU_LOGICAL`): a
 share and the merge refuse to start with one set.
@@ -205,6 +206,10 @@ stages its libraries below `<out_dir>.shares/K-of-N/<16 hex digits>/tree/<name o
 refuses to start if that path with 1024 more bytes is longer than a path may be on the host.
 
 ```sh
+# Optional, once, before the shares: probe ARCH into a directory that every host can read.
+python3 -m kintsugi.advisor.zeroshot.driver --arch ARCH --coverage-cache <cache_dir> --prepare
+# Every share and the merge then take: --coverage-cache <cache_dir> --read-only-cache
+
 # Share K of N, on any host, in any order. Each writes <out_dir>.shares/K-of-N/<a new directory>.
 python3 -m kintsugi.advisor.zeroshot.driver --arch ARCH --out <out_dir> --share K/N
 
@@ -252,8 +257,16 @@ python3 -m kintsugi.advisor.zeroshot.driver --arch ARCH --out <out_dir> --merge-
   attempt was replaced by another consistent one: the `outcome sha256` each share printed is in
   the job's `shards` section (`outcome_sha256`) to compare.
 - Each share runs discovery, and so does the merge, without a coverage cache: N shares pay for
-  the probes N times, in parallel, and the merge once more. The job's audits name the job's own
-  paths, as those of a job built on one host do.
+  the probes N times, in parallel, and the merge once more. A prepared cache spares them that:
+  the prepare command probes once, with the checkout and the toolchain of the hosts, and a share
+  or the merge given `--coverage-cache <cache_dir> --read-only-cache` plans from it and probes
+  nothing in its place. Where the cache has no entry for a host (another checkout, toolchain,
+  scorer or device profile) the command says what is missing and makes nothing: prepare again.
+  Keep `<cache_dir>` outside `<out_dir>`, `<out_dir>.shares` and the directory they stand in,
+  outside the checkout (the package, the generator), and keep no temporary or working directory
+  inside it: the command refuses each of these. Prepare without a compiler launcher, as the shares
+  are built, and before any build writes into `<cache_dir>`, not beside one. The job's audits name
+  the job's own paths, as those of a job built on one host do.
 - `--mixed-cpus` on the merge takes shares built on another CPU model. The job records it; compare
   such a job with one built on a single CPU model before relying on it.
 - The job is checked with steps 6 and 7 like any other, except for the trace review: `attest`
