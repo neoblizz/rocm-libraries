@@ -2078,9 +2078,10 @@ def _plain(value):
 
 def _begin():
     """A check process's first call: CPU only, one thread for each math library, and its
-    parser told once (``_fingerprint``). That loads ``locale`` and PyYAML here, where no
-    guard is on: the guard of a parse then reports what the parse opens, and not the
-    files of those modules with the first parse of each process."""
+    parser told once (``_fingerprint``). That loads what telling it takes here, where no
+    guard is on: PyYAML, which a new process has not loaded, and ``locale`` where the
+    interpreter's own start has not. The guard of a parse then reports what the parse
+    opens, and not PyYAML's files with the first parse of each process."""
     from . import budget
 
     os.environ.setdefault("HIP_VISIBLE_DEVICES", "-1")
