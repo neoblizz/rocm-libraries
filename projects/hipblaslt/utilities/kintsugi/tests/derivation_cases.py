@@ -81,4 +81,8 @@ def derive_in_processes(arch, ptype, batches, processes, oracle=oracle_module.Or
     context = multiprocessing.get_context("spawn")
     jobs = [(arch, ptype, batch, oracle) for batch in batches]
     with context.Pool(processes=processes, maxtasksperchild=1) as pool:
-        return pool.map(_derive_batch, jobs, chunksize=1)
+        found = pool.map(_derive_batch, jobs, chunksize=1)
+        # Every worker has answered: let them exit on their own before the block terminates the pool.
+        pool.close()
+        pool.join()
+    return found
