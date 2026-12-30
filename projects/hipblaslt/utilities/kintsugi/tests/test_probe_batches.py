@@ -94,7 +94,8 @@ def search_of(mode, pool=None, batched=False):
     state = object.__new__(synth.Synthesis)
     state.mode, state.instruction = mode, cases.SHAPES[0] if mode == "mi" else None
     state.pins, state.train = {}, []
-    state.label, state.layout, state.progress = "stub", "NN", lambda message: None
+    state.arch, state.label, state.layout = "stub", "stub", "NN"
+    state.progress = lambda message: None
     state.kernels, state.index, state.refused, state.refusals = [], {}, 0, {}
     state.lat = state.adm = state.can = state.util = np.zeros((0, 0))
     state.params = lambda genomes, instruction, search=False: [dict(g) for g in genomes]

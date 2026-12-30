@@ -205,6 +205,9 @@ def worker(overrides=None, pids=None, text=None):
             "limits": constants.pop("limits"),
             "search": {name: options.get(name, value) for name, value in constants.items()},
         }
+        # A search extension is stated where the job set it, as a synthesis worker states it.
+        given = {name: options[name] for name in driver.SEARCH_EXTENSIONS if name in options}
+        record["search"].update(given)
         record["kernels"] = [{"solution_uid": found} for found in uids]
         if plan:
             record.update(mx={"case": plan["case"]}, mx_library=not plan["base"])

@@ -101,6 +101,7 @@ def test_the_owner_keeps_first_genome_wins_and_per_occurrence_refusals():
     def library(pool):
         """``Synthesis.add`` on the stub generator, the owner's bookkeeping and nothing else."""
         state = object.__new__(synth.Synthesis)
+        state.arch, state.label, state.layout = "stub", "stub", "NN"
         state.mode, state.instruction, state.pins, state.train = "mac", None, {}, []
         state.kernels, state.index, state.refused, state.refusals = [], {}, 0, {}
         state.lat = state.adm = state.can = state.util = np.zeros((0, 0))

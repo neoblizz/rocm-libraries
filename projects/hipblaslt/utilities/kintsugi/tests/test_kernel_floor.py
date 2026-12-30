@@ -2650,6 +2650,7 @@ def test_a_search_asks_the_parameters_of_its_genomes_as_before():
     ``requests``, which names nothing beyond them."""
     np = pytest.importorskip("numpy")
     state = object.__new__(synth.Synthesis)
+    state.arch, state.label, state.layout = "stub", "stub", "NN"
     state.mode, state.instruction, state.pins, state.train = "mac", None, {}, []
     state.kernels, state.index, state.refused, state.refusals = [], {}, 0, {}
     state.lat = state.adm = state.can = state.util = np.zeros((0, 0))
