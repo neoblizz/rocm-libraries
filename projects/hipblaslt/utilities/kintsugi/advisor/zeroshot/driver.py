@@ -1607,6 +1607,17 @@ def main(argv=None):
     out = out.resolve()
     # Decided once, on the path the build writes to: a link that leads nowhere is not there.
     existed = os.path.lexists(out)
+    # The check above read the path as written, where ".." after a name that does not exist
+    # hides the directory the path leads to: a plain build is judged again where it writes.
+    if existed and not (args.share or args.merge_shares is not None):
+        try:
+            taken = not out.is_dir() or any(out.iterdir())
+        except PermissionError:
+            taken = False  # it may not be listed: nothing is known that the check above missed
+        if taken:
+            parser.error(
+                f"--out {args.out} leads to {out}, which exists and is not an empty directory"
+            )
     deny = [root for root in [os.environ.get("KINTSUGI_LOGIC_ROOT")] if root]
     part = None
     try:  # refused before anything is scanned: what a job built as shares may not be

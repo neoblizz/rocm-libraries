@@ -78,7 +78,7 @@ STRIDES = " ".join(f"--stride_{o} {{stride_{o}}}" for o in "abcd")
 
 @pytest.mark.generator
 def test_the_plan_times_every_planned_condition(tmp_path, monkeypatch):
-    server, job, out, plan = _plan(tmp_path, monkeypatch, gates=BAR)
+    server, job, out, plan = _plan(tmp_path, monkeypatch, acceptance_criteria=BAR)
     document = _document(out)
     assert plan["label"] == "acceptance" and plan["diagnostic_reasons"] == []
     assert plan["conditions"] == document["conditions"]["counts"]
@@ -240,7 +240,7 @@ GAPS = [
 def test_a_methodology_that_does_not_state_a_condition_gives_a_diagnostic_plan(
     tmp_path, monkeypatch, change, name, words
 ):
-    server, job, out, plan = _plan(tmp_path, monkeypatch, changes=change, gates=BAR)
+    server, job, out, plan = _plan(tmp_path, monkeypatch, changes=change, acceptance_criteria=BAR)
     assert plan["label"] == "diagnostic"
     reason = next(r for r in plan["diagnostic_reasons"] if words in r)
     assert reason.startswith(f"methodology: {name}: "), plan["diagnostic_reasons"]
@@ -250,7 +250,7 @@ def test_a_methodology_that_does_not_state_a_condition_gives_a_diagnostic_plan(
         r for r in document["conditions"]["libraries"][0]["conditions"] if r["condition"] == name
     )
     assert row["status"] == "planned" and row["cases"] == 0 and row["not_timed_because"]
-    gate = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    gate = server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
     assert gate["checks"]["plan"]["status"] == "fail" and words in gate["checks"]["plan"]["detail"]
 
 
@@ -353,7 +353,7 @@ def test_a_batched_condition_no_drawn_size_fits_is_named_and_has_no_case(tmp_pat
     sizes = json.loads((out / "evaluation/challenge/sizes.json").read_text())
     assert {size["layout"] for size in sizes} == set(fakes.LAYOUTS)
     assert {size["batch"] for size in sizes} == {1}
-    plan = _plan_call(server, job, gates=BAR)
+    plan = _plan_call(server, job, acceptance_criteria=BAR)
     unfit = [f"no evaluation size of {LABEL} {layout} fits it" for layout in fakes.LAYOUTS]
     assert plan["label"] == "diagnostic"
     assert plan["diagnostic_reasons"] == [
@@ -369,7 +369,7 @@ def test_a_batched_condition_no_drawn_size_fits_is_named_and_has_no_case(tmp_pat
     assert [(row["status"], row["cases"], row["not_timed_because"]) for row in rows] == [
         ("planned", 0, [reason]) for reason in unfit
     ]
-    gate = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    gate = server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
     assert gate["checks"]["plan"]["status"] == "fail" and not gate["passes"]
     assert all(reason in gate["checks"]["plan"]["detail"] for reason in unfit)
 
@@ -519,7 +519,7 @@ def test_a_workspace_condition_is_planned_when_a_kernel_splits(tmp_path, monkeyp
 
 @pytest.mark.generator
 def test_a_plan_without_its_condition_cases_is_not_the_plan_that_was_issued(tmp_path, monkeypatch):
-    server, job, out, plan = _plan(tmp_path, monkeypatch, gates=BAR)
+    server, job, out, plan = _plan(tmp_path, monkeypatch, acceptance_criteria=BAR)
     path = out / "evaluation/plan.json"
     document = _document(out)
     document["steps"]["timing"] = [e for e in document["steps"]["timing"] if not e.get("condition")]
@@ -534,7 +534,7 @@ def test_a_plan_without_its_condition_cases_is_not_the_plan_that_was_issued(tmp_
     receipt.write_text(json.dumps(issued) + "\n")
     with pytest.raises(evaluation.EvaluationError, match="differs in steps"):
         evaluation.check_plan(out, evaluation.freeze_module.verify(out))
-    gate = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    gate = server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
     assert gate["checks"]["plan"]["status"] == "fail" and not gate["passes"]
     # and a plan that says a planned condition has no case fails the gate by itself
     thin = {
@@ -560,7 +560,9 @@ def test_a_plan_without_its_condition_cases_is_not_the_plan_that_was_issued(tmp_
 
 @pytest.mark.generator
 def test_complete_results_with_conditions_record_and_promote(tmp_path, monkeypatch):
-    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    server, job, out, plan = _attested(
+        tmp_path, monkeypatch, acceptance_criteria=BAR, bench_help=HELP
+    )
     recorded = _recorded(server, job, out, plan)
     assert recorded["status"] == "checks_passed", recorded["reasons"][:5]
     timing = _document(out)["steps"]["timing"]
@@ -575,14 +577,16 @@ def test_complete_results_with_conditions_record_and_promote(tmp_path, monkeypat
     assert {"beta", "bias_f32_r", "padded_batch_strides", "c_equals_d"} <= set(bar["conditions"])
     assert bar["conditions"]["beta"]["min_speedup"] == pytest.approx(1.2)
     assert bar["conditions"]["beta"]["measured"] == bar["conditions"]["beta"]["cases"] > 0
-    acceptance_check = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    acceptance_check = server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
     assert acceptance_check["passes"], acceptance_check["checks"]
     assert acceptance_check["checks"]["baseline_kernel_match"]["status"] == "pass"
 
 
 @pytest.mark.generator
 def test_a_record_without_a_baseline_replay_is_incomplete_and_not_eligible(tmp_path, monkeypatch):
-    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    server, job, out, plan = _attested(
+        tmp_path, monkeypatch, acceptance_criteria=BAR, bench_help=HELP
+    )
     monkeypatch.setattr(evaluation, "predict_baseline", None)
     recorded = _recorded(server, job, out, plan)
     assert recorded["kernel_match"]["status"] == "ok"
@@ -593,7 +597,7 @@ def test_a_record_without_a_baseline_replay_is_incomplete_and_not_eligible(tmp_p
     )
     assert recorded["reasons"] == ["baseline kernel match: unavailable"]
     assert recorded["status"] == "checks_failed"
-    check = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    check = server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
     assert not check["passes"] and check["not_passed"] == ["results", "baseline_kernel_match"]
     # the bar itself is met and reported
     assert check["checks"]["acceptance_criteria"]["status"] == "pass"
@@ -605,7 +609,7 @@ def test_a_record_without_a_baseline_replay_is_incomplete_and_not_eligible(tmp_p
         return [fakes.BASELINE_UID] * (len(shapes) - 1)
 
     monkeypatch.setattr(evaluation, "predict_baseline", short)
-    check = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    check = server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
     assert check["checks"]["baseline_kernel_match"] == {
         "status": "unavailable",
         "detail": f"the replay returned {given - 1} of {given} predictions",
@@ -615,7 +619,7 @@ def test_a_record_without_a_baseline_replay_is_incomplete_and_not_eligible(tmp_p
         raise RuntimeError("no model of the baseline's library families")
 
     monkeypatch.setattr(evaluation, "predict_baseline", failing)
-    check = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    check = server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
     assert check["checks"]["baseline_kernel_match"] == {
         "status": "unavailable",
         "detail": "RuntimeError: no model of the baseline's library families",
@@ -678,11 +682,11 @@ CONDITION_CASE_GAPS = ("no-condition-row", "condition-options", "request")
     ids=[gap[0] for gap in RECORD_GAPS],
 )
 def test_each_gap_in_the_record_is_a_named_reason(tmp_path, monkeypatch, name, edit, words):
-    server, job, out, plan = _plan(tmp_path, monkeypatch, gates=BAR)
+    server, job, out, plan = _plan(tmp_path, monkeypatch, acceptance_criteria=BAR)
     recorded = _recorded(server, job, out, plan, edit, name)
     assert recorded["status"] == "checks_failed"
     assert any(words in reason for reason in recorded["reasons"]), recorded["reasons"][:6]
-    check = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    check = server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
     assert not check["passes"] and "results" in check["not_passed"]
 
 
@@ -708,7 +712,7 @@ def test_a_plan_that_times_nothing_has_no_parity_on_either_side(tmp_path, monkey
     # no library passed its loader check, so none is covered: the plan it gets has no case
     unchecked = {(LABEL, layout): {"outcome": "written_not_loaded"} for layout in fakes.LAYOUTS}
     server, job, out, plan = _plan(
-        tmp_path, monkeypatch, overrides=unchecked, acknowledge=True, gates=BAR
+        tmp_path, monkeypatch, overrides=unchecked, acknowledge=True, acceptance_criteria=BAR
     )
     assert plan["label"] == "diagnostic" and plan["counts"] == {"timing": 0}
     recorded = _recorded(server, job, out, plan)  # the load proof alone
@@ -972,7 +976,7 @@ def test_a_captured_request_is_compared_and_can_be_required(tmp_path, monkeypatc
 
 
 def test_a_ratio_that_is_not_finite_is_no_measurement(tmp_path, monkeypatch):
-    server, job, out, plan = _plan(tmp_path, monkeypatch, gates=BAR)
+    server, job, out, plan = _plan(tmp_path, monkeypatch, acceptance_criteria=BAR)
 
     def overflow(rows):
         fresh = next(e for e in _document(out)["steps"]["timing"] if e["sample"] == "fresh")
@@ -985,7 +989,7 @@ def test_a_ratio_that_is_not_finite_is_no_measurement(tmp_path, monkeypatch):
     assert bar["fresh"]["measured"] == bar["fresh"]["cases"] - 1
     assert bar["fresh"]["min_speedup"] == pytest.approx(1.2)  # no infinite ratio entered it
     assert bar["criteria"]["min_speedup"]["status"] == "unavailable" and bar["passes"] is False
-    check = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    check = server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
     assert check["checks"]["acceptance_criteria"]["status"] == "unavailable" and not check["passes"]
 
 

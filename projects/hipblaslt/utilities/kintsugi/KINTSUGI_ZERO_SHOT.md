@@ -152,7 +152,7 @@ full-architecture claim still needs `scope.all_types=true` and `coverage.scope="
 | `axes.py` | Classifies every ProblemType key with evidence; value domains, API reach, request forms and their labels; the header check of the coverage check |
 | `oracle.py` | TensileLite as the legality oracle: parameter set → derived `Solution` → in-process codegen (and assembly in coverage probes). Also problem types, logic writing, `DeviceNames`, and `logic_check` (the build's own check) |
 | `genes.py` | The role of every catalog parameter (searched parameter, pinned, excluded), the search space of a target (domains, moves, starting kernels, probe, record), the blind rule and the pin audit; a CLI |
-| `helpers.py` | Optional helper processes of one library (`HelperPool`): they derive candidates and score beside the library's process, each under the library's guard rules with an audit of its own |
+| `helpers.py` | Optional helper processes of one library (`HelperPool`): they derive and assemble candidates and score beside the library's process, each under the library's guard rules with an audit of its own |
 | `score_helpers.py` | Scoring on those helpers: `Synthesis._utility` in blocks of whole kernels for large requests, and the trial sets of a MAC fallback selection step side by side |
 | `synth.py` | One (arch, type, layout) synthesis: epilogue probe, mode, search space, sizes, starting kernels, MAP-Elites, shortlist, selection, round loop, write |
 | `scoring.py` | Origami latency (`RuntimeScorer`), the selection filter (`admits`), the runtime's pick (`picks`), `loader_record`, `probe_native` |
@@ -892,6 +892,41 @@ driver CLI and the MCP build default to `helpers="spare"` (`--helpers spare`):
   digest and `generator_derivations` stay with the library's process. `tests/test_helpers.py` compares
   the records and logic files of a stub generator and of one MI and one MAC library with and without
   helpers; the job record's `options` hold the search settings only, not the helper count.
+- The feature probe of the search space (`Space.probe`, §3.3) and `Synthesis.add` have the helpers
+  assemble too, under one rule. With helpers, the loops of the probe and of `add` run exactly as
+  without helpers: same order, same points, same counters, caches and exceptions, produced by the
+  same code. The only difference is at an assembly point: where a helper has a verdict for that
+  kernel (it assembles, or it does not), the loop takes it instead of running the assembler; where
+  there is none, the loop makes the library's own attempt there, as without helpers. A batch sent to
+  helpers ahead of a loop only fills those verdicts (`Oracle.assemble_many`): it raises nothing,
+  changes no counter and no cache, and a helper's failure of any kind is no verdict. It waits for no
+  helper either: a kernel a helper hands back for want of a CPU slot has no verdict. A verdict is
+  taken once, by one request that carries the kernel. A helper assembles with the function it
+  derives with: it derives the parameter set again for its `Solution`, which no counter counts.
+- The probe is also derived ahead. Before each of its three loops, the requests the loop is certain
+  to make are derived as one `derive_many`, on the helpers that may run then (a pool that is lent
+  none derives in the library's process). The third loop is derived in rounds, the next companion
+  of every value still not taken, while the value's requests so far have their verdicts and none
+  took it, so nothing is derived that the loop does not ask for: the census, the domains and the
+  counters are the same. Derived ahead, the certificates are cached in another order than one
+  request at a time, so `Oracle.in_order` then puts them in the order of the requests the loops
+  made: the floor of the size domain reads the kernels an oracle derived in the order of its cache.
+  A probe that fails has derived more than a probe asked one request at a time derives before the
+  same failure: it is asked again that way by the library's process alone, from the oracle and the
+  space as they were, and is given at each assembly point what that point gave before, so it
+  assembles nothing a second time and fails with the error, and after the derivations, of a library
+  without helpers.
+- Three limits follow. The helpers are alive during the probe, so where a process limit leaves no
+  room for the assembler beside them the probe fails, where a library without helpers might have
+  had room. A tool that fails in the library's own attempt fails the library, with helpers as
+  without. And a derivation that fails once in the library's own process and would not fail when
+  derived again fails the library with the same error as without helpers; the failed library's
+  partial record then carries the counters, cache and census of a whole probe, where a library
+  without helpers stops at that request. `HelperPool.map`'s replay of a batch does the same for
+  every other batch of derivations. `tests/test_probe_batches.py` compares the probe derived ahead
+  with the one-at-a-time probe on a stub generator that takes it through every outcome and fails
+  it, on pools of a fixed size and pools that start their helpers for work, with and without CPU
+  slots for them, and the search space and a library with and without helpers on TensileLite's.
 - The helpers also score (`score_helpers.py`). `Synthesis._utility` cuts a request of at least 4,000
   (kernel, size) pairs and 32 sizes into blocks of whole kernels. The helpers and the library's process
   score the blocks with `Synthesis._score`, and the rows (latency, admitted, utility and the launchable
@@ -2090,7 +2125,7 @@ For round r = 0 … `extra_rounds` (default 4, so at most 5 rounds):
      library equals the top-level `train_loss` (the same selection on the same sizes); earlier rounds
      evaluate earlier selections. The verdict decides whether the rounds stop, so the change can also
      move the round at which a banded library's search stops, and with it the kernels it emits.
-3. **Hunt** (§3.9).
+3. **Worst-case search** (§3.9).
 4. **Verdict** (`certificate_verdict`): it fails, listing the reasons it checks, on any of:
    - an empty train or unseen split;
    - train or unseen overall worst > 0.05 + 1e-12 or p95 > 0.03 + 1e-12;
@@ -2300,7 +2335,7 @@ as much as round 0.
      of them that stays inside a C++ `int`), a plan that has to make this comparison cannot
      tell: it excludes nothing on that ground, reports the catalog as unavailable and is
      `diagnostic`. Without a batched
-     challenge size no case issues a strided batch, and the row of the batch strides says that
+     evaluation size no case issues a strided batch, and the row of the batch strides says that
      instead. A replacement methodology or runner gets no such exclusion.
 
      `conditions.unclassified()` stays empty: every runtime
@@ -3235,7 +3270,7 @@ tool's inputs and what it does on a server that reads no existing logic.
 | `kintsugi_freeze_check` | `job_id` | `verified`, `not frozen` or `mismatch` with the first differing file, also for a verified freeze that is not the one the build issued; writable frozen files are listed, not relied on | This session's jobs; earlier ones via `freeze verify DIR` |
 | `kintsugi_job_identity` | `job_id`, `other_job_id?`, `limit?` (0–10000, default 50) | What the identity command answers (§3.4): `digest` and `time_limited` of one job, or the comparison of two (`identical`, `digests`, `verdicts`, `differences` up to `limit`, `guard_policy`, `time_limited`). Refuses a job the command cannot view, in the command's words (the job is read by the identity reader alone, through its own descriptors: a pipe or a link in the job is refused at once), and a job that was read under another freeze than the one its build issued (`identity.frozen_view` gives the view and the freeze's digest from one read); writes nothing | This session's jobs; a build of another session is compared by its digest, or with the command |
 | `kintsugi_strace_review` | `job_id`, `trace` | What `attest` does (§6): reviews an `strace` log of the server against the job's deny roots and writes `evaluation/external-audit.json` with the kept trace, under the evaluation lock (an acceptance check that starts once the job has its lock file reads both or neither; the lock is not taken through a linked `evaluation` directory, which `attest` refuses); returns the record, whose `status` is `clean`, `violations` or `inconclusive`. Refuses a job whose session was not traced and a trace that does not show the job's server, job record and workers | Available; `trace` is a regular file inside the work dir or an `--evaluation-root`, never a path the session is denied. It is opened once, after the lock is taken, by the path the rule accepted and not by the name, and the path the kernel has for the open file is held to the rule as it is written, without following a link again: the review is of that open file, whatever the name leads to before or afterwards, and a file removed in between is refused; the suffix of the given name says whether it is gzip (`.gz`). In the build's session the trace is the server's own, as far as it is written; the command reviews the whole of it once the server has exited |
-| `kintsugi_evaluation_sizes` | `job_id`, `draws?`, `per_stratum?` (0 is kept), `max_mnk?`, `max_elements?` | Draws or returns the job's sealed set (`evaluation/challenge/`), with `fresh` and `known_failing` samples; refuses an unverified freeze, a library without recorded synthesis sizes, an edited set, other parameters, or caps that leave a library without a fresh case | Available |
+| `kintsugi_evaluation_sizes` | `job_id`, `draws?`, `per_stratum?` (0 is kept), `max_mnk?`, `max_elements?` | Draws or returns the job's evaluation sizes, fixed once drawn (`evaluation/challenge/`), with `fresh` and `known_failing` samples; refuses an unverified freeze, a library without recorded synthesis sizes, edited sizes, other parameters, or caps that leave a library without a fresh case | Available |
 | `kintsugi_evaluation_methodology` | `methodology?`, `methodology_overrides?`, `bench_help?` | The effective methodology (document, sha256, source, overridden values, known steps and settings) without planning; refuses what the plan would refuse | Available |
 | `kintsugi_evaluation_plan` | `job_id`, `methodology?`, `methodology_overrides?`, `bench_help?`, `dataset?`, `acknowledge?`, `acceptance_criteria?` | Publishes `evaluation/plan.json` once and returns `plan_sha256` and the methodology's source and overridden values; refuses an incomplete methodology, an unknown step, setting or field, a template that does not bind its step, invalid setting values, unknown or formatted placeholders, a command the bench would not read as the settings say, flags absent from the capture, unsupported acceptance criteria, missing evaluation sizes, or a job whose build checks failed without its exact reasons (then `diagnostic`) | Available; a `dataset` the session is denied is refused without reading it |
 | `kintsugi_record_evaluation` | `job_id`, `results_dir`, `plan_sha256` | Stores the rows as `evaluation/result-sets/NNNN.json` and writes `evaluation/results.json` (`evaluation_only`): `checks_passed` or `checks_failed` with named reasons, the list of result sets, the replay of the kernel selection, the baseline kernel match and each acceptance criterion | Available; `results_dir` inside the work dir or an `--evaluation-root` |
@@ -3382,18 +3417,18 @@ synchronously, which takes minutes on gfx1201.
  "arguments": {"description": "Build an Origami library for gfx1201 for every data type you support, ..."}}
 // → {"job_id": "<JOB>", ...}; poll:
 {"name": "kintsugi_job", "arguments": {"job_id": "<JOB>", "wait_seconds": 600}}
-// 2. Gate the finished job
+// 2. The problem-type coverage check of the finished job
 {"name": "kintsugi_problem_type_support", "arguments": {"job_id": "<JOB>"}}
-// 3. Probe an architecture's coverage matrix
+// 3. Which problem types an architecture supports
 {"name": "kintsugi_problem_type_support", "arguments": {"arch": "gfx942"}}
-// 4. Refused in library-free mode: a cap
+// 4. A server that reads no existing logic asks about a cap of 32 kernels
 {"name": "kintsugi_build_library", "arguments": {"description": "fp16 on gfx1201", "max_kernels": 32}}
 // → needs_input includes the reason for refusing max_kernels
 // 5. Zero-shot with required settings: Stream-K fixed, shipped epilogue patterns attached
 {"name": "kintsugi_build_library",
  "arguments": {"description": "fp8 on gfx1201",
                "required_settings": {"kernel_parameters": {"StreamK": 3}, "epilogue": "shipped"}}}
-// 6. Normal (not library-free) server: analytical tuning from shipped logic
+// 6. A server that reads the shipped logic: analytical tuning from it
 {"name": "kintsugi_optimize_gemm",
  "arguments": {"description": "bf16 NN on gfx950, 4096x4096x4096, no GPU", "mode": "analytical"}}
 ```
@@ -3626,7 +3661,8 @@ synchronously, which takes minutes on gfx1201.
     `forms`, `conversions`, `split`, `fields`, `state`, `header_problem`, `admits`, `epilogue`,
     `classes`, `register_owner`; `coverage.py` also has `form_selection`, `plan_forms`, `buildable`,
     `capabilities`;
-  - `oracle.py`: `problem_type`, `Oracle`, `assembles`, `instruction`, `logic`, `logic_check`, `EPILOGUE`;
+  - `oracle.py`: `problem_type`, `Oracle`, `assembles`, `assemble_many`, `instruction`, `logic`,
+    `logic_check`, `EPILOGUE`;
   - `genes.py`: `classify`, `model_coverage`, `Space` (`probe`, `mutate`, `seeds`, `feature_seeds`,
     `record`), `audit_pins`, `BLIND_RULE`, CLI `main`;
   - `helpers.py`: `HelperPool` (`install`, `grow`, `available`, `map`, `close`), `fold`;

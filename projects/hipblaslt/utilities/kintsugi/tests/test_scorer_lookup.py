@@ -234,7 +234,9 @@ def test_promotion_always_needs_the_replay_whatever_profile_the_job_recorded(
         return record
 
     monkeypatch.setattr(fakes, "complete_provenance", recorded)
-    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    server, job, out, plan = _attested(
+        tmp_path, monkeypatch, acceptance_criteria=BAR, bench_help=HELP
+    )
     frozen = fakes.load(out / freeze.JOB)["provenance"]["scorer"]["probe"]["device_profile"]
     assert frozen == profiles[status]
     monkeypatch.setattr(evaluation, "predict", replay(agree=True))
@@ -243,7 +245,7 @@ def test_promotion_always_needs_the_replay_whatever_profile_the_job_recorded(
     assert _record(server, job, rows, receipt)["status"] == "checks_passed"
 
     def check():
-        return server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+        return server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
 
     alone = status == "matches_runtime"
     agreed = check()

@@ -170,73 +170,6 @@ ZERO_SHOT = (
     "a GPU and no existing logic is read"
 )
 
-# Former names of tools, arguments and settings. A call that uses one is served as its current
-# name; tools/list and every reply show only the current ones.
-FORMER_TOOLS = {
-    "kintsugi_type_coverage": "kintsugi_problem_type_support",
-    "kintsugi_challenge_sizes": "kintsugi_evaluation_sizes",
-    "kintsugi_promotion_check": "kintsugi_acceptance_check",
-}
-FORMER_ARGUMENTS = {
-    "always_on": "required_settings",
-    "gates": "acceptance_criteria",
-    "basis": "efficiency_reference",
-}
-FORMER_SETTINGS = {"in_process": "kernel_parameters", "post_selection": "epilogue"}
-# Former values of an argument, by its current name.
-FORMER_VALUES = {"efficiency_reference": {"pool": "best_kernel"}}
-
-
-def current_tool(name):
-    """The current name of a tool called by a former name; any other name unchanged."""
-    return FORMER_TOOLS.get(name, name) if isinstance(name, str) else name
-
-
-def current_arguments(arguments):
-    """``arguments`` with former argument, value and setting names replaced by the current
-    ones. InvalidArguments for a call that gives one argument under both of its names; the
-    refusal names the current one."""
-    found = dict(arguments)
-    for former, name in FORMER_ARGUMENTS.items():
-        if former in found:
-            if name in found:
-                raise InvalidArguments(f"Specify {name} only once.")
-            found[name] = found.pop(former)
-    for name, values in FORMER_VALUES.items():
-        if isinstance(found.get(name), str):
-            found[name] = values.get(found[name], found[name])
-    settings = found.get("required_settings")
-    if isinstance(settings, dict):
-        found["required_settings"] = reported_settings(settings)
-    return found
-
-
-def reported_settings(settings):
-    """Required settings under the names a reply shows (``kernel_parameters``, ``epilogue``),
-    from a document that may still carry the former ones."""
-    found = dict(settings or {})
-    for former, name in FORMER_SETTINGS.items():
-        if former in found and name not in found:
-            found[name] = found.pop(former)
-    return found
-
-
-def settings_argument(settings):
-    """Required settings as ``always_on.parse`` takes them, from a document that names them as
-    a reply does or by their former names. InvalidArguments for a setting given under both."""
-    if not isinstance(settings, dict):
-        return settings
-    former = {name: old for old, name in FORMER_SETTINGS.items()}
-    found = {}
-    for name, value in settings.items():
-        key = former.get(name, name)
-        if key in found:
-            current = FORMER_SETTINGS.get(key, key)
-            raise InvalidArguments(f"{current} is given twice: also by its former name {key}")
-        found[key] = value
-    return found
-
-
 _NAME = {"type": "string", "minLength": 1, "maxLength": 32}
 _SIZE = {"type": "integer", "minimum": 1, "maximum": (1 << 31) - 1}
 
@@ -587,8 +520,9 @@ TOOLS = [
         "description": "The report of python -m kintsugi.advisor.zeroshot.mx (schema "
         "kintsugi.mx-coverage/2): every MX block-scaling and 4-/6-bit case of the architecture "
         "that the hipBLASLt API accepts, with one verdict per stage from the API to "
-        "publication (the launch stage needs a GPU and is never run), counted as served, gap, "
-        "inconclusive, error or excluded; the failing cases one by one, the exclusions grouped "
+        "publication (the launch stage needs a GPU and is never run), counted as served "
+        "(supported), gap (not buildable), inconclusive (undetermined), error (check error) or "
+        "excluded (not supported); the failing cases one by one, the exclusions grouped "
         "by reason, and the catalog's axes with their sources. With types, the cases of those "
         "data types only. With case, the full verdict of that one case, every attempt "
         "included, and nothing else. kintsugi_problem_type_support holds the same section for "
@@ -638,8 +572,9 @@ TOOLS = [
         "title": "Whether two frozen jobs are the same build",
         "description": "What python -m kintsugi.advisor.zeroshot.identity answers, for finished "
         "zero-shot jobs of this session whose freeze verifies. One job: the digest of its "
-        "canonical view (the job record, every library record, the scope, the gate's form "
-        "rows, the freeze record and every published logic file, each SolutionUID replaced by "
+        "canonical view (the job record, every library record, the scope, the variant rows of "
+        "the problem-type coverage check, the freeze record and every published logic file, "
+        "each SolutionUID replaced by "
         "its order of first appearance and only the run-dependent entries normalized). Two "
         "jobs are the same build exactly when their digests are equal, whatever their worker, "
         "helper, CPU and host counts were: keep it to compare with a build of another "
@@ -711,8 +646,26 @@ TOOLS = [
             "type": "object",
             "properties": {
                 "job_id": _JOB_ID,
-                "draws": {"type": "integer", "minimum": 1, "maximum": 4096},
-                "per_stratum": {"type": "integer", "minimum": 0, "maximum": 64},
+                "draws": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4096,
+                    "description": "The number of log-uniform sizes asked for, for each "
+                    "frozen library, inside the caps (default 64). Of the sizes drawn, one "
+                    "drawn before, one the build gave its scorer and a known failing size are "
+                    "not kept as fresh sizes",
+                },
+                "per_stratum": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 64,
+                    "description": "The number of further sizes asked for, for each frozen "
+                    "library, in each sampling class: tiny M, tiny N, prime sizes, unaligned "
+                    "sizes, long K, short K, skinny M, skinny N, large squares, sizes large on "
+                    "each combination of M, N, K and batch, batch counts near the compute-unit "
+                    "count, and K = 0 where the library takes it (default 4; 0 asks for none). "
+                    "A class with no size inside the caps and the library's range gives none",
+                },
                 "max_mnk": {
                     "type": "integer",
                     "minimum": 1,
@@ -1067,14 +1020,13 @@ class Handlers:
     def call(self, name, arguments, listener=None):
         """Check the arguments against the tool's schema and run it.
 
-        A former name of a tool, an argument or a setting is taken as the current one. Raises
-        KeyError for an unknown tool and InvalidArguments for arguments the schema refuses.
+        Raises KeyError for an unknown tool and InvalidArguments for arguments the schema
+        refuses.
         """
-        name = current_tool(name)
         handler = getattr(self, name.removeprefix("kintsugi_"), None)
         if handler is None or not name.startswith("kintsugi_") or name not in TOOL_SCHEMAS:
             raise KeyError(name)
-        arguments = current_arguments(arguments or {})
+        arguments = arguments or {}
         check(TOOL_SCHEMAS[name], arguments)
         return handler(arguments, listener)
 
@@ -1141,7 +1093,7 @@ class Handlers:
         stated = {name: value for name, value in arguments.items() if name not in WAIT}
         stated.update(request.constraints())
         if settings or "required_settings" in arguments:
-            stated["required_settings"] = reported_settings(settings.as_dict())
+            stated["required_settings"] = settings.as_dict()
         try:
             selection = Selection(request, stated, settings)
         except ValueError as error:
@@ -1174,7 +1126,7 @@ class Handlers:
         try:
             return always_on.merge(
                 getattr(self.server, "always_on", None),
-                settings_argument(arguments.get("required_settings")),
+                arguments.get("required_settings"),
             )
         except always_on.AlwaysOnError as error:
             raise InvalidArguments(str(error)) from None
@@ -1233,7 +1185,7 @@ class Handlers:
     def _epilogue_note(self, settings=None):
         if settings is None:
             settings = getattr(self.server, "always_on", None)
-        required = reported_settings(settings.as_dict()) if settings else {}
+        required = settings.as_dict() if settings else {}
         parameters, epilogue = required.get("kernel_parameters"), required.get("epilogue")
         if not epilogue:
             return (
@@ -1907,9 +1859,11 @@ class Handlers:
         except (OSError, ValueError):
             retained = None
         if retained != issued:
+            name = (records.DIRECTORY / records.RECEIPT).as_posix()
             raise InvalidArguments(
-                f"the receipt of the plan this session issued to {job_id} is missing from its "
-                "directory or names another plan; a plan is never replaced"
+                f"{name} of {job_id}, which stores the sha256 of the plan this session issued, "
+                f"is missing, cannot be read, is not a {records.RECEIPT_SCHEMA} record, or "
+                "holds another plan_sha256; a plan is never replaced"
             )
 
     def _issued_plan(self, job_id, plan_sha256=None):
@@ -1918,7 +1872,7 @@ class Handlers:
         issued = getattr(self.server, "issued_plans", {}).get(job_id)
         if issued and plan_sha256 and plan_sha256 != issued:
             raise InvalidArguments(
-                f"plan_sha256 is not the receipt this session issued to {job_id}"
+                f"plan_sha256 is not the sha256 of the plan this session issued to {job_id}"
             )
         return issued or plan_sha256
 
@@ -2242,9 +2196,7 @@ def _effective_request(selection, served):
         # The fixed limits of the selection check, under the name the build's constants use.
         "limits": constants["limits"],
         "seed": constants["seed"],
-        "required_settings": (
-            reported_settings(selection.settings.as_dict()) if selection.settings else {}
-        ),
+        "required_settings": selection.settings.as_dict() if selection.settings else {},
         "description": selection.request.text,
     }
 
@@ -2255,7 +2207,7 @@ def _required_settings_capabilities(server):
 
     default = always_on.parse(getattr(server, "always_on", None)).as_dict()
     return {
-        "server_default": reported_settings(default),
+        "server_default": default,
         "kernel_parameters": {name: list(v) for name, v in always_on.IN_PROCESS.items()},
         "epilogue": {name: list(fields) for name, fields in always_on.PATTERNS.items()},
     }

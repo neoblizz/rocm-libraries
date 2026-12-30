@@ -49,7 +49,7 @@ def session_guard(tmp_path):
 
 
 def _acceptance(server, job):
-    return server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    return server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
 
 
 def _rewrite(path, change):
@@ -114,14 +114,14 @@ def test_the_same_library_files_draw_the_same_set_whatever_the_freeze(tmp_path, 
 
 
 def test_a_deleted_plan_is_never_replaced_and_the_first_receipt_stays(tmp_path, monkeypatch):
-    server, job, out, plan = _planned(tmp_path, monkeypatch, gates=BAR)
+    server, job, out, plan = _planned(tmp_path, monkeypatch, acceptance_criteria=BAR)
     receipt = plan["plan_sha256"]
     retained = fakes.load(out / "evaluation/receipt.json")
     assert retained["plan_sha256"] == receipt
     assert retained["freeze_digest"] == job["result"]["freeze"]["digest"]
     (out / "evaluation/plan.json").unlink()
     with pytest.raises(InvalidArguments, match="never replaced"):
-        _plan_call(server, job, gates=LOWER)
+        _plan_call(server, job, acceptance_criteria=LOWER)
     with pytest.raises(evaluation.EvaluationError, match="never replaced"):
         evaluation.plan(out, methodology(), acceptance_criteria=LOWER)
     assert not (out / "evaluation/plan.json").exists()
@@ -130,10 +130,10 @@ def test_a_deleted_plan_is_never_replaced_and_the_first_receipt_stays(tmp_path, 
     # Without the retained receipt a separate process can plan again, but not for this session.
     (out / "evaluation/receipt.json").unlink()
     with pytest.raises(InvalidArguments, match="never replaced"):
-        _plan_call(server, job, gates=LOWER)
+        _plan_call(server, job, acceptance_criteria=LOWER)
     replaced = evaluation.plan(out, methodology(), acceptance_criteria=LOWER)["plan_sha256"]
     assert replaced != receipt and server.issued_plans[job["job_id"]] == receipt
-    with pytest.raises(InvalidArguments, match="not the receipt this session issued"):
+    with pytest.raises(InvalidArguments, match="not the sha256 of the plan this session issued"):
         _record(server, job, _write(out, _rows(out, replaced)), replaced)
     found = _acceptance(server, job)
     assert found["checks"]["plan"]["status"] == "fail" and not found["passes"]
@@ -227,7 +227,7 @@ def _dataset_plan(tmp_path, monkeypatch):
     outside = tmp_path.parent / f"{tmp_path.name}-outside.csv"
     outside.write_text("x\n")
     server.evaluation_roots = [tmp_path.parent]
-    plan = _plan_call(server, job, dataset=str(outside), gates=BAR)
+    plan = _plan_call(server, job, dataset=str(outside), acceptance_criteria=BAR)
     assert plan["dataset"]["withheld_from_build"] == "unproven"
     return server, job, out, plan
 
@@ -310,7 +310,9 @@ def test_a_results_file_that_repeats_a_field_is_refused(tmp_path, monkeypatch):
 def test_an_out_of_range_number_is_a_malformed_row_and_blocks_no_later_ingest(
     tmp_path, monkeypatch
 ):
-    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    server, job, out, plan = _attested(
+        tmp_path, monkeypatch, acceptance_criteria=BAR, bench_help=HELP
+    )
     receipt = plan["plan_sha256"]
     rows = _rows(out, receipt)
     rows[0]["time_us"] = 10**400
@@ -336,7 +338,9 @@ def test_an_out_of_range_number_is_a_malformed_row_and_blocks_no_later_ingest(
 def test_a_stored_row_of_another_freeze_or_plan_fails_the_review(
     tmp_path, monkeypatch, field, words
 ):
-    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    server, job, out, plan = _attested(
+        tmp_path, monkeypatch, acceptance_criteria=BAR, bench_help=HELP
+    )
     receipt = plan["plan_sha256"]
     assert (
         _record(server, job, _write(out, _rows(out, receipt)), receipt)["status"] == "checks_passed"
@@ -435,7 +439,9 @@ def test_a_stored_ingest_that_is_not_what_record_stored_fails_the_review(
 
 @pytest.mark.generator
 def test_an_ingest_changed_after_it_was_recorded_is_not_the_one_recorded(tmp_path, monkeypatch):
-    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    server, job, out, plan = _attested(
+        tmp_path, monkeypatch, acceptance_criteria=BAR, bench_help=HELP
+    )
     receipt = plan["plan_sha256"]
     short = _break(_rows(out, receipt), "no-time")
     first = _record(server, job, _write(out, short, "short"), receipt)
@@ -486,7 +492,9 @@ def test_an_ingest_changed_after_it_was_recorded_is_not_the_one_recorded(tmp_pat
 
 @pytest.mark.generator
 def test_the_cli_prints_and_takes_the_ingest_digest(tmp_path, monkeypatch, capsys):
-    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    server, job, out, plan = _attested(
+        tmp_path, monkeypatch, acceptance_criteria=BAR, bench_help=HELP
+    )
     receipt = plan["plan_sha256"]
     results = _write(out, _rows(out, receipt))
     assert evaluation.main(["record", str(out), results, "--plan-sha256", receipt]) == 0
@@ -500,7 +508,9 @@ def test_the_cli_prints_and_takes_the_ingest_digest(tmp_path, monkeypatch, capsy
 
 @pytest.mark.generator
 def test_the_session_holds_a_job_to_the_ingests_it_recorded(tmp_path, monkeypatch):
-    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    server, job, out, plan = _attested(
+        tmp_path, monkeypatch, acceptance_criteria=BAR, bench_help=HELP
+    )
     receipt = plan["plan_sha256"]
     recorded = _record(server, job, _write(out, _rows(out, receipt)), receipt)
     assert server.recorded_ingests[job["job_id"]] == recorded["result_set_sha256"]
@@ -570,7 +580,9 @@ def test_a_record_call_reports_its_own_ingest(tmp_path, monkeypatch):
 
 @pytest.mark.generator
 def test_a_promotion_check_never_reads_a_summary_that_is_being_replaced(tmp_path, monkeypatch):
-    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    server, job, out, plan = _attested(
+        tmp_path, monkeypatch, acceptance_criteria=BAR, bench_help=HELP
+    )
     receipt = plan["plan_sha256"]
     full = _write(out, _rows(out, receipt), "full")
     stored, overtaken = _held_after_storing(monkeypatch, "recording")
@@ -708,7 +720,9 @@ def test_replay_is_run_once_for_all_ingests(tmp_path, monkeypatch):
 def test_an_ingest_recorded_by_another_call_is_not_promoted_under_the_sessions_digest(
     tmp_path, monkeypatch
 ):
-    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    server, job, out, plan = _attested(
+        tmp_path, monkeypatch, acceptance_criteria=BAR, bench_help=HELP
+    )
     receipt = plan["plan_sha256"]
     short = _break(_rows(out, receipt), "no-time")
     first = _record(server, job, _write(out, short, "short"), receipt)
@@ -730,7 +744,9 @@ def test_an_ingest_recorded_by_another_call_is_not_promoted_under_the_sessions_d
 
 @pytest.mark.generator
 def test_the_session_keeps_the_digest_of_the_call_that_recorded_last(tmp_path, monkeypatch):
-    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    server, job, out, plan = _attested(
+        tmp_path, monkeypatch, acceptance_criteria=BAR, bench_help=HELP
+    )
     receipt = plan["plan_sha256"]
     full = _write(out, _rows(out, receipt), "full")
     short = _write(out, _break(_rows(out, receipt), "no-time"), "short")
@@ -767,7 +783,9 @@ def test_the_session_keeps_the_digest_of_the_call_that_recorded_last(tmp_path, m
 
 
 def test_an_ingest_replaced_before_its_review_is_not_reported(tmp_path, monkeypatch):
-    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    server, job, out, plan = _attested(
+        tmp_path, monkeypatch, acceptance_criteria=BAR, bench_help=HELP
+    )
     receipt = plan["plan_sha256"]
     write = records.atomic_write
 
@@ -792,7 +810,9 @@ def test_an_ingest_replaced_before_its_review_is_not_reported(tmp_path, monkeypa
 
 @pytest.mark.generator
 def test_a_stored_summary_that_repeats_a_field_fails_the_promotion_check(tmp_path, monkeypatch):
-    server, job, out, plan = _attested(tmp_path, monkeypatch, gates=BAR, bench_help=HELP)
+    server, job, out, plan = _attested(
+        tmp_path, monkeypatch, acceptance_criteria=BAR, bench_help=HELP
+    )
     receipt = plan["plan_sha256"]
     recorded = _record(server, job, _write(out, _rows(out, receipt)), receipt)
     assert _acceptance(server, job)["passes"]
@@ -832,7 +852,7 @@ def test_a_freeze_swapped_in_after_the_tools_own_check_gets_nothing_published(
 
 
 def test_a_stored_plan_never_opens_a_dataset(tmp_path, monkeypatch):
-    server, job, out, plan = _planned(tmp_path, monkeypatch, gates=BAR)
+    server, job, out, plan = _planned(tmp_path, monkeypatch, acceptance_criteria=BAR)
     sibling = tmp_path.parent / f"{tmp_path.name}-sibling.csv"
     sibling.write_text("m,n,k\n1,2,3\n")
     monkeypatch.setattr(
