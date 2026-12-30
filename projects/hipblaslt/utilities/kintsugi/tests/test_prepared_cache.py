@@ -478,6 +478,26 @@ def test_the_mx_cases_follow_the_switch(target, monkeypatch):
     fresh(monkeypatch)
     found = mx.matrix(ARCH)
     assert found == {LABEL: target.mx[LABEL]} and target.calls["mx"] == 1  # read, not probed
+    # Such a process keeps the cases under the directory and the key it read them with, and
+    # nowhere else.
+    assert coverage.mx_matrix(ARCH) == found and not coverage._MX and target.calls["mx"] == 1
+    # A prepared record holds no tool failure. One that is given an error row and signed
+    # again in both fields is a hit for a build and none for a process that only reads.
+    path, key = places(target)[f"mx {LABEL}"]
+    published = path.read_bytes()
+
+    def failed(record):
+        record["rows"][0][1] = "error"
+        record["rows_sha256"] = record["prepared"] = mx._digest(*mx._unpack(record))
+
+    edited(path, failed)
+    assert mx._read(path, key, LABEL) is not None and mx._read(path, key, LABEL, True) is None
+    fresh(monkeypatch)
+    for read in (mx.matrix, coverage.mx_matrix):
+        with pytest.raises(coverage.CoverageError, match=f"holds no MX cases of {LABEL}"):
+            read(ARCH)
+    path.write_bytes(published)
+    held = snapshot(target.cache)
     # A miss stops the reader, which names the types the cache is short of.
     target.keys["generator"] = "another generator"
     target.mx.update({name: ([], {}) for name in ("c", "d", "e")})

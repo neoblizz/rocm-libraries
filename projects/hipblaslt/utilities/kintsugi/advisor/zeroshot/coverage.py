@@ -1839,12 +1839,15 @@ def matrix(arch, progress=None, workers=1):
 
 
 def mx_matrix(arch, progress=None, workers=None):
-    """The MX cases of ``arch`` with their staged verdicts (``mx.matrix``), probed once."""
+    """The MX cases of ``arch`` with their staged verdicts (``mx.matrix``), probed once. A
+    process that only reads the cache keeps nothing of them here: ``mx.matrix`` holds what
+    it read under the directory and the key it read it with, and answers from that."""
     mx = mx_module()
-    held = _held_as(arch, mx.api_key)
-    if held not in _MX:
-        _MX[held] = mx.matrix(arch, progress=progress, workers=workers)
-    return _MX[held]
+    if _settings()[1]:
+        return mx.matrix(arch, progress=progress, workers=workers)
+    if arch not in _MX:
+        _MX[arch] = mx.matrix(arch, progress=progress, workers=workers)
+    return _MX[arch]
 
 
 def _probed_matrix(arch, rows):
