@@ -60,7 +60,8 @@ that rests on, and what is outside it:
 - A check process that dies, or cannot start, leaves the rest to the loop. If a parse that
   was handed out had not reported by then, the session's audit holds a refusal for every
   check process of that loop: what they checked did not all come back, so the audit is
-  not clean. What the interpreter's own
+  not clean. So it is when the loop ends after a check process was interrupted outside a
+  parse and the parse ended without its report. What the interpreter's own
   process pool does not survive, this does not either: a process stopped, or killed while
   it sends, from outside; a host that cannot start a process or a thread.
 """
@@ -1863,10 +1864,12 @@ def window(parse, most):
     as a new process does (``_fingerprint``, asked of the first one). A parse is used only
     if it is the one this process would make: not if it raised, is not plain (``_plain``),
     was made with more recursion depth than is left here, if its guard refused anything,
-    if its process died or the job is cancelled. Leaving the block asks nothing more of
-    the processes and waits for the parses being made; none is ended. A pool that fails
-    while a parse it was handed has not reported leaves a refusal for each of its
-    processes in the session's audit (``UNREPORTED``).
+    if its process died or was interrupted, or the job is cancelled. Leaving the block
+    asks nothing more of the processes and waits for the parses being made; none is ended.
+    A pool that fails while a parse it was handed has not reported, and one that ends
+    after a parse ended in its process without its report (an interrupt outside the
+    parse), leave a refusal for each of its processes in the session's audit
+    (``UNREPORTED``).
     """
     found = _Window(parse, most)
     try:
@@ -2089,9 +2092,10 @@ def _answer(rules, parse, data, room):
     """In a check process: ``(answer, audit)`` of one parse. ``answer`` is ``(fingerprint,
     pickled parse)`` of ``data``, parsed with at most ``room`` frames of recursion, or None:
     this process's parser cannot be told or is another one after the parse than before it
-    (``_fingerprint``), or the parse raised or is not plain (``_plain``), and the loop
-    parses in place. ``audit`` is what this process's guard, on for the parse under
-    ``rules``, checked meanwhile."""
+    (``_fingerprint``), or the parse raised or is not plain (``_plain``), or this process
+    was interrupted meanwhile, and the loop parses in place. ``audit`` is what this
+    process's guard, on for the parse under ``rules``, checked meanwhile: it goes back
+    whatever ended the parse."""
     import pickle
 
     from . import guard
@@ -2109,8 +2113,8 @@ def _answer(rules, parse, data, room):
                     sys.setrecursionlimit(limit)
                 if _fingerprint() == before and _plain(value):
                     answer = before, pickle.dumps(value)
-        except (Exception, SystemExit):  # noqa: BLE001 - raised where the loop parses
-            answer = None
+        except BaseException:  # noqa: BLE001 - an error is raised where the loop parses
+            answer = None  # an interrupt of this process ends its parse, not its report
     audit = {
         "pid": os.getpid(),
         "events": active.events,
@@ -2122,6 +2126,17 @@ def _answer(rules, parse, data, room):
 
 def _nothing():
     """In a check process: nothing. Handing it out makes the pool look at its processes."""
+
+
+def _unsent(future):
+    """Whether the call of ``future`` never reached a check process: it was cancelled, or
+    the pool could not send it (pickle cannot write its parse function or data). The
+    error of that was raised in this process and has its traceback; an error a check
+    process sent back, and the one a pool sets when a process died, have none here."""
+    if future.cancelled():
+        return True
+    error = future.exception() if future.done() else None
+    return error is not None and error.__traceback__ is not None
 
 
 # What the session's audit holds for a process of a pool that failed while a parse it was
@@ -2300,7 +2315,10 @@ class _Window:
         return None if audit["violations"] else answer
 
     def collect(self):
-        """Keep the answers of the parses that are done, each with its process's audit."""
+        """Keep the answers of the parses that are done, each with its process's audit.
+        A parse that ended in its process with an error in place of its answer (the
+        process was interrupted outside the parse) stays unreported: the loop parses it
+        in place, and the refusal is left when the pool ends (``end``, ``fail``)."""
         from concurrent.futures.process import BrokenProcessPool
 
         for future in [future for future in self.pending if future.done()]:
@@ -2310,7 +2328,7 @@ class _Window:
                 self.fail(future.exception())
                 return
             asked = self.pending.pop(future)
-            if future.cancelled() and asked not in (None, "parser"):
+            if _unsent(future) and asked not in (None, "parser"):
                 self.unreported -= 1  # it never reached a process
             if future.cancelled() or future.exception() is not None or asked is None:
                 continue
@@ -2379,7 +2397,7 @@ class _Window:
             if asked is None or asked == "parser":
                 continue
             try:
-                if future.cancelled():
+                if _unsent(future):
                     self.unreported -= 1  # it never reached a process
                 elif future.done() and future.exception() is None:
                     self.audited(future)
@@ -2403,7 +2421,8 @@ class _Window:
     def end(self):
         """Let the processes go: ask nothing more of them, wait for the parses they are
         making, give the slots back. A process that has ended in order is then complete in
-        the session's audit."""
+        the session's audit, unless a parse that was handed out ended without its report:
+        each process then keeps the refusal ``fail`` leaves, and none is complete."""
         if self.pool is None:
             return
         for future in [future for future in self.pending if future.cancel()]:
@@ -2420,7 +2439,11 @@ class _Window:
         try:
             pool.shutdown(wait=True)
             for pid, process in self.started.items():
-                if self.guard is not None and process.exitcode == 0:
+                if self.guard is None:
+                    continue
+                if self.unreported > 0:
+                    self.guard.absorb(pid, 0, [], [dict(UNREPORTED)])
+                elif process.exitcode == 0:
                     self.guard.absorb(pid, 0, [], [], complete=True)
         finally:
             self.forget()
