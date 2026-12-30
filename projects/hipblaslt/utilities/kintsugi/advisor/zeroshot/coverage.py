@@ -2256,10 +2256,19 @@ class _Window:
 
     def submit(self, asked, function, *given):
         """Hand the pool a call; its future, or None if the pool failed on it. Every
-        process the pool has started by then is in the session's audit, as not complete."""
+        process the pool has started by then is in the session's audit, as not complete.
+        The interpreter's pool queues a call before it starts a process for it: a call
+        it holds although it then failed is kept, and what that call reports by the
+        pool's end is counted like any other parse's (``fail``). A call the pool no
+        longer holds by then is not found, and stays unreported."""
+        number = getattr(self.pool, "_queue_count", None)  # the pool's number of this call
         try:
             future = self.pool.submit(function, *given)
         except Exception as error:  # noqa: BLE001 - no process could start, or one died
+            queued = getattr(self.pool, "_pending_work_items", None) or {}
+            held = getattr(queued.get(number), "future", None)
+            if held is not None:
+                self.pending[held] = asked
             self.fail(error)
             return None
         self.pending[future] = asked
