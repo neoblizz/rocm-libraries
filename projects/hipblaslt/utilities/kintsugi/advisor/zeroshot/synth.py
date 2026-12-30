@@ -2172,13 +2172,13 @@ def synthesize(
     earlier one stopped. Each set is first held to this search's kernel family and space
     (``Synthesis.carried``): one that is no parameter set of it is counted and left out, never
     derived, and cannot fail the library. The others are derived and certified again here,
-    under this search's pins and refusals, and the floor of the size domain asks them like
-    the other starting kernels. Nothing else of an earlier search is taken, and its sizes
-    are not known here. The carried kernels were shortlisted on the training sizes of those
-    searches, which may be among the unseen and the final test sizes of this one, so the
-    statistics of a search with carried kernels are of its own selection steps only. The
-    record says so (``carried_starting_kernels``) and holds the count and the sha256 of what
-    was carried in.
+    under this search's pins and refusals, before the sizes are made, so the floor of the
+    size domain counts them and no carried kernel lies below it. Nothing else of an earlier
+    search is taken, and its sizes are not known here. The carried kernels were shortlisted
+    on the training sizes of those searches, which may be among the unseen and the final
+    test sizes of this one, so the statistics of a search with carried kernels are of its
+    own selection steps only. The record says so (``carried_starting_kernels``) and holds
+    the count and the sha256 of what was carried in.
 
     ``attach_in_search``, with required epilogue features, makes the search itself run under
     the problem type the library is published with (``Synthesis._search_attached``), so that
@@ -2347,12 +2347,16 @@ def _synthesize(
         synth.oracle.use_helpers(helpers)
         synth.helpers = helpers
     genes = synth.open_space()
-    seeds = synth.starting_seeds()
+    synth.seeds = seeds = synth.starting_seeds()
     # Searched parameters earlier searches of this library recorded, those that are parameter
-    # sets of this search's space. The floor of the size domain asks every kernel the search
-    # starts from, so none of them is below it, a carried one no more than a seed.
+    # sets of this search's space. They are derived here, before the sizes are made: the floor
+    # of the size domain counts every kernel the search's generator has derived
+    # (``known_kernels``), so it lies at or below each of them, as below each seed it asks
+    # itself. ``add`` takes the same answers again, in their place after the starting kernels.
     carried, unfit = synth.carried(carry) if carry else ([], {})
-    synth.seeds = seeds + carried
+    if carried:
+        with synth.phase("legality"):
+            synth.oracle.derive_many(synth.requests(carried)[1])
     synth.make_sizes()
     record["sizes"] = {
         **synth.domain,
@@ -2409,8 +2413,8 @@ def _synthesize(
         "legal": len(synth.kernels) - held,
     }
     if carry:
-        # Each is derived and certified again here, like any starting kernel, after them, and
-        # nothing else of the earlier searches is read.
+        # Each joins the search here, like any starting kernel and after them, certified by
+        # this search's generator. Nothing else of the earlier searches is read.
         held = len(synth.kernels)
         synth.add(carried)
         record["carried_starting_kernels"] = {

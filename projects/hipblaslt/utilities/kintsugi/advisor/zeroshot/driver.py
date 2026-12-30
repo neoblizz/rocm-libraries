@@ -1549,7 +1549,8 @@ def _carried(parser, directory, rules):
         refused = rules.violations[before:]
         why = (
             f"the file-read guard of this command refuses to read {refused[0].get('path')} "
-            f"({refused[0].get('reason')})"
+            f"({refused[0].get('reason')}). A directory that stands beside the job is denied "
+            "as an earlier job: keep the carried kernels elsewhere"
             if refused
             else str(error)
         )
