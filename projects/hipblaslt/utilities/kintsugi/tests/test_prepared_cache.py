@@ -996,7 +996,9 @@ def test_prepare_publishes_nothing_of_a_run_in_which_the_guard_refused_a_read(
 def test_prepare_publishes_the_rows_it_probed_under_the_key_it_started_with(
     target, tmp_path, monkeypatch
 ):
-    target.mx.update({LABEL: mx_library(), "c": mx_cases()})
+    # A second type, probed after the first. It is no type of this target's table, so it
+    # has no case of its own to answer: a record holds the cases of its own type only.
+    target.mx.update({LABEL: mx_library(), "c": ([], {})})
     heard = []
 
     def meddles(line):
