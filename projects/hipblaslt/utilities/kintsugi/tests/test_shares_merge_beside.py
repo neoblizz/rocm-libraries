@@ -250,6 +250,8 @@ def test_a_merge_is_the_same_job_on_one_slot_and_with_check_processes(
             list(pools),
             list(handed),
         )
+        # The job record the merge wrote says of its shares what the merge returned.
+        assert json.loads((job / freeze.JOB).read_text())["shards"] == result["shards"]
         # A job is made once: this one is moved out of the way of the next merge.
         job.rename(tmp_path / "merged" / f"on-{workers}")
     # The job of one host, whatever wrote the records down; every file of the shares' trees
