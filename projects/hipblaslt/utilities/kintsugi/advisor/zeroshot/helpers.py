@@ -691,13 +691,15 @@ def fold(audit, report):
     return audit
 
 
-def unaccounted(audit, owner=None):
+def unaccounted(audit, owner=None, text=None):
     """Why the helpers a ``file_read_audit`` lists are not all accounted for on disk now,
     or None (also for a library that had no helpers).
 
     Each of the ``helpers_expected`` helpers must be listed once with exit code 0, and its audit
     file beside the owner's (``owner``, default ``audit["file"]``) must be the audit of that
-    process and hold no violation.
+    process and hold no violation. ``text``: what gives an audit file's text in place of
+    ``Path.read_text``, for a loop that reads ahead of the row it judges; anything it raises
+    that is no error of a read is raised here.
     """
     if "helpers" not in audit and "helpers_expected" not in audit:
         return None
@@ -714,7 +716,8 @@ def unaccounted(audit, owner=None):
         if not recorded or Path(str(recorded)).name != path.name:
             return f"helper {index} recorded no audit {path.name}"
         try:
-            document = names.current("audit", json.loads(path.read_text()))
+            found = text(path) if text is not None else path.read_text()
+            document = names.current("audit", json.loads(found))
         except (OSError, ValueError):
             return f"helper {index} has no readable audit {path.name}"
         if (

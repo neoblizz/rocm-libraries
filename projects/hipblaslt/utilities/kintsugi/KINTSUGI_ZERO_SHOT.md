@@ -2684,13 +2684,44 @@ agree in the stages, their order, their facts and their counters, and differ in 
     guard refuses among them is recorded, and a file among them whose read never returns holds
     the stage where it would otherwise have ended with the earlier refusal. The coverage check reads an MX
     library's file to its end to hand its bytes out, where the parser alone stops at what it
-    refuses. Nothing is read ahead of a library whose turn reads more files, or of what could
-    keep a reader waiting. A library built with helpers has their audits read when it is
-    judged: at the first such library the freeze lets its check processes go and reads and
-    judges library by library from there, so the freeze of a build with helpers is the one
-    without check processes. The same holds from a library on whose file is not a regular file
-    (its kind is asked without waiting for it; it is then opened once more, in its turn). An
-    error of a read is raised at its library's turn, and nothing is read after it. Leaving the
+    refuses. A library built with helpers has their audits read with its own files, right
+    after them: that is their place in the order of a freeze without check processes, and
+    what they say is taken when the library is judged. A library's files are thus read before
+    the libraries ahead of it are judged, with or without helpers. What the freeze seals of a
+    file read ahead is the hash of the bytes that were judged: a logic file, a record, a
+    worker's audit or a helper's audit that changes after it was read is sealed as it was
+    read, and `verify` reports the mismatch; a helper's audit that was another one while it
+    was read is not the bytes its worker wrote, and the freeze is refused. (A helper's audit
+    read in its library's turn, as without check processes, is judged from that read and
+    hashed from a second one after the loop: a change that is still there then refuses the
+    freeze, and one that was put back by then is not seen.) A library whose
+    helpers are not accounted for ends the reading ahead as an error of a read does: it is
+    refused in its turn, and nothing is read after it; its helpers' audits have been read
+    even where a freeze without check processes refuses it for something else before it
+    reads them. Nothing is read ahead of what could keep a reader waiting. From a library on
+    whose file is not a regular file the freeze lets its check processes go and reads and
+    judges library by library (the file's kind is asked without waiting for it; the library's
+    files are then opened once more, in its turn). A helper's audit that is not a regular
+    file, or whose open would wait, ends the reading ahead as well: its library is judged
+    when no check process is left, with what was read for it, and that audit and those after
+    it are read then, as without check processes, so none of its files is opened twice; the
+    audit's kind is asked of its name before it is opened, so a writer waiting on a FIFO is
+    not answered by the question. Three things are outside that. The question and the open
+    are two calls: an audit whose name is given to such a FIFO between them is opened, which
+    answers its writer, and left unread, and the read of its library's turn then waits for
+    another writer, where a freeze without check processes reads what the first one wrote
+    (a wait: no file is sealed by it that was not judged). A file read ahead is opened
+    without waiting, and its open says so (`O_NONBLOCK`): a caller's audit hook that
+    refuses such an open refuses a file it lets a freeze without check processes read.
+    The interpreter's resource tracker, started with the first process a Python process
+    spawns (library workers and check processes are spawned), keeps its pipe open for the
+    life of that process: a file that is a link to that descriptor is waited for in its
+    library's turn once check processes were started, where a process that has spawned
+    none finds a link to nothing and refuses the library. An
+    error of a read is raised at its library's turn, and nothing is read after it; an exit
+    or an interrupt raised inside a read made ahead (`SystemExit`, `KeyboardInterrupt`) is
+    no error of a read and is not held: it ends the stage at once, before the libraries
+    read earlier are judged. Leaving the
     stage waits for the parses being made and ends no process; a check process that dies ends
     the use of the others (the interpreter's pool ends them) and the loop goes on in place.
     If a parse that was handed out had not reported by then, what the pool's processes checked

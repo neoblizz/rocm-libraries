@@ -23,7 +23,9 @@ from __future__ import annotations
 import argparse
 import contextlib
 import datetime
+import functools
 import hashlib
+import io
 import json
 import os
 import stat
@@ -108,8 +110,9 @@ def _reconcile(root, row, read=None, made=()):
     the bytes those hashes are of. FreezeError names the first thing that does not agree.
 
     ``read``: what ``_read_ahead`` read of the row ahead of its turn, with the worker's
-    record as parsed there, instead of reading it here; ``made``: ``(_solutions_in(logic
-    bytes),)`` where a check process parsed them."""
+    record as parsed there and what was asked of its helpers there (``_unaccounted``),
+    instead of reading it here; ``made``: ``(_solutions_in(logic bytes),)`` where a check
+    process parsed them."""
     if read is None:
         from . import mx
 
@@ -153,7 +156,12 @@ def _reconcile(root, row, read=None, made=()):
         or "the logic file's solutions are not the worker record's kernels",
         (audit.get("clean") is True and not audit.get("violations"))
         or "the worker's file-read audit is not clean",
-        helpers.unaccounted(record.get("file_read_audit") or {}, audit_path) is None
+        (
+            _unaccounted(read[8], record, audit_path)
+            if read
+            else helpers.unaccounted(record.get("file_read_audit") or {}, audit_path)
+        )
+        is None
         or "a helper's file-read audit is missing or not clean",
     )
     for problem in checks:
@@ -207,7 +215,54 @@ def _bytes_of(path):
     return b"".join(pieces)
 
 
-def _read_ahead(root, rows):
+def _text_of(read, path):
+    """``path.read_text()`` for a loop that reads ahead: the text of a regular file, by one
+    open, with the errors of that call. It is kept in ``read`` with the sha256 of the bytes
+    it is the text of (``{path: (text, sha256)}``). ``_Other`` for what could keep a reader
+    waiting, of which nothing is read: a file whose open would wait, and anything but a
+    regular file. Its kind is asked of the name before it is opened, so that a writer
+    waiting on a FIFO is not answered by the question, and of the descriptor then. Those
+    are two calls: a name that is given to such a FIFO between them is opened, which
+    answers its writer, and not read."""
+    encoding = io.text_encoding(None)  # before the open, as ``read_text`` asks it
+    try:
+        regular = stat.S_ISREG(os.stat(path).st_mode)
+    except (OSError, ValueError):
+        regular = True  # the open says what is wrong with the name
+    if not regular:
+        raise _Other(path)
+    try:
+        data = _bytes_of(path)
+    except BlockingIOError:
+        raise _Other(path) from None
+    with io.TextIOWrapper(io.BytesIO(data), encoding=encoding) as held:
+        text = held.read()
+    read[path] = text, _digest(data)
+    return text
+
+
+def _text_kept(read, path):
+    """The text ``_text_of`` kept of ``path`` in ``read``; of a file it did not read,
+    ``path.read_text()``."""
+    return read[path][0] if path in read else path.read_text()
+
+
+def _unaccounted(kept, record, audit_path):
+    """``helpers.unaccounted`` of a row that was read ahead, in the row's turn. ``kept`` is
+    what the call gave or raised when the row was read, ``(value, error)``: the value, or
+    the error raised here. Where a helper's audit could have kept that call waiting,
+    ``kept`` is the audits read before it (``_text_of``): the call is made here, and reads
+    that audit and those after it as the plain loop does."""
+    if isinstance(kept, dict):
+        reader = functools.partial(_text_kept, kept)
+        return helpers.unaccounted(record.get("file_read_audit") or {}, audit_path, reader)
+    value, error = kept
+    if error is not None:
+        raise error
+    return value
+
+
+def _read_ahead(root, rows, sealed):
     """``((row, read), made)`` of every row of ``rows`` that has a logic file, in the rows'
     order, for ``_reconcile(root, row, read, made)``, in a build of the driver's command
     line. The rows are read here, by the first statements of ``_reconcile`` (repeated, at
@@ -217,16 +272,27 @@ def _read_ahead(root, rows):
     with what was read for it; an error of its read is raised then, and no row after it is
     read.
 
-    Nothing is read ahead of a row whose reconciling reads more files, or of one whose file
-    could keep a reader waiting. A row whose record lists helpers (their audits are read
-    when it is reconciled), or cannot be asked, ends the reading ahead: the rows before it
-    are reconciled and the check processes let go, then it is reconciled with what was read
-    for it, and every row after it is read in its turn by ``_reconcile``, as anywhere else
-    (``read`` is None). So is, from its first statement, a row with a file that is not a
-    regular file (``_bytes_of``)."""
+    The audits of a row's helpers are read here too, right after the row's own files, which
+    is where the plain loop reads them: by ``helpers.unaccounted``, called as ``_reconcile``
+    calls it. What it gave, or raised, goes with the row and is taken in the row's turn, at
+    the place ``_reconcile`` asks, instead of reading again. ``sealed`` is given the sha256
+    of the bytes of every audit read here (``{name: sha256}``): what the freeze seals for
+    it, so that a helper's audit is sealed as it was judged. A row whose helpers are not
+    accounted for, or whose record cannot be asked, ends the reading ahead, as an error of
+    a read does: the rows before it are reconciled and the check processes let go, then it
+    is reconciled with what was read for it; a row after it would be read in its turn by
+    ``_reconcile``, as anywhere else (``read`` is None).
+
+    Nothing is read ahead of what could keep a reader waiting. A row with a file that is
+    not a regular file (``_bytes_of``) is left to ``_reconcile`` from its first statement,
+    which opens its files once more, with the rows after it, once the rows before it are
+    reconciled and no check process is left. A helper's audit that could (``_text_of``)
+    ends the reading ahead as well: its row is reconciled then with what was read for it,
+    and that audit and those after it are read in the row's turn by the plain statement,
+    so that none of the row's files is opened twice."""
     coverage = sys.modules[f"{__package__}.coverage"]
     most = sum(1 for row in rows if isinstance(row, dict) and row.get("logic_file"))
-    at, alone, read = 0, True, None  # rows[at:] are not read ahead
+    at, last, read = 0, False, None  # rows[at:] are not read ahead; ``last``: rows[at] was read
     with coverage.window(_solutions_in, most) as ahead:
         while at < len(rows):
             row = rows[at]
@@ -261,13 +327,20 @@ def _read_ahead(root, rows):
                 at = len(rows)
                 break
             read = name, path, record_path, audit_path, logic_bytes, record_bytes, audit_bytes
-            read = (*read, record)
-            try:  # what ``helpers.unaccounted`` asks before it reads a helper's audit
+            audits = {}  # of the row's helpers, as read here: {path: (text, sha256)}
+            try:  # the audits of the row's helpers, where the plain loop reads them
                 listed = record.get("file_read_audit") or {}
-                alone = "helpers" not in listed and "helpers_expected" not in listed
-            except Exception:  # noqa: BLE001 - whatever it is, ``_reconcile`` meets it in turn
-                alone = False
-            if not alone:
+                reader = functools.partial(_text_of, audits)
+                helped = helpers.unaccounted(listed, audit_path, reader), None
+            except _Other:  # that audit and those after it are read in the row's turn
+                helped = audits
+            except Exception as error:  # noqa: BLE001 - raised where ``_reconcile`` asks
+                helped = None, error
+            for found, (_, sha) in audits.items():  # sealed as they were judged
+                sealed[found.relative_to(root).as_posix()] = sha
+            read = (*read, record, helped)
+            if isinstance(helped, dict) or helped[0] is not None or helped[1] is not None:
+                last = True  # reconciled when no check process is left; nothing is read after it
                 break
             at += 1
             ahead.reading(len(logic_bytes))
@@ -277,7 +350,7 @@ def _read_ahead(root, rows):
         while ahead:
             yield ahead.next()
     # No check process is left, and nothing is read ahead from here on.
-    if not alone:
+    if last:
         yield (rows[at], read), ()
         at += 1
     for row in rows[at:]:
@@ -285,16 +358,20 @@ def _read_ahead(root, rows):
             yield (row, None), ()
 
 
-def _as_written(written, sealing):
+def _as_written(written, sealing, ahead):
     """FreezeError unless ``sealing`` (``{relative path: sha256}`` of the logic files, worker
-    records and audits about to be frozen) is exactly what the job's workers reported writing."""
+    records and audits about to be frozen) is exactly what the job's workers reported writing.
+    ``ahead``: ``{relative path: sha256}`` of the helpers' audits as they were judged ahead
+    of their library's turn. Such an audit must be what its worker wrote under that hash
+    too: where a record or a worker's audit was judged under its name as well, neither hash
+    stands for the other."""
     written = written if isinstance(written, dict) else {}
     for name in sorted(written.keys() | sealing.keys()):
         if name not in written:
             raise FreezeError(f"{name}: no worker of the job reported writing it")
         if name not in sealing:
             raise FreezeError(f"{name}: its worker reported writing it, but it is not in the job")
-        if sealing[name] != written[name]:
+        if sealing[name] != written[name] or ahead.get(name, written[name]) != written[name]:
             raise FreezeError(f"{name}: not the bytes its worker wrote")
 
 
@@ -324,13 +401,14 @@ def freeze(out_dir, result, job_sha256=None):
         raise FreezeError(f"{root} is already frozen")
     if not (root / JOB).is_file():
         raise FreezeError(f"{root} has no {JOB}")
+    sealed = {}  # the helpers' audits that were read ahead: {name: sha256}, as they were judged
     with contextlib.ExitStack() as loops:  # ends a loop that reads ahead, whatever happens
         libraries, mx_libraries = (
             (
                 [
                     _reconcile(root, row, read, made)
                     for (row, read), made in loops.enter_context(
-                        contextlib.closing(_read_ahead(root, rows))
+                        contextlib.closing(_read_ahead(root, rows, sealed))
                     )
                 ]
                 if _beside(rows := result.get(name) or [])
@@ -349,6 +427,11 @@ def freeze(out_dir, result, job_sha256=None):
         records = {name: _sha(root / name) for name in _record_names(root)}
     except ValueError as error:
         raise FreezeError(str(error)) from None
+    # A helper's audit, as it was judged ahead. Before the records and worker audits: under
+    # a name one of those was judged under as well, the hash of what was parsed stays in
+    # the map, as it does without check processes, and ``_as_written`` is given both.
+    for name in sealed.keys() & records.keys():
+        records[name] = sealed[name]
     for item in every:  # as hashed from the bytes that were parsed
         records[item["record"]] = item["record_sha256"]
         records[item["audit"]] = item["audit_sha256"]
@@ -363,7 +446,7 @@ def freeze(out_dir, result, job_sha256=None):
         )
     sealing = {name: sha for name, sha in records.items() if name != FORMS}
     sealing.update({item["file"]: item["sha256"] for item in every})
-    _as_written(result.get("written"), sealing)
+    _as_written(result.get("written"), sealing, sealed)
     if job_sha256 is None or _sha(root / JOB) != job_sha256:
         raise FreezeError(f"{JOB} is not the record the build wrote")
     lines = "".join(
