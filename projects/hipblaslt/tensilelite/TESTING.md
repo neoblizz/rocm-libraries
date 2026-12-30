@@ -944,7 +944,19 @@ the migration has a gate and not just a dashboard, is on the [roadmap](#improvem
 Coverage measurement is Python-focused, and measured on Linux only; Linux
 and Windows are not tracked separately. The exclusions in
 [`pyproject.toml`](pyproject.toml) cover test, build and packaging paths
-rather than product modules. The kernel writers are sometimes described as uncovered exceptions, but
+rather than product modules, with one exception. The Kintsugi package (`tensilelite/Kintsugi`) is
+excluded, and `coverage-unit` runs none of its tests. The only environment here that runs them
+is `kintsugi`, which no lane uses. The package's suite runs in
+[`Component CI: Kintsugi`](../../../.github/workflows/component-ci-kintsugi.yml), and a manual
+run of that lane checks the package's own coverage. The lane is outside the required summary.
+It starts for a change to either Kintsugi tree, the Python sources of TensileLite's
+generator outside `Tests`, the rocisa package, or the headers and sources of TensileLite's
+host library (`include/Tensile` and `src` here). A change confined to `tensilelite/Tests`
+or to the docs does not start it.
+The suite stays out of the required lanes because part of
+it compares the generator's answers with recorded results. Those tests fail after a change
+to the generator that alters one of those results, until the results are recorded again.
+The kernel writers are sometimes described as uncovered exceptions, but
 they are not: `KernelWriter.py`, `KernelWriterAssembly.py` and `SolutionStructs/Solution.py` all
 carry active per-file floors in the seventies. The genuinely uncovered modules are elsewhere,
 including `ExperimentalLibrary.py` at zero and much of `tensilelite/Components/`.

@@ -132,6 +132,7 @@ you ask for it, with two environment variables:
 matmul, and appends the winner to the cache file. ``cache`` only replays what the file already
 contains, validating each entry as described above. ``off`` is the default and changes nothing.
 Either mode can also read a file written by ``hipblaslt-bench``.
+To apply parameter edits measured by Kintsugi in ``cache`` mode, see :ref:`kintsugi-overlay`.
 
 Which kernel a matmul launches depends on whether it passes an algorithm. A call to
 ``hipblasLtMatmul`` with an explicit ``algo`` always launches that algorithm: the cache serves such a

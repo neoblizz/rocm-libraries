@@ -29,6 +29,8 @@ subtrees:
     title: Use the hipBLASLt tuning utility
   - file: how-to/how-to-use-hipblaslt-offline-tuning
     title: Use hipBLASLt offline tuning
+  - file: how-to/how-to-use-kintsugi
+    title: Use Kintsugi with hipBLASLt
   - file: how-to/use-logging-heuristics
     title: Use logging and heuristics
   - file: how-to/how-to-use-streamk

@@ -754,6 +754,7 @@ the C++ build and test.
 | AddressSanitizer build and tests | **No** | Component team | See [Sanitizer Coverage](#sanitizer-coverage) for the hipBLASLt ASAN lane's schedule and draft opt-in |
 | JIT build and tests (gfx942 / gfx950) | Yes, when a JIT path is touched | Component team / CI | Enforced by the `Component CI: hipBLASLt JIT` lane (`.github/workflows/component-ci-hipblaslt-jit.yml`, checks named `JIT (gfx942)` and `JIT (gfx950)`), which rolls up to the required `Component CI Summary`. It builds the host library with JIT on, runs the `jit-cpu` tests with every GPU hidden and the `jit-gpu` tests on one GPU runner per architecture, then builds without JIT and runs that build's `jit-cpu` tests. `component_ci.py` selects it from the changed paths, and a manual Component CI run includes it. A fork pull request skips the GPU jobs. Reproduce a failure locally from [clients/tests/jit/README.md](clients/tests/jit/README.md) |
 | Code coverage floor and ratchet (TensileLite) | Yes, when `tensilelite/` is touched | Component team / CI | Enforced by the `Component CI: TensileLite coverage` lane, which rolls up to the required `Component CI Summary`. Floors move up only, on the honor system |
+| Kintsugi CPU suites | No | Component team / CI | [Component CI: Kintsugi](../../.github/workflows/component-ci-kintsugi.yml) runs both suites for a change to either Kintsugi tree, the Python sources of TensileLite's generator outside `Tests`, the rocisa package, or the headers and sources of TensileLite's host library (`tensilelite/include/Tensile` and `tensilelite/src`). No other lane runs them. It is outside the required `Component CI Summary`, so read its result on the lane. |
 | Formatting and lint (`pre-commit`) | Yes | CI / DevOps | Maintain hooks |
 | Sensitive-word scan (the Math CI job named `static-analysis`) | Yes | CI / DevOps | Gating, but it is a disclosure gate rather than code analysis |
 | Code-quality static analysis (C++) | No | Unowned | **Nothing runs.** No clang-tidy or cppcheck configuration exists for hipBLASLt, and CodeQL does not cover C++ |
@@ -798,6 +799,23 @@ tracked as a gap.
 
 **Informational.** Worth reading, cannot block a merge.
 
+- The Kintsugi lane (`Kintsugi` in Component CI) is the only lane that runs the two Kintsugi
+  suites, so no required lane runs them. It starts for a change to either Kintsugi tree, the
+  Python sources of TensileLite's generator outside `Tests`, the rocisa package, or the
+  headers and sources of TensileLite's host library (`tensilelite/include/Tensile` and
+  `tensilelite/src`). The planner runs the generator, part of its suite compares stored
+  results with what the generator answers, and the suites read files of the host library. A
+  change confined to TensileLite's own tests or docs, to Origami, to the shipped logic or to
+  hipBLASLt's client and library sources does not start it. One
+  job tests the utility without rocisa. The generator jobs test both trees with rocisa,
+  Origami's Python package, headless Chromium, Sphinx and `origami-score`. Two of these come
+  from separate Origami changes that Kintsugi depends on. `origami-score` is the command line
+  of the `edit_delta` scorer, and the automatic split needs the `simds_per_cu` bindings of the
+  Python package. A generator job that lacks either one runs the tests that do not need it and
+  then fails. The fast job runs timing and memory checks serially before its other tests, and
+  the slow job runs the longer builds. A selected test that skips for a prerequisite the
+  suites know fails its job. A skip for any other reason passes and is listed in the job log.
+  See [testing Kintsugi](utilities/kintsugi/docs/testing.md) for the commands.
 - The hipBLASLt ASAN and TheRock Multi-Arch CI ASAN lanes. See
   [Sanitizer Coverage](#sanitizer-coverage) for triggers and draft opt-in.
 - The characterization-versus-unit coverage summary card
@@ -907,6 +925,7 @@ fraction of the C++ library's lines.
 | Scope | Tool | Measured in | Enforced |
 | --- | --- | --- | --- |
 | hipBLASLt C++ library | `HIPBLASLT_ENABLE_COVERAGE=ON` build, `make coverage` (Clang source-based coverage, reported with `llvm-cov`) | Math CI `codecov` job, gfx950 only, on every pull request | No. Codecov shows an 80% project target for the `hipBLASLt` flag, but the check is not required |
+| Kintsugi Python sources across both trees | `utilities/kintsugi/scripts/run-tests.sh --coverage` from `projects/hipblaslt` | Manual Component CI run on Linux CPU. Tests with timing and memory limits run without tracing. TensileLite's own coverage leaves the Kintsugi package out. | The job requires more than 95% of statements and more than 95% of branch exits before rounding. The check needs `origami-score` and the `simds_per_cu` bindings of Origami's Python package. Without either the job runs the remaining tests and fails. The job is informational for merge. |
 
 **How the number is produced.** The Math CI `codecov` job builds hipBLASLt for gfx950 with
 `HIPBLASLT_ENABLE_COVERAGE=ON`, runs `make coverage` with `GTEST_FILTER='*smoke*:*pre_checkin*'`
