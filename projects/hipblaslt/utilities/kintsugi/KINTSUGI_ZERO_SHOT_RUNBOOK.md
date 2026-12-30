@@ -264,8 +264,9 @@ python3 -m kintsugi.advisor.zeroshot.driver --arch ARCH --out <out_dir> --merge-
   scorer or device profile) the command says what is missing and makes nothing: prepare again.
   Keep `<cache_dir>` outside `<out_dir>`, `<out_dir>.shares` and the directory they stand in,
   outside the checkout (the package, the generator), and keep no temporary or working directory
-  inside it: the command refuses each of these. The job's audits name the job's own
-  paths, as those of a job built on one host do.
+  inside it: the command refuses each of these. Prepare without a compiler launcher, as the shares
+  are built, and before any build writes into `<cache_dir>`, not beside one. The job's audits name
+  the job's own paths, as those of a job built on one host do.
 - `--mixed-cpus` on the merge takes shares built on another CPU model. The job records it; compare
   such a job with one built on a single CPU model before relying on it.
 - The job is checked with steps 6 and 7 like any other, except for the trace review: `attest`
