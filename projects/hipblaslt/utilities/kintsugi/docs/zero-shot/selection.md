@@ -229,7 +229,9 @@ Bands have three consequences for the numbers.
 ## Statistics
 
 The statistics are computed over all sizes and per regime, from the throughput-loss values `r` of
-the sizes.
+the sizes. Batched regimes with fewer than 20 sizes in the sample are merged with other batch
+buckets of their aspect, intensity and grid class, as
+[Regimes in the statistics](shape-sampling.md#regimes-in-the-statistics) describes.
 
 | Statistic | Definition |
 |---|---|

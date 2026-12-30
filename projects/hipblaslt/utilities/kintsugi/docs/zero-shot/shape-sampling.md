@@ -290,13 +290,41 @@ rows of the selection check all use it.
   count of the scorer's profile, and `starved` below it.
 
 A regime is written as the four parts joined by slashes, such as `balanced/compute/1/saturated`
-for a single GEMM or `balanced/memory/9-64/starved` for a batched one. The third part is always a
-bucket name, so the per-regime figures of a record can be grouped by batch bucket.
+for a single GEMM or `balanced/memory/9-64/starved` for a batched one. The third part of the regime
+of a size is always a bucket name.
 
-A library therefore has a niche, a selection group and a row of the selection check for each batch
-bucket of each aspect, intensity and grid class that its sizes reach. A kernel that is best at a
-batch count of 4 and one that is best at 4,000 are kept apart, and a loss that only large batch
-counts show cannot hide behind the single GEMMs.
+A library therefore has a niche for each batch bucket of each aspect, intensity and grid class that
+its training sizes reach. A kernel that is best at a batch count of 4 and one that is best at 4,000
+are kept apart.
+
+### Regimes in the statistics
+
+The selection groups and the rows of the selection check are statistics of one sample. They include
+a 95th percentile, which needs about 20 sizes to differ from the largest value. The buckets split
+the batched sizes four ways, and many of the resulting regimes hold only a few sizes of a sample.
+
+The statistics therefore merge batched regimes of a sample until each has 20 sizes.
+`shapes.pooled` does this, and 20 is `shapes.REGIME_SIZES`.
+
+- The batched regimes of one aspect, intensity and grid class differ only in their bucket. They are
+  taken in order of their number of sizes, the smallest first.
+- Regimes are merged in that order until the merged regime has 20 sizes or holds every batched
+  size of the class. The merged regime has `batched` in place of a bucket, such as
+  `tall/memory/batched/saturated`.
+- A regime that is not needed for the merge keeps its bucket. It has at least 20 sizes.
+- A regime of single GEMMs is never merged.
+
+Before the buckets, every batched size of an aspect, intensity and grid class was in one regime.
+After the merge a regime of batched sizes has fewer than 20 sizes only when that old regime had
+fewer than 20. The buckets therefore add rows to the statistics where the sample holds enough sizes
+of a bucket, and they leave no row thinner than it was. A loss that only one batch bucket shows
+fails the check on its own row when that bucket has 20 sizes, and counts in the merged regime
+otherwise.
+
+The merge depends on the sample. A regime can keep its bucket on the training sizes and be merged on
+the unseen sizes, which are fewer. The niches are not merged. A record states the regime of a size
+with its bucket. The per-regime rows of a round carry the names the statistics used, so their third
+part is a bucket name or `batched`.
 
 ## Evaluation sizes
 
