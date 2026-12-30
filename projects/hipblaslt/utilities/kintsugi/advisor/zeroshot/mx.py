@@ -1871,8 +1871,8 @@ def _load(arch, label, settings=None, key=None):
 def _read(path, key, label, prepared=False):
     """The rows of the record at ``path`` if it is that of ``key`` and ``label``, else None.
     ``prepared``: only a record that a prepare step published (its mark is the digest of the
-    rows, and no row is a tool failure), and a record that cannot be read is a miss
-    (``coverage._entry``)."""
+    rows, every case is of ``label`` and no row is a tool failure), and a record that cannot
+    be read is a miss (``coverage._entry``)."""
     try:
         text = coverage._entry(path) if prepared else coverage._entry_text(path)
         if text is None:
@@ -1883,6 +1883,10 @@ def _read(path, key, label, prepared=False):
         if record.get("label") != label:
             return None
         found = _unpack(record)
+        # A case names its type, and the key is the same for every type: a prepared record
+        # that holds a case of another type is not this label's, whatever its header says.
+        if prepared and any(row["type"] != label for row in found[0]):
+            return None
         digest = _digest(*found)
         if record.get("rows_sha256") != digest or (prepared and record.get("prepared") != digest):
             return None

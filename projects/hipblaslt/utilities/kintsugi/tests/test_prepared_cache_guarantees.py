@@ -108,6 +108,28 @@ def test_the_forms_of_a_step_are_probed_from_its_one_record_of_the_matrix(
     assert forms["matrix"] == matrix["prepared"]
 
 
+def test_form_rows_of_a_matrix_that_is_not_the_step_s_are_not_published(
+    target, monkeypatch  # noqa: F811 - the fixture
+):
+    """Another caller's matrix rows reach the process's memory right after the step has
+    dropped what the process kept. The step holds no record of them: it publishes neither
+    them nor form rows that were probed from them."""
+    rows, plain, given = coverage.matrix(ARCH), coverage.scorer_digest, []
+
+    def scorer(arch):
+        if not given and coverage._pending() is not None:  # the step computes its key
+            given.append(coverage._MATRIX.setdefault(ARCH, rows))
+        return plain(arch)
+
+    monkeypatch.setattr(coverage, "scorer_digest", scorer)
+    coverage.set_cache_dir(target.cache)
+    report = coverage.prepare(ARCH)
+    assert given == [rows] and report["complete"] is False
+    assert states(report) == {"matrix": "missing", "variants": "missing"}
+    assert not target.cache.exists()
+    assert target.calls == {"types": PROBES["types"], "forms": 1, "mx": 0}  # the forms: once
+
+
 @needs_generator
 def test_a_step_looks_for_tool_failures_in_its_own_records(
     target, monkeypatch  # noqa: F811 - the fixture
