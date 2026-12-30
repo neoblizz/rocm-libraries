@@ -68,6 +68,7 @@ These modules run a job, which is a batch of libraries, and share the CPUs betwe
 | [score_helpers.py](../../advisor/zeroshot/score_helpers.py) | Scores on the helper processes. It cuts a large scoring request into blocks of whole kernels, and it computes the trial sets of one step of a MAC fallback selection side by side. |
 | [shares.py](../../advisor/zeroshot/shares.py) | Builds one job as N independent shares, on any hosts, and merges them. It holds the plan and its digest, a share's own directory and outcome, the host fingerprint and the checks of the merge. |
 | [stages.py](../../advisor/zeroshot/stages.py) | Writes the stage records. For each stage of a library and of the job they hold the wall time, the CPU time, the peak memory, the processes started and the worker count. |
+| [stop.py](../../advisor/zeroshot/stop.py) | Holds the stop request of an open-ended search. It names the two settings, a stop file and a stop time, and reads them. It imports nothing of the search, so a command names and checks them before it loads the search. |
 
 [Workers and the CPU budget](workers-and-budget.md), [Helper processes](helper-processes.md),
 [Publishing](publishing.md), [Shares](shares.md) and [Stage records](stage-records.md) describe this
