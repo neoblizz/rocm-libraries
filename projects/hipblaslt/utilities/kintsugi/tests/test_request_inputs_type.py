@@ -49,13 +49,14 @@ def test_an_inputs_type_beside_another_type_for_a_is_asked_about(server, words):
     [
         ("with both inputs fp8, --a_type fp8", "F8"),  # the same type twice
         ("with both inputs fp8, --a_type f8_fnuz", "F8N"),  # the option gives the encoding
-        ("with both inputs f8_fnuz, --a_type fp8", "F8N"),  # the inputs give it: it was dropped
-        ("with bf8_fnuz inputs, A: bf8", "B8N"),
-        # The bare word for A twice: the second is no stray type beside the encoding.
-        ("with both inputs f8_fnuz, matrix A is fp8, --a_type fp8", "F8N"),
+        ("with both inputs f8_fnuz, --a_type fp8", "F8"),  # the inputs give it
+        ("with bf8_fnuz inputs, A: bf8", "B8"),
+        ("with both inputs f8_fnuz, matrix A is fp8, --a_type fp8", "F8"),  # A twice
     ],
 )
-def test_an_8_bit_float_named_bare_and_with_its_encoding_is_the_one_with_it(server, words, char):
+def test_one_8_bit_float_with_and_without_its_encoding_reads_as_before(server, words, char):
+    # Whether the two are one type depends on the encoding the target computes, which the
+    # reader does not have: no question, and the word for A is taken, as before.
     text = f"library for {ARCH} {words}"
     request = read(text)
     assert request.spec.a == char and request.questions == [], (text, request.questions)

@@ -1155,15 +1155,13 @@ def _read(text, request, *, zero_shot=False, properties=()):
     inputs = roles.get("inputs")
     if spec.a is None and inputs:
         spec.a = inputs
-    elif zero_shot and inputs and inputs != spec.a and not request.label:
-        # The inputs' type is A's too. (A label has compared its types with both already.)
+    elif zero_shot and inputs and _fnuz(inputs) != _fnuz(spec.a) and not request.label:
+        # The inputs' type is A's too: another type for A is a second value. One 8-bit float
+        # named bare and with its FNUZ encoding is left to A's word, as before: whether the
+        # two are one type depends on the encoding the target computes. (A label has compared
+        # its own types with both already.)
         asked = "The description gives two values for a_type. Which type?"
-        if _fnuz(inputs) == _fnuz(spec.a):
-            # One 8-bit float, named bare and with its FNUZ encoding: the one with it. A
-            # mention without a role that was A's type is still no other type.
-            free = [char for char in free if char != spec.a]
-            spec.a = _fnuz(inputs)
-        elif asked not in request.questions:
+        if asked not in request.questions:
             request.questions.append(asked)
     if spec.a is None and free and "a_type" not in stated:
         spec.a = free[0]

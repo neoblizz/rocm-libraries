@@ -3304,8 +3304,8 @@ read in two passes:
 A type is one whole word in both passes and as a field: `f32_c` is the complex type, and
 `f8_fnuz_r` and `fp8` differ. An 8-bit float named without an encoding takes the encoding the
 target computes (`coverage.fp8_encodings`). A type the description gives the inputs is the
-type of A too: beside another type for A it gets a question, and beside the same 8-bit float
-with its FNUZ encoding (`fp8` inputs, `f8_fnuz` for A) it is the one with the encoding.
+type of A too: beside another type for A it gets a question. Beside the same 8-bit float with
+or without its FNUZ encoding (`fp8` inputs, `f8_fnuz` for A) the word for A is taken.
 
 A description may also name a problem type by its label, as a job writes it
 (`f8xb8->f16/f32`), with or without blanks around the arrow, which may also be the one
