@@ -126,10 +126,17 @@ def test_a_search_starts_from_the_kernels_an_earlier_one_recorded(monkeypatch, t
     assert second.oracle is not first.oracle
     assert again["starting_kernels_legal"] == 3 and again["starting_kernels_refused"] == 1
     assert again["map_elites"]["legal_kernels"] >= 3 + len(new)
-    # The floor of the size domain is asked of every kernel the search starts from, the
-    # carried ones too, before the sizes are made.
-    assert second.floor_seeds == SEEDS + carry
-    assert second.seeds == second.floor_seeds
+    # They were derived before the sizes were made, and before any starting kernel, so the
+    # floor of the size domain counts them. Its own requests are the seeds, as before.
+    assert second.floor_seeds == SEEDS == second.seeds
+    states = [kernel.state for kernel in second.kernels[3 : 3 + len(new)]]
+    assert states and all(state in second.floor_known for state in states)
+    first_asked = asked[: len(second.floor_known)]
+    assert sorted(first_asked) == sorted(
+        json.dumps(params, sort_keys=True) for params in second.requests(carry)[1]
+    )
+    # Each was derived once: the search took the answers the generator had given.
+    assert len(asked) == len(set(asked)) == second.oracle.derived
     # The best of them is this library's kernel at once, where the starting kernels alone
     # would have given a narrower one.
     best = max(carry, key=lambda genome: genome["wt1"])
@@ -161,13 +168,39 @@ def test_an_open_ended_search_goes_on_from_the_one_before(monkeypatch, tmp_path)
     assert widest == sorted(widest) and len(widest) == 4
 
 
+def test_the_floor_is_given_the_kernels_the_generator_derived_before_it(monkeypatch):
+    """``kernel_floor`` hands the derivation of the floor its seeds and, as known kernels,
+    every kernel the search's generator has derived by then. A search derives its carried
+    kernels first, so they are among them and the floor lies at or below each."""
+    cases.catalog_free(monkeypatch)
+    search = cases.bare()
+    search.notes, search.seeds = [], [dict(seed) for seed in cases.SEEDS]
+    carried = [dict(BASE), dict(BASE, wt1=4), dict(BASE, du=48)]
+    search.oracle.derive_many(search.requests(carried)[1])
+    seen = {}
+
+    def derive(found, families, oracle, seeds, **given):
+        seen.update(search=found, families=families, oracle=oracle, seeds=seeds, **given)
+        return None
+
+    monkeypatch.setattr(synth.floor_module, "derive", derive)
+    monkeypatch.setattr(synth.Synthesis, "floor_families", lambda self: ["families"])
+    assert search.kernel_floor() is None
+    assert seen["search"] is search and seen["families"] == ["families"]
+    assert seen["seeds"] == SEEDS and seen["oracle"] is search.oracle
+    states = [known.certificate.state for known in seen["known"]]
+    # The two that derive, and not the one the generator refuses.
+    assert [(state["MacroTile1"], state["DepthU"]) for state in states] == [(16, 64), (64, 64)]
+    assert all(known.mine for known in seen["known"])
+
+
 def test_no_carried_kernel_is_recorded_without_any(monkeypatch, tmp_path):
     for number, carry in enumerate((None, [], ())):
         record, search = cases.search(
             monkeypatch, tmp_path / f"library{number}", carry=carry, **SMALL
         )
         assert "carried_starting_kernels" not in record
-        assert search.floor_seeds == SEEDS
+        assert search.floor_seeds == SEEDS and search.floor_known == []
 
 
 # --- a carried set is held to the search before it is derived ----------------------------------
@@ -349,7 +382,8 @@ def test_unfit_sets_are_counted_and_left_out_and_cannot_fail_the_library(monkeyp
     assert search.oracle.derived == 4 + 3 + search.fresh
     held = [kernel.genome_compact for kernel in search.kernels]
     assert held[3:6] == good
-    assert search.floor_seeds == SEEDS + good
+    assert search.floor_seeds == SEEDS and len(search.floor_known) == 3
+    assert [kernel.state for kernel in search.kernels[3:6]] == search.floor_known
     assert found["sha256"] == synth.carried_digest(carry)
 
 
@@ -362,7 +396,7 @@ def test_a_set_given_twice_is_derived_once(monkeypatch, tmp_path):
     found = record["carried_starting_kernels"]
     assert (found["tried"], found["unfit"], found["legal"]) == (4, 2, 2)
     assert found["unfit_reasons"] == {"given more than once": 2}
-    assert search.floor_seeds == SEEDS + [twice, dict(BASE)]
+    assert len(search.floor_known) == 2 and search.oracle.derived == 4 + 2 + search.fresh
 
 
 # --- a carried kernel is derived again, under the search's pins and refusals -------------------
@@ -402,8 +436,9 @@ def test_a_carried_set_cannot_bypass_a_pin(monkeypatch, tmp_path):
     assert [params["StreamK"] for params in requests] == [5]
     assert all(params.get("StreamK") == 5 for params in search.oracle.asked)
     assert all("GlobalSplitU" not in params for params in search.oracle.asked)
-    # The floor asks them as the search does, with the pin.
-    assert search.floor_seeds[4:] == [dict(genome, sk=5) for genome in carry]
+    # The floor counts the three that derive with the pin, as the search asked them.
+    assert len(search.floor_known) == 4  # the generator derived the fourth, without the pin
+    assert [state["WorkAssignment"] for state in search.floor_known].count("Hybrid") == 3
     assert record["required_settings"]["kernel_parameters_verified"] == record["kernel_count"]
     assert all(kernel["searched_parameters"]["sk"] == 5 for kernel in record["kernels"])
 
@@ -612,7 +647,7 @@ def test_the_command_gives_the_carried_kernels_to_the_build_and_audits_the_reads
         return build(arch, out_dir, **options)
 
     monkeypatch.setattr(driver, "build_all", build_all)
-    out = tmp_path / "job"
+    out = tmp_path / "jobs" / "new"  # not beside the pool: what stands beside a job is denied
     assert driver.main(["--arch", "gfx1201", "--out", str(out), "--carry", str(pool)]) == 0
     assert given["carry"] == cells and given["options"] is None
     assert "CHECKS PASSED" in capsys.readouterr().out
@@ -642,6 +677,15 @@ def test_the_command_refuses_a_carry_directory_its_guard_denies(monkeypatch, tmp
     said = capsys.readouterr().err
     assert stopped.value.code == 2 and refused in said and str(earlier_job) in said
     assert not out.exists()
+    assert "keep the carried kernels elsewhere" in said
+    # So is a directory that stands beside the job, as every directory there is.
+    beside = jobs / "pool"
+    write(beside, {("a", "NN"): [dict(BASE)]})
+    with pytest.raises(SystemExit) as stopped:
+        driver.main([*command, str(beside)])
+    said = capsys.readouterr().err
+    assert stopped.value.code == 2 and refused in said and f"read {beside} (" in said
+    assert not out.exists()
     # A directory elsewhere whose file is a link into the earlier job is no regular file.
     pool = tmp_path / "pool"
     (pool / "a").mkdir(parents=True)
@@ -662,7 +706,7 @@ def test_the_command_refuses_a_carry_directory_its_guard_denies(monkeypatch, tmp
     "content, why",
     [
         (None, "not a directory"),
-        ("{", "--carry"),
+        ("{", "Expecting property name"),
         ('{"parameters": [1]}', "does not hold a list of searched parameter sets"),
     ],
 )
@@ -674,12 +718,12 @@ def test_the_command_refuses_a_malformed_carry_before_it_makes_the_job(
     if content is not None:
         (pool / "a").mkdir(parents=True)
         (pool / "a" / "NN.json").write_text(content)
-    out = tmp_path / "job"
+    out = tmp_path / "jobs" / "new"
     with pytest.raises(SystemExit) as stopped:
         driver.main(["--arch", "gfx1201", "--out", str(out), "--carry", str(pool)])
     said = capsys.readouterr().err
     assert stopped.value.code == 2 and f"--carry {pool}" in said and why in said
-    assert not out.exists()
+    assert "file-read guard" not in said and not out.exists()
 
 
 @pytest.mark.parametrize("part", [("--share", "1/2"), ("--merge-shares", "2")])
@@ -687,7 +731,7 @@ def test_carried_kernels_are_not_for_a_job_built_as_shares(monkeypatch, tmp_path
     _session(monkeypatch)
     pool = tmp_path / "pool"
     write(pool, {("a", "NN"): [dict(BASE)]})
-    out = tmp_path / "job"
+    out = tmp_path / "jobs" / "new"
     with pytest.raises(SystemExit) as stopped:
         driver.main(["--arch", "gfx1201", "--out", str(out), "--carry", str(pool), *part])
     assert stopped.value.code == 2

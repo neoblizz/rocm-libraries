@@ -142,9 +142,10 @@ class Search(synth.Synthesis):
     ``add``, ``add_sizes``, ``map_elites``, ``shortlist``, ``_utility`` and the final test are
     the real ones, over the utility ``worth``. The selection takes the best kernel of the
     shortlist, and the losses and the worst-case search of a round are the script's.
-    ``searches`` lists what each MAP-Elites search was asked for and ran, ``given`` holds what
-    the search was made with beside its seed, limits and pins, and ``floor_seeds`` the
-    starting kernels it held when its sizes were made, which the floor of a real search asks.
+    ``searches`` lists what each MAP-Elites search was asked for and ran, and ``given`` holds
+    what the search was made with beside its seed, limits and pins. ``floor_seeds`` and
+    ``floor_known`` are what the floor of a real search is given when the sizes are made: the
+    seeds it asks itself, and the kernels the generator had derived by then (their states).
     """
 
     script = Script()
@@ -199,6 +200,7 @@ class Search(synth.Synthesis):
 
     def make_sizes(self):
         self.floor_seeds = list(self.seeds)
+        self.floor_known = [known.certificate.state for known in self.known_kernels()]
         self.train = [size(i, "sobol") for i in range(8)]
         self.unseen = [size(100 + i, "unseen") for i in range(40)]
         self.routing = []
