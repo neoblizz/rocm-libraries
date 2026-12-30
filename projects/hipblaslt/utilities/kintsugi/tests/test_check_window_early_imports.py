@@ -4,10 +4,11 @@
 """A check process loads the modules its parser is told by before the guard of a parse is on.
 
 A check process of a loop that reads ahead (``coverage.window``) tells its parser at every
-parse: the interpreter's text encoding (``locale``) and PyYAML's loaders. Loading those
-modules opens their files. Its first call (``coverage._begin``) loads them, where no guard
-is on yet, so the answer of a parse reports what the parse opened and no more: not the
-bytecode of the parser's modules, whose paths made a first answer long.
+parse: the interpreter's text encoding (``locale``) and PyYAML's loaders. Loading a module
+opens its files, and a spawned process has not loaded PyYAML when it starts. Its first call
+(``coverage._begin``) loads what telling the parser takes, where no guard is on yet, so the
+answer of a parse reports what the parse opened and no more: not the bytecode of the
+parser's modules, whose paths made a first answer long.
 
 Real spawned processes: a check process as the window starts one, whose first call is a
 parse, and the check processes of a loop. No generator, scorer or GPU.
@@ -134,5 +135,9 @@ def test_no_check_process_of_a_loop_reports_a_file_of_its_parser(tmp_path):
     assert len(pids) == 2 and os.getpid() not in pids and pids == set(active.children)
     assert all(child["complete"] for child in active.children.values())
     assert not active.violations
+    # What each parse opened under its guard, the notes that it began and ended, is in the
+    # session's audit.
+    for pid in pids:
+        assert {str(notes / f"started-{pid}"), str(notes / f"ended-{pid}")} <= set(active.accessed)
     # Neither reported a file of ``locale`` or of PyYAML: none is in the session's audit.
     assert not sorted(_parser_files() & set(active.accessed))
