@@ -85,3 +85,24 @@ def test_work(name):
     failed = run("--", "-k", "quick")
     assert failed.returncode != 0 and "deliberate failure" in failed.stdout
     assert log.read_text().splitlines() == ["clock", "memory", "slow", "quick", "quick"]
+
+    # Simulate pytest-cov's successful exit even when it discards a worker's data.
+    env.pop("FAIL_CASE")
+    env.pop("PYTHONSAFEPATH", None)
+    (utility.parent / "pytest.py").write_text(
+        'import os\nprint(os.environ["NOTICE"])\nprint("1 passed")\n'
+    )
+    (tests / "coverage_report.py").write_text("print('coverage totals')\n")
+    env["NOTICE"] = "CoverageWarning: No data was collected."
+    healthy = run("--fast", "--coverage")
+    assert healthy.returncode == 0, healthy.stdout + healthy.stderr
+    assert "coverage totals" in healthy.stdout
+    for warning in (
+        "Data file 'worker' isn't a coverage data file",
+        "Couldn't use data file 'worker'",
+    ):
+        env["NOTICE"] = f"CoverageWarning: {warning}"
+        broken = run("--fast", "--coverage")
+        assert broken.returncode != 0, warning
+        assert warning in broken.stdout + broken.stderr
+        assert "coverage totals" not in broken.stdout
