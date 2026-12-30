@@ -91,10 +91,12 @@ def test_a_record_that_holds_another_types_cases_is_probed_again_and_replaced(li
 
 
 @needs_generator
-def test_a_record_with_a_case_of_another_type_among_its_own_is_probed_again(listed):
+@pytest.mark.parametrize("where", ["last", "first"])
+def test_a_record_with_a_case_of_another_type_among_its_own_is_probed_again(listed, where):
     path, record = listed.stored[F8]
     # Each record holds one row, whose evidence is the first of the record's table.
-    mixed = dict(record, rows=record["rows"] + listed.stored[FP4][1]["rows"])
+    own, other = record["rows"], listed.stored[FP4][1]["rows"]
+    mixed = dict(record, rows=own + other if where == "last" else other + own)
     path.write_text(json.dumps(mixed))
     listed.later()
     found = mx.matrix(ARCH, only=[F8])
