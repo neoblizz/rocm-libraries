@@ -785,24 +785,40 @@ def _unplanned(record, spec, arch):
     return None
 
 
-def _stored(record):
-    """The sha256 of the record file that a library whose worker returned ``record``
-    writes."""
-    text = {key: value for key, value in record.items() if key != "written"}
-    return _sha256((json.dumps(text, indent=1, default=str) + "\n").encode())
+# The end of a record as ``Share.finish`` writes it: what ``driver._worker`` adds last, the
+# files its library wrote, each with its sha256.
+_WROTE = re.compile(
+    rb',"written":\{(?:"[^"\\]*":"[0-9a-f]{64}"(?:,"[^"\\]*":"[0-9a-f]{64}")*)?\}\}'
+)
+
+
+def _unstated(data):
+    """The bytes ``data`` of a record of a share with its last member, the files its
+    library wrote and the sha256 of each (``written``), left empty: what a check process is
+    handed of a record (``_recorded``), so that the digest it is asked for is not in it.
+    None for bytes that do not end as ``Share.finish`` writes a record: nothing of such a
+    record is handed out, and the check writes it down itself."""
+    at = data.rfind(b',"written":{')
+    if at < 0 or not _WROTE.fullmatch(data, at):
+        return None
+    return data[:at] + b',"written":{}}'
 
 
 def _recorded(data):
-    """``_stored`` of the record that the bytes ``data``, a record of a share, decode to:
-    a function of those bytes alone, which a check process makes beside the check of a
-    merge (``coverage.window``); it opens no file. None where it cannot be made: the
-    check then writes the record down itself, and says why, in the record's turn."""
+    """The sha256 of the record file that the library of a record of a share writes, from
+    the bytes ``data`` of that record (as ``_unstated`` leaves them): a function of those
+    bytes alone, which a check process makes beside the check of a merge
+    (``coverage.window``). The bytes are read as UTF-8 and as nothing else, so no codec is
+    loaded for them: it opens no file. None where it cannot be made: the check then writes
+    the record down itself, and says why, in the record's turn."""
     from . import coverage
     from . import names as names_module
 
     try:
-        text = json.loads(data, object_pairs_hook=_object)
-        return _stored(names_module.current("library", coverage._decode(text)))
+        text = json.loads(data.decode("utf-8"), object_pairs_hook=_object)
+        record = names_module.current("library", coverage._decode(text))
+        body = {key: value for key, value in record.items() if key != "written"}
+        return _sha256((json.dumps(body, indent=1, default=str) + "\n").encode())
     except Exception:  # noqa: BLE001 - raised where the check itself decodes the record
         return None
 
@@ -812,8 +828,8 @@ def _written(arch, job, record, stored=None):
     the job. ShareError unless they are exactly the files such a library writes (its
     record, its audit, its numbered helpers' audits and, if it has one, its logic file in
     its own directory), each with a sha256, the record is the record file, and the logic
-    file and the helpers' audits are the ones the record itself states. ``stored``: what
-    a check process made as ``_stored(record)`` (``_recorded``), or None."""
+    file and the helpers' audits are the ones the record itself states. ``stored``: the
+    sha256 of the record file as a check process made it (``_recorded``), or None."""
     from . import driver, freeze
 
     written = record.get("written")
@@ -856,11 +872,15 @@ def _written(arch, job, record, stored=None):
     for name, sha256 in stated.items():
         if written[name] != sha256:
             raise ShareError(f"{name} is not the file its record states")
-    # What a check process made can only spare this process the writing down: a record is
-    # refused on the digest made here.
+    # What a check process made is compared here, and can only spare this process the
+    # writing down: a record is refused on the digest made here, by the statements a merge
+    # without check processes has, in this frame.
     wrote = written[f"{folder}/record_{tag}.json"]
-    if stored != wrote and _stored(record) != wrote:
-        raise ShareError("its record is not the record file it wrote")
+    if stored != wrote:
+        text = {key: value for key, value in record.items() if key != "written"}
+        data = (json.dumps(text, indent=1, default=str) + "\n").encode()
+        if _sha256(data) != wrote:
+            raise ShareError("its record is not the record file it wrote")
     return written
 
 
@@ -1202,12 +1222,15 @@ class Merge(_Plan):
     Where the build states check processes (``coverage.checking``), one part of ``check``
     is made by them, on the build's CPU slots (``coverage.window``): a check process
     writes a record down again and hashes it, from the bytes this process read and
-    hashed (``_recorded``, which opens no file). This process reads, hashes and decodes
-    every file itself as ever, takes every record in the order it always did and
-    decides. What a check process made spares it the writing down of a record whose
-    record file is the one the share states; it refuses no record on it (``_written``).
-    ``make`` and ``take`` are this process's alone: what is refused, and what a merged
-    job holds, do not depend on check processes."""
+    hashed, handed out without the digests the record states of its files (``_unstated``,
+    ``_recorded``, which opens no file). This process reads, hashes and decodes every file
+    itself as ever, takes every record in the order it always did, compares and decides.
+    A check process is trusted for the digest it computes, as the gate and the freeze
+    trust its parses: one that is the digest the record states for its record file spares
+    this process the writing down; any other, or none, and this process writes the record
+    down itself and refuses it on its own digest alone (``_written``). Where the build's
+    budget gives the check no slot, it runs without check processes. ``make`` and ``take``
+    are this process's alone."""
 
     def __init__(self, job, shares, mixed_cpus=False, owned=None):
         super().__init__(job, shares)
@@ -1219,12 +1242,13 @@ class Merge(_Plan):
     def _beside(self, share, kept):
         """``(number, stored)`` of every library of ``share`` in plan order. ``stored`` is
         the sha256 of the record file its library writes, as a check process made it of
-        the bytes of its record (``kept``, as they were hashed) beside this loop
-        (``_recorded``; at most one record per process ahead of the one judged,
-        ``coverage.window``), else None: ``_written`` makes it. What the window itself
-        raises (the build's budget gives it no slot) is the build's, whatever its type,
-        and never a reason to pass this attempt over; a job that is cancelled while it
-        waits for a slot is cancelled."""
+        the bytes of its record (``kept``, as they were hashed, without the digests the
+        record states: ``_unstated``) beside this loop (``_recorded``; at most one record
+        per process ahead of the one judged, ``coverage.window``), else None: ``_written``
+        makes it. Where the build's budget gives the check no slot, the loop goes on
+        without check processes, as a merge that states none does; a job that is cancelled
+        while it waits for a slot is cancelled. What else the window raises is the build's,
+        whatever its type, and never a reason to pass this attempt over."""
         from ..jobs import Cancelled
 
         ahead = self._ahead
@@ -1251,7 +1275,13 @@ class Merge(_Plan):
         for number in self.dealt(share):
             data = kept.get(f"{RECORDS}/{number}.json")
             if data is not None:
-                asked(ahead.reading, len(data))
+                try:
+                    ahead.reading(len(data))  # asks the budget for the slots, once
+                except Cancelled:
+                    raise
+                except Exception:  # noqa: BLE001 - no slot: the check is made in place
+                    pass
+                data = _unstated(data)
             asked(ahead.add, number, data)
             while ahead.full():
                 yield judged()
@@ -1538,15 +1568,6 @@ class Merge(_Plan):
         from . import coverage
 
         self._uncached()
-        # One window for all shares: its check processes are started once.
-        with coverage.window(_recorded, len(self.tasks)) as self._ahead:
-            try:
-                self._checked()
-            finally:
-                self._ahead = None
-
-    def _checked(self):
-        """``check``, inside the window of its check processes."""
         taken, again, self.notes = {}, [], []
         files, folders = {}, {}  # of what the shares taken so far bring: whose each is
 
@@ -1563,44 +1584,52 @@ class Merge(_Plan):
                         return f"{name} lies in {part}, which is a file in share {files[part]}"
             return None
 
-        for share in range(1, self.shares + 1):
-            passed, complete = [], self._attempts(share)
-            for name in complete:
-                try:
-                    found = self._attempt(share, name)
-                    names = {n for _, _, written in found["libraries"] for n in written}
-                    names |= set(found["left"])
-                    clashing = clash(names)
-                    if clashing:
-                        raise ShareError(clashing)
-                    taken[share] = dict(found, names=names)
-                    break
-                except (
-                    ShareError,
-                    OSError,
-                    ValueError,
-                    LookupError,
-                    TypeError,
-                    AttributeError,
-                    RecursionError,
-                ) as error:
-                    passed.append({"nonce": name, "reason": str(error)[:500]})
-            self.notes += [
-                f"share {share}: attempt {p['nonce']} is not taken: {p['reason']}" for p in passed
-            ]
-            if share not in taken:
-                why = "; ".join(f"{p['nonce']}: {p['reason']}" for p in passed)
-                again.append(f"{share} ({why or 'no complete attempt'})")
-                continue
-            for name in taken[share]["names"]:
-                steps = name.split("/")
-                files[name] = share
-                for depth in range(1, len(steps)):
-                    folders.setdefault("/".join(steps[:depth]), share)
-            taken[share].update(
-                complete=len(complete),
-                passed_over=[{"nonce": p["nonce"]} for p in passed],
-            )
+        # One window for all shares: its check processes are started once. The loop stays
+        # in this frame, so that a record is checked with the recursion depth it has in a
+        # merge without check processes.
+        with coverage.window(_recorded, len(self.tasks)) as self._ahead:
+            try:
+                for share in range(1, self.shares + 1):
+                    passed, complete = [], self._attempts(share)
+                    for name in complete:
+                        try:
+                            found = self._attempt(share, name)
+                            names = {n for _, _, written in found["libraries"] for n in written}
+                            names |= set(found["left"])
+                            clashing = clash(names)
+                            if clashing:
+                                raise ShareError(clashing)
+                            taken[share] = dict(found, names=names)
+                            break
+                        except (
+                            ShareError,
+                            OSError,
+                            ValueError,
+                            LookupError,
+                            TypeError,
+                            AttributeError,
+                            RecursionError,
+                        ) as error:
+                            passed.append({"nonce": name, "reason": str(error)[:500]})
+                    self.notes += [
+                        f"share {share}: attempt {p['nonce']} is not taken: {p['reason']}"
+                        for p in passed
+                    ]
+                    if share not in taken:
+                        why = "; ".join(f"{p['nonce']}: {p['reason']}" for p in passed)
+                        again.append(f"{share} ({why or 'no complete attempt'})")
+                        continue
+                    for name in taken[share]["names"]:
+                        steps = name.split("/")
+                        files[name] = share
+                        for depth in range(1, len(steps)):
+                            folders.setdefault("/".join(steps[:depth]), share)
+                    taken[share].update(
+                        complete=len(complete),
+                        passed_over=[{"nonce": p["nonce"]} for p in passed],
+                    )
+            finally:
+                self._ahead = None
         if again:
             raise ShareError(
                 f"{self.job} cannot be merged; build again share {', '.join(again)} of {self.shares}"
