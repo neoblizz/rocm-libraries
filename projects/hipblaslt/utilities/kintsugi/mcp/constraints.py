@@ -179,10 +179,8 @@ def _holds(name, requested, fields, defaults):
 
 
 def _epilogue(settings):
-    """The epilogue features the required settings name (``always_on.AlwaysOn.as_dict``, under
-    the key's current or former name)."""
-    found = settings.as_dict() if settings else {}
-    return found.get("epilogue") or found.get("post_selection") or ()
+    """The epilogue features the required settings name (``always_on.AlwaysOn.as_dict``)."""
+    return (settings.as_dict() if settings else {}).get("epilogue") or ()
 
 
 def _problem_reason(filters, settings):
@@ -273,13 +271,11 @@ class Selection:
         if not pins:
             return
         try:
-            self.settings = always_on.merge(self.settings, {"in_process": pins})
+            self.settings = always_on.merge(self.settings, {"kernel_parameters": pins})
         except always_on.AlwaysOnError as error:
             self.questions.append(f"Build without {', '.join(pins)}? {_sentence(str(error))}.")
         else:
-            from .tools import reported_settings
-
-            self.stated["required_settings"] = reported_settings(self.settings.as_dict())
+            self.stated["required_settings"] = self.settings.as_dict()
 
     def _catalog(self, served):
         """The variants the build generates for these labels, or None without a generation

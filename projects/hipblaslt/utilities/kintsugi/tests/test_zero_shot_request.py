@@ -279,7 +279,7 @@ def test_a_normal_server_keeps_its_defaults(tmp_path):
 
 
 def test_the_epilogue_note_states_the_merged_settings(tmp_path, monkeypatch):
-    server = _server(tmp_path, monkeypatch, always_on={"in_process": {"StreamK": 3}})
+    server = _server(tmp_path, monkeypatch, always_on={"kernel_parameters": {"StreamK": 3}})
     # The server default alone: beyond its heading, the note names no epilogue setting.
     default = server.handlers._epilogue_note()
     assert default.startswith("epilogue: ")

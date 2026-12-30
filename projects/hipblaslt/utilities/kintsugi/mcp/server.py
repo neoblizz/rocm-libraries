@@ -21,17 +21,7 @@ from pathlib import Path
 from ..advisor.engine import NeedsInput
 from ..advisor.jobs import Jobs
 from ..schema import SchemaError, decode
-from .tools import (
-    INSTRUCTIONS,
-    PROMPTS,
-    TOOLS,
-    Handlers,
-    InvalidArguments,
-    current_tool,
-    listed_tools,
-    prompt,
-    settings_argument,
-)
+from .tools import INSTRUCTIONS, PROMPTS, TOOLS, Handlers, InvalidArguments, listed_tools, prompt
 
 PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
 BATCH_VERSIONS = ("2025-03-26",)  # JSON-RPC batches: added in 2025-03-26, removed in 2025-06-18
@@ -48,8 +38,6 @@ MAX_LINE_BYTES = 1 << 22  # one request; tool arguments are small
 MAX_WORKERS = 8  # tool calls served at once
 DRAIN_SECONDS = 10.0  # at end of input: time for calls in flight, then for cancelled jobs
 REQUESTS = {"initialize", "ping", "tools/list", "tools/call", "prompts/list", "prompts/get"}
-# Options that were renamed, and the destination of the option each has become.
-FORMER_OPTIONS = {"--library-free": "no_existing_logic", "--always-on": "required_settings"}
 
 
 class ProtocolError(Exception):
@@ -108,8 +96,9 @@ class Server:
         from ..advisor.zeroshot.budget import Budget
 
         # ``library_free``: the server reads no existing logic (--no-existing-logic).
-        # ``always_on``: the required settings every zero-shot build of the session carries.
-        self.always_on = parse(always_on)
+        # ``always_on``: the required settings every zero-shot build of the session carries,
+        # parsed already or a mapping under today's setting names.
+        self.always_on = parse(_settings(always_on))
         if self.always_on and not library_free:
             raise ValueError(
                 "required settings apply to zero-shot builds: the server must read no existing "
@@ -334,7 +323,7 @@ class Server:
 
         Raises ProtocolError for an unknown tool or arguments that break its schema.
         """
-        name = current_tool(params.get("name"))  # a former name is served as the current one
+        name = params.get("name")
         if not isinstance(name, str) or name not in {tool["name"] for tool in TOOLS}:
             raise ProtocolError(INVALID_PARAMS, f"Unknown tool: {name!r}")
         arguments = params.get("arguments", {})
@@ -483,12 +472,6 @@ def arguments(argv):
         help="what every library of a zero-shot build must have (needs --no-existing-logic), "
         'such as \'{"kernel_parameters": {"StreamK": 3}, "epilogue": "shipped"}\'',
     )
-    # The former names of the two options above: still taken, never beside the current name.
-    for former, name in FORMER_OPTIONS.items():
-        action = "store_true" if name == "no_existing_logic" else "store"
-        parser.add_argument(
-            former, dest="former_" + name, action=action, default=None, help=argparse.SUPPRESS
-        )
     parser.add_argument(
         "--cpu-budget",
         type=int,
@@ -544,18 +527,8 @@ def arguments(argv):
         "further",
     )
     options = parser.parse_args(argv)
-    for former, name in FORMER_OPTIONS.items():
-        given = vars(options).pop("former_" + name)
-        if given is not None and getattr(options, name) is not None:
-            option = "--" + name.replace("_", "-")
-            parser.error(f"{option} and its former name {former} are both given: give one")
-        if given is not None:
-            setattr(options, name, given)
     if options.no_existing_logic is None:
-        try:
-            options.no_existing_logic = _no_existing_logic(os.environ)
-        except ValueError as error:
-            parser.error(str(error))
+        options.no_existing_logic = _no_existing_logic(os.environ)
     if options.require_masks is None:
         options.require_masks = options.no_existing_logic
     if options.require_masks:
@@ -581,22 +554,30 @@ def arguments(argv):
         if not options.no_existing_logic:
             parser.error("--required-settings applies to zero-shot builds: add --no-existing-logic")
         try:
-            options.required_settings = parse(
-                settings_argument(json.loads(options.required_settings))
-            )
-        except (json.JSONDecodeError, AlwaysOnError, InvalidArguments) as error:
+            options.required_settings = parse(_settings(json.loads(options.required_settings)))
+        except (json.JSONDecodeError, AlwaysOnError) as error:
             parser.error(f"--required-settings: {error}")
     return options
 
 
 def _no_existing_logic(environment):
-    """Whether the environment asks for a server that reads no existing logic: the variable, or
-    its former name, set to anything but an empty string or 0. ValueError when both are set:
-    one could switch off what the other asks for."""
-    name, former = "KINTSUGI_NO_EXISTING_LOGIC", "KINTSUGI_LIBRARY_FREE"
-    if name in environment and former in environment:
-        raise ValueError(f"{name} and its former name {former} are both set: unset {former}")
-    return environment.get(name, environment.get(former, "")) not in ("", "0")
+    """Whether the environment asks for a server that reads no existing logic: the variable
+    set to anything but an empty string or 0."""
+    return environment.get("KINTSUGI_NO_EXISTING_LOGIC", "") not in ("", "0")
+
+
+def _settings(value):
+    """Required settings as an operator gives them (``--required-settings``, a server's
+    default), for ``always_on.parse``. AlwaysOnError for a mapping with a key that is not a
+    setting, in the words ``parse`` has for a mapping it cannot take: ``parse`` reads the keys
+    of an earlier record as today's, and an operator names today's only."""
+    from ..advisor.zeroshot.always_on import AlwaysOnError
+
+    if isinstance(value, dict) and set(value) - {"kernel_parameters", "epilogue"}:
+        raise AlwaysOnError(
+            "required_settings takes {'kernel_parameters': {...}, 'epilogue': [...]}"
+        )
+    return value
 
 
 def main(argv=None):

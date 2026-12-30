@@ -964,7 +964,7 @@ def test_an_architecture_without_device_limits_needs_a_count_or_a_device():
 
 @pytest.mark.generator
 def test_a_plan_without_a_methodology_uses_the_default(tmp_path, monkeypatch):
-    server, job, out, plan = _planned(tmp_path, monkeypatch, gates=BAR)
+    server, job, out, plan = _planned(tmp_path, monkeypatch, acceptance_criteria=BAR)
     document = _stored(out)
     record = document["methodology"]
     assert plan["methodology"]["source"] == record["source"] == "built-in default"
@@ -1218,7 +1218,7 @@ def test_a_plan_whose_methodology_record_was_edited_is_never_read(tmp_path, monk
         path.write_text(json.dumps(document, indent=1) + "\n")
         with pytest.raises(evaluation.EvaluationError, match="changed after it was issued"):
             evaluation.check_plan(out, evaluation._verified(out)[1])
-        acceptance = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+        acceptance = server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
         assert acceptance["checks"]["plan"]["status"] == "fail", name
     path.write_text(original)
     assert evaluation.check_plan(out, evaluation._verified(out)[1])[1] == plan["plan_sha256"]
@@ -1241,7 +1241,11 @@ def test_the_results_and_the_promotion_check_carry_the_methodology(tmp_path, mon
     traced = {"status": "ok", "traced": True, "pid": 99, "comm": "strace"}
     monkeypatch.setattr(attest, "tracer", lambda _path=None: traced)
     server, job, out, plan = _planned(
-        tmp_path, monkeypatch, gates=BAR, bench_help=helped, methodology_overrides=call
+        tmp_path,
+        monkeypatch,
+        acceptance_criteria=BAR,
+        bench_help=helped,
+        methodology_overrides=call,
     )
     assert attest.main([_trace(out, label=LABEL), "--job", str(out)]) == 0
     assert plan["flags_validated"] is True
@@ -1260,7 +1264,7 @@ def test_the_results_and_the_promotion_check_carry_the_methodology(tmp_path, mon
     ]
     assert found["derived"]["device"]["hbm_gbps"] == models.hardware(ARCH).hbm_gbps
     assert "overrides" not in found and "base" not in found
-    acceptance = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    acceptance = server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
     # The default holds a value for every condition a stock library admits: its plan is a
     # acceptance plan, and nothing keeps the job from passing the acceptance check.
     assert plan["label"] == "acceptance" and _stored(out)["diagnostic_reasons"] == []
@@ -1289,14 +1293,18 @@ def test_a_condition_without_a_value_alone_keeps_complete_results_from_promotion
     traced = {"status": "ok", "traced": True, "pid": 99, "comm": "strace"}
     monkeypatch.setattr(attest, "tracer", lambda _path=None: traced)
     server, job, out, plan = _planned(
-        tmp_path, monkeypatch, gates=BAR, bench_help=BENCH_HELP, methodology_overrides=call
+        tmp_path,
+        monkeypatch,
+        acceptance_criteria=BAR,
+        bench_help=BENCH_HELP,
+        methodology_overrides=call,
     )
     assert attest.main([_trace(out, label=LABEL), "--job", str(out)]) == 0
     assert plan["flags_validated"] is True
     receipt = plan["plan_sha256"]
     recorded = _record(server, job, _write(out, _rows(out, receipt)), receipt)
     assert recorded["status"] == "checks_passed", recorded["reasons"][:5]
-    acceptance = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    acceptance = server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
     # The conditions without a value make the plan diagnostic, and only that keeps the job
     # from passing the acceptance check.
     reasons = _stored(out)["diagnostic_reasons"]
@@ -1436,7 +1444,6 @@ def test_a_server_does_not_start_on_a_methodology_file_it_refuses(tmp_path):
     for name in ("KINTSUGI_EVALUATION_OVERRIDES", "KINTSUGI_EVALUATION_METHODOLOGY"):
         environment.pop(name, None)
     # A session that reads the logic tree, whatever is set.
-    environment.pop("KINTSUGI_LIBRARY_FREE", None)  # the variable's former name
     environment["KINTSUGI_NO_EXISTING_LOGIC"] = "0"
     ping = b'{"jsonrpc": "2.0", "id": 1, "method": "ping"}\n'
 

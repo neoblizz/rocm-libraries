@@ -819,10 +819,6 @@ _READERS = {
 # The names a description can assign: the fields, and "swizzle", which only a description
 # states (either operand, or both: ``_swizzle_names``).
 _ASSIGNABLE = {**_READERS, "swizzle": _boolean}
-# A former name of a field, and of one of its values, that a description may still assign
-# ("basis=pool"). Read as the current ones; no reply shows them.
-_FORMER_FIELDS = {"basis": "efficiency_reference"}
-_FORMER_VALUES = {("efficiency_reference", "pool"): "best_kernel"}
 _KEYS = {key.lower(): key for key in problem_words.WORDS}
 _OPTIONS = {
     name.lower(): name for name in (*problem_words.BENCH_FIELDS, *problem_words.BENCH_UNUSED)
@@ -844,15 +840,9 @@ _DASHED = re.compile(r"(?<!\S)--([A-Za-z][\w-]*)")
 _API_NAME = re.compile(r"(?<![\w-])hipblaslt_\w+", re.IGNORECASE)
 
 
-def _field(name):
-    """A written name in lower case; a field's former name as its current one."""
-    low = name.lower()
-    return _FORMER_FIELDS.get(low, low)
-
-
 def _target(name):
     """What a written name selects: a request field, a ProblemType key or a bench option."""
-    low = _field(name)
+    low = name.lower()
     if low in _ASSIGNABLE or low == "transpose":
         return low
     if low in _KEYS:
@@ -882,7 +872,6 @@ def _literal(target, word):
         value = _ASSIGNABLE[target](word)
     except KeyError:
         raise ValueError(f"{word!r} is not a value of {target}") from None
-    value = _FORMER_VALUES.get((target, value), value)
     choices = _CHOICES.get(target)
     if value is None or (choices and value not in choices):
         raise ValueError(f"{word!r} is not a value of {target}")
@@ -952,7 +941,7 @@ def _selectors(text, request, zero_shot, properties):
             value = {"n": False, "t": True}.get((word or "").lower())
             state(target, True if value is None else value)
             span = (span[0], span[1] if value is None else end)
-        elif _field(name) == target:
+        elif name.lower() == target:
             return  # a field named in a sentence: the English reader takes it
         else:
             try:
@@ -1002,9 +991,7 @@ def _selectors(text, request, zero_shot, properties):
                 for field_name, value in _literal(target, word):
                     state(field_name, value, span)
             except (ValueError, OverflowError):
-                # A field written by its former name is named by its current one.
-                written = _FORMER_FIELDS.get(name.lower(), name)
-                unread(written, word, "swizzle_a or swizzle_b" if target == "swizzle" else target)
+                unread(name, word, "swizzle_a or swizzle_b" if target == "swizzle" else target)
         spans.append(span)
     for found in _DASHED.finditer(text):
         if free(found.span()):

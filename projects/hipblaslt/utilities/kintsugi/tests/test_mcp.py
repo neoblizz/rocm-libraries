@@ -1581,7 +1581,7 @@ def test_tools_list_states_the_wait_the_server_was_started_with(tmp_path, monkey
             assert "(default 50)" in wait["description"]
 
 
-# --- names: what a reply shows, and the former names a call may still use --------------------
+# --- names: what a reply shows, and the former names, which no call may use ------------------
 
 
 def test_every_mode_and_backend_says_what_it_does(tmp_path, root, monkeypatch):
@@ -1614,87 +1614,73 @@ def test_every_mode_and_backend_says_what_it_does(tmp_path, root, monkeypatch):
     assert settings["server_default"] == {"kernel_parameters": {}, "epilogue": []}
 
 
-def test_a_former_tool_name_is_served_and_never_listed(tmp_path):
+# Names a call could use before the MCP surface was renamed, each with the tool's name of
+# today. None is served any more: a tool by such a name is unknown, an argument, a setting or a
+# value is refused by the schema.
+FORMER_TOOLS = {
+    "kintsugi_type_coverage": "kintsugi_problem_type_support",
+    "kintsugi_challenge_sizes": "kintsugi_evaluation_sizes",
+    "kintsugi_promotion_check": "kintsugi_acceptance_check",
+}
+# What each of these tools says of a call without arguments.
+NO_ARGUMENTS = {
+    "kintsugi_problem_type_support": "give arch, job_id or both",
+    "kintsugi_evaluation_sizes": "arguments.job_id is required",
+    "kintsugi_acceptance_check": "arguments.job_id is required",
+}
+
+
+def test_a_former_tool_name_is_an_unknown_tool(tmp_path):
     server = ready(tmp_path)
     listed = {tool["name"] for tool in server.handle(message(1, "tools/list"))["result"]["tools"]}
-    assert listed == {tool["name"] for tool in TOOLS}
-    assert (
-        not listed & set(mcp_tools.FORMER_TOOLS) and set(mcp_tools.FORMER_TOOLS.values()) <= listed
-    )
-    for former, name in mcp_tools.FORMER_TOOLS.items():
-        # The same refusal by either name, over the protocol and in a direct call.
+    assert listed == {tool["name"] for tool in TOOLS} and not listed & set(FORMER_TOOLS)
+    assert set(FORMER_TOOLS.values()) <= listed
+    for former, name in FORMER_TOOLS.items():
         by_former, by_name = (server.handle(call(2, tool, {})) for tool in (former, name))
-        assert by_former == by_name and by_name["error"]["code"] == INVALID_PARAMS, name
-        with pytest.raises(mcp_tools.InvalidArguments) as direct:
+        # The former name is refused as any unknown name is, over the protocol and in a
+        # direct call.
+        assert by_former["error"]["code"] == INVALID_PARAMS
+        assert by_former["error"]["message"] == f"Unknown tool: {former!r}"
+        with pytest.raises(KeyError) as no_tool:
             server.handlers.call(former, {})
+        assert no_tool.value.args == (former,)
+        # The tool itself refuses the same call for its arguments, alike over both.
+        assert by_name["error"] == {"code": INVALID_PARAMS, "message": NO_ARGUMENTS[name]}, name
+        with pytest.raises(mcp_tools.InvalidArguments) as direct:
+            server.handlers.call(name, {})
         assert str(direct.value) == by_name["error"]["message"]
     unknown = server.handle(call(3, "kintsugi_no_such_tool", {}))
+    assert unknown["error"]["code"] == INVALID_PARAMS
     assert unknown["error"]["message"] == "Unknown tool: 'kintsugi_no_such_tool'"
 
 
-def test_former_argument_names_are_taken_as_the_current_ones():
-    old = {
-        "always_on": {"in_process": {"StreamK": 3}, "post_selection": ["UseBias"]},
-        "gates": {"criteria": {}},
-    }
-    new = {
-        "required_settings": {"kernel_parameters": {"StreamK": 3}, "epilogue": ["UseBias"]},
-        "acceptance_criteria": {"criteria": {}},
-    }
-    assert mcp_tools.current_arguments(old) == new == mcp_tools.current_arguments(new)
-    assert mcp_tools.reported_settings(old["always_on"]) == new["required_settings"]
-    assert mcp_tools.settings_argument(new["required_settings"]) == old["always_on"]
-    # The schemas hold the current names only.
-    plan = mcp_tools.TOOL_SCHEMAS["kintsugi_evaluation_plan"]["properties"]
-    assert "acceptance_criteria" in plan and "gates" not in plan
-    build = mcp_tools.TOOL_SCHEMAS["kintsugi_build_library"]["properties"]
-    assert "required_settings" in build and "always_on" not in build
-    assert set(build["required_settings"]["properties"]) == {"kernel_parameters", "epilogue"}
-
-
-def test_the_former_name_and_value_of_the_efficiency_reference_are_taken(tmp_path, monkeypatch):
-    old, new = {"basis": "pool"}, {"efficiency_reference": "best_kernel"}
-    assert mcp_tools.current_arguments(old) == new == mcp_tools.current_arguments(new)
-    assert mcp_tools.current_arguments({"efficiency_reference": "pool"}) == new
-    roofline = {"efficiency_reference": "roofline"}
-    assert mcp_tools.current_arguments({"basis": "roofline"}) == roofline
-    assert mcp_tools.current_arguments(roofline) == roofline
-    # Only this argument's value is read anew: the same word elsewhere is left alone.
-    assert mcp_tools.current_arguments({"backend": "pool"}) == {"backend": "pool"}
-    # The schemas hold the current name and values only.
-    for name in ("kintsugi_parse_request", "kintsugi_build_library"):
-        properties = mcp_tools.TOOL_SCHEMAS[name]["properties"]
-        assert "basis" not in properties
-        assert properties["efficiency_reference"]["enum"] == ["best_kernel", "roofline"]
-    # A call by the former name or value is served as the current one, and the reply shows
-    # the current ones only.
-    server = ready(tmp_path)
-    asked = {"description": "a bf16 NN library on gfx942"}
-
-    def parsed(identifier, **given):
-        reply = server.handle(call(identifier, "kintsugi_parse_request", dict(asked, **given)))
-        return payload(reply)
-
-    by_name = parsed(1, **new)
-    assert parsed(2, **old) == by_name == parsed(3, efficiency_reference="pool")
-    assert by_name["efficiency_reference"] == "best_kernel" and "basis" not in by_name
-    assert "efficiency_reference" in by_name["stated"] and "basis" not in by_name["stated"]
-    assert parsed(4, basis="roofline")["efficiency_reference"] == "roofline"
-    # A value under both names is refused, and the refusal names the current one.
-    both = server.handle(call(5, "kintsugi_parse_request", dict(asked, **old, **new)))
-    assert both["error"] == {
-        "code": INVALID_PARAMS,
-        "message": "Specify efficiency_reference only once.",
-    }
-    # A zero-shot build takes neither: its question names the current argument.
-    fakes.install(monkeypatch)
-    unread = Server(tmp_path / "unread", library_free=True)
-    for given in (old, new):
-        words = dict(given, description=EVERY_TYPE, mode="library")
-        reply = unread.handlers.call("kintsugi_parse_request", words)
-        assert reply["stated_but_unused"] == new and not reply["ready"]
-        assert any(q.startswith("Build without efficiency_reference?") for q in reply["questions"])
-        assert not any("basis" in question for question in reply["questions"])
+@pytest.mark.parametrize(
+    "arguments, said",
+    [
+        ({"always_on": {}}, "arguments.always_on is not a known field"),
+        ({"basis": "roofline"}, "arguments.basis is not a known field"),
+        (
+            {"required_settings": {"in_process": {}}},
+            "arguments.required_settings.in_process is not a known field",
+        ),
+        (
+            {"required_settings": {"post_selection": []}},
+            "arguments.required_settings.post_selection is not a known field",
+        ),
+        (
+            {"efficiency_reference": "pool"},
+            "arguments.efficiency_reference must be one of best_kernel, roofline",
+        ),
+    ],
+    ids=["always_on", "basis", "in_process", "post_selection", "pool"],
+)
+def test_a_former_argument_setting_or_value_is_refused(tmp_path, arguments, said):
+    server = ready(tmp_path, library_free=True)
+    asked = dict(arguments, description="an fp16 library on gfx1201")
+    for identifier, tool in enumerate(("kintsugi_parse_request", "kintsugi_build_library"), 1):
+        reply = server.handle(call(identifier, tool, asked))
+        assert reply["error"] == {"code": INVALID_PARAMS, "message": said}, tool
+    assert server.jobs.jobs == {}
 
 
 @pytest.mark.parametrize(
@@ -1702,22 +1688,228 @@ def test_the_former_name_and_value_of_the_efficiency_reference_are_taken(tmp_pat
     [
         (
             {"always_on": {}, "required_settings": {}},
-            "Specify required_settings only once.",
+            "arguments.always_on is not a known field",
+        ),
+        (
+            {"required_settings": {}, "always_on": {}},
+            "arguments.always_on is not a known field",
         ),
         (
             {"required_settings": {"in_process": {}, "kernel_parameters": {}}},
             "arguments.required_settings.in_process is not a known field",
         ),
+        (
+            {"required_settings": {"kernel_parameters": {}, "in_process": {}}},
+            "arguments.required_settings.in_process is not a known field",
+        ),
+        (
+            {"required_settings": {"post_selection": [], "epilogue": []}},
+            "arguments.required_settings.post_selection is not a known field",
+        ),
+        (
+            {"required_settings": {"epilogue": [], "post_selection": []}},
+            "arguments.required_settings.post_selection is not a known field",
+        ),
+        (
+            {"basis": "pool", "efficiency_reference": "best_kernel"},
+            "arguments.basis is not a known field",
+        ),
+        (
+            {"efficiency_reference": "best_kernel", "basis": "pool"},
+            "arguments.basis is not a known field",
+        ),
     ],
-    ids=["argument", "setting"],
+    ids=["argument", "argument-reversed", "setting", "setting-reversed"]
+    + ["epilogue", "epilogue-reversed", "reference", "reference-reversed"],
 )
 def test_a_value_under_both_of_its_names_is_refused(tmp_path, arguments, said):
+    """The former name is not dropped for the current one beside it, in either order: the
+    call is refused for it, over the protocol and in a direct call, and starts no job."""
     server = ready(tmp_path, library_free=True)
     asked = dict(arguments, description="an fp16 library on gfx1201")
-    reply = server.handle(call(1, "kintsugi_parse_request", asked))
+    for identifier, tool in enumerate(("kintsugi_parse_request", "kintsugi_build_library"), 1):
+        reply = server.handle(call(identifier, tool, asked))
+        assert reply["error"] == {"code": INVALID_PARAMS, "message": said}, tool
+        with pytest.raises(mcp_tools.InvalidArguments) as direct:
+            server.handlers.call(tool, asked)
+        assert str(direct.value) == said, tool
+    assert server.jobs.jobs == {}
+
+
+def test_the_schemas_hold_the_current_names_only():
+    plan = mcp_tools.TOOL_SCHEMAS["kintsugi_evaluation_plan"]["properties"]
+    assert "acceptance_criteria" in plan and "gates" not in plan
+    for name in ("kintsugi_parse_request", "kintsugi_build_library"):
+        properties = mcp_tools.TOOL_SCHEMAS[name]["properties"]
+        assert "required_settings" in properties and "always_on" not in properties
+        settings = properties["required_settings"]["properties"]
+        assert set(settings) == {"kernel_parameters", "epilogue"}
+        assert "basis" not in properties
+        assert properties["efficiency_reference"]["enum"] == ["best_kernel", "roofline"]
+    with pytest.raises(mcp_tools.InvalidArguments, match="arguments.gates is not a known field"):
+        mcp_tools.check(
+            mcp_tools.TOOL_SCHEMAS["kintsugi_evaluation_plan"], {"job_id": "library-1", "gates": {}}
+        )
+
+
+CRITERIA = {"criteria": {}}
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        {"gates": CRITERIA},
+        {"gates": {}},
+        {"gates": CRITERIA, "acceptance_criteria": CRITERIA},
+        {"acceptance_criteria": CRITERIA, "gates": CRITERIA},
+    ],
+    ids=["former", "former-empty", "both", "both-reversed"],
+)
+def test_the_evaluation_plan_refuses_the_former_name_of_its_criteria(tmp_path, arguments):
+    """In the dispatcher, before the tool looks for the job: over the protocol and in a direct
+    call, alone and beside the current name."""
+    server = ready(tmp_path, library_free=True)
+    asked = dict(arguments, job_id="library-1")
+    said = "arguments.gates is not a known field"
+    reply = server.handle(call(1, "kintsugi_evaluation_plan", asked))
     assert reply["error"] == {"code": INVALID_PARAMS, "message": said}
-    with pytest.raises(mcp_tools.InvalidArguments, match="given twice"):
-        mcp_tools.settings_argument({"kernel_parameters": {}, "in_process": {}})
+    with pytest.raises(mcp_tools.InvalidArguments) as direct:
+        server.handlers.call("kintsugi_evaluation_plan", asked)
+    assert str(direct.value) == said
+    # By its current name alone the argument is taken: the tool is reached, and answers
+    # about the job.
+    taken = {"job_id": "library-1", "acceptance_criteria": CRITERIA}
+    reply = server.handle(call(2, "kintsugi_evaluation_plan", taken))
+    assert reply["error"]["code"] == INVALID_PARAMS
+    assert reply["error"]["message"].startswith("unknown job 'library-1'")
+
+
+def test_a_call_reaches_its_tool_with_the_arguments_as_given(tmp_path, monkeypatch):
+    """Nothing is renamed or reworded on the way to a tool: a name of today stays, and so does
+    ``pool``, which was once a value of the efficiency reference, wherever it is written."""
+    server = ready(tmp_path, library_free=True)
+    reached = []
+
+    def tool(arguments, listener=None):
+        reached.append(arguments)
+        return {"reached": True}
+
+    for name in ("parse_request", "build_library", "evaluation_plan"):
+        monkeypatch.setattr(server.handlers, name, tool)
+    settings = {"kernel_parameters": {"StreamK": 3}, "epilogue": ["UseBias"]}
+    given = [
+        ("kintsugi_build_library", {"description": "pool", "required_settings": settings}),
+        ("kintsugi_parse_request", {"description": "pool", "efficiency_reference": "best_kernel"}),
+        (
+            "kintsugi_parse_request",
+            {"description": "pool", "efficiency_reference": "roofline", "backend": "roofline"},
+        ),
+        ("kintsugi_evaluation_plan", {"job_id": "library-1", "acceptance_criteria": CRITERIA}),
+    ]
+    for count, (name, arguments) in enumerate(given, 1):
+        # A copy is sent: the tool must get an equal document, not the same one changed.
+        reply = server.handle(call(count, name, json.loads(json.dumps(arguments))))
+        assert payload(reply) == {"reached": True}, name
+        assert len(reached) == 2 * count - 1 and reached[-1] == arguments, name
+        assert server.handlers.call(name, json.loads(json.dumps(arguments))) == {"reached": True}
+        assert len(reached) == 2 * count and reached[-1] == arguments, name
+    # The same documents by the former names, and the former value, never reach the tool.
+    asked = {"description": "pool"}
+    earlier = {"in_process": {"StreamK": 3}, "post_selection": ["UseBias"]}
+    unknown = "arguments.{} is not a known field".format
+    former = [
+        ("kintsugi_build_library", dict(asked, always_on=settings), unknown("always_on")),
+        ("kintsugi_build_library", dict(asked, always_on=earlier), unknown("always_on")),
+        (
+            "kintsugi_build_library",
+            dict(asked, required_settings=earlier),
+            unknown("required_settings.in_process"),
+        ),
+        ("kintsugi_parse_request", dict(asked, basis="pool"), unknown("basis")),
+        ("kintsugi_parse_request", dict(asked, basis="roofline"), unknown("basis")),
+        (
+            "kintsugi_parse_request",
+            dict(asked, efficiency_reference="pool"),
+            "arguments.efficiency_reference must be one of best_kernel, roofline",
+        ),
+        (
+            "kintsugi_evaluation_plan",
+            {"job_id": "library-1", "gates": CRITERIA},
+            unknown("gates"),
+        ),
+    ]
+    for name, arguments, said in former:
+        refused = server.handle(call(9, name, arguments))
+        assert refused["error"] == {"code": INVALID_PARAMS, "message": said}, name
+        with pytest.raises(mcp_tools.InvalidArguments) as direct:
+            server.handlers.call(name, arguments)
+        assert str(direct.value) == said, name
+    assert len(reached) == 2 * len(given)
+    # Nor would one be renamed where a schema let it through: the tool gets every name and
+    # value as it was written.
+    monkeypatch.setitem(mcp_tools.TOOL_SCHEMAS, "kintsugi_parse_request", {"type": "object"})
+    written = dict(asked, basis="pool", efficiency_reference="pool", backend="pool")
+    written.update(always_on=earlier, gates=CRITERIA)
+    reply = server.handle(call(10, "kintsugi_parse_request", json.loads(json.dumps(written))))
+    assert payload(reply) == {"reached": True}
+    assert len(reached) == 2 * len(given) + 1 and reached[-1] == written
+    # The settings of a call, as it names them, are the ones a build carries.
+    assert server.handlers._required_settings({"required_settings": settings}).as_dict() == settings
+
+
+def test_the_efficiency_reference_is_taken_by_its_current_name_and_values_only(
+    tmp_path, monkeypatch
+):
+    former, current = {"basis": "pool"}, {"efficiency_reference": "best_kernel"}
+    unknown = {"code": INVALID_PARAMS, "message": "arguments.basis is not a known field"}
+    server = ready(tmp_path)
+    asked = {"description": "a bf16 NN library on gfx942"}
+
+    def reply(identifier, **given):
+        return server.handle(call(identifier, "kintsugi_parse_request", dict(asked, **given)))
+
+    # A value given by the current name is the request's, and is stated.
+    by_name = payload(reply(1, **current))
+    assert by_name["efficiency_reference"] == "best_kernel" and "basis" not in by_name
+    assert "efficiency_reference" in by_name["stated"] and "basis" not in by_name["stated"]
+    roofline = payload(reply(2, efficiency_reference="roofline"))
+    assert roofline["efficiency_reference"] == "roofline" and "basis" not in roofline
+    assert "efficiency_reference" in roofline["stated"] and "basis" not in roofline["stated"]
+    # Left out, it is the default, and is not stated.
+    default = payload(reply(3))
+    assert default["efficiency_reference"] == "best_kernel"
+    assert "efficiency_reference" not in default["stated"] and "basis" not in default["stated"]
+    # The former name is refused, with either value, alone and beside the current name.
+    assert reply(4, **former)["error"] == unknown
+    assert reply(5, basis="roofline")["error"] == unknown
+    assert reply(6, **former, **current)["error"] == unknown
+    assert reply(7, **current, **former)["error"] == unknown
+    # The former value is not a value of the argument, nor of any other: it is refused where
+    # it is written, and never read as another word.
+    assert reply(8, efficiency_reference="pool")["error"] == {
+        "code": INVALID_PARAMS,
+        "message": "arguments.efficiency_reference must be one of best_kernel, roofline",
+    }
+    assert reply(9, backend="pool")["error"] == {
+        "code": INVALID_PARAMS,
+        "message": "arguments.backend must be one of auto, roofline, origami-analytical, "
+        "formocast, gpu",
+    }
+    assert server.jobs.jobs == {}
+    # A zero-shot build takes no efficiency reference: its question names the argument, and
+    # the former name is refused there as well.
+    fakes.install(monkeypatch)
+    unread = Server(tmp_path / "unread", library_free=True)
+    words = dict(current, description=EVERY_TYPE, mode="library")
+    found = unread.handlers.call("kintsugi_parse_request", words)
+    assert found["stated_but_unused"] == current and not found["ready"]
+    assert any(q.startswith("Build without efficiency_reference?") for q in found["questions"])
+    assert not any("basis" in question for question in found["questions"])
+    with pytest.raises(mcp_tools.InvalidArguments) as refused:
+        unread.handlers.call(
+            "kintsugi_parse_request", dict(former, description=EVERY_TYPE, mode="library")
+        )
+    assert str(refused.value) == "arguments.basis is not a known field"
 
 
 def test_the_verdict_line_prints_a_status_as_words():
@@ -1729,6 +1921,11 @@ def test_the_verdict_line_prints_a_status_as_words():
     assert _verdict_line({"state": "running", "result": {"verdict": two}}) is None
 
 
+# The variable's former name, spelled in two parts: the guides' test takes every whole
+# KINTSUGI_* string constant of the package for a variable the code reads.
+FORMER_VARIABLE = "KINTSUGI_" + "LIBRARY_FREE"
+
+
 @pytest.mark.parametrize(
     "environment, expected",
     [
@@ -1736,73 +1933,144 @@ def test_the_verdict_line_prints_a_status_as_words():
         ({"KINTSUGI_NO_EXISTING_LOGIC": "1"}, True),
         ({"KINTSUGI_NO_EXISTING_LOGIC": "0"}, False),
         ({"KINTSUGI_NO_EXISTING_LOGIC": ""}, False),
-        ({"KINTSUGI_LIBRARY_FREE": "1"}, True),  # the variable's former name
-        ({"KINTSUGI_LIBRARY_FREE": "0"}, False),
-        ({"KINTSUGI_LIBRARY_FREE": ""}, False),
-        # Both set: one could switch off what the other asks for. The server does not start.
-        ({"KINTSUGI_NO_EXISTING_LOGIC": "0", "KINTSUGI_LIBRARY_FREE": "1"}, None),
-        ({"KINTSUGI_NO_EXISTING_LOGIC": "1", "KINTSUGI_LIBRARY_FREE": "0"}, None),
-        ({"KINTSUGI_NO_EXISTING_LOGIC": "1", "KINTSUGI_LIBRARY_FREE": "1"}, None),
-        ({"KINTSUGI_NO_EXISTING_LOGIC": "", "KINTSUGI_LIBRARY_FREE": ""}, None),
+        # The variable's former name is not read: alone it asks for nothing.
+        ({FORMER_VARIABLE: "1"}, False),
+        ({FORMER_VARIABLE: "0"}, False),
+        ({FORMER_VARIABLE: ""}, False),
+        # Both set: the variable decides, whatever its former name holds, and the server
+        # starts.
+        ({"KINTSUGI_NO_EXISTING_LOGIC": "0", FORMER_VARIABLE: "1"}, False),
+        ({"KINTSUGI_NO_EXISTING_LOGIC": "1", FORMER_VARIABLE: "0"}, True),
+        ({"KINTSUGI_NO_EXISTING_LOGIC": "1", FORMER_VARIABLE: "1"}, True),
+        ({"KINTSUGI_NO_EXISTING_LOGIC": "", FORMER_VARIABLE: ""}, False),
     ],
     ids=["unset", "set", "zero", "empty", "former", "former-zero", "former-empty"]
     + ["both-off-on", "both-on-off", "both-on", "both-empty"],
 )
-def test_the_variable_or_its_former_name_decides_and_never_both(
+def test_the_variable_decides_and_its_former_name_is_not_read(
     monkeypatch, capsys, environment, expected
 ):
-    for name in ("KINTSUGI_NO_EXISTING_LOGIC", "KINTSUGI_LIBRARY_FREE"):
+    for name in ("KINTSUGI_NO_EXISTING_LOGIC", FORMER_VARIABLE):
         monkeypatch.delenv(name, raising=False)
     for name in ("HIP_VISIBLE_DEVICES", "ROCR_VISIBLE_DEVICES", "CUDA_VISIBLE_DEVICES"):
         monkeypatch.setenv(name, "-1")
     for name, value in environment.items():
         monkeypatch.setenv(name, value)
-    if expected is not None:
-        assert server_arguments([]).no_existing_logic is expected
-        return
-    with pytest.raises(SystemExit):
-        server_arguments([])
-    said = "KINTSUGI_NO_EXISTING_LOGIC and its former name KINTSUGI_LIBRARY_FREE are both set"
-    assert said in capsys.readouterr().err
+    assert server_arguments([]).no_existing_logic is expected
     # An option on the command line decides without the environment.
     assert server_arguments(["--no-existing-logic"]).no_existing_logic is True
+    assert FORMER_VARIABLE not in capsys.readouterr().err  # nothing is said of the former name
 
 
 SETTINGS = '{"kernel_parameters": {"StreamK": 3}}'
 FORMER_SETTINGS = '{"in_process": {"StreamK": 3}}'
+# What ``always_on.parse`` says of a mapping it cannot take. The option says it of a document
+# with any key that is no setting of today: a former name, a setting under both of its names,
+# a misspelt one.
+NOT_SETTINGS = "required_settings takes {'kernel_parameters': {...}, 'epilogue': [...]}"
 
 
 @pytest.mark.parametrize(
     "given, said",
     [
-        (["--no-existing-logic", "--library-free"], "--no-existing-logic and its former name"),
-        (["--library-free", "--no-existing-logic"], "--no-existing-logic and its former name"),
+        (["--library-free"], "unrecognized arguments: --library-free"),
+        (
+            ["--no-existing-logic", "--always-on", SETTINGS],
+            f"unrecognized arguments: --always-on {SETTINGS}",
+        ),
+        (
+            ["--no-existing-logic", "--required-settings", FORMER_SETTINGS],
+            f"--required-settings: {NOT_SETTINGS}",
+        ),
+        # A former name beside the current one, in either order.
+        (["--no-existing-logic", "--library-free"], "unrecognized arguments: --library-free"),
+        (["--library-free", "--no-existing-logic"], "unrecognized arguments: --library-free"),
         (
             ["--no-existing-logic", "--required-settings", SETTINGS, "--always-on", SETTINGS],
-            "--required-settings and its former name --always-on are both given",
+            f"unrecognized arguments: --always-on {SETTINGS}",
         ),
         (
             ["--library-free", "--always-on", FORMER_SETTINGS, "--required-settings", SETTINGS],
-            "--required-settings and its former name --always-on are both given",
+            f"unrecognized arguments: --library-free --always-on {FORMER_SETTINGS}",
+        ),
+        # A command line of before, whole; and its settings option without the other.
+        (
+            ["--library-free", "--always-on", FORMER_SETTINGS],
+            f"unrecognized arguments: --library-free --always-on {FORMER_SETTINGS}",
+        ),
+        (
+            ["--always-on", FORMER_SETTINGS],
+            f"unrecognized arguments: --always-on {FORMER_SETTINGS}",
+        ),
+        # One setting under both of its names, and a key that never was a setting.
+        (
+            [
+                "--no-existing-logic",
+                "--required-settings",
+                '{"kernel_parameters": {"StreamK": 3}, "in_process": {"StreamK": 3}}',
+            ],
+            f"--required-settings: {NOT_SETTINGS}",
+        ),
+        (
+            [
+                "--no-existing-logic",
+                "--required-settings",
+                '{"epilogue": [], "post_selection": []}',
+            ],
+            f"--required-settings: {NOT_SETTINGS}",
+        ),
+        (
+            ["--no-existing-logic", "--required-settings", '{"epilogue": [], "typo": 1}'],
+            f"--required-settings: {NOT_SETTINGS}",
         ),
     ],
-    ids=["flag", "flag-reversed", "settings", "settings-reversed"],
+    ids=["flag", "settings", "setting-name"]
+    + ["flag-beside", "flag-reversed", "settings-beside", "settings-reversed"]
+    + ["both-former", "settings-alone", "setting-under-both", "epilogue-under-both", "unknown-key"],
 )
-def test_an_option_is_never_taken_beside_its_former_name(monkeypatch, capsys, given, said):
-    """Not in either order, and not with the same value twice."""
-    for name in ("KINTSUGI_NO_EXISTING_LOGIC", "KINTSUGI_LIBRARY_FREE"):
+def test_a_former_option_or_setting_name_is_refused(monkeypatch, capsys, given, said):
+    """Not alone, not beside the current name in either order, and not with the same value
+    twice."""
+    for name in ("KINTSUGI_NO_EXISTING_LOGIC", FORMER_VARIABLE):
         monkeypatch.delenv(name, raising=False)
     for name in ("HIP_VISIBLE_DEVICES", "ROCR_VISIBLE_DEVICES", "CUDA_VISIBLE_DEVICES"):
         monkeypatch.setenv(name, "-1")
-    with pytest.raises(SystemExit):
+    with pytest.raises(SystemExit) as refused:
         server_arguments(given)
+    assert refused.value.code == 2
     assert said in capsys.readouterr().err
-    # Each name alone is taken, and the two mean the same.
-    new = server_arguments(["--no-existing-logic", "--required-settings", SETTINGS])
-    old = server_arguments(["--library-free", "--always-on", FORMER_SETTINGS])
-    assert new.no_existing_logic is old.no_existing_logic is True
-    assert new.required_settings == old.required_settings
-    assert not hasattr(new, "former_no_existing_logic")
+    # The current names alone are taken, and the options hold nothing of a former one.
+    taken = server_arguments(["--no-existing-logic", "--required-settings", SETTINGS])
+    assert taken.no_existing_logic is True
+    assert taken.required_settings.as_dict() == {
+        "kernel_parameters": {"StreamK": 3},
+        "epilogue": [],
+    }
+    assert not hasattr(taken, "former_no_existing_logic")
+    assert not hasattr(taken, "former_required_settings")
+
+
+def test_an_operator_and_the_settings_reader_refuse_a_key_in_the_same_words(
+    tmp_path, monkeypatch, capsys
+):
+    """One diagnostic for a mapping that is not the settings: of ``always_on.parse``, of the
+    option and of a server's default."""
+    from ..advisor.zeroshot import always_on
+
+    for name in ("KINTSUGI_NO_EXISTING_LOGIC", FORMER_VARIABLE):
+        monkeypatch.delenv(name, raising=False)
+    for name in ("HIP_VISIBLE_DEVICES", "ROCR_VISIBLE_DEVICES", "CUDA_VISIBLE_DEVICES"):
+        monkeypatch.setenv(name, "-1")
+    for document in ({"epilogue": [], "typo": 1}, {"typo": 1}):
+        with pytest.raises(always_on.AlwaysOnError) as read:
+            always_on.parse(document)
+        assert str(read.value) == NOT_SETTINGS
+        with pytest.raises(always_on.AlwaysOnError) as default:
+            Server(tmp_path, library_free=True, always_on=document)
+        assert str(default.value) == NOT_SETTINGS
+        with pytest.raises(SystemExit):
+            server_arguments(["--no-existing-logic", "--required-settings", json.dumps(document)])
+        assert f"--required-settings: {NOT_SETTINGS}" in capsys.readouterr().err
 
 
 def test_a_mode_that_is_off_says_what_it_needs_on_a_server_that_reads_logic(
@@ -1847,14 +2115,21 @@ def test_auto_names_the_backend_it_picks_for_the_architecture_asked(tmp_path, ro
 
 @pytest.mark.parametrize("name", ["required_settings", "always_on"])
 def test_parse_and_build_refuse_required_settings_alike_where_logic_is_read(tmp_path, name):
-    """Also an empty value: the argument is there."""
+    """Also an empty value: the argument is there. By its former name it is no argument of
+    either tool."""
     server = ready(tmp_path)
     arguments = {"description": "a bf16 NN library on gfx942", name: {}}
     parsed = server.handle(call(1, "kintsugi_parse_request", arguments))
     built = server.handle(call(2, "kintsugi_build_library", arguments))
     assert parsed["error"]["code"] == built["error"]["code"] == INVALID_PARAMS
-    assert parsed["error"]["message"].startswith("required_settings needs a library request")
-    assert built["error"]["message"].startswith("required_settings applies to a zero-shot build")
+    if name == "required_settings":
+        assert parsed["error"]["message"].startswith("required_settings needs a library request")
+        assert built["error"]["message"].startswith(
+            "required_settings applies to a zero-shot build"
+        )
+    else:
+        unknown = "arguments.always_on is not a known field"
+        assert parsed["error"]["message"] == built["error"]["message"] == unknown
     assert server.jobs.jobs == {}
 
 

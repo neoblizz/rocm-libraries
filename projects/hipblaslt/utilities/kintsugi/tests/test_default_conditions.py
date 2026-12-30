@@ -307,7 +307,7 @@ def test_the_default_conditions_pass_the_in_tree_help_capture():
 
 @pytest.mark.generator
 def test_a_plan_from_the_default_alone_times_the_documented_conditions(tmp_path, monkeypatch):
-    server, job, out, plan, document = _planned(tmp_path, monkeypatch, gates=BAR)
+    server, job, out, plan, document = _planned(tmp_path, monkeypatch, acceptance_criteria=BAR)
     assert plan["methodology"]["source"] == "built-in default"
     # every condition a stock library admits has a value: neither a parameter at the
     # dashboard's value, the command's own alpha 1 and beta 0 nor a base case is a reason
@@ -359,14 +359,14 @@ def test_a_plan_from_the_default_alone_times_the_documented_conditions(tmp_path,
     # the stored plan is what its inputs produce, and its conditions are covered
     check = evaluation.freeze_module.verify(out)
     assert evaluation.check_plan(out, check)[1] == plan["plan_sha256"]
-    gate = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    gate = server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
     assert gate["checks"]["plan"]["status"] == "pass", gate["checks"]["plan"]
 
 
 @pytest.mark.generator
 def test_a_default_without_its_parameters_names_what_it_cannot_state(tmp_path, monkeypatch):
     server, job, out, plan, document = _planned(
-        tmp_path, monkeypatch, gates=BAR, methodology_overrides=REMOVED
+        tmp_path, monkeypatch, acceptance_criteria=BAR, methodology_overrides=REMOVED
     )
     # diagnostic for the conditions without a value, and for nothing else: neither the
     # command's own alpha 1 and beta 0 nor a base case is a reason
@@ -382,7 +382,7 @@ def test_a_default_without_its_parameters_names_what_it_cannot_state(tmp_path, m
     # the stored plan is what its inputs produce, and it cannot count for acceptance
     check = evaluation.freeze_module.verify(out)
     assert evaluation.check_plan(out, check)[1] == plan["plan_sha256"]
-    gate = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    gate = server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
     assert gate["checks"]["plan"]["status"] == "fail" and not gate["passes"]
 
 
@@ -463,7 +463,7 @@ def test_the_default_states_the_modes_a_library_may_enable(tmp_path, monkeypatch
 @pytest.mark.generator
 def test_an_override_states_what_the_default_leaves_out(tmp_path, monkeypatch):
     server, job, out, plan, document = _planned(
-        tmp_path, monkeypatch, gates=BAR, methodology_overrides=STATED
+        tmp_path, monkeypatch, acceptance_criteria=BAR, methodology_overrides=STATED
     )
     assert plan["label"] == "acceptance" and plan["diagnostic_reasons"] == []
     assert plan["methodology"]["source"] == "built-in default with overrides"
@@ -517,7 +517,11 @@ def test_an_override_of_a_parameter_times_its_condition(tmp_path, monkeypatch):
         }
     }
     _, _, _, plan, document = _planned(
-        tmp_path / "all", monkeypatch, libraries=split, gates=BAR, methodology_overrides=call
+        tmp_path / "all",
+        monkeypatch,
+        libraries=split,
+        acceptance_criteria=BAR,
+        methodology_overrides=call,
     )
     assert plan["label"] == "acceptance" and plan["diagnostic_reasons"] == []
     changed = {change["path"]: change for change in plan["methodology"]["overridden"]}
@@ -566,7 +570,7 @@ def test_an_override_of_a_parameter_times_its_condition(tmp_path, monkeypatch):
 @pytest.mark.generator
 def test_an_override_inserts_what_another_removed(tmp_path, monkeypatch):
     # a server without the default's values: the call's override adds whole entries
-    _, plan, document = _layered(tmp_path, monkeypatch, REMOVED, STATED, gates=BAR)
+    _, plan, document = _layered(tmp_path, monkeypatch, REMOVED, STATED, acceptance_criteria=BAR)
     assert plan["label"] == "acceptance" and plan["diagnostic_reasons"] == []
     by = {"server": {}, "call": {}}
     for change in plan["methodology"]["overridden"]:
@@ -594,7 +598,7 @@ def test_a_call_that_states_no_padding_leaves_the_condition_to_the_base_cases(
     zero = {"padded_batch_strides": {"parameters": {"padding": 0}}}
     call = {"conditions": {**STATED["conditions"], **zero}}
     server, job, _, plan, document = _planned(
-        tmp_path, monkeypatch, gates=BAR, methodology_overrides=call
+        tmp_path, monkeypatch, acceptance_criteria=BAR, methodology_overrides=call
     )
     assert plan["label"] == "acceptance" and plan["diagnostic_reasons"] == []
     # the value is the default's: no change of it is recorded
@@ -612,7 +616,7 @@ def test_a_call_that_states_no_padding_leaves_the_condition_to_the_base_cases(
     assert not [entry for entry in timing if entry.get("condition") == "padded_batch_strides"]
     for layout in fakes.LAYOUTS:
         assert _arguments(document, layout)["alpha_host_scalar"] == "--alpha 2"
-    gate = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    gate = server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
     assert gate["checks"]["plan"]["status"] == "pass", gate["checks"]["plan"]
     assert not gate["passes"]  # no result is recorded
 
@@ -1037,7 +1041,7 @@ def test_a_replacement_methodology_is_read_as_before(tmp_path, monkeypatch):
         conditions__padded_leading_dimensions__parameters={"padding": 3, "pad": 5},
     )
     _, _, out, plan, stored = _planned(
-        tmp_path / "named", monkeypatch, methodology=document, gates=BAR
+        tmp_path / "named", monkeypatch, methodology=document, acceptance_criteria=BAR
     )
     assert plan["methodology"]["source"] == "replacement (call)"
     assert plan["label"] == "acceptance" and plan["diagnostic_reasons"] == []
@@ -1055,7 +1059,7 @@ def test_a_replacement_methodology_is_read_as_before(tmp_path, monkeypatch):
         conditions__beta__parameters=[3], conditions__alpha_host_scalar__parameters="none"
     )
     _, _, out, plan, stored = _planned(
-        tmp_path / "listed", monkeypatch, methodology=listed, gates=BAR
+        tmp_path / "listed", monkeypatch, methodology=listed, acceptance_criteria=BAR
     )
     assert plan["label"] == "acceptance" and plan["diagnostic_reasons"] == []
     assert stored["methodology"]["document"]["conditions"]["beta"]["parameters"] == [3]
@@ -1089,7 +1093,7 @@ def test_a_replacement_methodology_is_read_as_before(tmp_path, monkeypatch):
             conditions__alpha_host_scalar__parameters={"alpha": 3},
         )
         _, _, out, plan, stored = _planned(
-            tmp_path / f"placed{index}", monkeypatch, methodology=placed, gates=BAR
+            tmp_path / f"placed{index}", monkeypatch, methodology=placed, acceptance_criteria=BAR
         )
         check = evaluation.freeze_module.verify(out)
         assert evaluation.check_plan(out, check)[1] == plan["plan_sha256"]
@@ -1316,7 +1320,7 @@ def test_a_missing_condition_setting_is_named_by_the_plan(tmp_path, monkeypatch,
     }
     overrides = {**STATED, **overrides}
     server, job, _, plan, document = _planned(
-        tmp_path, monkeypatch, gates=BAR, methodology_overrides=overrides
+        tmp_path, monkeypatch, acceptance_criteria=BAR, methodology_overrides=overrides
     )
     assert plan["label"] == "diagnostic"
     rows, timing = _rows_of(document, "NN"), document["steps"]["timing"]
@@ -1329,7 +1333,7 @@ def test_a_missing_condition_setting_is_named_by_the_plan(tmp_path, monkeypatch,
     assert all(reason.startswith("methodology: ") for reason in plan["diagnostic_reasons"])
     if "conditions" in call:
         assert {reason.split(": ")[1] for reason in plan["diagnostic_reasons"]} == set(named)
-    gate = server.handlers.call("kintsugi_promotion_check", {"job_id": job["job_id"]})
+    gate = server.handlers.call("kintsugi_acceptance_check", {"job_id": job["job_id"]})
     assert gate["checks"]["plan"]["status"] == "fail" and not gate["passes"]
 
 
