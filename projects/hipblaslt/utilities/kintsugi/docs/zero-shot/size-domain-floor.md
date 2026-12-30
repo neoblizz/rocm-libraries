@@ -246,7 +246,9 @@ floor, they would cut off sizes that a kernel serves, such as K = 0 with a raise
 
 The Sobol draws take this into account. In a domain with a floor, each axis is drawn up to where it
 ends with the other sizes at their least. The box keeps upper ends that those least sizes might not
-reach. A domain whose least size does not fit, and that holds only epilogue sizes, has no such draw.
+reach. A batched part of the [batch marginal](shape-sampling.md#the-batch-marginal) is drawn up to
+where each axis ends beside those least sizes and the least batch count of the part. A domain whose
+least size does not fit, and that holds only epilogue sizes, has no such draw.
 
 `shapes.outside_reason` answers `no kernel: <predicate>` for a size that every floor kernel refuses.
 It needs only the recorded JSON. It evaluates the packed size with the one implementation of the
