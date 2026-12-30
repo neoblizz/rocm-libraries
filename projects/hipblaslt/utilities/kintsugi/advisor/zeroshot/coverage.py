@@ -56,7 +56,8 @@ that rests on, and what is outside it:
 - Outside it: a change the comparison cannot see, such as another object under a name that
   a function of PyYAML uses, or code run during a parse that answers differently in another
   process. The gate or the freeze of such a build can then differ from the plain one.
-- A check process that dies, or cannot start, leaves the rest to the loop. If a parse that
+- A check process that dies, cannot start, or is interrupted so that a parse ends without
+  its report, leaves the rest to the loop. If a parse that
   was handed out had not reported by then, the session's audit holds a refusal for every
   check process of that loop: what they checked did not all come back, so the audit is
   not clean. What the interpreter's own
@@ -1862,10 +1863,11 @@ def window(parse, most):
     as a new process does (``_fingerprint``, asked of the first one). A parse is used only
     if it is the one this process would make: not if it raised, is not plain (``_plain``),
     was made with more recursion depth than is left here, if its guard refused anything,
-    if its process died or the job is cancelled. Leaving the block asks nothing more of
-    the processes and waits for the parses being made; none is ended. A pool that fails
-    while a parse it was handed has not reported leaves a refusal for each of its
-    processes in the session's audit (``UNREPORTED``).
+    if its process died or was interrupted, or the job is cancelled. Leaving the block
+    asks nothing more of the processes and waits for the parses being made; none is ended.
+    A pool that fails while a parse it was handed has not reported, and a parse that ends
+    in its process without its report, leave a refusal for each of the pool's processes
+    in the session's audit (``UNREPORTED``).
     """
     found = _Window(parse, most)
     try:
@@ -2088,9 +2090,10 @@ def _answer(rules, parse, data, room):
     """In a check process: ``(answer, audit)`` of one parse. ``answer`` is ``(fingerprint,
     pickled parse)`` of ``data``, parsed with at most ``room`` frames of recursion, or None:
     this process's parser cannot be told or is another one after the parse than before it
-    (``_fingerprint``), or the parse raised or is not plain (``_plain``), and the loop
-    parses in place. ``audit`` is what this process's guard, on for the parse under
-    ``rules``, checked meanwhile."""
+    (``_fingerprint``), or the parse raised or is not plain (``_plain``), or this process
+    was interrupted meanwhile, and the loop parses in place. ``audit`` is what this
+    process's guard, on for the parse under ``rules``, checked meanwhile: it goes back
+    whatever ended the parse."""
     import pickle
 
     from . import guard
@@ -2108,8 +2111,8 @@ def _answer(rules, parse, data, room):
                     sys.setrecursionlimit(limit)
                 if _fingerprint() == before and _plain(value):
                     answer = before, pickle.dumps(value)
-        except (Exception, SystemExit):  # noqa: BLE001 - raised where the loop parses
-            answer = None
+        except BaseException:  # noqa: BLE001 - an error is raised where the loop parses
+            answer = None  # an interrupt of this process ends its parse, not its report
     audit = {
         "pid": os.getpid(),
         "events": active.events,
@@ -2272,10 +2275,23 @@ class _Window:
         if data is None or not self.pooled():
             return None
         room = sys.getrecursionlimit() - _depth() - RESERVE
-        if room < 1:
+        if room < 1 or not self.sendable(data):
             return None
         self.unreported += 1  # before the call: the pool may hold it although it fails
         return self.submit(room, _answer, self.rules, self.parse, data, room)
+
+    def sendable(self, data):
+        """Whether a check process can be sent the parse function and ``data``. What
+        pickle cannot write is parsed in place and never handed out, so a parse that ends
+        with an error is one that reached a check process (``collect``)."""
+        from multiprocessing.reduction import ForkingPickler
+
+        with contextlib.suppress(Exception):  # whatever keeps pickle from writing them
+            ForkingPickler.dumps(self.parse)
+            if type(data) not in (bytes, str):  # those two pickle always writes
+                ForkingPickler.dumps(data)
+            return True
+        return False
 
     def note(self, pool):
         """Have every process ``pool`` has started in the session's audit: not complete,
@@ -2299,14 +2315,19 @@ class _Window:
         return None if audit["violations"] else answer
 
     def collect(self):
-        """Keep the answers of the parses that are done, each with its process's audit."""
+        """Keep the answers of the parses that are done, each with its process's audit.
+        A parse that ended with an error in place of its answer (its process was
+        interrupted outside the parse) did not report what its guard checked: the pool
+        is ended as for a process that died (``fail``)."""
         from concurrent.futures.process import BrokenProcessPool
 
         for future in [future for future in self.pending if future.done()]:
             if self.pool is None:
                 return
-            if not future.cancelled() and isinstance(future.exception(), BrokenProcessPool):
-                self.fail(future.exception())
+            error = None if future.cancelled() else future.exception()
+            unreported = error is not None and self.pending[future] not in (None, "parser")
+            if isinstance(error, BrokenProcessPool) or unreported:
+                self.fail(error)
                 return
             asked = self.pending.pop(future)
             if future.cancelled() and asked not in (None, "parser"):
@@ -2360,12 +2381,12 @@ class _Window:
             return ()
 
     def fail(self, error):
-        """A process died, or none could start: nothing more is asked or taken of the
-        pool. What the parses that are done by the pool's end checked is still counted.
-        If a parse that was handed out has not reported by then, a process of the pool
-        may have checked it: each process is recorded in the session's audit with such a
-        refusal, so that audit is not clean. What the pool's own end raises changes
-        nothing for the loop."""
+        """A process died, none could start, or a parse ended without its report: nothing
+        more is asked or taken of the pool. What the parses that are done by the pool's
+        end checked is still counted. If a parse that was handed out has not reported by
+        then, a process of the pool may have checked it: each process is recorded in the
+        session's audit with such a refusal, so that audit is not clean. What the pool's
+        own end raises changes nothing for the loop."""
         pool, self.pool, self.over = self.pool, None, True
         waiting, self.pending = self.pending, {}
         self.answers.clear()
