@@ -2299,12 +2299,12 @@ class _Window:
         """Count what the guard of a parse that is done checked, each path once for its
         process; the parse's answer, or None."""
         answer, audit = future.result()
-        self.unreported -= 1
         if self.guard is not None:
             counted = self.counted.setdefault(audit["pid"], set())
             paths = [path for path in audit["paths"] if path not in counted]
             counted.update(paths)
             self.guard.absorb(audit["pid"], audit["events"], paths, audit["violations"])
+        self.unreported -= 1  # once it is counted: an audit that could not be is missing
         return None if audit["violations"] else answer
 
     def collect(self):
