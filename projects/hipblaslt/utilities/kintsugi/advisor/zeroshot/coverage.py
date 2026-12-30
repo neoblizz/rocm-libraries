@@ -1564,8 +1564,8 @@ def _valid_matrix(rows):
 
 def _valid_variants(rows):
     """Whether ``rows`` are form rows as ``_variants_of`` writes them: of candidate types and
-    their layouts, a status and a reason per layout, none listed twice. That every expected
-    form is among them is the report's check (``_missing_forms``)."""
+    their layouts, a status and a reason per layout, none listed twice. Whether every form
+    the probe asks is among them depends on the matrix (``_answered``)."""
     table = candidates()
     if not isinstance(rows, list):
         return False
@@ -1625,14 +1625,17 @@ def _entry_text(path):
         os.close(fd)
 
 
-def _cache_load(path, kind, key):
+def _cache_load(path, kind, key, complete=None):
     """The cached rows at ``path`` for ``key``, or None: absent, not a regular file, stale,
-    altered, or not the full answer a fresh enumeration would give."""
+    altered, or not the full answer a fresh enumeration would give. ``complete(rows)``:
+    whether rows of the right shape are that answer, where it takes more than the rows to
+    tell (form rows: the matrix they are for)."""
     try:
         text = _entry_text(path)
-        return None if text is None else _record_rows(json.loads(text), kind, key)
+        rows = None if text is None else _record_rows(json.loads(text), kind, key)
     except (OSError, ValueError, TypeError, LookupError, AttributeError):
         return None
+    return rows if rows is None or complete is None or complete(rows) else None
 
 
 def _record_rows(record, kind, key):
@@ -1800,12 +1803,15 @@ def _tool_failure(kind, rows):
 
 
 @stages_module.producer
-def _cached(kind, arch, compute, extra=None, snapshot=None):
+def _cached(kind, arch, compute, extra=None, snapshot=None, complete=None):
     """``compute()``, or its rows from the cache directory under the key of ``arch`` with
     ``extra`` (what else the rows depend on). Form rows that hold a tool failure are not
     stored. A process that only reads the cache computes nothing: without an entry it
     can use it raises CoverageError (``unprepared``). ``snapshot``: the settings and the
-    key of the request (``_snapshot``), else those of this moment."""
+    key of the request (``_snapshot``), else those of this moment. ``complete``: as for
+    ``_cache_load``, for a process that may probe: rows it refuses are computed and stored
+    again (a process that only reads the cache, and a prepare step, take form rows by
+    ``_marked``, which asks the same of the matrix they are bound to)."""
     directory, read_only, key = snapshot = snapshot or _snapshot(arch)
     if key is _LATER:
         key = _cache_key(arch) if directory is not None else None
@@ -1827,7 +1833,7 @@ def _cached(kind, arch, compute, extra=None, snapshot=None):
         if found is not None:  # a step that prepares the cache holds what it read from here on
             _keep(path, found[1], found[2] if kind == "matrix" else None)
     else:
-        rows = _cache_load(path, kind, key)
+        rows = _cache_load(path, kind, key, complete)
     if rows is None:
         if read_only:
             raise unprepared(arch, what)
@@ -1861,11 +1867,11 @@ def _compute_matrix(arch, progress, workers=1):
     return rows
 
 
-def _shared(kind, memo, arch, compute, progress, extra=None, snapshot=None):
+def _shared(kind, memo, arch, compute, progress, extra=None, snapshot=None, complete=None):
     """``memo[arch]``, enumerated once for all callers that ask meanwhile (``discovery.once``)
     and read from or written to the on-disk cache under the key of ``arch`` with ``extra``.
     ``snapshot``: the settings and the key the request began under (``_snapshot``), else
-    those of this moment.
+    those of this moment. ``complete``: as for ``_cached``.
 
     A CoverageError is every waiting caller's answer too. An enumeration during which the
     file-read guard refused a read ends in one (``discovery.unrefused``): a probe turns the
@@ -1877,7 +1883,7 @@ def _shared(kind, memo, arch, compute, progress, extra=None, snapshot=None):
 
     def produce():
         clean = lambda: discovery.unrefused(compute, f"{kind} of {arch}")  # noqa: E731
-        return _cached(kind, arch, clean, extra, snapshot)
+        return _cached(kind, arch, clean, extra, snapshot, complete)
 
     held = _held_as(arch, extra, snapshot)
     return discovery.once(kind, memo, held, produce, progress, CoverageError)
@@ -1951,7 +1957,12 @@ def variant_rows(arch, progress=None, workers=1):
                 return variants(arch, rows, count, progress)
             return variants(arch, rows)
 
-    rows = _shared("variants", _VARIANTS, arch, compute, progress, {"owners": owners})
+    def answered(rows):
+        """Whether cached ``rows`` answer for the matrix a probe here would ask them of."""
+        return _answered(matrix(arch, progress, workers), rows)
+
+    extra = {"owners": owners}
+    rows = _shared("variants", _VARIANTS, arch, compute, progress, extra, complete=answered)
     _VARIANT_OWNERS[arch] = owners
     return rows
 

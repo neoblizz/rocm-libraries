@@ -432,6 +432,11 @@ def test_the_cached_record_is_the_same_bytes_for_any_worker_count(stubbed, tmp_p
 
 
 def test_a_worker_count_is_claimed_only_while_probes_run(stubbed, tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        coverage,
+        "_forms_of",
+        lambda row: {"NN": stub_forms(row["type"], "NN")} if row["served"] else {},
+    )
     claims = {"open": 0, "most": 0, "made": 0}
 
     @contextlib.contextmanager

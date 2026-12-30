@@ -3642,6 +3642,24 @@ synchronously, which takes minutes on gfx1201.
     `UseSubtileImpl` on some tiles (`ZeroDivisionError`), `PrefetchGL2` (`TypeError` in the rejection);
   - a 1,024-thread workgroup on a wave32 target got an arbitrary `MathClocksUnrolledLoop` (an empty-queue
     read in Origami's Formocast model, fixed in this change with a unit test; needs a rocisa rebuild).
+- **Known TensileLite defects in buffer-load kernels** (TensileLite's to fix, each in its own change;
+  Kintsugi adds no rule and no workaround). Each was seen on a GPU, in a kernel that reads its
+  operands through buffer offsets (`BufferLoad` on), with `hipblaslt-bench --verify_strict` on exact
+  integer inputs, alpha 1 and beta 0:
+  - gfx950 (MI350X): a kernel faults within 8 of the offset limit. For fp64 NN with M = N = 16 the
+    shipped library's first pick ends in "an illegal memory access was encountered" at each K tried
+    from 33,554,424 to 33,554,431, the largest K it admits, and is exact from 33,554,417 down;
+  - gfx950 (MI350X): one fp32 TN kernel is wrong whenever it is admitted, which is when M or N is
+    below 4: `MatrixInstruction [4, 4, 1, 16]`, macro tile 4×64, `DepthU` 16. TensileLite derives
+    it and a zero-shot library holds it. Launched by its solution index with M = N = 2 and
+    K = 1000, it returns two of the four results wrong (norm_error 2.5);
+  - gfx950 (MI350X) and gfx1201 (R9700): a split the caller sets wraps the 32-bit step of a buffer
+    load in some kernels. The step is the leading dimension × the split × `DepthU` × the element
+    size, and `BufferLoadOffsetLimitCheck` bounds it without the split, so a request whose step
+    reaches 2^32 is admitted and its result is wrong. For fp64 NN with `--splitk 4`: M = 1024,
+    N = 32, K = 512 and lda 2,097,152 on gfx950 (the zero-shot library's kernels with `DepthU` 64,
+    norm_error 0.78); M = lda = 4,194,304, N = 1 and K = 256 on gfx1201 (its kernel with `DepthU`
+    32, norm_error 0.43).
 - **Epilogue** is all-or-nothing per type and not costed. Other fusions are not modelled. The
   required epilogue features (§6.1) are attached without costing and only where shipped evidence and
   TensileLite allow them; no GPU run has used them.
