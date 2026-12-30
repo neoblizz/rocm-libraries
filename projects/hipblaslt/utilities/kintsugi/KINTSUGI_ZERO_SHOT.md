@@ -2730,14 +2730,36 @@ agree in the stages, their order, their facts and their counters, and differ in 
     freeze, which follows the job record, the session's audit file says so. Both
     stages keep `workers` 1, which counts library and probe processes: their check processes
     show in `processes_started` and `children_cpu_s`.
-  - What the check processes rest on. No check process is started before the freeze's loop has
-    read 256 KiB or the coverage check has an MX library to check, on a Python older than 3.12, where a
+  - The check of a merge of shares (§3.12), in `synthesis`, has the same check processes do one
+    thing. A record of a share must serialize to the record file its library wrote; in a build
+    of the driver's command line a check process writes the record down again and hashes it,
+    a few records ahead of the one being judged (at most one per check process), from the
+    bytes of the record as the merge read and hashed them. The bytes are handed out with the
+    record's last member, the sha256 of each file its library wrote (`written`), left empty,
+    so the digest a check process is asked for is not in what it is handed; a record whose
+    bytes end in any other way than a share writes them is not handed out. The merge compares
+    the answer itself with the digest the record states for its record file: an equal one
+    spares it the writing down; with any other, or none, it writes the record down itself, so
+    a record is refused only on the digest the merge makes. A check process is trusted for
+    the digest it computes, as it is for a parse of the coverage check or the freeze: it is a
+    process of the build that runs the build's code, guarded while it computes. It reads the
+    bytes as UTF-8 and nothing else, so no codec is loaded for a record, and it opens no file
+    of a share or of the job. The merge still reads, hashes and decodes every file itself,
+    judges every record in plan order and copies every file. If the budget gives the check no
+    slot it runs without check processes, as on one worker; a job cancelled while the check
+    waits for a slot is cancelled. A check process that dies leaves the rest to the merge, and
+    after a death with a record handed out and not reported the job's verdict is failed for
+    it, as after one in the coverage check.
+  - What the check processes rest on. No check process is started before the freeze's loop or
+    the check of a merge has read 256 KiB or the coverage check has an MX library to check, on
+    a Python older than 3.12, where a
     new pipe holds less than 64 KiB or the interpreter's path and arguments take more than
     half of that (an estimate of what a new process is sent at its start, not a bound on it),
     where the signal a pool ends its processes with is ignored or blocked, in a build with one
     worker, or in a build an MCP server runs (until its
-    discovery runs on the same CPU budget): there the two loops are the statements they are
-    without this, and a caller of `freeze.freeze` or `coverage.report` gets them too unless it
+    discovery runs on the same CPU budget): there the loops are the statements they are
+    without this, and a caller of `freeze.freeze`, `coverage.report` or `shares.Merge.check`
+    gets them too unless it
     states check processes as the command line does (`coverage.beside` and `coverage.checking`).
     There are at most `min(items, the build's workers, 128)` check processes. They run only
     while the build's process parses as a new process does: the first one tells its

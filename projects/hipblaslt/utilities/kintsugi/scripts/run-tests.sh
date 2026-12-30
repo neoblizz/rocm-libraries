@@ -120,6 +120,11 @@ run_group() {
         echo "$suite ($part): pytest exited with $result"
         return 1
     fi
+    # pytest-cov can discard an unreadable worker database and still exit successfully.
+    if (( trace )) && grep -E "CoverageWarning: (Data file |Couldn't use data file )" "$log" >&2; then
+        echo "$suite ($part): incomplete coverage data" >&2
+        return 1
+    fi
     if [[ $part == collect ]]; then return 0; fi
     summary=$(grep -E '^(=+ )?([0-9]+ (passed|failed|skipped|deselected|errors?)|no tests ran)' "$log" | tail -1)
     echo "$suite ($part): ${summary:-no pytest summary}"
@@ -146,7 +151,7 @@ for suite in "${suites[@]}"; do
         run_group "$mode" || status=1
     fi
 done
-if (( trace )); then
+if (( trace && status == 0 )); then
     if [[ $mode == full && ${#suites[@]} == 1 ]]; then mode=${suites[0]}; fi
     (cd "$kintsugi_hipblaslt" && python3 "$utility/tests/coverage_report.py" "$mode") || status=1
 fi
