@@ -1288,10 +1288,10 @@ def _helped(root, label, layout, pid=4242):
 
 
 @pooled
-def test_nothing_is_read_ahead_of_a_library_built_with_helpers(tmp_path, monkeypatch, made):
+def test_a_library_built_with_helpers_is_read_ahead_like_any_other(tmp_path, monkeypatch, made):
     root, _ = _job(tmp_path, monkeypatch)  # eight rows: a NN, a NT, a TN, a TT, b NN, ...
     _thaw(root)
-    helper = _helped(root, "a", "NT")  # its audit is read when the second row is reconciled
+    helper = _helped(root, "a", "NT")  # its audit is read with the second row's own files
     logic = Path(_row(root, "a", "TN")["logic_file"])
     kept, edited = tmp_path / "kept.yaml", tmp_path / "edited.yaml"
     kept.write_bytes(logic.read_bytes())
@@ -1302,21 +1302,53 @@ def test_nothing_is_read_ahead_of_a_library_built_with_helpers(tmp_path, monkeyp
     assert plain[0]["status"] == "frozen" and helper.name in plain[1][freeze.RECORD].decode()
     with fakes.session(tmp_path) as active:
         assert _refreeze(root, 3) == plain
-    # The row before the one with the helper is parsed by a check process; that one and
-    # every row after it are read in their turn, with no check process left.
-    assert made == [True] and len(active.children) >= 1
+    # Every row is parsed by a check process: the one with the helper and the rows after
+    # it are read ahead like the row before it.
+    assert made == [True] * 8 and len(active.children) >= 1
     assert all(child["complete"] for child in active.children.values())
-    # The third row's file changed while the second row is reconciled: that is before the
-    # third row is read, with check processes too, and the freeze is refused the same.
-    # Without the helper the third row had been read by then (the test above).
     monkeypatch.setattr(freeze, "_reconcile", cases.reconcile)
-    cases.steer(monkeypatch, {"judged": {"a NT": [[str(edited), str(logic)]]}})
+    change = [[str(edited), str(logic)]]
+
+    def frozen(workers, when):
+        """The freeze with the edited file put in the third row's place just before the
+        row ``when`` is judged; and what verification then finds."""
+        _thaw(root)
+        logic.write_bytes(kept.read_bytes())
+        cases.steer(monkeypatch, {"judged": {when: change}})
+        result, sha256 = _sealed(root)
+        with _stating(workers):
+            outcome = freeze.freeze(root, result, sha256)
+        return outcome, _state(root), freeze.verify(root)
+
+    # Without check processes the third row is read when the second has been judged: a
+    # change made while the fourth is judged comes after its read. The freeze seals the
+    # bytes it read and judged; verification finds the file changed.
+    late = frozen(None, "a TT")
+    assert late[0]["status"] == "frozen" and late[2]["status"] == "mismatch"
+    # With three check processes the third row has been read when the second, the one with
+    # the helper, is judged: a change made then also comes after its read, and the freeze
+    # is that same freeze. So it is past a row without helpers (the test above).
+    assert frozen(3, "a NT") == late
+    # The plain loop reads the file only after that change: it judges what is there then.
+    _thaw(root)
+    logic.write_bytes(kept.read_bytes())
+    cases.steer(monkeypatch, {"judged": {"a NT": change}})
+    assert _refusal(root, None).startswith("a TN: the file's bytes are not the ones")
+    # A file that has not been read by then is refused the same with check processes: the
+    # eighth row's, changed while the second is judged. Three check processes have read no
+    # further than the fourth row by then (the test of a refused freeze above), so either
+    # loop reads it after the change.
+    last = Path(_row(root, "b", "TT")["logic_file"])
+    held, later = last.read_bytes(), tmp_path / "later.yaml"
+    later.write_bytes(held + b"# edited\n")
+    cases.steer(monkeypatch, {"judged": {"a NT": [[str(later), str(last)]]}})
     refusals = []
     for workers in (None, 3):
-        logic.chmod(0o644)
+        _thaw(root)
         logic.write_bytes(kept.read_bytes())
+        last.write_bytes(held)
         refusals.append(_refusal(root, workers))
-    assert refusals[0].startswith("a TN: the file's bytes are not the ones")
+    assert refusals[0].startswith("b TT: the file's bytes are not the ones")
     assert refusals[1] == refusals[0]
 
 
