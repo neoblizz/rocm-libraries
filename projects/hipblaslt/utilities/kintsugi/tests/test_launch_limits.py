@@ -212,7 +212,15 @@ def test_an_unresolved_cluster_grid_is_counted_and_fails_the_certificate():
     assert record["kernel_sizes"] == _counts(refused=1, unresolved=1)
     assert "1 kernel-size pairs" in launch.unresolved_reason(record)
     off = _record(False)
-    selectable, launchable = launch.apply(admitted, [automatic], [SMALL, HUGE], off)
+    # Work items above the limit with cluster counts within theirs: 2^20 tiles in x for each of
+    # 100 batches. The guard of a cluster launch counts no work items, so the outcome is the
+    # host's.
+    wide = {"m": 16 << 20, "n": 1, "k": 8, "batch": 100}
+    assert launch.work_items(automatic, **{a: wide[a] for a in ("m", "n", "batch")}) > (
+        launch.WORK_ITEMS_MAX
+    )
+    assert launch.reason(automatic, wide) == "work items"
+    selectable, launchable = launch.apply(admitted, [automatic], [SMALL, wide], off)
     assert selectable.all() and launchable.all()
     assert off["kernel_sizes"] == _counts(selected_above_limit=1)
     assert launch.unresolved_reason(off) is None
@@ -221,6 +229,13 @@ def test_an_unresolved_cluster_grid_is_counted_and_fails_the_certificate():
     selectable, launchable = launch.apply(admitted, [fixed], [SMALL, dict(SMALL, batch=65536)], off)
     assert selectable.all() and launchable.tolist() == [[True, False]]
     assert off["kernel_sizes"] == _counts(selected_above_limit=1, launch_refused=1)
+    # It is the guard's also when the work items are above their limit as well. HUGE has
+    # 167,471,200 batches, which are as many clusters in z (HipSolutionAdapter.cpp refuses a
+    # cluster launch above KernelInvocation::MaxClusterGridDimYZ clusters in y or z).
+    assert launch.reason(automatic, HUGE) == launch.reason(fixed, HUGE) == "cluster grid"
+    selectable, launchable = launch.apply(admitted, [automatic], [SMALL, HUGE], off)
+    assert selectable.all() and launchable.tolist() == [[True, False]]
+    assert off["kernel_sizes"] == _counts(selected_above_limit=1, launch_refused=2)
 
 
 @pytest.mark.parametrize("order", [True, False])
