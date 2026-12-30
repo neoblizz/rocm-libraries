@@ -2617,12 +2617,18 @@ agree in the stages, their order, their facts and their counters, and differ in 
     guard refuses among them is recorded, and a file among them whose read never returns holds
     the stage where it would otherwise have ended with the earlier refusal. The coverage check reads an MX
     library's file to its end to hand its bytes out, where the parser alone stops at what it
-    refuses. Nothing is read ahead of a library whose turn reads more files, or of what could
-    keep a reader waiting. A library built with helpers has their audits read when it is
-    judged: at the first such library the freeze lets its check processes go and reads and
-    judges library by library from there, so the freeze of a build with helpers is the one
-    without check processes. The same holds from a library on whose file is not a regular file
-    (its kind is asked without waiting for it; it is then opened once more, in its turn). An
+    refuses. A library built with helpers has their audits read with its own files, right
+    after them: that is their place in the order of a freeze without check processes, and
+    what they say is taken when the library is judged. A library's files are thus read before
+    the libraries ahead of it are judged, with or without helpers: a file that changes after
+    it was read is sealed as it was read, and `verify` reports the mismatch. A library whose
+    helpers are not accounted for ends the reading ahead as an error of a read does: it is
+    refused in its turn, and nothing is read after it; its helpers' audits have been read
+    even where a freeze without check processes refuses it for something else before it
+    reads them. Nothing is read ahead of what could keep a reader waiting: from a library on
+    whose file, or whose helper's audit, is not a regular file the freeze lets its check
+    processes go and reads and judges library by library (the file's kind is asked without
+    waiting for it; the library's files are then opened once more, in its turn). An
     error of a read is raised at its library's turn, and nothing is read after it. Leaving the
     stage waits for the parses being made and ends no process; a check process that dies ends
     the use of the others (the interpreter's pool ends them) and the loop goes on in place.
