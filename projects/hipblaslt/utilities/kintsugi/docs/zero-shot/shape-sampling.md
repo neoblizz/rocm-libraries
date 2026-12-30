@@ -256,6 +256,8 @@ sample. The final test sample is evaluated once, after the rounds stop, and feed
 The library record keeps every size the search gave its scorer.
 
 - `sizes.splits` holds the four fixed splits as tuples, in the axis order that `sizes.axes` states.
+- `sizes.batch_buckets` counts the sizes of each of the four splits by
+  [batch bucket](#batch-buckets).
 - Each round stores the dense and local points of its worst-case search in `worst_case_sizes`, and
   the sizes it added to train in `feedback_sizes`.
 - `sizes.probes` holds sizes scored outside the splits and the rounds. The mode probe, at 1,024 on
@@ -310,7 +312,10 @@ boundary strata of this page, so the evaluation sizes follow the same batch marg
 same batch strata. Half the Sobol draws of a library are single GEMMs.
 
 Each evaluation size carries its batch count. A report groups the cases by batch bucket with
-`shapes.batch_bucket`, the function the regimes use.
+`shapes.batch_bucket`, the function the regimes use. The manifest counts the cases of each sample
+by batch bucket under `batch_buckets`. `evaluation.speedup_by_batch_bucket` gives the speedup
+summary of the measured cases for each bucket. The stored summary of an evaluation is not changed
+by it.
 
 The fresh draw excludes every size any search of the job gave its scorer. [Splits](#splits) says
 where those sizes are recorded. A library with no record in the freeze, or with a record that lacks
